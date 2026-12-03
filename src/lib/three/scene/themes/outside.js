@@ -253,7 +253,7 @@ export const OUTSIDE_THEME = {
   // `caustic`); sparse white outline shapes drifting with the current (`shapes`); foam along both
   // banks (`bankFoam`) and round the piers, with rings and a wake (`pierFoam`). Paint controls.
   hyacinth: WATER.hyacinth,
-  water: { body: WATER.river, film: WATER.film, foam: WATER.foam, silt: 0.3, filmAmount: 0.5, gain: 1.6, bodyLight: 0.45, chop: 0.45, streak: 0.14, glint: 0.9, shallow: 0.35, caustic: 0.12, shapes: 0.5, bankFoam: 0.7, pierFoam: 0.9, paint: 1, sparkle: 1 }, // paint: painted reflections; sparkle: the sun's sparkles (water.js; later the same day)
+  water: { body: WATER.river, film: WATER.film, foam: WATER.foam, silt: 0.3, filmAmount: 0.5, gain: 1.6, bodyLight: 0.45, chop: 0.45, streak: 0.14, glint: 0.9, shallow: 0.35, caustic: 0.12, shapes: 0.5, bankFoam: 0.7, pierFoam: 0.9, paint: 1 }, // paint: painted reflections (water.js; later the same day)
 
   // The far bank (banks.js), as vertex colours.
   farBank: {
