@@ -54,6 +54,7 @@ export const FAR_FUR = {
     shadeScale: 0.62,
     tiltSize: 30,
     tiltMin: 5,
+    default: 'strong', // the bank's look (the user: "seems great", 3 Dec 2026)
     strengths: { soft: { proxyWeight: 0.6, tilt: 0.25 }, strong: { proxyWeight: 0.9, tilt: 0.5 } },
   },
   stroke: { spacing: 0.16, height: [0.28, 0.42], width: 0.16, comb: 0.32, combSpread: Math.PI, tip: 1.35, seg: 3, perCell: 2, flow: 25, flowMin: 4, light: 14, lightMin: 2.2 },

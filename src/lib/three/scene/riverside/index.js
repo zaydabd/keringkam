@@ -352,8 +352,10 @@ export function createRiverside({ gradientMap, seed = 0, fog, haze = OUTSIDE_THE
   // (grass.js FAR_GRASS_GROUND). One instanced draw, after the budget like the plants. Layer 1: the
   // ink pass would outline every blade.
   if (flora === 'stylised' && want('farbank')) {
-    // ?grass=soft|strong: the blades in the trees' cel shading (FAR_FUR.cel), on trial (3 Dec 2026).
-    const cel = !mode && FAR_FUR.cel.strengths[grass] ? grass : null;
+    // The blades in the trees' cel shading (FAR_FUR.cel), strong by default (the user's OK, 3 Dec
+    // 2026); ?grass=soft for the softer one, ?grass=off for the plain toon blades.
+    const pick = grass ?? FAR_FUR.cel.default;
+    const cel = !mode && FAR_FUR.cel.strengths[pick] ? pick : null;
     const furMaterial = cel ? createFarFurMaterial(cel) : toon({ side: THREE.DoubleSide });
     if (cel) disposables.push(furMaterial);
     const fur = buildFarFur(reports.farbank, { seed, material: furMaterial, cel });
