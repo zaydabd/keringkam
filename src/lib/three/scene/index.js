@@ -28,6 +28,7 @@
 //   eye = x,y,z   yaw = deg   pitch = deg   fov = deg   (a free camera, for close-ups)
 //   perf  (or perf=n: n seconds per shot) a timed run from the seat to the window (perf.js)
 //   dpr   = n (draws at this pixel ratio and never steps it down; default: the device's, up to 3)
+//   plantsun = old (the plants outside keep their own light, not the scene's sun)
 // Keys: with Walk on (the button beside Graphics; setWalk), W/S or up/down move forward/back and
 //   A/D or left/right slide sideways; Shift: faster. Dragging on the view (mouse or touch) turns it
 //   all the way round, at any time. Choosing a view from the menu goes back to that
@@ -48,6 +49,7 @@ import { INTERIOR_THEME, OUTSIDE_THEME, CLAY_LOOK } from './themes/index.js';
 import { PLAN } from './world/plan.js';
 import { V } from '../../utils/three.js';
 import { floraMode } from '../vegetation/stylised.js';
+import { setFoliageSun } from '../vegetation/celFoliage.js';
 import { sceneOptions } from '../../utils/urlOptions.js';
 import { createLights } from './stage/lights.js';
 import { NO_INK_LAYER, MIRROR_LAYER } from './layers.js';
@@ -169,6 +171,12 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
   landscape.group.visible = !off.has('outside');
   if (params.has('wind')) landscape.setWind(num('wind')); // ?wind=0..1: the wind on the river (riverside setWind)
   landscape.setWaterView({ 'water-normal': 1, 'water-fresnel': 2, 'water-filter': 3, 'water-reflection': 4, 'water-body': 5, 'water-crest': 6, 'water-lost': 7, 'water-foam': 8, 'water-wind': 9 }[debug] ?? 0);
+  // The plants outside (the riverside's and the garden's) share the scene's sun; ?plantsun=old
+  // keeps their own light (FOLIAGE_SUN, behind the viewer), to compare. The room's plants keep it.
+  if (params.get('plantsun') !== 'old') {
+    const toSun = sun.position.clone().sub(sun.target.position);
+    for (const root of [landscape.group, house.outsidePlants]) if (root) setFoliageSun(root, toSun);
+  }
   scene.traverse((o) => o.isLight && o.layers.enable(MIRROR_LAYER)); // the river's mirror is lit like the view itself
   landscape.group.userData.noAO = true; // the view outside is too far for AO, and it moves
   scene.add(landscape.group);

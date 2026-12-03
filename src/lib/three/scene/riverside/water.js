@@ -64,6 +64,7 @@
 import * as THREE from 'three';
 import { OUTSIDE_THEME } from '../themes/index.js';
 import { SITE } from '../world/site.js';
+import { valueNoise2Glsl } from '../../../utils/noise.js';
 
 const G = 9.81;
 const N_AIR = 1.0;
@@ -212,9 +213,7 @@ export function createWater({ level, layer = 2, paint = OUTSIDE_THEME.water.pain
         return keep;
       }
 
-      float wH(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-      float wN(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
-        return mix(mix(wH(i), wH(i + vec2(1, 0)), f.x), mix(wH(i + vec2(0, 1)), wH(i + vec2(1, 1)), f.x), f.y); }
+      ${valueNoise2Glsl('wH', 'wN')} // 2D value noise (utils/noise.js)
 
       // Metres to the nearest bank: our waterline (straight along x) or the far one (SITE.farLine).
       float shoreDist(vec2 p) {

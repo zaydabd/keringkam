@@ -422,12 +422,17 @@ export function createBridge({ place, water, bankY, material, flagMaterial = nul
   lines.layers.enable(MIRROR_LAYER);
   lines.frustumCulled = false;
   if (painted) group.add(lines);
-  const ready = fetch(modelUrl)
+  // Disposed before the model arrived (the page closed while it loaded): the download stops and
+  // nothing is built, so no geometry is made after dispose() has freed the rest.
+  const abort = new AbortController();
+  let disposed = false;
+  const ready = fetch(modelUrl, { signal: abort.signal })
     .then((r) => {
       if (!r.ok) throw new Error(`bridge model: ${r.status}`);
       return r.arrayBuffer();
     })
     .then((buffer) => {
+      if (disposed) return null;
       const parts = parse(buffer);
       const at = { place, water, bankY };
       const set = (mesh, geometry) => {
@@ -468,6 +473,8 @@ export function createBridge({ place, water, bankY, material, flagMaterial = nul
     mesh: group,
     ready,
     dispose() {
+      disposed = true;
+      abort.abort();
       splashMat?.dispose();
       lineMaterial.dispose();
       lines.geometry.dispose();

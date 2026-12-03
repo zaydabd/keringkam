@@ -8,6 +8,18 @@ import * as THREE from 'three';
 /** Sun direction for the ramp (matches the preview's key light; a design choice). */
 export const FOLIAGE_SUN = new THREE.Vector3(1.5, 3, 2.5).normalize();
 
+/**
+ * Lights every foliage material under `root` (each material with a `sunDir` uniform: leaves,
+ * bark, grass) from `dir`, the direction towards the sun in world space, in place of
+ * FOLIAGE_SUN. The scene calls it so the plants outside share the scene's sun.
+ */
+export function setFoliageSun(root, dir) {
+  const d = dir.clone().normalize();
+  root.traverse((o) => {
+    for (const m of [o.material].flat()) if (m?.uniforms?.sunDir) m.uniforms.sunDir.value = d;
+  });
+}
+
 /** GLSL: `vec3 celRamp(float shade)`, needs uniforms tone0..tone2. */
 export const CEL_RAMP_GLSL = /* glsl */ `
   uniform vec3 tone0;
@@ -97,7 +109,7 @@ export function setCelLeafAttributes(geometry, leaves) {
  * Cel material for grass blades drawn as an InstancedMesh (the far bank's fur, fur.js). Our own
  * adaptation of the guide's foliage shading to grass (the guide has no grass method): the bank
  * stands in for the crown, so each blade's normal is blended with a per-instance `proxyNormal`
- * (the ground's normal, tilted by a slow noise; fur.js `grassProxy`) by `proxyWeight`, and the
+ * (the ground's normal, tilted by a slow noise; grassBlades.js `grassProxy`) by `proxyWeight`, and the
  * whole bank shades in broad patches through the same 3-tone ramp as the trees. The blade's
  * vertex colour (dark root .. light tip, bladeGeometry) scales the shade, as AO does on the
  * trees, times `shadeScale` (so a flat sunlit bank sits on the mid/light step and the tilt

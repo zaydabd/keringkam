@@ -17,6 +17,7 @@
 
 import * as THREE from 'three';
 import { FOLIAGE_SUN } from './celFoliage.js';
+import { valueNoise2Glsl } from '../../utils/noise.js';
 
 /**
  * Bark patterns. cell: [around, along] plate size in metres; jitter: how irregular the plates
@@ -103,13 +104,8 @@ export function createBarkMaterial(pattern = 'plates') {
       varying vec2 vUv;
       varying float vHeight;
       varying float vRep;
-      float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      ${valueNoise2Glsl()} // 2D value noise: hash, noise (utils/noise.js)
       vec2 hash2(vec2 p) { return fract(sin(vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)))) * 43758.5453); }
-      float noise(vec2 p) {
-        vec2 i = floor(p), f = fract(p);
-        vec2 s = f * f * (3.0 - 2.0 * f);
-        return mix(mix(hash(i), hash(i + vec2(1, 0)), s.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), s.x), s.y);
-      }
       float fbm(vec2 p) { return 0.55 * noise(p) + 0.3 * noise(p * 2.13 + 5.1) + 0.15 * noise(p * 4.37 + 1.7); }
       // Wrap a cell id around the stem (period rep cells), so the pattern has no seam.
       vec2 wrapId(vec2 id, float rep) { return vec2(rep > 0.5 ? mod(id.x, rep) : id.x, id.y); }

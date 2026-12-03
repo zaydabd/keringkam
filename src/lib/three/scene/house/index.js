@@ -192,6 +192,8 @@ export function createHouse({ renderer, scene, camera, theme: THEME, params, deb
     group,
     fabrics,
     inkMask: textures.lattice,
+    /** The planting round the house (garden.js), or null: lit by the scene's sun (scene/index.js). */
+    outsidePlants: garden?.group ?? null,
     stats,
     update() {}, // nothing in the house moves yet
     dispose() {

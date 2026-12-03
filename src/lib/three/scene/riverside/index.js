@@ -35,7 +35,8 @@ import { OUTSIDE_THEME } from '../themes/index.js';
 import { ASSEMBLY_STYLE } from '../themes/outside.js';
 import { buildFarBank, BANK_PAINT } from './banks.js';
 import { FAR_GRASS_GROUND } from './grass.js';
-import { buildFarFur, createFarFurMaterial, FAR_FUR } from './fur.js';
+import { buildFarFur, FAR_FUR } from './fur.js';
+import { createGrassBladeMaterial } from '../../vegetation/grassBlades.js';
 import { bladePatches, farBankProposal, nearBankProposal, farBankShoreRow, rainTreesAtStairs, SHORE_ROW, bareKapokToRainAndTrumpet } from './plants.js';
 import { BRIDGE, bridgePoint, bridgeClash, underBridge } from './bridgePlace.js';
 import { buildLayoutPlaceholders } from './landscapePlan.js';
@@ -317,11 +318,12 @@ export function createRiverside({ gradientMap, seed = 0, fog, haze = OUTSIDE_THE
     bridgePending = true;
     bridge.ready
       .then((r) => {
+        if (!r) return; // disposed while it loaded
         reports.bridge = r;
         stats.bridge = r.triangles;
         if (!mode) water.setPiers(r.footprints); // the foam round the piers (water.js)
       })
-      .catch((e) => console.error('[bridge]', e))
+      .catch((e) => e.name !== 'AbortError' && console.error('[bridge]', e))
       .finally(() => (bridgePending = false));
   }
 
@@ -356,7 +358,7 @@ export function createRiverside({ gradientMap, seed = 0, fog, haze = OUTSIDE_THE
     // 2026); ?grass=soft for the softer one, ?grass=off for the plain toon blades.
     const pick = grass ?? FAR_FUR.cel.default;
     const cel = !mode && FAR_FUR.cel.strengths[pick] ? pick : null;
-    const furMaterial = cel ? createFarFurMaterial(cel) : toon({ side: THREE.DoubleSide });
+    const furMaterial = cel ? createGrassBladeMaterial(cel) : toon({ side: THREE.DoubleSide });
     if (cel) disposables.push(furMaterial);
     const fur = buildFarFur(reports.farbank, { seed, material: furMaterial, cel });
     fur.mesh.layers.set(NO_INK_LAYER);

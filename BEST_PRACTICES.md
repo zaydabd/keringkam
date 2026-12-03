@@ -141,8 +141,8 @@ src/
   - looks and colours: `src/lib/three/scene/themes/`
   - graphics settings: `src/lib/three/scene/quality.js`
   - URL options: `src/lib/utils/urlOptions.js`
-  - the room's sizes: `src/lib/three/scene/interior/plan.js`; the house's: `interior/exterior.js` (`HOUSE`); the site's: `outside/site.js` (`SITE`)
-  - render layers and other engine-wide numbers: one constants module, not literals
+  - the room's sizes: `src/lib/three/scene/world/plan.js`; the house's: `world/house.js` (`HOUSE`); the site's: `world/site.js` (`SITE`)
+  - render layers and other engine-wide numbers: one constants module (`scene/layers.js`), not literals
   - UI colours: CSS custom properties (`--name`), not the same hex in every component
 - A value used in one file only stays there, as a named constant near the top.
 

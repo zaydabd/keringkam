@@ -1,20 +1,18 @@
 // The far bank's grass as fur (?flora=stylised only), the user's ask: "it is supposed to cover the
 // entire thing.. like fully like fur". One InstancedMesh of broad blades combed one way like brush
-// marks (FAR_FUR.stroke, the look the user picked on the test patch, grassPatch.js variant C),
-// packed so close that neighbours overlap and no ground shows between them. Cells further from
+// marks (the blades and their look: vegetation/grassBlades.js), packed so close that neighbours
+// overlap and no ground shows between them. Cells further from
 // the eye stand further apart and their blades are drawn bigger by the same factor, so the cover
 // looks about equally dense at any distance (a stylisation). Blades run from a dark root to a
-// light tip in the rain tree's leaf greens, lighter in broad swaths. `tuftGeometry` (three
-// crossed triangles) was the bank's earlier look; the test patch keeps it for comparison.
+// light tip in the rain tree's leaf greens, lighter in broad swaths.
 // Every number here is a design choice tuned by eye, not a measurement.
 
 import * as THREE from 'three';
-import { SITE, WINDOW_EYE, fbm, rgb } from '../world/site.js';
+import { SITE, WINDOW_EYE, rgb } from '../world/site.js';
 import { mulberry32 } from '../../../utils/rng.js';
 import { underForecourt } from './forecourt.js';
 import { OUTSIDE_THEME } from '../themes/index.js';
-import { createCelGrassMaterial } from '../../vegetation/celFoliage.js';
-import { RAIN_LEAVES } from '../../vegetation/plants/treeStudies.js';
+import { GRASS_BLADE, bladeGeometry, grassProxy, noise01 } from '../../vegetation/grassBlades.js';
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
@@ -24,120 +22,15 @@ export const FAR_FUR = {
   bearing: 72, // degrees either side of straight out (-z): what the window and the seat can see
   spacing: { rate: 0.003, min: 0.12, max: 1.5 }, // m between cells: distance from the eye times rate (finer far off: the user asked for the far grass "a bit more detailed like the near")
   height: { from: 60, max: 3 }, // blades drawn taller beyond `from` m, up to `max` times
-  blade: { width: 0.34, lean: 0.35 }, // tuftGeometry: per unit of footprint; lean outward per unit of height
   short: OUTSIDE_THEME.fur.short, // colours: themes/outside.js
   tall: OUTSIDE_THEME.fur.tall,
-  root: 0.38, // vertex colour at a blade's root (times the tuft's green): the dark under-fur
   clear: { centre: [SITE.assembly.x, SITE.assembly.z], radius: 46 }, // none under the Assembly building
-  // The look the user chose on the test patch (vegetation/plants/grassPatch.js, variant C, 26 Nov
-  // 2026): broad blades combed one way like brush marks, with light tips. Sizes in m at `spacing`
-  // m between cells; the bank scales them with its own spacing. `comb`: how far a blade lies over;
-  // `combSpread`: rad of scatter round the combing direction; `tip`: tip brightness; `perCell`:
-  // blades per cell. `flow`/`light`: m per unit of the noise that turns the combing and lays the
-  // light swaths, as a multiple of the cell spacing at that distance (so they keep their look far off),
-  // with `flowMin`/`lightMin` in m near the eye.
-  // The user (26 Nov 2026): "the grass looks like it is always pushed by the wind". So the blades
-  // stand up more (`comb` 0.9 to 0.32) and lean any way (`combSpread` 0.35 to pi), not all one way.
-  // The user (3 Dec 2026): "stylze the grass bit like the trees follow the guides". The trees'
-  // cel shading (celFoliage.js), carried over to the blades: the rain tree's leaf ramp, each blade
-  // lit from the ground under it (tilted by a slow noise, so the bank shades in broad patches)
-  // instead of from itself. `proxyWeight`: how much of a blade's light comes from the ground;
-  // `tilt`: how far the noise tips the ground's normal; `tiltSize`: m per unit of that noise, as
-  // a multiple of the cell spacing (min `tiltMin` m); `paintRef`: the instance colour drawn as the
-  // ramp's own colours; `paintMix`: how much of the instance colour shows; `shadeScale`: the
-  // blade's root-to-tip shade, scaled so only some patches reach the light tone. `strengths` are the
-  // two looks tried on the test patch.
-  cel: {
-    tones: RAIN_LEAVES.tones,
-    paintRef: '#3b6229',
-    paintMix: 0.5,
-    shadeScale: 0.62,
-    tiltSize: 30,
-    tiltMin: 5,
-    default: 'strong', // the bank's look (the user: "seems great", 3 Dec 2026)
-    strengths: { soft: { proxyWeight: 0.6, tilt: 0.25 }, strong: { proxyWeight: 0.9, tilt: 0.5 } },
-  },
-  stroke: { spacing: 0.16, height: [0.28, 0.42], width: 0.16, comb: 0.32, combSpread: Math.PI, tip: 1.35, seg: 3, perCell: 2, flow: 25, flowMin: 4, light: 14, lightMin: 2.2 },
+  stroke: GRASS_BLADE.stroke, // the blades' look (vegetation/grassBlades.js)
+  cel: GRASS_BLADE.cel, // their cel shading (vegetation/grassBlades.js)
 };
-
-/** One tuft in unit space: three blades round the origin, 1 m tall, leaning outward. */
-export function tuftGeometry() {
-  const F = FAR_FUR;
-  const pos = [], col = [], nor = [];
-  for (let b = 0; b < 3; b++) {
-    const a = (b / 3) * Math.PI * 2 + 0.4;
-    const out = [Math.cos(a), Math.sin(a)];
-    const side = [-out[1], out[0]];
-    const r = 0.22; // root off the centre
-    const root = [out[0] * r, out[1] * r];
-    const w = F.blade.width / 2;
-    pos.push(root[0] - side[0] * w, 0, root[1] - side[1] * w);
-    pos.push(root[0] + side[0] * w, 0, root[1] + side[1] * w);
-    pos.push(root[0] + out[0] * F.blade.lean, 1, root[1] + out[1] * F.blade.lean);
-    col.push(F.root, F.root, F.root, F.root, F.root, F.root, 1, 1, 1);
-    // Lit as ground cover: normals mostly up, so the fur shades like the lawn it replaces.
-    for (let k = 0; k < 3; k++) nor.push(out[0] * 0.3, 1, out[1] * 0.3);
-  }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-  g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
-  g.normalizeNormals();
-  return g;
-}
-
-/**
- * One blade in unit space: a tapered strip of `seg` sections, root at the origin, 1 m tall,
- * curving over towards +x by `bend` m. Dark root to light tip (fur.js `root` to `tipLight`).
- */
-export function bladeGeometry({ seg = 4, width = 1, bend = 0.35, tipLight = 1 } = {}) {
-  const pos = [], col = [], nor = [], idx = [];
-  for (let i = 0; i <= seg; i++) {
-    const t = i / seg;
-    const x = bend * t * t; // curved over: the lean grows towards the tip
-    const w = (width / 2) * (1 - t * 0.92);
-    const c = FAR_FUR.root + (tipLight - FAR_FUR.root) * Math.pow(t, 0.8);
-    pos.push(x, t, -w, x, t, w);
-    col.push(c, c, c, c, c, c);
-    // Lit as ground cover, as the tufts: normals mostly up, so the mass shades like a lawn.
-    nor.push(0.25, 1, 0, 0.25, 1, 0);
-    if (i < seg) {
-      const a = i * 2;
-      idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
-    }
-  }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-  g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
-  g.setIndex(idx);
-  g.normalizeNormals();
-  return g;
-}
-
-/** The cel grass material (FAR_FUR.cel) at one of its `strengths` ('soft' or 'strong'). */
-export function createFarFurMaterial(strength = 'soft') {
-  const C = FAR_FUR.cel;
-  const { proxyWeight } = C.strengths[strength] ?? C.strengths.soft;
-  return createCelGrassMaterial({ tones: C.tones, paintRef: C.paintRef, paintMix: C.paintMix, shadeScale: C.shadeScale, proxyWeight });
-}
-
-/**
- * A blade's light normal (FAR_FUR.cel): the ground's normal `ground` (unit Vector3) tipped by a
- * slow noise of `size` m, by `tilt`. Written into `out`.
- */
-export function grassProxy(x, z, ground, { tilt, size, seed = 0 }, out) {
-  const tx = (noise01(x / size, z / size, 541 + seed) - 0.5) * 2 * tilt;
-  const tz = (noise01(x / size, z / size, 547 + seed) - 0.5) * 2 * tilt;
-  return out.set(ground.x + tx, ground.y, ground.z + tz).normalize();
-}
-
-// latticeFbm is about -0.5..0.5 (5th to 95th percentile); this maps it to about 0..1.
-const noise01 = (x, z, s) => clamp(0.5 + fbm(x, z, s), 0, 1);
-
 /**
  * Places the blades. `bank` is buildFarBank's report; `material` the outdoor toon material
- * (vertex colours on; the tuft's green comes in as instanceColor), or createFarFurMaterial's, with
+ * (vertex colours on; the tuft's green comes in as instanceColor), or createGrassBladeMaterial's (vegetation/grassBlades.js), with
  * `cel` its strength: then each blade also gets its light normal (grassProxy). Returns { mesh, stats }.
  */
 export function buildFarFur(bank, { seed = 0, material, density = 1, cel = null }) {
