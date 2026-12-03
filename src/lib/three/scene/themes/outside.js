@@ -240,7 +240,11 @@ export const OUTSIDE_THEME = {
   // sky to show in the river.
   // gain scales the Fresnel term (1 = physical; was 1.2) and bodyLight the lit body (was 1): the
   // silty body had been brighter than the sky it reflects, so the sky never showed (pass e10).
-  water: { body: WATER.river, film: WATER.film, silt: 0.1, filmAmount: 0.25, gain: 2.2, bodyLight: 0.45 },
+  // 2026-12-03 (the user: the river needs more aesthetic): less glassy and more Sarawak River: the body
+  // shows more (gain 2.2 -> 1.6), the reflections take more of the silt's tea colour (silt 0.1 -> 0.3,
+  // filmAmount 0.25 -> 0.5) and wobble more (chop); painted streaks along the current and sun glints
+  // (water.js `streak`, `glint`). Paint controls judged in the window shot, not measurements.
+  water: { body: WATER.river, film: WATER.film, silt: 0.3, filmAmount: 0.5, gain: 1.6, bodyLight: 0.45, chop: 0.7, streak: 0.14, glint: 0.9 },
 
   // The far bank (banks.js), as vertex colours.
   farBank: {

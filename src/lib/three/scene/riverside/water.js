@@ -63,7 +63,7 @@ const f = (n) => n.toFixed(5);
  * The water material and its mirror. `level` is the water's height; `layer` is the layer the
  * mirrored camera draws (everything outside except the water itself).
  */
-export function createWater({ level, layer = 2, body = OUTSIDE_THEME.water.body, film = OUTSIDE_THEME.water.film, silt = OUTSIDE_THEME.water.silt, filmAmount = OUTSIDE_THEME.water.filmAmount, bodyLight = OUTSIDE_THEME.water.bodyLight, pale = OUTSIDE_THEME.air.daylight, sun = new THREE.Vector3(0, 1, 0), light = 1, key = 1, fog, gain = OUTSIDE_THEME.water.gain, chop = 0.45, shade = 0.8, reach = 14 }) {
+export function createWater({ level, layer = 2, body = OUTSIDE_THEME.water.body, film = OUTSIDE_THEME.water.film, silt = OUTSIDE_THEME.water.silt, filmAmount = OUTSIDE_THEME.water.filmAmount, bodyLight = OUTSIDE_THEME.water.bodyLight, pale = OUTSIDE_THEME.air.daylight, sun = new THREE.Vector3(0, 1, 0), light = 1, key = 1, fog, gain = OUTSIDE_THEME.water.gain, chop = OUTSIDE_THEME.water.chop, streak = OUTSIDE_THEME.water.streak, glint = OUTSIDE_THEME.water.glint, shade = 0.8, reach = 14 }) {
   const target = new THREE.WebGLRenderTarget(2, 2, { type: THREE.HalfFloatType });
   const textureMatrix = new THREE.Matrix4();
   const material = new THREE.ShaderMaterial({
@@ -83,6 +83,8 @@ export function createWater({ level, layer = 2, body = OUTSIDE_THEME.water.body,
       uGain: { value: gain },
       uShade: { value: shade },
       uChop: { value: chop },
+      uStreak: { value: streak }, // painted streaks along the current: how much they lighten
+      uGlint: { value: glint }, // sun glints on the ripples facing it: their strength
       uReach: { value: reach },
       uFogColor: { value: fog.color },
       uFogNear: { value: fog.near },
@@ -103,7 +105,7 @@ export function createWater({ level, layer = 2, body = OUTSIDE_THEME.water.body,
     fragmentShader: /* glsl */ `
       uniform sampler2D uMirror;
       uniform mat4 uMirrorMatrix;
-      uniform float uSilt, uFilmAmount, uMirrorOn, uTime, uEta, uSunLight, uGain, uShade, uChop, uReach, uFogNear, uFogFar, uView;
+      uniform float uSilt, uFilmAmount, uMirrorOn, uTime, uEta, uSunLight, uGain, uShade, uChop, uReach, uFogNear, uFogFar, uView, uStreak, uGlint;
       uniform vec3 uBody, uFilm, uPale, uSun, uFogColor;
       varying vec3 vWorld;
       varying float vDepth;
@@ -119,6 +121,10 @@ export function createWater({ level, layer = 2, body = OUTSIDE_THEME.water.body,
         lost += 0.5 * k * A * k * A * (1.0 - keep * keep);
         return keep;
       }
+
+      float wH(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      float wN(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+        return mix(mix(wH(i), wH(i + vec2(1, 0)), f.x), mix(wH(i + vec2(0, 1)), wH(i + vec2(1, 1)), f.x), f.y); }
 
       vec3 mirror(vec3 R) {
         vec4 c = uMirrorMatrix * vec4(vWorld + R * uReach, 1.0);
@@ -161,6 +167,15 @@ ${WAVES.map((w) => `        keep = band(p, dpx, dpy, vec2(${f(w.dir[0])}, ${f(w.
         float strokes = 1.0 - smoothstep(0.0, 1.6, max(length(dpx), length(dpy)) * 2.0); // none where a pixel is wider than the ripples
         col *= 1.0 - 0.16 * strokes * smoothstep(0.55, 0.9, -crest);
         col = mix(col, uPale * uFilm, strokes * smoothstep(0.7, 0.92, crest) * 0.55);
+        // Painted streaks along the current (the river runs along x): long pale brush marks that
+        // drift slowly downstream, stretched 25 to 1, broken up by a second noise (a stylisation).
+        vec2 sp = vec2(p.x * 0.012 + uTime * 0.004, p.y * 0.3);
+        float st = smoothstep(0.62, 0.8, wN(sp) * 0.7 + wN(sp * vec2(3.1, 2.3) + 7.0) * 0.3);
+        col = mix(col, max(col, uPale * uFilm * 0.85), st * uStreak);
+        // Sun glints: where a ripple turns the sun into the eye, a short warm dab, kept to the
+        // resolved ripples and broken into dabs by noise.
+        float g = pow(max(dot(reflect(-uSun, n * side), V), 0.0), 220.0) * step(0.55, wN(p * 1.7));
+        col += uPale * vec3(1.0, 0.93, 0.78) * g * uGlint * strokes;
         col = mix(col, uFogColor, smoothstep(uFogNear, uFogFar, vDepth)); // the same haze as the land
 
         if (uView > 0.5) {
