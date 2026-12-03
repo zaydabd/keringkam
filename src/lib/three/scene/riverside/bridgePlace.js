@@ -12,6 +12,10 @@ export const BRIDGE = {
   // tower piers, and the plan positions [x, z] of the two tower piers and the two ramp feet.
   model: { ground: -3.05, pierTop: -1.98, pierBottom: -2.9, piers: [[24, -3.15], [73.8, -15.45]], ends: [[0.7, 0], [97.1, -18.8]] },
   pierFoot: 2, // the piers go this far under the water
+  // The tower piers sit this much lower than the model has them (metres), so the blocks stand about
+  // 2.2 m out of the water, not 4.3 (the user found them "real tall", 2026-12-03). The tower legs
+  // and the piers' caps stretch down to meet them, to nothing at `drop.under` (model y, the truss's foot).
+  drop: { by: 2.1, under: 1.0 },
   crease: 40, // degrees: smooth normals round the tubes, hard edges on the boxes
   // The painted albedo (a stylisation, judged in test renders): brush-stroke lightening, warm and
   // cool dabs, painted light, worn edges, world-scale colour drift.
@@ -19,7 +23,7 @@ export const BRIDGE = {
   // edges, `width` wide, from `from` to `to` above the walk (just under the rail's top, about 1.35 m).
   // Design choices: the user's photo shows them about this size and close together.
   flags: { spacing: 2.6, width: 1.1, from: 0.45, to: 1.15, deck: 3.0 }, // deck: model y above which the walk counts as the deck (not the ramps' lower turns)
-  paint: { stroke: 0.9, hue: 0.45, bake: 0.85, edge: 0.5, vary: 0.6, rim: 0.06, shine: 0.35, wet: 2.2 }, // rim: brighter where the sun is square on; shine: the gold roofs' glint; wet: metres of dark wet pier above the water
+  paint: { stroke: 0.9, hue: 0.45, bake: 0.85, edge: 0.5, vary: 0.6, rim: 0.06, shine: 0.35, wet: 1.3 }, // rim: brighter where the sun is square on; shine: the gold roofs' glint; wet: metres of dark wet pier above the water
 };
 
 /**

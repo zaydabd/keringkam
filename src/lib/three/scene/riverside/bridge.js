@@ -38,12 +38,16 @@ const INKED = ['walk', 'roof', 'pier', 'tower'];
 const SOFT = ['body', 'cable'];
 // The splashes against the piers' upstream faces (splashGeometry), metres: a card every `spacing`
 // along each face, `width` wide; rows [out from the face, height]; `sink` below the water so the
-// foot never shows a gap; `facing`: how squarely a face must meet the current; `beat` rad/s and
-// `low` the smallest throw (a share of the height). A stylisation after Wind Waker, judged in the shots.
+// foot never shows a gap; `facing`: how squarely a face must meet the current. Each card splashes
+// now and then, not all the time: every `period` seconds it may throw once, with a `chance` from
+// calm to full wind, for a `duty` share of the period, `height` (share of the card) from calm to
+// full wind; `alpha` lets the water show through. A stylisation after Wind Waker, judged in the shots.
+// 2026-12-03: the user found them "a bit much" (one low row), then "too fake": fainter, and fewer
+// unless the wind blows.
 // A tower pier's foot lies within this of its centre (model units; measured 5.1 to 5.5). The pier
 // part also holds the ramps' feet on the banks, at the same height, 29 and more away.
 const PIER_REACH = 8;
-const SPLASH = { spacing: 4.2, width: 3.6, rows: [[0.2, 0.8]], sink: 0.1, facing: 0.3, beat: 1.4, low: 0.25 }; // 2026-12-03: the user found them "a bit much": one row, lower, fewer (was spacing 3, width 4.5, rows 1.6 m and 0.9 m, low 0.35)
+const SPLASH = { spacing: 4.2, width: 3.6, rows: [[0.2, 0.8]], sink: 0.1, facing: 0.3, period: 4.5, chance: [0.2, 0.95], duty: [0.25, 0.5], height: [0.5, 1], alpha: 0.55 };
 
 /** Reads the model file (see scripts/build-bridge.mjs for the layout). */
 function parse(buffer) {
@@ -70,12 +74,18 @@ function placed(position, name, { place, water, bankY }) {
   const B = BRIDGE;
   const a = THREE.MathUtils.degToRad(place.yaw), c = Math.cos(a), s = Math.sin(a);
   const p = position.slice();
+  const D = B.drop, top = B.model.pierTop;
   for (let i = 0; i < p.length; i += 3) {
+    // near a tower pier, lower everything under the truss: fully at the pier's top, to nothing at D.under
+    let y = p[i + 1];
+    if (y < D.under && B.model.piers.some(([px, pz]) => Math.hypot(p[i] - px, p[i + 2] - pz) < PIER_REACH)) {
+      y -= (D.by / B.scale) * Math.min(1, (D.under - y) / (D.under - top));
+    }
     const x = p[i] * B.scale, z = p[i + 2] * B.scale * place.mirror;
     p[i] = x * c - z * s + place.x;
     p[i + 2] = x * s + z * c + place.z;
     // the ramps' feet on the bank; a pier's foot under the water
-    p[i + 1] = name === 'pier' && p[i + 1] < B.model.pierBottom ? water - B.pierFoot : bankY + (p[i + 1] - B.model.ground) * B.scale;
+    p[i + 1] = name === 'pier' && p[i + 1] < B.model.pierBottom ? water - B.pierFoot : bankY + (y - B.model.ground) * B.scale;
   }
   return p;
 }
@@ -221,18 +231,23 @@ export function splashGeometry(footprints, water, flow) {
 }
 
 /**
- * The splashes' paint: flat foam white, cut to a scalloped crest (Wind Waker's splashes) that
- * rises and falls on each card's own beat. `time` is the river's uTime uniform (shared, so it runs
+ * The splashes' paint: see-through foam white, cut to a soft scalloped crest (Wind Waker's
+ * splashes). Each card throws now and then on its own clock, more often and higher as the wind
+ * blows. `time` and `wind` are the river's uTime and uWindStrength uniforms (shared, so they run
  * with the water); `color` [r, g, b], already scaled for the scene's light.
  */
-export function splashMaterial(time, color) {
+export function splashMaterial(time, color, wind = { value: 0.5 }) {
   const uniforms = THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uColor: { value: new THREE.Color(...color) } }]);
   uniforms.uTime = time;
+  uniforms.uWind = wind;
+  const S = SPLASH;
   const f = (v) => v.toFixed(3);
   return new THREE.ShaderMaterial({
     uniforms,
     fog: true,
     side: THREE.DoubleSide,
+    transparent: true,
+    depthWrite: false,
     vertexShader: /* glsl */ `
       attribute float phase;
       varying vec2 vUv;
@@ -249,23 +264,37 @@ export function splashMaterial(time, color) {
     fragmentShader: /* glsl */ `
       uniform vec3 uColor;
       uniform float uTime;
+      uniform float uWind;
       varying vec2 vUv;
       varying float vPhase;
       #include <fog_pars_fragment>
       void main() {
-        // how high this splash has thrown, 0..1, then the crest: a dome with two soft bumps (puffs,
-        // no points), and a few round drops above it on the way up
-        float beat = pow(abs(sin(uTime * ${f(SPLASH.beat)} + vPhase)), 1.5);
-        float h = ${f(SPLASH.low)} + (1.0 - ${f(SPLASH.low)}) * beat;
+        // this card's clock: a new period every ${f(S.period)} s; in some periods (more as the wind
+        // blows) it throws once, rising and falling over the first duty share of it
+        float w = clamp(uWind, 0.0, 1.0);
+        float k = uTime / ${f(S.period)} + vPhase / 6.2832;
+        float roll = fract(sin(floor(k) * 12.9898 + vPhase * 78.233) * 43758.5453);
+        float duty = mix(${f(S.duty[0])}, ${f(S.duty[1])}, w);
+        float s = fract(k) / duty;
+        if (s > 1.0 || roll > mix(${f(S.chance[0])}, ${f(S.chance[1])}, w)) discard;
+        float beat = sin(3.1416 * s);
+        // how high it has thrown, then the crest: a dome with two soft bumps (puffs, no points),
+        // and a round drop above it on the way up
+        float h = beat * mix(${f(S.height[0])}, ${f(S.height[1])}, w);
         float x = vUv.x * 2.0 - 1.0;
         float puffs = 0.88 + 0.12 * cos(x * 6.283 + vPhase);
         float top = h * puffs * sqrt(max(1.0 - x * x, 0.0));
         vec2 drop = vec2(x - 0.35 * sin(vPhase * 3.0), vUv.y - min(h + 0.18, 0.95)) * vec2(1.0, 2.6);
-        bool isDrop = length(drop) < 0.09 * beat;
-        if (vUv.y > top && !isDrop) discard;
-        // a pale blue-grey shadow band at the foot, as the painted splashes have
+        float aa = fwidth(vUv.y) * 1.5;
+        float body = 1.0 - smoothstep(top - aa, top + aa, vUv.y);
+        float dropA = (1.0 - smoothstep(0.09 * beat - aa, 0.09 * beat + aa, length(drop))) * step(0.5, s);
+        float a = max(body, dropA);
+        if (a < 0.01) discard;
+        // a pale blue-grey shadow band at the foot, as the painted splashes have; fainter at the
+        // foot (it melts into the water) and as it falls back
         vec3 col = mix(uColor * vec3(0.82, 0.88, 0.95), uColor, smoothstep(0.05, 0.3, vUv.y / max(top, 1e-3)));
-        gl_FragColor = vec4(col, 1.0);
+        a *= ${f(S.alpha)} * smoothstep(0.0, 0.25, vUv.y + 0.05) * (0.6 + 0.4 * beat);
+        gl_FragColor = vec4(col, a);
         #include <fog_fragment>
       }
     `,
@@ -383,7 +412,7 @@ export function createBridge({ place, water, bankY, material, flagMaterial = nul
   };
   const inked = make('bridge', material, [0, MIRROR_LAYER]);
   const soft = make('bridge-soft', material, [NO_INK_LAYER, SOFT_INK_LAYER, MIRROR_LAYER]);
-  const splashMat = painted && splash ? splashMaterial(splash.time, splash.color) : null;
+  const splashMat = painted && splash ? splashMaterial(splash.time, splash.color, splash.wind) : null;
   const splashes = splashMat ? make('bridge-splashes', splashMat, [NO_INK_LAYER]) : null;
   const flags = painted && flagMaterial ? make('bridge-flags', flagMaterial, [NO_INK_LAYER, MIRROR_LAYER]) : null;
   const lineMaterial = new THREE.LineBasicMaterial({ color: new THREE.Color(...colors.cable) });
