@@ -9,7 +9,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { SITE, rgb } from '../world/site.js';
 import { OUTSIDE_THEME } from '../themes/index.js';
 import { bridgePiers, inRiver } from './bridgePlace.js';
-import { FLOW } from './water.js';
+import { FLOW, WIND } from './water.js';
 import { createContract } from './contract.js';
 
 export const HYACINTH = {
@@ -24,6 +24,7 @@ export const HYACINTH = {
   spin: 0.04, // rad/s at most, a slow turn as it drifts
   flowers: 0.6, // the share of clumps in flower
   clear: 15, // m: no lane comes nearer a tower pier's centre than this
+  windDrift: 0.3, // m/s more drift at full wind, along the wind's push down the river
 };
 
 /** One clump, 1 m across at the water (y = 0): a rosette of leaves, and the flower spike if `flower`. */
@@ -91,7 +92,8 @@ export function checkHyacinth(plan, place = SITE.bridge) {
 
 /**
  * The clumps: one instanced mesh per kind (in flower or not) with `material` (the scene's toon
- * paint, vertex colours), on the water at `level`. update(t) moves them down the river.
+ * paint, vertex colours), on the water at `level`. update(t, wind) moves them down the river:
+ * the current plus a push from the wind ({ strength, dir }, water.js WIND), bobbing more as it blows.
  */
 export function createHyacinth({ level, material, rand, layers = [] }) {
   const H = HYACINTH;
@@ -111,12 +113,17 @@ export function createHyacinth({ level, material, rand, layers = [] }) {
   });
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), pos = new THREE.Vector3(), scale = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
   const span = H.x[1] - H.x[0];
-  function update(t) {
+  let drift = 0, last = 0; // metres drifted so far: the sum of each frame's speed, so a change of wind never jumps
+  function update(t, wind = WIND) {
+    const push = Math.max(0, wind.dir[0] / Math.hypot(...wind.dir)) * wind.strength * H.windDrift;
+    drift += Math.max(0, t - last) * (FLOW.speed * FLOW.dir[0] + push);
+    last = t;
+    const bob = H.bob * (0.5 + 1.5 * wind.strength);
     for (const { mesh, list } of kinds) {
       list.forEach((k, i) => {
-        const x = H.x[0] + ((((k.x0 - H.x[0] + FLOW.speed * FLOW.dir[0] * t) % span) + span) % span);
+        const x = H.x[0] + ((((k.x0 - H.x[0] + drift) % span) + span) % span);
         const grow = Math.max(0, Math.min(1, (x - H.x[0]) / H.fade, (H.x[1] - x) / H.fade));
-        pos.set(x, level + H.bob * Math.sin(t * 0.8 + k.phase), k.z);
+        pos.set(x, level + bob * Math.sin(t * (0.8 + wind.strength) + k.phase), k.z);
         q.setFromAxisAngle(up, k.yaw + k.spin * t);
         scale.setScalar(Math.max(k.width * grow, 1e-4));
         mesh.setMatrixAt(i, m.compose(pos, q, scale));

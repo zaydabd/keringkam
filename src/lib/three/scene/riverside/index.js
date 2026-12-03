@@ -43,7 +43,7 @@ import { planAssembly, compileAssembly } from './assembly.js';
 import { PENAMBANG, planBoat, compileBoat } from './boats.js';
 import { checkBoats } from './placement.js';
 import { createBridge } from './bridge.js';
-import { createWater, fresnelF0, WAVES, FLOW } from './water.js';
+import { createWater, fresnelF0, WAVES, FLOW, WIND } from './water.js';
 import { createHyacinth } from './hyacinth.js';
 import { NO_INK_LAYER, MIRROR_LAYER } from '../layers.js';
 import { clayMaterial, FLAT_GREY } from '../debugMaterials.js';
@@ -220,6 +220,8 @@ export function createRiverside({ gradientMap, seed = 0, fog, haze = OUTSIDE_THE
   const E = S.extent;
   const water = createWater({ level: S.water, layer: MIRROR_LAYER, pale: haze, fog, light: light * SKY_KEY, key, sun });
   disposables.push(water);
+  const wind = { strength: WIND.strength, dir: [...WIND.dir] }; // the one wind control (setWind below)
+  water.setWind(wind.strength, wind.dir);
   const hasRiver = want('river') && mode !== 'silhouette' && mode !== 'clay'; // the plain river mirrors nothing
   if (want('river')) {
     const river = new THREE.PlaneGeometry(E.x1 - E.x0, E.z1 - E.z0, 1, 1).rotateX(-Math.PI / 2).translate((E.x0 + E.x1) / 2, S.water, (E.z0 + E.z1) / 2);
@@ -322,8 +324,14 @@ export function createRiverside({ gradientMap, seed = 0, fog, haze = OUTSIDE_THE
     floraStats: stylised?.stats ?? null,
     /** Moves the water and what floats on it. t in seconds (dt unused). */
     update(t) {
-      water.material.uniforms.uTime.value = t;
-      hyacinth?.update(t);
+      water.tick(t);
+      hyacinth?.update(t, wind);
+    },
+    /** The wind on the river: strength 0 (still) .. 1, and the direction it blows towards [x, z] (optional). */
+    setWind(strength, dir) {
+      wind.strength = THREE.MathUtils.clamp(strength, 0, 1);
+      if (dir) wind.dir = [...dir];
+      water.setWind(wind.strength, wind.dir);
     },
     /** Draws the river's mirror image. Call each frame before the scene is drawn. */
     renderMirror(renderer, scene, camera) {

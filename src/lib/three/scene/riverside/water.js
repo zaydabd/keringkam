@@ -48,8 +48,18 @@
 //   - painted reflections: the mirror smeared downward in horizontal brush strokes (as Ghibli and
 //     Shinkai paint water), five taps along the reflected ray's rise, the smear's length varying
 //     stroke by stroke; a stylisation, `paint` 0 = the mirror as before;
+// Wind (2026-12-03, evening; the user: "more stylized, more movement", and wind is coming later):
+// one control, WIND { strength 0..1, dir }, that everything on the water reads (setWind):
+//   - the waves' height (uWaveGain), how many white shapes there are;
+//   - gust patches: darker, cooler ruffled patches (cat's paws) that sweep across the water
+//     downwind, more and larger as it blows harder, with fine pale dashes across the wind inside;
+//   - bold toon wave bands: long painted swells across the wind in three flat tones (a dark
+//     trough, the water, a pale crest), warped by noise and rolling downwind;
+//   - flat painted reflections: the reflection's value stepped into a few soft bands (`posterize`);
+//   - the piers' wakes lengthen, and the hyacinth (hyacinth.js) drifts and bobs more.
 // view: 0 final, 1 normal, 2 Fresnel, 3 how much of the finest band survives the filter,
-//       4 reflection alone, 5 body alone, 6 crest metric, 7 roughness lost to the filter, 8 foam.
+//       4 reflection alone, 5 body alone, 6 crest metric, 7 roughness lost to the filter, 8 foam,
+//       9 wind (red: gusts; green: the swells' phase; blue: where they show).
 
 import * as THREE from 'three';
 import { OUTSIDE_THEME } from '../themes/index.js';
@@ -72,6 +82,9 @@ export const WAVES = [
   return { ...w, dir: [w.dir[0] / l, w.dir[1] / l], k, omega: Math.sqrt(G * k) };
 });
 
+/** The wind on the water: strength 0 (still) .. 1 (a stiff breeze), and the direction it blows towards [x, z]. A starting value; setWind changes it. */
+export const WIND = { strength: 0.5, dir: [0.45, 0.89] }; // from the far bank towards ours, a little downstream: the swells' crests then run across the window's view
+
 /** The current: downstream along +x (upstream is the far left of the view, SITE.farLine), m/s. ESTIMATED. */
 export const FLOW = { dir: [1, 0], speed: 0.35 };
 
@@ -90,6 +103,15 @@ export const STYLE = {
   bank: { width: 0.9, every: 2.6, ring: 0.22, speed: 0.35, reach: 7 },
   pier: { rim: 1.1, bow: 1.4, every: 2.6, ring: 0.28, speed: 0.6, reach: 8, spread: 0.27, wake: 0.3, length: 32, churn: 7, round: 0.35 },
   piers: 2, // at most this many piers have foam
+  // wind: the waves' height at no wind and at full; gusts: their noise scale per metre, the
+  // cutoff at no wind and at full, their speed downwind at full (m/s), how much cooler and darker,
+  // how much of the mirror they take away;
+  // swell: wavelength (m) at no wind and at full, speed at full (m/s), the warp, its tones' strength;
+  // posterize: value bands in the reflection and how much of it is stepped
+  wind: { waves: [0.5, 1.7] },
+  gust: { scale: 0.022, cutoff: [0.72, 0.45], speed: 6, dark: 0.35, mirror: 0.55 },
+  swell: { length: [18, 11], speed: 2.2, warp: 2.4, tone: 0.16 },
+  posterize: { bands: 5, amount: 0.55 },
   // painted reflections: the smear's angle (rad of the reflected ray's rise) at its shortest and
   // longest; brush strokes `stroke` [along x, across z] per metre; how much each stroke's value varies
   paint: { smear: [0.03, 0.12], stroke: [0.04, 0.9], value: 0.12 },
@@ -141,6 +163,10 @@ export function createWater({ level, layer = 2, paint = OUTSIDE_THEME.water.pain
       uPierH: { value: Array.from({ length: STYLE.piers }, () => new THREE.Vector2()) }, // half sizes along u, v
       uPiers: { value: 0 },
       uPaint: { value: paint }, // painted reflections: 0 the plain mirror
+      uWind: { value: new THREE.Vector2(...WIND.dir).normalize() }, // the way the wind blows
+      uWindStrength: { value: WIND.strength },
+      uWaveGain: { value: 1 }, // set from the wind (setWind)
+      uWindTime: { value: 0 }, // seconds of wind run so far, at strength 1 (setWind and tick keep it)
       uFogColor: { value: fog.color },
       uFogNear: { value: fog.near },
       uFogFar: { value: fog.far },
@@ -162,7 +188,8 @@ export function createWater({ level, layer = 2, paint = OUTSIDE_THEME.water.pain
       uniform mat4 uMirrorMatrix;
       uniform float uSilt, uFilmAmount, uMirrorOn, uTime, uEta, uSunLight, uGain, uShade, uChop, uReach, uFogNear, uFogFar, uView, uStreak, uGlint;
       uniform vec3 uBody, uFilm, uPale, uSun, uFogColor, uFoam;
-      uniform float uShallow, uCaustic, uShapes, uBankFoam, uPierFoam, uPiers, uPaint;
+      uniform float uShallow, uCaustic, uShapes, uBankFoam, uPierFoam, uPiers, uPaint, uWindStrength, uWaveGain, uWindTime;
+      uniform vec2 uWind;
       uniform vec2 uFar[${SITE.farLine.length}];
       uniform vec4 uPierA[${STYLE.piers}];
       uniform vec2 uPierH[${STYLE.piers}];
@@ -177,6 +204,7 @@ export function createWater({ level, layer = 2, paint = OUTSIDE_THEME.water.pain
       float band(vec2 p, vec2 dpx, vec2 dpy, vec2 d, float k, float A, float q, float w, inout vec2 slope, inout float ny, inout float lost) {
         float footprint = max(abs(dot(d, dpx)), abs(dot(d, dpy))); // metres per pixel, across the crests
         float keep = 1.0 - smoothstep(0.0, 1.6, footprint * k);
+        A *= uWaveGain;
         float phase = k * dot(d, p) - w * uTime;
         slope += d * (k * A * cos(phase)) * keep;
         ny += q * k * A * sin(phase) * keep;
@@ -225,7 +253,7 @@ export function createWater({ level, layer = 2, paint = OUTSIDE_THEME.water.pain
           float arm = abs(abs(b) - (hw + max(down, 0.0) * ${f(STYLE.pier.spread)}));
           float broken = smoothstep(0.3, 0.45, wN(vec2((a - uTime * FS) * 0.35, b * 0.5)));
           float wake = (1.0 - smoothstep(${f(STYLE.pier.wake)}, ${f(STYLE.pier.wake)} + px, arm)) * smoothstep(-1.0, 1.0, down)
-            * (1.0 - smoothstep(0.0, ${f(STYLE.pier.length)}, down)) * broken;
+            * (1.0 - smoothstep(0.0, ${f(STYLE.pier.length)} * (0.6 + 0.8 * uWindStrength), down)) * broken;
           float inside = 1.0 - smoothstep(-0.5, 0.5, abs(b) - hw - max(down, 0.0) * ${f(STYLE.pier.spread)});
           float churn = smoothstep(0.55, 0.6, wN((r - FL * uTime * FS) * 0.8)) * smoothstep(-1.0, 0.5, down)
             * (1.0 - smoothstep(0.0, ${f(STYLE.pier.churn)}, down)) * inside;
@@ -244,7 +272,7 @@ export function createWater({ level, layer = 2, paint = OUTSIDE_THEME.water.pain
         vec2 dpx = dFdx(p), dpy = dFdy(p);
         vec2 slope = vec2(0.0);
         float ny = 0.0, lost = 0.0, keep = 0.0, crestMax = 0.0;
-${WAVES.map((w) => `        keep = band(p, dpx, dpy, vec2(${f(w.dir[0])}, ${f(w.dir[1])}), ${f(w.k)}, ${f(w.amplitude)}, ${f(w.q)}, ${f(w.omega)}, slope, ny, lost); crestMax += ${f(w.q * w.k * w.amplitude)} * keep;`).join('\n')}
+${WAVES.map((w) => `        keep = band(p, dpx, dpy, vec2(${f(w.dir[0])}, ${f(w.dir[1])}), ${f(w.k)}, ${f(w.amplitude)}, ${f(w.q)}, ${f(w.omega)}, slope, ny, lost); crestMax += ${f(w.q * w.k * w.amplitude)} * keep * uWaveGain;`).join('\n')}
         vec3 n = normalize(vec3(-slope.x, 1.0 - ny, -slope.y));
         float crest = crestMax > 0.0 ? clamp(ny / crestMax, -1.0, 1.0) : 0.0; // -1 trough .. 1 crest, of what is resolved
 
@@ -274,6 +302,11 @@ ${WAVES.map((w) => `        keep = band(p, dpx, dpy, vec2(${f(w.dir[0])}, ${f(w.
           painted /= 3.0; // the weights' sum: 5 - 0.6 * 2.5
           painted *= 1.0 + ${f(STYLE.paint.value)} * (brush - 0.5) * 2.0;
           refl = mix(refl, painted, uPaint);
+          // Flat painted value: the reflection's lightness stepped into soft bands, its hue kept.
+          float lr = dot(refl, vec3(0.2126, 0.7152, 0.0722));
+          float lq = lr * ${f(STYLE.posterize.bands)};
+          lq = (floor(lq) + smoothstep(0.75, 1.0, fract(lq))) / ${f(STYLE.posterize.bands)};
+          refl = mix(refl, refl * lq / max(lr, 1e-4), ${f(STYLE.posterize.amount)});
         }
         refl = mix(refl, vec3(dot(refl, vec3(0.2126, 0.7152, 0.0722))), uSilt) * mix(vec3(1.0), uFilm, uFilmAmount); // the silt film: keeps the value, takes some of the water's hue
 
@@ -292,12 +325,32 @@ ${WAVES.map((w) => `        keep = band(p, dpx, dpy, vec2(${f(w.dir[0])}, ${f(w.
         body = mix(body, body * 1.6, caustic * uCaustic);
         float lb = dot(body, vec3(0.2126, 0.7152, 0.0722));
         float darker = clamp((lb - dot(refl, vec3(0.2126, 0.7152, 0.0722))) / max(lb, 1e-4), 0.0, 1.0);
-        vec3 col = mix(body, refl, max(fresnel, uShade * darker * uMirrorOn));
+        // Gusts (cat's paws): patches that sweep downwind; the ruffled water there mirrors less of
+        // the sky, so the body shows through, a little cooler: more and larger as it blows harder.
+        vec2 wd = normalize(uWind), wp = vec2(-wd.y, wd.x);
+        vec2 gq = (p - wd * uWindTime * ${f(STYLE.gust.speed)}) * ${f(STYLE.gust.scale)};
+        float gn = wN(gq * vec2(1.0, 1.6)) * 0.65 + wN(gq * 2.7 + 3.3) * 0.35;
+        float gc = mix(${f(STYLE.gust.cutoff[0])}, ${f(STYLE.gust.cutoff[1])}, uWindStrength);
+        float gfw = fwidth(gn) + 1e-4;
+        float gust = smoothstep(gc - gfw, gc + gfw * 2.0, gn);
+        vec3 col = mix(body, refl, max(fresnel * (1.0 - ${f(STYLE.gust.mirror)} * gust), uShade * darker * uMirrorOn));
         // Ripple strokes, from the crest metric of the same waves: pale on the crests, a darker
         // wash in the troughs (paint, in place of glints and foam).
         float strokes = 1.0 - smoothstep(0.0, 1.6, max(length(dpx), length(dpy)) * 2.0); // none where a pixel is wider than the ripples
         col *= 1.0 - 0.16 * strokes * smoothstep(0.55, 0.9, -crest);
         col = mix(col, uPale * uFilm, strokes * smoothstep(0.7, 0.92, crest) * 0.55);
+        // Bold toon swells across the wind, rolling downwind: three flat tones, warped by noise.
+        float wl = mix(${f(STYLE.swell.length[0])}, ${f(STYLE.swell.length[1])}, uWindStrength);
+        float sa = dot(p, wd), sc = dot(p, wp);
+        float sph = (sa - uWindTime * ${f(STYLE.swell.speed)}) / wl + (wN(vec2(sa * 0.02, sc * 0.05)) - 0.5) * ${f(STYLE.swell.warp)};
+        float sw = sin(sph * 6.2832);
+        float sfw = fwidth(sph) * 6.2832 * 1.5 + 1e-4;
+        float swellOn = (1.0 - smoothstep(0.3, 0.7, fwidth(sph))) * (0.35 + 0.65 * uWindStrength) * smoothstep(0.25, 0.6, wN(vec2(sa * 0.012, sc * 0.03) + 2.0));
+        col *= 1.0 - ${f(STYLE.swell.tone)} * smoothstep(0.55 - sfw, 0.55 + sfw, -sw) * swellOn;
+        col = mix(col, max(col, uPale * uFilm * 0.9), ${f(STYLE.swell.tone * 1.6)} * smoothstep(0.75 - sfw, 0.75 + sfw, sw) * swellOn);
+        col = mix(col, col * vec3(0.86, 0.9, 0.97), gust * ${f(STYLE.gust.dark)});
+        float dash = smoothstep(0.62, 0.7, wN(vec2(dot(p, wd) * 1.4, dot(p, wp) * 0.25) - vec2(uWindTime * 3.0, 0.0)));
+        col = mix(col, uPale * uFilm, dash * gust * strokes * 0.35);
         // Painted streaks along the current (the river runs along x): long pale brush marks that
         // drift slowly downstream, stretched 25 to 1, broken up by a second noise (a stylisation).
         vec2 sp = vec2((p.x - uTime * FS) * 0.012, p.y * 0.3);
@@ -314,7 +367,7 @@ ${WAVES.map((w) => `        keep = band(p, dpx, dpy, vec2(${f(w.dir[0])}, ${f(w.
         vec2 dist = (vec2(wN(sq * 0.6 + 3.1), wN(sq * 0.6 + 8.7)) - 0.5) * ${f(2 * STYLE.shapes.distort)};
         float sn = wN(sq + dist) * 0.65 + wN(sq * 2.3 + dist + 4.0) * 0.35;
         float fw = fwidth(sn);
-        float c0 = ${f(STYLE.shapes.cutoff)}, c1 = c0 + max(${f(STYLE.shapes.width)}, 1.3 * fw); // far off, the outline keeps a pixel or so, as an ink line does
+        float c0 = ${f(STYLE.shapes.cutoff)} - 0.08 * (uWindStrength - 0.5), c1 = c0 + max(${f(STYLE.shapes.width)}, 1.3 * fw); // far off, the outline keeps a pixel or so, as an ink line does
         float shape = (smoothstep(c0 - fw, c0 + fw, sn) - smoothstep(c1 - fw, c1 + fw, sn)) + smoothstep(c1 - fw, c1 + fw, sn) * ${f(STYLE.shapes.fill)};
         shape *= 1.0 - smoothstep(${f(4 * STYLE.shapes.width)}, ${f(10 * STYLE.shapes.width)}, fw); // gone where a pixel spans a whole shape
         float bankR = ${f(STYLE.bank.width)} * (0.4 + 0.9 * wN(p * 0.4 - FL * uTime * FS));
@@ -333,7 +386,8 @@ ${WAVES.map((w) => `        keep = band(p, dpx, dpy, vec2(${f(w.dir[0])}, ${f(w.
               : uView < 5.5 ? body
               : uView < 6.5 ? vec3(crest * 0.5 + 0.5)
               : uView < 7.5 ? vec3(sqrt(lost) * 20.0)
-              : vec3(foam);
+              : uView < 8.5 ? vec3(foam)
+              : vec3(gust, 0.5 + 0.5 * sw * swellOn, swellOn);
         }
         gl_FragColor = vec4(col, 1.0);
       }
@@ -357,6 +411,19 @@ ${WAVES.map((w) => `        keep = band(p, dpx, dpy, vec2(${f(w.dir[0])}, ${f(w.
   return {
     material,
     target,
+    /** The wind: strength 0..1 and, if given, the direction it blows towards [x, z]. */
+    setWind(strength, dir) {
+      const U = material.uniforms;
+      U.uWindStrength.value = THREE.MathUtils.clamp(strength, 0, 1);
+      if (dir) U.uWind.value.set(dir[0], dir[1]).normalize();
+      U.uWaveGain.value = THREE.MathUtils.lerp(STYLE.wind.waves[0], STYLE.wind.waves[1], U.uWindStrength.value);
+    },
+    /** Moves the water to time t (s): the wind's run grows by its strength, so a change of wind never jumps. */
+    tick(t) {
+      const U = material.uniforms;
+      U.uWindTime.value += Math.max(0, t - U.uTime.value) * (0.3 + 0.7 * U.uWindStrength.value);
+      U.uTime.value = t;
+    },
     /** The bridge's pier footprints (bridge.js pierFootprints), for the foam round them. */
     setPiers(footprints) {
       const U = material.uniforms;
