@@ -243,14 +243,19 @@ export function rainTreesAtStairs(entries, { place, forecourt: [f0, f1] }) {
   for (const s of [place(f0, 14), place(f1, 14)]) {
     const d = (e) => Math.hypot(e.at[0] - s[0], e.at[2] - s[2]);
     const e = trees.reduce((a, b) => (d(b) < d(a) ? b : a));
-    Object.assign(e, { group: 'proposed: rain tree (by the stairs)', seed: 1 });
+    Object.assign(e, { group: 'proposed: rain tree (by the stairs)', seed: 1, leaves: SHORE_ROW.leaves });
+    // The tall kapok and the trumpet tree read as bare (pale, sparse crowns), so near the stairs
+    // they become rain trees too (the user's ask, 2026-12-03); seed 4 is the rain tree's other look.
+    for (const t of trees) if ((t.seed === 3 || t.seed === 5) && d(t) < STAIR_FULL) Object.assign(t, { seed: 4, leaves: SHORE_ROW.leaves });
   }
 }
+const STAIR_FULL = 40; // m from a stair's top within which every tree has a full crown
 
 /**
  * The old kapok by the left side stair, behind the bridge's ramp, read as a bare tree (its leaf
  * clumps are drawn small near the stairs, and its crown is thin): it becomes a rain tree, with a
- * pink trumpet tree beside it (the user's ask, 2026-11-26). `seed`: kuchingTree.js DESIGN_BY_SEED
+ * pink trumpet tree beside it (the user's ask, 2026-11-26). The trumpet read as bare too, so it is
+ * a second rain tree, and both stair trees take the shore row's bigger leaf clumps (2026-12-03). `seed`: kuchingTree.js DESIGN_BY_SEED
  * (1 rain tree, 2 old kapok, 3 trumpet). The trumpet stands TRUMPET_BESIDE metres from it, to
  * one side as seen from the stair, the first side `free(entry)` allows (the bridge), else behind.
  */
@@ -260,9 +265,9 @@ export function bareKapokToRainAndTrumpet(entries, { place, forecourt: [f0], fre
   const d = (e) => Math.hypot(e.at[0] - s[0], e.at[2] - s[2]);
   const kapok = entries.filter((e) => e.kind === 'tree' && e.seed === 2 && /by the stairs/.test(e.group)).sort((a, b) => d(a) - d(b))[0];
   if (!kapok) return;
-  Object.assign(kapok, { seed: 1, leaves: 1 });
+  Object.assign(kapok, { seed: 1, leaves: SHORE_ROW.leaves });
   const n = Math.hypot(kapok.at[0] - s[0], kapok.at[2] - s[2]) || 1;
   const ax = (kapok.at[0] - s[0]) / n, az = (kapok.at[2] - s[2]) / n;
-  const tries = [[az, -ax], [-az, ax], [ax, az]].map(([dx, dz]) => ({ ...kapok, at: [kapok.at[0] + dx * TRUMPET_BESIDE, kapok.at[1], kapok.at[2] + dz * TRUMPET_BESIDE], seed: 3, height: kapok.height * 0.8, width: kapok.width * 0.8, yaw: kapok.yaw + 2 }));
+  const tries = [[az, -ax], [-az, ax], [ax, az]].map(([dx, dz]) => ({ ...kapok, at: [kapok.at[0] + dx * TRUMPET_BESIDE, kapok.at[1], kapok.at[2] + dz * TRUMPET_BESIDE], seed: 4, height: kapok.height * 0.85, width: kapok.width * 0.85, yaw: kapok.yaw + 2 }));
   entries.push(tries.find(free) ?? tries[2]);
 }
