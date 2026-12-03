@@ -39,7 +39,7 @@ import { buildFarFur } from './fur.js';
 import { bladePatches, farBankProposal, nearBankProposal, farBankShoreRow, rainTreesAtStairs, SHORE_ROW, bareKapokToRainAndTrumpet } from './plants.js';
 import { BRIDGE, bridgePoint, bridgeClash, underBridge } from './bridgePlace.js';
 import { buildLayoutPlaceholders } from './landscapePlan.js';
-import { farBankPlanEntries, plannedOut } from './farBankPlan.js';
+import { farBankPlanEntries, farBankPlanFlora, plannedOut } from './farBankPlan.js';
 import { buildFloraStylised } from '../../vegetation/stylised.js';
 import { buildNearWaterfront } from './waterfront.js';
 import { planAssembly, compileAssembly } from './assembly.js';
@@ -126,6 +126,12 @@ export function createRiverside({ gradientMap, seed = 0, fog, haze = OUTSIDE_THE
     floraEntries.push(...farBankShoreRow({ place, forecourt, avoid, bridgeFoot: bridgePoint(BRIDGE.model.ends[0], S.bridge), underBridge }));
     rainTreesAtStairs(floraEntries, { place, forecourt });
     bareKapokToRainAndTrumpet(floraEntries, { place, forecourt, free: (e) => !clash(e, e.at[0], e.at[2]) });
+    // The far bank planting plan (farBankPlan.js, the user's OK 2026-12-03): the trees it takes out
+    // go, and its plants go in. Under ?layout=plan the plan is drawn as placeholders instead.
+    if (layout !== 'plan') {
+      for (let i = floraEntries.length - 1; i >= 0; i--) if (floraEntries[i].kind === 'tree' && plannedOut(floraEntries[i])) floraEntries.splice(i, 1);
+      floraEntries.push(...farBankPlanFlora(groundAt, { leaves: SHORE_ROW.leaves }));
+    }
   }
   if (want('forecourt')) reports.forecourt = buildForecourt(w); // the Assembly's river front on the embankment (pass e7)
   if (want('waterfront')) reports.waterfront = buildNearWaterfront(w); // our side: the waterfront's street and railing (pass e11)

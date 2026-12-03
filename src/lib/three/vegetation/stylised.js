@@ -43,6 +43,7 @@ const PLANT_OF = [
   [/^proposed: bougainvillea/, bougainvillea], // outside the middle window (riverside/index.js)
   [/^proposed: step planting \(oak bush\)$/, oakBush], // by the Assembly's side stairs
   [/^proposed: near bank shrub/, oakBush], // our side's planted bank (riverside/nearLayout.js)
+  [/^proposed: far bank bush/, oakBush], // the far bank planting plan (riverside/farBankPlan.js)
   [/^proposed: step planting \(bougainvillea\)$/, bougainvillea],
 ];
 // Drawn at the size their session modelled them, not scaled to the entry's height. Scaling also
