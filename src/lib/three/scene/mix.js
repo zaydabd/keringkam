@@ -14,7 +14,7 @@
 //   1. One light: every plant's shadow tone takes the same cool sky-light tint and its light tone
 //      the same warm sunlight tint (a multiply, as light does: each keeps its own colour).
 //   2. Strength: each plant's colours, the ground paint and the house's lawn get more saturation
-//      in their own hue; the street's bricks a little lighter. The railing keeps its black.
+//      in their own hue. Nothing is made lighter. The railing keeps its black.
 // All values are design choices, tuned in the window and street shots.
 
 import * as THREE from 'three';
@@ -27,18 +27,18 @@ export const MIX = {
     shadow: [0.94, 0.98, 1.08], // the sky's cool light in the shadows
     sun: [1.06, 1.02, 0.94], // the sun's warm light on the lit side
   },
-  // 2. Strength: saturation and lightness multipliers, each colour in its own hue (1 = as built)
-  foliage: { saturation: 1.3, sunLight: 1.06 }, // sunLight: the lit tone a little brighter, so sunlit leaves glow
+  // 2. Strength: saturation multipliers, each colour in its own hue (1 = as built). Nothing is
+  // made lighter: lightening washes colour out (the user's no-bleach rule).
+  foliage: { saturation: 1.3 },
   ground: { saturation: 1.35 }, // the riverside's painted ground: street, banks, forecourt, bridge, Assembly
   lawn: { saturation: 1.35 }, // the grass round the house
-  paving: { gain: 1.3 }, // the waterfront street's painted bricks: lighter
 };
 
 const hsl = { h: 0, s: 0, l: 0 };
-/** Saturation and lightness scaled; the hue is never touched. */
-function strengthen(c, saturation = 1, light = 1) {
+/** Saturation scaled; the hue and lightness are never touched. */
+function strengthen(c, saturation = 1) {
   c.getHSL(hsl);
-  c.setHSL(hsl.h, Math.min(1, hsl.s * saturation), Math.min(1, hsl.l * light));
+  c.setHSL(hsl.h, Math.min(1, hsl.s * saturation), hsl.l);
   return c;
 }
 const tint = (c, t) => c.setRGB(c.r * t[0], c.g * t[1], c.b * t[2]);
@@ -48,7 +48,7 @@ function mixTones(u) {
   const F = MIX.foliage;
   strengthen(tint(u.tone0.value, MIX.light.shadow), F.saturation);
   strengthen(u.tone1.value, F.saturation);
-  strengthen(tint(u.tone2.value, MIX.light.sun), F.saturation, F.sunLight);
+  strengthen(tint(u.tone2.value, MIX.light.sun), F.saturation);
 }
 
 /** Vertex colours made stronger in their own hue, in place. */
@@ -68,11 +68,10 @@ function strengthenVertexColours(attr, saturation) {
  * for the console.
  */
 export function applyMix({ roots, ground, groundRoot }) {
-  const stats = { plants: 0, painted: 0, paving: 0, lawn: 0 };
+  const stats = { plants: 0, painted: 0, lawn: 0 };
   if (!MIX.on) return stats;
   const seenU = new Set();
   const seenG = new Set();
-  const seenM = new Set();
   for (const root of roots) {
     root?.traverse((o) => {
       for (const m of [o.material].flat()) {
@@ -89,11 +88,6 @@ export function applyMix({ roots, ground, groundRoot }) {
             seenG.add(attr);
             strengthenVertexColours(attr, MIX.ground.saturation);
             stats.painted++;
-          }
-          if (o.name === 'paving' && !seenM.has(m)) {
-            seenM.add(m);
-            m.color.multiplyScalar(MIX.paving.gain);
-            stats.paving++;
           }
         }
       }
