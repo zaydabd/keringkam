@@ -348,6 +348,10 @@ export const OUTSIDE_THEME = {
   kiosk: styled({ gold: BUILT.kioskGold, goldShade: BUILT.kioskGoldShade }, ASSEMBLY_STYLE),
 
   bridge: BUILT.bridge, // bridge.js, linear
+  // The banners hung along the bridge's railings (bridge.js flagGeometry; the user's photos show a
+  // row of small Sarawak flags there): top to bottom stripes [colour, share of the height], after the
+  // state flag's yellow, red and black (the black kept thin, as on the flag).
+  bridgeFlags: [['#f2c21b', 0.45], ['#c8241c', 0.37], ['#1e1a18', 0.18]],
 
   // The far bank's grass fur (?flora=stylised): the ground under it (grass.js) and its blades (fur.js).
   fur: { ground: PLANT.furGround, short: PLANT.furShort, tall: PLANT.furTall },

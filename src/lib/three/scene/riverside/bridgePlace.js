@@ -15,6 +15,10 @@ export const BRIDGE = {
   crease: 40, // degrees: smooth normals round the tubes, hard edges on the boxes
   // The painted albedo (a stylisation, judged in test renders): brush-stroke lightening, warm and
   // cool dabs, painted light, worn edges, world-scale colour drift.
+  // The banners on the railings (bridge.js flagGeometry), metres: one every `spacing` along the deck's
+  // edges, `width` wide, from `from` to `to` above the walk (just under the rail's top, about 1.35 m).
+  // Design choices: the user's photo shows them about this size and close together.
+  flags: { spacing: 2.6, width: 1.1, from: 0.45, to: 1.15, deck: 3.0 }, // deck: model y above which the walk counts as the deck (not the ramps' lower turns)
   paint: { stroke: 0.9, hue: 0.45, bake: 0.85, edge: 0.5, vary: 0.6, rim: 0.06, shine: 0.35, wet: 2.2 }, // rim: brighter where the sun is square on; shine: the gold roofs' glint; wet: metres of dark wet pier above the water
 };
 

@@ -270,7 +270,7 @@ export function createRiverside({ gradientMap, seed = 0, fog, haze = OUTSIDE_THE
   // file, so it is added after the budget (about 52,000 triangles; stats.bridge once loaded).
   let bridgePending = false;
   if (want('bridge')) {
-    const bridge = createBridge({ place: S.bridge, water: S.water, bankY: S.ground, material: toon({ side: THREE.DoubleSide }), painted: !mode, sun });
+    const bridge = createBridge({ place: S.bridge, water: S.water, bankY: S.ground, material: toon({ side: THREE.DoubleSide }), flagMaterial: toon({ side: THREE.DoubleSide }), painted: !mode, sun });
     disposables.push(bridge);
     group.add(bridge.mesh);
     bridgePending = true;

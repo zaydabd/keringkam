@@ -24,6 +24,8 @@ import modelUrl from '../../../../assets/models/darul-hana-bridge.bin?url';
 import { createContract } from './contract.js';
 import { NO_INK_LAYER, SOFT_INK_LAYER, MIRROR_LAYER } from '../layers.js';
 import { OUTSIDE_THEME } from '../themes/index.js';
+import { rgb } from '../world/site.js';
+import { sub, cross } from '../../../utils/vec3.js';
 import { BRIDGE, bridgePoint, bridgePiers, inRiver } from './bridgePlace.js';
 
 export { BRIDGE, bridgePoint, bridgePiers, inRiver };
@@ -188,6 +190,76 @@ export function foamGeometry(parts, { place, water }, color) {
   return g;
 }
 
+/**
+ * Small banners along both edges of the deck, hung on the railings (BRIDGE.flags): the walk's
+ * open edges (edges of one triangle only) above the ramps' lower turns, walked one after another,
+ * a banner every `spacing` metres. Each is a double-sided card of horizontal stripes, `colours`
+ * [[r, g, b], share of the height] top first. Returns { geometry, count }.
+ */
+export function flagGeometry(parts, at, colours) {
+  const F = BRIDGE.flags, P = placed(parts.walk.position, 'walk', at), I = parts.walk.index;
+  const deckY = at.bankY + (F.deck - BRIDGE.model.ground) * BRIDGE.scale;
+  // the walk's top outline: an edge between a level triangle (the deck's top) and a steep one that
+  // hangs below it (the deck's side)
+  const v = (i) => [P[i * 3], P[i * 3 + 1], P[i * 3 + 2]];
+  const tris = new Map(); // edge key -> [{ level, cy }]; keyed by place, so unwelded copies of a vertex match
+  const id = (i) => v(i).map((x) => Math.round(x * 1000)).join(':');
+  const ends = new Map(); // edge key -> its two vertex indices
+  const key = (a, b) => {
+    const [ka, kb] = [id(a), id(b)], k = ka < kb ? `${ka}|${kb}` : `${kb}|${ka}`;
+    if (!ends.has(k)) ends.set(k, [a, b]);
+    return k;
+  };
+  for (let t = 0; t < I.length; t += 3) {
+    const [a, b, c] = [I[t], I[t + 1], I[t + 2]].map(v);
+    const n = cross(sub(b, a), sub(c, a)), l = Math.hypot(...n) || 1;
+    const level = Math.abs(n[1] / l) > 0.8, cy = (a[1] + b[1] + c[1]) / 3;
+    for (const [p, q] of [[I[t], I[t + 1]], [I[t + 1], I[t + 2]], [I[t + 2], I[t]]]) {
+      const k = key(p, q);
+      if (!tris.has(k)) tris.set(k, []);
+      tris.get(k).push({ level, cy });
+    }
+  }
+  const seen = new Map();
+  for (const [k, list] of tris) {
+    const [p, q] = ends.get(k).map(v), ey = (p[1] + q[1]) / 2;
+    if (list.length === 2 && list.some((x) => x.level) && list.some((x) => !x.level && x.cy < ey - 1e-4)) seen.set(k, 1);
+  }
+  const pos = [], col = [];
+  const placedAt = [];
+  let carry = 0, count = 0;
+  for (const [k, n] of seen) {
+    if (n !== 1) continue;
+    const [a, b] = ends.get(k).map(v);
+    if (a[1] < deckY || b[1] < deckY) continue;
+    const len = Math.hypot(b[0] - a[0], b[2] - a[2]);
+    if (len < 1e-3) continue;
+    const u = [(b[0] - a[0]) / len, (b[2] - a[2]) / len];
+    for (let d = F.spacing - carry; d <= len; d += F.spacing) {
+      const t = d / len, c = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+      const h = F.width / 2;
+      const x0 = c[0] - u[0] * h, z0 = c[2] - u[1] * h, x1 = c[0] + u[0] * h, z1 = c[2] + u[1] * h;
+      // one banner per place: edges are walked in no order, so two can land side by side
+      if (placedAt.some((o) => Math.hypot(o[0] - c[0], o[1] - c[1], o[2] - c[2]) < F.spacing * 0.7)) continue;
+      placedAt.push(c);
+      let yTop = c[1] + F.to;
+      for (const [colour, share] of colours) {
+        const yBot = yTop - (F.to - F.from) * share;
+        pos.push(x0, yBot, z0, x1, yBot, z1, x1, yTop, z1, x0, yBot, z0, x1, yTop, z1, x0, yTop, z0);
+        for (let q = 0; q < 6; q++) col.push(...colour);
+        yTop = yBot;
+      }
+      count++;
+    }
+    carry = (carry + len) % F.spacing;
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.computeVertexNormals();
+  return { geometry: g, count };
+}
+
 /** What was built, measured. Throws on a failed check. */
 export function checkBridge(geometry, { place, water, bankY }) {
   const B = BRIDGE;
@@ -211,7 +283,7 @@ export function checkBridge(geometry, { place, water, bankY }) {
  * `material` is the scene's toon paint; the painted albedo is added to it here (not in the flat,
  * clay and silhouette checks: `painted` false). `sun`: the direction to the sun (world).
  */
-export function createBridge({ place, water, bankY, material, painted, sun = new THREE.Vector3(0, 1, 0) }) {
+export function createBridge({ place, water, bankY, material, flagMaterial = null, painted, sun = new THREE.Vector3(0, 1, 0) }) {
   const colors = { ...OUTSIDE_THEME.bridge, roof: OUTSIDE_THEME.assembly.gold };
   if (painted) paintBridge(material, { water, sun });
   const group = new THREE.Group();
@@ -229,6 +301,7 @@ export function createBridge({ place, water, bankY, material, painted, sun = new
   const soft = make('bridge-soft', material, [NO_INK_LAYER, SOFT_INK_LAYER, MIRROR_LAYER]);
   const foamMaterial = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false });
   const foam = painted ? make('bridge-foam', foamMaterial, [NO_INK_LAYER]) : null;
+  const flags = painted && flagMaterial ? make('bridge-flags', flagMaterial, [NO_INK_LAYER, MIRROR_LAYER]) : null;
   const lineMaterial = new THREE.LineBasicMaterial({ color: new THREE.Color(...colors.cable) });
   const lines = new THREE.LineSegments(new THREE.BufferGeometry(), lineMaterial);
   lines.name = 'bridge-cables';
@@ -253,8 +326,15 @@ export function createBridge({ place, water, bankY, material, painted, sun = new
       set(soft, bridgeGeometry(parts, at, colors, SOFT));
       if (foam) set(foam, foamGeometry(parts, at, colors.foam));
       set(lines, cableLines(parts, at, colors.cable).geometry);
+      let flagCount = 0;
+      if (flags) {
+        const f = flagGeometry(parts, at, OUTSIDE_THEME.bridgeFlags.map(([hex, share]) => [rgb(hex), share]));
+        set(flags, f.geometry);
+        flagCount = f.count;
+      }
       const report = checkBridge(inked.geometry, at);
       report.triangles = (inked.geometry.attributes.position.count + soft.geometry.attributes.position.count) / 3;
+      report.flags = flagCount;
       return report;
     });
   return {
