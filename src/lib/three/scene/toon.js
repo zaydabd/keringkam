@@ -294,7 +294,12 @@ export function createOutline(renderer, scene, camera, { layer = INK_LAYER, ink 
   const material = new THREE.ShaderMaterial({ ...OUTLINE_SHADER, uniforms: THREE.UniformsUtils.clone(OUTLINE_SHADER.uniforms) });
   const masks = (Array.isArray(mask) ? mask : mask ? [mask] : []).map(({ layer: maskLayer, map, cover = 0, cells = 1 }) => {
     map.updateMatrix();
-    return { layer: maskLayer, material: new THREE.ShaderMaterial({ uniforms: { map: { value: map }, uvTransform: { value: map.matrix }, cover: { value: cover }, cells: { value: cells } }, vertexShader: MASK_VERTEX, fragmentShader: MASK_FRAGMENT, side: THREE.DoubleSide }) };
+    const material = new THREE.ShaderMaterial({ uniforms: { map: { value: map }, uvTransform: { value: map.matrix }, cover: { value: cover }, cells: { value: cells } }, vertexShader: MASK_VERTEX, fragmentShader: MASK_FRAGMENT, side: THREE.DoubleSide });
+    // Only the cards have `corner` and `kind`. Without these defaults a mesh that lacks them (the
+    // window lattice, the bridge's soft parts) read whatever value the GPU last held there, so its
+    // mask was drawn shifted off it: the lattice's pattern showed as ghost lines on the walls.
+    material.defaultAttributeValues = { ...material.defaultAttributeValues, corner: [0, 0], kind: [0] };
+    return { layer: maskLayer, material };
   });
   material.uniforms.ink.value.set(ink);
   const clear = new THREE.Color();
