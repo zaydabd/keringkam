@@ -144,7 +144,8 @@ export function createRiverside({ gradientMap, seed = 0, fog, haze = OUTSIDE_THE
   }
 
   // --- Boats: Kuching river taxis (boats.js; planned, compiled, checked against photos) ---------
-  if (want('boats')) {
+  // Off by default since 2026-12-03 (the user: they look bad); ?stage=boats still builds them.
+  if (stage?.includes('boats')) {
     reports.boats = S.boats.map((b) => compileBoat(planBoat(PENAMBANG, b.scheme), w, b, S.water));
     reports.boatPlacement = checkBoats(S.boats); // where they sit in the window shot (placement.js)
   }

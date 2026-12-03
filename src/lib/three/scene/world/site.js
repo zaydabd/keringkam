@@ -61,7 +61,11 @@ export const SITE = {
   // the far ramp behind the far bank's planting, left of the Assembly. Found by a search over
   // turns and moves against the scene's own checks (the far boat clear of the piers, the far
   // railing's gaps).
-  bridge: { x: 26, z: -102, yaw: 140, mirror: -1, piersInRiver: 2 },
+  // 2026-12-03: the user found it too near. Moved further down the river (research/tools/bridge-search.mjs:
+  // the tower in the window about 112 m from the eye, was 74; bearing -4, was -9; both piers at
+  // least 12 m from either bank; the far ramp lands on the far terrace, 136 m from the Assembly).
+  // Was { x: 26, z: -102, yaw: 140, mirror: -1 }.
+  bridge: { x: 18, z: -152, yaw: 120, mirror: -1, piersInRiver: 2 },
   assembly: { x: 127, z: -225 }, // bearing +31, 254 m: where R3 has it, at the right edge of the window and about as big; the right curtain may cover part of it (agreed with the user)
   boats: [
     // Both bows head left and away, towards the bridge, seen three-quarter from the window (pass
