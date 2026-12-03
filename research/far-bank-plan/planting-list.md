@@ -10,67 +10,64 @@ Every proposed plant that can be seen from the house window, by zone. x and z ar
 
 | No. | Plant | Height (m) | Crown (m) | x | z |
 |---|---|---|---|---|---|
-| 5 | rain tree | 11.2 | 9 | 5.1 | -153.2 |
-| 9 | rain tree | 12.9 | 9 | 19 | -188.6 |
-| 10 | old kapok | 13 | 8 | 13.5 | -184.4 |
+| 8 | old kapok | 12.4 | 8 | 19 | -188.6 |
+| 9 | rain tree | 12.9 | 9 | 13.9 | -183.6 |
 
-- 6 x bush (under the clump)
+- 3 x bush (under the clump)
 
 ## Zone 4 right grove
 
 | No. | Plant | Height (m) | Crown (m) | x | z |
 |---|---|---|---|---|---|
-| 14 | rain tree | 13.4 | 9 | 96.2 | -72.2 |
-| 15 | pink trumpet | 8.2 | 6 | 97.8 | -79.2 |
-| 20 | rain tree | 10.8 | 9 | 125 | -95.6 |
-| 23 | rain tree | 11.8 | 9 | 132 | -98.5 |
+| 13 | rain tree | 11.1 | 8.4 | 96.2 | -72.2 |
+| 14 | rain tree | 13.4 | 9 | 91.3 | -67 |
+| 19 | rain tree | 10.5 | 9 | 125 | -95.6 |
+| 22 | rain tree | 10.8 | 9 | 132.4 | -93.8 |
+| 23 | old kapok | 11.8 | 8 | 132.2 | -100.9 |
+
+- 1 x bush (under the clump)
 
 ## Zone 5 apron
 
 | No. | Plant | Height (m) | Crown (m) | x | z |
 |---|---|---|---|---|---|
-| 70 | pink trumpet | 8.4 | 6 | 35 | -183 |
+| 69 | rain tree | 11.6 | 8.4 | 35 | -183 |
 
 - 18 x bush (base band)
 
 ## Zone 6 bridge landing
 
-- 22 x bush (ramp foot)
+- 43 x bush (ramp foot)
 
 ## Zone 7 backdrop
 
 | No. | Plant | Height (m) | Crown (m) | x | z |
 |---|---|---|---|---|---|
-| 94 | rain tree | 12.8 | 9 | 70.7 | -279.8 |
-| 95 | tall kapok | 21.3 | 8 | 79.1 | -289.5 |
-| 96 | rain tree | 10.9 | 9 | 88.6 | -299.1 |
-| 97 | rain tree | 11.7 | 9 | 96 | -303 |
-| 113 | tall kapok | 20.9 | 8 | 66.8 | -289.3 |
-| 114 | rain tree | 10.3 | 9 | 76 | -296.2 |
-| 115 | tall kapok | 18.2 | 8 | 82.7 | -304.9 |
-| 116 | rain tree | 10.1 | 9 | 91.6 | -313.9 |
+| 114 | old kapok | 12.5 | 8 | 69.9 | -281.7 |
+| 115 | rain tree | 10.7 | 9 | 86.7 | -296.1 |
+| 116 | old kapok | 13.8 | 8 | 93 | -305.1 |
+| 129 | old kapok | 12.3 | 8 | 67.1 | -290.3 |
+| 130 | rain tree | 10.6 | 9 | 74.9 | -294.4 |
+| 131 | rain tree | 11.9 | 9 | 82.2 | -302.8 |
+| 132 | old kapok | 14.2 | 8 | 85.8 | -313 |
+| 133 | old kapok | 12.9 | 8 | 98.5 | -318.8 |
 
 ## Zone 8 parkland
 
 | No. | Plant | Height (m) | Crown (m) | x | z |
 |---|---|---|---|---|---|
-| 139 | pedada | 8.8 | 5 | -140.9 | -331.3 |
-| 142 | old kapok | 10.1 | 8 | -116.2 | -283.5 |
-| 143 | rain tree | 11.7 | 9 | -70 | -282.7 |
-| 144 | rain tree | 12.9 | 9 | -74.1 | -276.6 |
-| 145 | rain tree | 13.6 | 9 | -77.2 | -288 |
-| 146 | old kapok | 10.2 | 8 | -63.8 | -292.6 |
-| 147 | rain tree | 10.9 | 9 | -81.1 | -280.3 |
-| 148 | rain tree | 11.5 | 9 | -38.7 | -236.3 |
-| 149 | pedada | 7.4 | 5 | -31.5 | -236.8 |
-| 150 | rain tree | 11.2 | 9 | -38.1 | -243.2 |
+| 154 | pedada | 7.1 | 5 | -141.7 | -334.2 |
+| 156 | old kapok | 12.9 | 8 | -118.8 | -283.1 |
+| 157 | rain tree | 10.2 | 9 | -70 | -282.7 |
+| 158 | rain tree | 10.9 | 9 | -72.9 | -275.9 |
+| 159 | rain tree | 13.8 | 9 | -78.1 | -286.5 |
+| 160 | rain tree | 11.5 | 9 | -65.8 | -293.6 |
+| 161 | rain tree | 10.5 | 9 | -80.5 | -278.3 |
+| 162 | rain tree | 10.3 | 9 | -38.7 | -236.3 |
 
 ## Trees taken out
 
 | Today | Plant | x | z | Why |
 |---|---|---|---|---|
 | E29 | rain tree | 30.9 | -145.0 | remove (zone 3: in the main view) |
-| E30 | tall kapok | 29.7 | -136.0 | remove (zone 3: in the main view) |
-| E76 | rain tree | 32.5 | -134.8 | remove (zone 3: in the main view) |
-| E111 | rain tree | 29.5 | -94.8 | remove (zone 1: every other tree in the view) |
-| E134 | pink trumpet | 36.3 | -131.6 | remove (zone 3: in the main view) |
+| E30 | rain tree | 27.7 | -133.8 | remove (zone 3: in the main view) |

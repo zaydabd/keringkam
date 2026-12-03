@@ -5,11 +5,13 @@ landscape architect's drawings go: a map with every plant on it, a planting list
 spot was checked against, and the build steps. The spots were worked out with the scene's own
 ground, bridge and building shapes (a probe script; the scene is not changed yet).
 
-**Fitted to the view from the house (2026-12-03).** Only what the house shows gets planted. Each
-plant was projected into the window shot (looking ahead, and turned fully left and right with the
-pointer) and the seat shot, and kept only if part of it falls where the room's windows show the
-outside, clear of the walls, curtains and vines, and not behind the Assembly. The seat shows almost
-none of the far bank (its windows look up at the bridge), so the window shot decides.
+**Fitted to the view from the house, and refitted to the moved bridge (2026-12-03).** Only what
+the house shows gets planted. Each plant was projected into the window shot (looking ahead, and
+turned fully left and right with the pointer) and the seat shot, and kept only if part of it falls
+where the room's windows show the outside, clear of the walls, curtains and vines, and not behind
+the Assembly. The seat shows almost none of the far bank (its windows look up at the bridge), so the
+window shot decides. The bridge now crosses further down the river, and its far end lands on the
+lawn left of the Assembly; the plan was worked out again on that ground.
 
 ![Planting map](planting-map.png)
 
@@ -24,33 +26,34 @@ Every tree and its spot is in [planting-list.md](planting-list.md).
 
 | | Trees | Bushes and beds |
 |---|---|---|
-| Planted today | 134 (71 seen from the window) | (bank grass and the stair planting) |
-| Taken out | 5 (the 3 hidden ones in the view stay) | |
-| Added | 26 (was 70) | 49 (was 80) |
-| After | 155 | 49 |
+| Planted today | 135 (72 seen from the window) | (bank grass and the stair planting) |
+| Taken out | 2 | |
+| Added | 24 | 68 |
+| After | 157 | 68 |
 
 ## What the window shows
 
-- The far bank is seen as a narrow band just above the river: the bridge landing, the stairs, the
-  ground left of them, and the Assembly's left side and front. The Assembly itself is mostly behind
-  the right curtain and the wall between the windows.
-- The bank right of the stairs, close to the house (the dense rows planted earlier), is outside the
-  window's frame. So is most of the ground behind and right of the Assembly.
-- 63 of today's 134 trees can't be seen from the window. They stay (they cost drawing time but
-  removing them is a separate choice; see section 6).
+- The far bank is seen as a narrow band just above the river: the bridge's far landing and ramps,
+  the stairs, the ground left of them, and the Assembly's left side and front. The Assembly itself
+  is mostly behind the right curtain and the wall between the windows.
+- The bank right of the stairs, close to the house, is outside the window's frame. So is most of
+  the ground behind and right of the Assembly.
+- 63 of today's 135 trees can't be seen from the window. They stay (see section 6).
 
-## Changes from the first draft
+## Changes for the moved bridge
 
-- **Zone 2 stairs:** 3 flower beds, not 4 (one is hidden).
-- **Zone 4 left grove:** unchanged, all of it shows (3 trees, 6 bushes).
-- **Zone 4 right grove:** only 4 of its 8 trees show, and none of its bushes. The hidden pink
-  trumpet's colour moves to the visible tree nearest the view (no. 15).
-- **Zone 5 apron:** the 18 bushes on the Assembly's left and front, not 42; one pink trumpet (by the
-  left side kiosk), not 2.
-- **Zone 6 bridge landing:** unchanged, all 22 bushes.
-- **Zone 7 backdrop:** only the 8 trees left of the Assembly show (5 rain trees, 3 tall kapok); the
-  other 32 of the belt are dropped. They frame the building's left edge from the window.
-- **Zone 8 long left bank:** 10 of the 17 trees show.
+- **Zone 6 bridge landing:** the landing is now longer and closer to the view, so 43 bushes line
+  its low decks and ramps (was 22).
+- **Zone 4 left grove:** 2 trees and 3 bushes; the bridge's new landing takes the rest of its
+  ground.
+- **Zone 1 view:** only 2 trees come out of the view to the Assembly (was 5); the others are now
+  outside it or hidden.
+- **Full crowns only:** the pink trumpet and the tall kapok read as bare from the house (you saw
+  this by the stairs), so the plan uses rain trees and old kapoks only. The trumpets became rain
+  trees and the backdrop's tall kapoks became old kapoks.
+
+Per zone: stairs 3 flower beds; left grove 2 trees, 3 bushes; right grove 5 trees, 1 bush; apron
+18 bushes, 1 tree; bridge landing 43 bushes; backdrop 8 trees; parkland 8 trees.
 
 The zone notes below are the first draft's; where they differ, the list above wins.
 
@@ -117,7 +120,7 @@ A new tree is left out if it breaks any of these. The probe skipped 9 spots this
 1. **Code the zones.** Replace the test layout (`riverside/landscapePlan.js`) with a far bank plan
    module: one config block with every number above, and one small function per zone that returns
    plant entries. The probe script becomes that module.
-2. **Thin the view.** In `riverside/index.js`, after today's trees are placed, drop the 8 trees the
+2. **Thin the view.** In `riverside/index.js`, after today's trees are placed, drop the 2 trees the
    plan takes out, then add the plan's plants.
 3. **Name the plants.** New entries use the existing group names, so the scene draws the right
    models: `proposed: rain tree (...)` with the design's seed for the Kuching trees, `proposed:
@@ -127,7 +130,7 @@ A new tree is left out if it breaks any of these. The probe skipped 9 spots this
    view and the window view to approve. This also checks what this probe could not: a plant hidden
    behind another tree, the bridge or the top of the bank.
 5. **Checks in the tests.** Add a test that fails if any tree breaks the 5 rules above.
-6. **Speed.** 26 more detailed trees and 49 bushes. Measure the frame time and the draw calls
+6. **Speed.** 24 more detailed trees and 68 bushes. Measure the frame time and the draw calls
    before and after.
 7. **Real trees.** Switch the placeholders to the detailed models. Check from the window, the
    street and above, then send before and after pictures.
@@ -137,6 +140,6 @@ A new tree is left out if it breaks any of these. The probe skipped 9 spots this
 
 - The 63 trees planted today that the window can't see: keep them (default), or take them out to
   save drawing time.
-- The 5 trees taken out of the view to the Assembly: the Assembly hardly shows from the window, so
+- The 2 trees taken out of the view to the Assembly: the Assembly hardly shows from the window, so
   they could also stay.
 - The window pictures are 1400 x 1000. A wider screen shows a little more at the sides.
