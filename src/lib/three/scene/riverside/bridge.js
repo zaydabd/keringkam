@@ -43,7 +43,7 @@ const SOFT = ['body', 'cable'];
 // A tower pier's foot lies within this of its centre (model units; measured 5.1 to 5.5). The pier
 // part also holds the ramps' feet on the banks, at the same height, 29 and more away.
 const PIER_REACH = 8;
-const SPLASH = { spacing: 3.0, width: 4.5, rows: [[0.2, 1.6], [1.2, 0.9]], sink: 0.1, facing: 0.3, beat: 1.4, low: 0.35 };
+const SPLASH = { spacing: 4.2, width: 3.6, rows: [[0.2, 0.8]], sink: 0.1, facing: 0.3, beat: 1.4, low: 0.25 }; // 2026-12-03: the user found them "a bit much": one row, lower, fewer (was spacing 3, width 4.5, rows 1.6 m and 0.9 m, low 0.35)
 
 /** Reads the model file (see scripts/build-bridge.mjs for the layout). */
 function parse(buffer) {
