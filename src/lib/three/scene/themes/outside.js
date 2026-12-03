@@ -77,6 +77,7 @@ const SKY = {
 const WATER = {
   river: '#cf9a5c', // the body colour seen into the water
   film: '#f4d8a2', // the thin silt film on top
+  foam: '#f6f2e6', // the white shapes, the foam at the banks and piers and the splashes (Wind Waker's white, a touch warm)
 };
 
 const EARTH = {
@@ -209,7 +210,7 @@ const BUILT = {
   kioskGoldShade: [0.8, 0.53, 0.02], // (pass e15c; was 0.88, 0.66, 0.3)
   // The Darul Hana Bridge (linear): white, as the user asked (2026-11-26, from test renders); the
   // platforms' roofs take the Assembly's gold (riverside/bridge.js).
-  bridge: { body: [0.93, 0.91, 0.86], walk: [0.79, 0.74, 0.64], tower: [0.97, 0.96, 0.93], pier: [0.69, 0.65, 0.58], cable: [0.62, 0.61, 0.58], foam: [0.86, 0.83, 0.75] }, // cable: lighter, no ink of its own (look pass); foam: the ring round each pier at the water
+  bridge: { body: [0.93, 0.91, 0.86], walk: [0.79, 0.74, 0.64], tower: [0.97, 0.96, 0.93], pier: [0.69, 0.65, 0.58], cable: [0.62, 0.61, 0.58] }, // cable: lighter, no ink of its own (look pass)
 };
 
 // --- 2. The theme -----------------------------------------------------------------------------------
@@ -244,7 +245,12 @@ export const OUTSIDE_THEME = {
   // shows more (gain 2.2 -> 1.6), the reflections take more of the silt's tea colour (silt 0.1 -> 0.3,
   // filmAmount 0.25 -> 0.5) and wobble more (chop); painted streaks along the current and sun glints
   // (water.js `streak`, `glint`). Paint controls judged in the window shot, not measurements.
-  water: { body: WATER.river, film: WATER.film, silt: 0.3, filmAmount: 0.5, gain: 1.6, bodyLight: 0.45, chop: 0.7, streak: 0.14, glint: 0.9 },
+  // 2026-12-03, later (the user: Suzume and Ghibli water, "some of Wind Waker's shapes, but not so
+  // much, we still want reflections from the sky", splashes at the bridge's piers): sharper mirror
+  // (chop 0.7 -> 0.45); lighter shallows in soft painted bands with a faint net of light (`shallow`,
+  // `caustic`); sparse white outline shapes drifting with the current (`shapes`); foam along both
+  // banks (`bankFoam`) and round the piers, with rings and a wake (`pierFoam`). Paint controls.
+  water: { body: WATER.river, film: WATER.film, foam: WATER.foam, silt: 0.3, filmAmount: 0.5, gain: 1.6, bodyLight: 0.45, chop: 0.45, streak: 0.14, glint: 0.9, shallow: 0.35, caustic: 0.12, shapes: 0.5, bankFoam: 0.7, pierFoam: 0.9 },
 
   // The far bank (banks.js), as vertex colours.
   farBank: {

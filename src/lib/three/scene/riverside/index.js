@@ -43,7 +43,7 @@ import { planAssembly, compileAssembly } from './assembly.js';
 import { PENAMBANG, planBoat, compileBoat } from './boats.js';
 import { checkBoats } from './placement.js';
 import { createBridge } from './bridge.js';
-import { createWater, fresnelF0, WAVES } from './water.js';
+import { createWater, fresnelF0, WAVES, FLOW } from './water.js';
 import { NO_INK_LAYER, MIRROR_LAYER } from '../layers.js';
 import { clayMaterial, FLAT_GREY } from '../debugMaterials.js';
 
@@ -270,7 +270,8 @@ export function createRiverside({ gradientMap, seed = 0, fog, haze = OUTSIDE_THE
   // file, so it is added after the budget (about 52,000 triangles; stats.bridge once loaded).
   let bridgePending = false;
   if (want('bridge')) {
-    const bridge = createBridge({ place: S.bridge, water: S.water, bankY: S.ground, material: toon({ side: THREE.DoubleSide }), flagMaterial: toon({ side: THREE.DoubleSide }), painted: !mode, sun });
+    const splash = { time: water.material.uniforms.uTime, flow: FLOW.dir, color: water.material.uniforms.uFoam.value.toArray() };
+    const bridge = createBridge({ place: S.bridge, water: S.water, bankY: S.ground, material: toon({ side: THREE.DoubleSide }), flagMaterial: toon({ side: THREE.DoubleSide }), painted: !mode, sun, splash });
     disposables.push(bridge);
     group.add(bridge.mesh);
     bridgePending = true;
@@ -278,6 +279,7 @@ export function createRiverside({ gradientMap, seed = 0, fog, haze = OUTSIDE_THE
       .then((r) => {
         reports.bridge = r;
         stats.bridge = r.triangles;
+        if (!mode) water.setPiers(r.footprints); // the foam round the piers (water.js)
       })
       .catch((e) => console.error('[bridge]', e))
       .finally(() => (bridgePending = false));

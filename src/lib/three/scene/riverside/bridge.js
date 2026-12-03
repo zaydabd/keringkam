@@ -14,7 +14,8 @@
 //
 // Look pass (the user asked for one, 2026-11-26): the truss and the cables get no ink of their own
 // (layers.js SOFT_INK_LAYER), so the deck reads as one clean curve and the cables as fine pale
-// lines; the piers are dark and wet where they meet the water, with a ring of foam round each;
+// lines; the piers are dark and wet where they meet the water (2026-12-03: the river draws the
+// foam round each, water.js, and white splashes stand against their upstream faces, splashGeometry);
 // the towers a little warm on the side the sun is on and cool on the other; the platform roofs
 // catch a gold shine.
 
@@ -35,9 +36,14 @@ const PARTS = ['body', 'walk', 'roof', 'pier', 'tower', 'cable'];
 // Inked as everything outside, or soft: no ink of their own, hiding the ink behind them.
 const INKED = ['walk', 'roof', 'pier', 'tower'];
 const SOFT = ['body', 'cable'];
-// The foam round each pier at the water: from the pier's footprint outwards, metres, and its
-// opacity there (a stylisation, judged in the window shot).
-const FOAM = { rings: [[0, 0.9], [0.8, 0.6], [4.5, 0]], lift: 0.03, steps: 48 };
+// The splashes against the piers' upstream faces (splashGeometry), metres: a card every `spacing`
+// along each face, `width` wide; rows [out from the face, height]; `sink` below the water so the
+// foot never shows a gap; `facing`: how squarely a face must meet the current; `beat` rad/s and
+// `low` the smallest throw (a share of the height). A stylisation after Wind Waker, judged in the shots.
+// A tower pier's foot lies within this of its centre (model units; measured 5.1 to 5.5). The pier
+// part also holds the ramps' feet on the banks, at the same height, 29 and more away.
+const PIER_REACH = 8;
+const SPLASH = { spacing: 3.0, width: 4.5, rows: [[0.2, 1.6], [1.2, 0.9]], sink: 0.1, facing: 0.3, beat: 1.4, low: 0.35 };
 
 /** Reads the model file (see scripts/build-bridge.mjs for the layout). */
 function parse(buffer) {
@@ -140,54 +146,130 @@ export function bridgeGeometry(parts, { place, water, bankY }, colors, names = P
 }
 
 /**
- * A ring of foam round each tower pier where it meets the water: rounded rectangles round the
- * pier's footprint (its model vertices at the bottom, sorted to the nearest pier), opacity in the
- * vertex colour's alpha, fading out (FOAM).
+ * Each tower pier's footprint at the water, in the world: { c: [x, z] centre, u, v: unit axes,
+ * h: [half length along u, along v] (metres) }. The box round the pier block's model vertices
+ * within PIER_REACH of a tower pier, sorted to the nearest (the block is upright: the same box
+ * at the water as at its foot). The river draws its foam from these (water.js setPiers).
  */
-export function foamGeometry(parts, { place, water }, color) {
+export function pierFootprints(parts, place) {
   const B = BRIDGE, P = parts.pier.position;
   const boxes = B.model.piers.map(() => [Infinity, Infinity, -Infinity, -Infinity]);
   for (let i = 0; i < P.length; i += 3) {
-    if (P[i + 1] >= B.model.pierBottom) continue;
     const [x, z] = [P[i], P[i + 2]];
     let k = 0, best = Infinity;
     B.model.piers.forEach(([px, pz], j) => {
       const d = Math.hypot(x - px, z - pz);
       if (d < best) [best, k] = [d, j];
     });
+    if (best > PIER_REACH) continue; // a ramp's foot, not a tower pier
     const b = boxes[k];
     b[0] = Math.min(b[0], x); b[1] = Math.min(b[1], z); b[2] = Math.max(b[2], x); b[3] = Math.max(b[3], z);
   }
-  const pos = [], col = [], index = [];
-  const n = FOAM.steps, R = FOAM.rings;
-  for (const [x0, z0, x1, z1] of boxes) {
-    if (!(x1 > x0)) continue;
-    const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, hx = (x1 - x0) / 2, hz = (z1 - z0) / 2;
-    const base = pos.length / 3;
-    for (const [out, alpha] of R) {
-      const o = out / B.scale; // metres to model units
-      for (let k = 0; k < n; k++) {
-        const t = (k / n) * Math.PI * 2, c = Math.cos(t), s = Math.sin(t);
-        // a superellipse (power 4): a rectangle with rounded corners
-        const ex = Math.sign(c) * Math.sqrt(Math.abs(c)), ez = Math.sign(s) * Math.sqrt(Math.abs(s));
-        const [wx, wz] = bridgePoint([cx + ex * (hx + o), cz + ez * (hz + o)], place);
-        pos.push(wx, water + FOAM.lift, wz);
-        col.push(...color, alpha);
-      }
-    }
-    for (let r = 0; r + 1 < R.length; r++) {
-      for (let k = 0; k < n; k++) {
-        const a = base + r * n + k, b = base + r * n + ((k + 1) % n), a2 = a + n, b2 = b + n;
-        index.push(a, a2, b, b, a2, b2);
+  return boxes.filter(([x0, , x1]) => x1 > x0).map(([x0, z0, x1, z1]) => {
+    const m = [(x0 + x1) / 2, (z0 + z1) / 2];
+    const c = bridgePoint(m, place);
+    const axis = (dx, dz) => {
+      const [x, z] = bridgePoint([m[0] + dx, m[1] + dz], place);
+      const l = Math.hypot(x - c[0], z - c[1]);
+      return [[(x - c[0]) / l, (z - c[1]) / l], l];
+    };
+    const [u, hu] = axis((x1 - x0) / 2, 0), [v, hv] = axis(0, (z1 - z0) / 2);
+    return { c, u, v, h: [hu, hv] };
+  });
+}
+
+/**
+ * Wind Waker splashes against each pier's upstream faces (the faces the current runs into,
+ * `flow` the current's direction [x, z]): upright cards along the face, a little off it, two rows.
+ * Each card carries its own phase (attribute `phase`) and its corner (uv) for splashMaterial.
+ */
+export function splashGeometry(footprints, water, flow) {
+  const S = SPLASH, pos = [], uv = [], phase = [], index = [];
+  let k = 0;
+  for (const { c, u, v, h } of footprints) {
+    for (const [axis, half, across] of [[u, h[0], [v, h[1]]], [v, h[1], [u, h[0]]]]) {
+      for (const side of [1, -1]) {
+        const n = [axis[0] * side, axis[1] * side]; // the face's outward normal
+        if (n[0] * flow[0] + n[1] * flow[1] > -S.facing) continue; // not facing upstream
+        const [t, len] = [across[0], across[1]]; // along the face
+        for (const [row, out, tall] of S.rows.map((r, i) => [i, ...r])) {
+          const count = Math.max(1, Math.round((2 * len) / S.spacing));
+          for (let i = 0; i < count; i++) {
+            const along = -len + ((i + 0.5) / count) * 2 * len + (row ? S.spacing / 2 : 0);
+            if (Math.abs(along) > len) continue;
+            const mid = [c[0] + n[0] * (half + out) + t[0] * along, c[1] + n[1] * (half + out) + t[1] * along];
+            const w = S.width * (0.8 + 0.4 * (((k * 7919) % 97) / 97));
+            const base = pos.length / 3, ph = ((k * 2654435761) % 1000) / 1000 * Math.PI * 2;
+            for (const [a, y] of [[-1, 0], [1, 0], [1, 1], [-1, 1]]) {
+              pos.push(mid[0] + t[0] * a * w / 2, water - S.sink + y * (tall + S.sink), mid[1] + t[1] * a * w / 2);
+              uv.push((a + 1) / 2, y);
+              phase.push(ph);
+            }
+            index.push(base, base + 1, base + 2, base, base + 2, base + 3);
+            k++;
+          }
+        }
       }
     }
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 4));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setAttribute('phase', new THREE.Float32BufferAttribute(phase, 1));
   g.setIndex(index);
-  g.computeVertexNormals();
-  return g;
+  return { geometry: g, count: k };
+}
+
+/**
+ * The splashes' paint: flat foam white, cut to a scalloped crest (Wind Waker's splashes) that
+ * rises and falls on each card's own beat. `time` is the river's uTime uniform (shared, so it runs
+ * with the water); `color` [r, g, b], already scaled for the scene's light.
+ */
+export function splashMaterial(time, color) {
+  const uniforms = THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uColor: { value: new THREE.Color(...color) } }]);
+  uniforms.uTime = time;
+  const f = (v) => v.toFixed(3);
+  return new THREE.ShaderMaterial({
+    uniforms,
+    fog: true,
+    side: THREE.DoubleSide,
+    vertexShader: /* glsl */ `
+      attribute float phase;
+      varying vec2 vUv;
+      varying float vPhase;
+      #include <fog_pars_vertex>
+      void main() {
+        vUv = uv;
+        vPhase = phase;
+        vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+        gl_Position = projectionMatrix * mvPosition;
+        #include <fog_vertex>
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      uniform vec3 uColor;
+      uniform float uTime;
+      varying vec2 vUv;
+      varying float vPhase;
+      #include <fog_pars_fragment>
+      void main() {
+        // how high this splash has thrown, 0..1, then the crest: a dome with two soft bumps (puffs,
+        // no points), and a few round drops above it on the way up
+        float beat = pow(abs(sin(uTime * ${f(SPLASH.beat)} + vPhase)), 1.5);
+        float h = ${f(SPLASH.low)} + (1.0 - ${f(SPLASH.low)}) * beat;
+        float x = vUv.x * 2.0 - 1.0;
+        float puffs = 0.88 + 0.12 * cos(x * 6.283 + vPhase);
+        float top = h * puffs * sqrt(max(1.0 - x * x, 0.0));
+        vec2 drop = vec2(x - 0.35 * sin(vPhase * 3.0), vUv.y - min(h + 0.18, 0.95)) * vec2(1.0, 2.6);
+        bool isDrop = length(drop) < 0.09 * beat;
+        if (vUv.y > top && !isDrop) discard;
+        // a pale blue-grey shadow band at the foot, as the painted splashes have
+        vec3 col = mix(uColor * vec3(0.82, 0.88, 0.95), uColor, smoothstep(0.05, 0.3, vUv.y / max(top, 1e-3)));
+        gl_FragColor = vec4(col, 1.0);
+        #include <fog_fragment>
+      }
+    `,
+  });
 }
 
 /**
@@ -279,11 +361,13 @@ export function checkBridge(geometry, { place, water, bankY }) {
 
 /**
  * The bridge, empty until the model file is loaded (`ready` resolves then): a group of the inked
- * parts, the soft parts (no ink of their own; SOFT_INK_LAYER) and the foam at the piers.
+ * parts, the soft parts (no ink of their own; SOFT_INK_LAYER) and the splashes at the piers
+ * (`splash`: { time, flow, color }, the river's time uniform, the current's direction and the foam
+ * colour; none if left out). The report carries the piers' footprints for the river's foam.
  * `material` is the scene's toon paint; the painted albedo is added to it here (not in the flat,
  * clay and silhouette checks: `painted` false). `sun`: the direction to the sun (world).
  */
-export function createBridge({ place, water, bankY, material, flagMaterial = null, painted, sun = new THREE.Vector3(0, 1, 0) }) {
+export function createBridge({ place, water, bankY, material, flagMaterial = null, painted, sun = new THREE.Vector3(0, 1, 0), splash = null }) {
   const colors = { ...OUTSIDE_THEME.bridge, roof: OUTSIDE_THEME.assembly.gold };
   if (painted) paintBridge(material, { water, sun });
   const group = new THREE.Group();
@@ -299,8 +383,8 @@ export function createBridge({ place, water, bankY, material, flagMaterial = nul
   };
   const inked = make('bridge', material, [0, MIRROR_LAYER]);
   const soft = make('bridge-soft', material, [NO_INK_LAYER, SOFT_INK_LAYER, MIRROR_LAYER]);
-  const foamMaterial = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false });
-  const foam = painted ? make('bridge-foam', foamMaterial, [NO_INK_LAYER]) : null;
+  const splashMat = painted && splash ? splashMaterial(splash.time, splash.color) : null;
+  const splashes = splashMat ? make('bridge-splashes', splashMat, [NO_INK_LAYER]) : null;
   const flags = painted && flagMaterial ? make('bridge-flags', flagMaterial, [NO_INK_LAYER, MIRROR_LAYER]) : null;
   const lineMaterial = new THREE.LineBasicMaterial({ color: new THREE.Color(...colors.cable) });
   const lines = new THREE.LineSegments(new THREE.BufferGeometry(), lineMaterial);
@@ -324,7 +408,13 @@ export function createBridge({ place, water, bankY, material, flagMaterial = nul
       };
       set(inked, bridgeGeometry(parts, at, colors, INKED));
       set(soft, bridgeGeometry(parts, at, colors, SOFT));
-      if (foam) set(foam, foamGeometry(parts, at, colors.foam));
+      const footprints = pierFootprints(parts, place);
+      let splashCount = 0;
+      if (splashes) {
+        const sp = splashGeometry(footprints, water, splash.flow);
+        set(splashes, sp.geometry);
+        splashCount = sp.count;
+      }
       set(lines, cableLines(parts, at, colors.cable).geometry);
       let flagCount = 0;
       if (flags) {
@@ -335,13 +425,21 @@ export function createBridge({ place, water, bankY, material, flagMaterial = nul
       const report = checkBridge(inked.geometry, at);
       report.triangles = (inked.geometry.attributes.position.count + soft.geometry.attributes.position.count) / 3;
       report.flags = flagCount;
+      report.splashes = splashCount;
+      report.footprints = footprints;
+      // The foam round the piers and the splashes take their places from these (measured: about 9 m).
+      const fc = createContract('pier footprints');
+      fc.is('tower piers with a footprint', footprints.length, BRIDGE.model.piers.length);
+      fc.range('half size of a pier at the water (m)', Math.max(...footprints.flatMap((f) => f.h)), 3, 15);
+      fc.max('splash cards', splashCount, 200);
+      report.pierContract = fc.assert();
       return report;
     });
   return {
     mesh: group,
     ready,
     dispose() {
-      foamMaterial.dispose();
+      splashMat?.dispose();
       lineMaterial.dispose();
       lines.geometry.dispose();
       for (const m of group.children) m.geometry.dispose();
