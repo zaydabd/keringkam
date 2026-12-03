@@ -12,8 +12,8 @@
 //   - the outside is lit by the sun; the room keeps its own lights (nothing in the room changes).
 //
 // What it does, all to the outside only (the riverside, the garden, the house's grass):
-//   1. One light: every plant's shadow tone takes the same cool sky-light tint and its light tone
-//      the same warm sunlight tint (a multiply, as light does: each keeps its own colour).
+//   1. One light: every plant's shadow tone takes the same cool sky-light tint, and one cool
+//      white balance (MIX.cool) goes over every outside colour (a multiply, as light does).
 //   2. Balance: each colour's saturation s becomes s + k·s·(1 − s). A dull colour (low s) gains
 //      the most for its size, a strong one (s near 1) almost nothing, so the gap closes from below.
 //      k is set per part (PARTS). Hue and lightness are never touched. The railing keeps its black.
@@ -27,8 +27,11 @@ export const MIX = {
   // 1. One light: linear RGB multipliers on the plants' ramp (1 = as built)
   light: {
     shadow: [0.94, 0.98, 1.08], // the sky's cool light in the shadows
-    sun: [1.06, 1.02, 0.94], // the sun's warm light on the lit side
+    sun: [1.0, 1.0, 1.0], // the sun's light on the lit side: neutral (was warm 1.06, 1.02, 0.94; the user found it all too yellow)
   },
+  // White balance over every outside colour: less yellow, a little blue (the user, 2026-12-03:
+  // "everything kinda looks yellow.. less yellow more blueish"). Linear RGB multipliers.
+  cool: [0.95, 0.99, 1.1],
   // 2. Balance: how much each part is brought out (k above; 0 = as built). Dull parts get more.
   parts: {
     lawn: 1.0, // the grass round the house: dull yellow-green
@@ -50,20 +53,21 @@ function bringOut(c, k) {
   return c;
 }
 const tint = (c, t) => c.setRGB(c.r * t[0], c.g * t[1], c.b * t[2]);
+const cool = (c) => tint(c, MIX.cool);
 
 /** A plant's cel ramp (tone0 shadow, tone1 mid, tone2 light), mixed. */
 function mixTones(u) {
   const k = MIX.parts.plants;
-  bringOut(tint(u.tone0.value, MIX.light.shadow), k);
-  bringOut(u.tone1.value, k);
-  bringOut(tint(u.tone2.value, MIX.light.sun), k);
+  bringOut(cool(tint(u.tone0.value, MIX.light.shadow)), k);
+  bringOut(cool(u.tone1.value), k);
+  bringOut(cool(tint(u.tone2.value, MIX.light.sun)), k);
 }
 
 /** Vertex colours brought out by `k`, in place. */
 function bringOutVertexColours(attr, k) {
   const c = new THREE.Color();
   for (let i = 0; i < attr.count; i++) {
-    bringOut(c.fromBufferAttribute(attr, i), k);
+    bringOut(cool(c.fromBufferAttribute(attr, i)), k);
     attr.setXYZ(i, c.r, c.g, c.b);
   }
   attr.needsUpdate = true;
@@ -79,7 +83,7 @@ function bringOutCanvas(texture, k) {
   const c = new THREE.Color();
   for (let i = 0; i < d.length; i += 4) {
     c.setRGB(d[i] / 255, d[i + 1] / 255, d[i + 2] / 255, THREE.LinearSRGBColorSpace); // raw values, no conversion
-    bringOut(c, k);
+    bringOut(cool(c), k);
     d[i] = Math.round(c.r * 255);
     d[i + 1] = Math.round(c.g * 255);
     d[i + 2] = Math.round(c.b * 255);
@@ -116,8 +120,8 @@ export function applyMix({ roots, ground }) {
         }
         // The river: its body colour and silt film (riverside/water.js).
         if (o.name === 'water' && u?.uBody && once(u.uBody.value)) {
-          bringOut(u.uBody.value, P.river);
-          bringOut(u.uFilm.value, P.river);
+          bringOut(cool(u.uBody.value), P.river);
+          bringOut(cool(u.uFilm.value), P.river);
           stats.river++;
         }
         // The riverside's toon paint: vertex colours, and the painted maps (bricks).
@@ -136,7 +140,7 @@ export function applyMix({ roots, ground }) {
   // The house's lawn: its colour is the material's own (house/index.js; the vertices carry only
   // shading), shared by every mesh of grass round the house.
   if (ground && once(ground)) {
-    bringOut(ground.color, P.lawn);
+    bringOut(cool(ground.color), P.lawn);
     stats.lawn++;
   }
   return stats;
