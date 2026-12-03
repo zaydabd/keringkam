@@ -5,6 +5,8 @@
   import { loadQuality, saveQuality, loadShowFps, saveShowFps, loadWalk, saveWalk } from '../three/scene/quality.js';
   import GraphicsPanel from './interior/GraphicsPanel.svelte';
   import ViewMenus from './interior/ViewMenus.svelte';
+  import { MIX } from '../three/scene/mix.js';
+  import { reloadWithOption } from '../utils/urlOptions.js';
 
   let canvas;
   let ready = $state(false);
@@ -65,6 +67,9 @@
       {/if}
       <button class="settings-toggle walk" type="button" aria-pressed={walking} title="Move with W A S D or the arrow keys; Shift is faster" onclick={toggleWalk}>
         Walk: {walking ? 'on' : 'off'}
+      </button>
+      <button class="settings-toggle" type="button" aria-pressed={MIX.on} title="The colour mix outside (scene/mix.js); switching reloads the page" onclick={() => reloadWithOption('mix', MIX.on ? 'off' : null)}>
+        Mix: {MIX.on ? 'on' : 'off'}
       </button>
       <button class="settings-toggle" type="button" aria-expanded={settingsOpen} aria-controls="graphics" onclick={() => (settingsOpen = !settingsOpen)}>
         Graphics
