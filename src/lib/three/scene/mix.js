@@ -32,17 +32,58 @@ export const MIX = {
   // White balance over every outside colour: less yellow, a little blue (the user, 2026-12-03:
   // "everything kinda looks yellow.. less yellow more blueish"). Linear RGB multipliers.
   cool: [0.95, 0.99, 1.1],
+  // 3. The outside's own grade, after the tone map (post/watercolour.js FINISH_SHADER; the room
+  // keeps its own, themes/interior.js grade). The room's is warm (cream paper, brown blacks) and
+  // takes 38% of the colour out; the outside's whites lean a little blue, its blacks are a cool
+  // dark, and it keeps nearly all its colour (the user, 2026-12-03: less yellow, more blueish,
+  // never bleach; each category its own grade).
+  grade: {
+    blackLift: '#16191f',
+    paper: '#f4f8ff',
+    saturation: 0.95,
+    contrast: 1.08, // as the room's
+    midLift: 0.86, // as the room's
+    blueKeep: 0, // the room's grade needed it to keep the sky blue; this one does not grey it
+  },
   // 2. Balance: how much each part is brought out (k above; 0 = as built). Dull parts get more.
+  // Smaller since the outside has its own grade (3.), which no longer takes 38% of the colour out.
   parts: {
-    lawn: 1.0, // the grass round the house: dull yellow-green
-    ground: 0.9, // the riverside's painted ground ('paint'): street edge, banks, far bank, forecourt
-    paving: 0.9, // the waterfront street's bricks (their painted map)
-    assembly: 0.8, // the Assembly's cream walls and glass (their painted map is left as it is)
-    river: 0.7, // the river's body and silt film
-    gold: 0.3, // the Assembly's gold roof: already strong
-    plants: 0.4, // every plant (trees, bushes, grass, bougainvillea, the pink tree): already strong
+    lawn: 0.2, // the grass round the house: dull yellow-green
+    ground: 0.3, // the riverside's painted ground ('paint'): street edge, banks, far bank, forecourt
+    paving: 0.3, // the waterfront street's bricks (their painted map)
+    assembly: 0.3, // the Assembly's cream walls and glass (their painted map is left as it is)
+    river: 0.5, // the river's body and silt film
+    gold: 0.1, // the Assembly's gold roof: already strong
+    plants: 0.15, // every plant (trees, bushes, grass, bougainvillea, the pink tree): already strong
   },
 };
+
+/**
+ * The scene buffer's alpha on the outside: the finish pass grades those pixels with MIX.grade.
+ * The fabrics write 0 and everything else 1; 0.98 is far enough from both in the half-float buffer.
+ */
+export const OUTSIDE_ALPHA = 0.98;
+
+/**
+ * Marks an opaque material as outside: its shader ends by writing OUTSIDE_ALPHA. Transparent
+ * materials are left alone (their alpha blends). Chains any onBeforeCompile already set.
+ */
+function markOutside(m) {
+  if (m.transparent || m.userData.outside) return false;
+  m.userData.outside = true;
+  const before = m.onBeforeCompile;
+  const key = m.customProgramCacheKey;
+  m.onBeforeCompile = (shader, renderer) => {
+    before?.call(m, shader, renderer);
+    const fs = shader.fragmentShader;
+    const end = fs.lastIndexOf('}');
+    shader.fragmentShader = `${fs.slice(0, end)}  gl_FragColor.a = ${OUTSIDE_ALPHA.toFixed(3)};
+}`;
+  };
+  m.customProgramCacheKey = () => `${key.call(m)}|outside`;
+  m.needsUpdate = true;
+  return true;
+}
 
 const hsl = { h: 0, s: 0, l: 0 };
 /** Brings a colour out by `k`: s + k·s·(1 − s). Hue and lightness are never touched. */
@@ -103,7 +144,7 @@ const NAMED = { paint: 'ground', blade: 'ground', paving: 'paving', assembly: 'a
  * geometry arrives later. Returns counts, for the console.
  */
 export function applyMix({ roots, ground }) {
-  const stats = { plants: 0, painted: 0, maps: 0, river: 0, lawn: 0 };
+  const stats = { plants: 0, painted: 0, maps: 0, river: 0, lawn: 0, marked: 0 };
   if (!MIX.on) return stats;
   const P = MIX.parts;
   const seen = new Set();
@@ -112,6 +153,7 @@ export function applyMix({ roots, ground }) {
     root?.traverse((o) => {
       for (const m of [o.material].flat()) {
         if (!m) continue;
+        if (markOutside(m)) stats.marked++;
         const u = m.uniforms;
         // Plants: every cel material has a three-tone ramp.
         if (u?.tone0 && u.tone1 && u.tone2 && once(u.tone0.value)) {
@@ -141,6 +183,7 @@ export function applyMix({ roots, ground }) {
   // shading), shared by every mesh of grass round the house.
   if (ground && once(ground)) {
     bringOut(cool(ground.color), P.lawn);
+    if (markOutside(ground)) stats.marked++;
     stats.lawn++;
   }
   return stats;

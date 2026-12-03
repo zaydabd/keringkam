@@ -13,6 +13,7 @@ import { REFERENCE_EXPOSURE } from './meter.js';
 import * as THREE from 'three';
 import { INK_MASK_LAYER, CARD_MASK_LAYER, SOFT_INK_LAYER } from '../layers.js';
 import { createAtlas, CELLS } from '../../vegetation/plants/bougainvillea/materials.js';
+import { MIX, OUTSIDE_ALPHA } from '../mix.js';
 
 /** Sets a pass's uniforms from a theme section: colours take a hex, vectors an array, the rest a number. */
 function setUniforms(uniforms, values) {
@@ -59,6 +60,14 @@ export function createPost(renderer, scene, camera, { theme, quality: Q, params,
   const { detail: paintDetail, ...paintLook } = theme.paint;
   setUniforms(pigment.uniforms, paintLook);
   setUniforms(finish.uniforms, theme.grade);
+  // The outside's own grade (mix.js MIX.grade): on outside pixels only, while the mix is on.
+  finish.uniforms.outsideOn.value = MIX.on && !clay ? 1 : 0;
+  finish.uniforms.outsideAlpha.value = OUTSIDE_ALPHA;
+  for (const [k, v] of Object.entries(MIX.grade)) {
+    const u = finish.uniforms[`o${k[0].toUpperCase()}${k.slice(1)}`];
+    if (u.value?.isColor) u.value.set(v);
+    else u.value = v;
+  }
   const paintView = { 'paint-pigment': 1, 'paint-edge': 2, 'paint-bleed': 3 }[debug] ?? 0;
   pigment.uniforms.view.value = paintView;
   const pigmentField = createPigmentField(renderer, pigment.uniforms, { detail: paintDetail });

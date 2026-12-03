@@ -7,7 +7,7 @@ import { REFERENCE_EXPOSURE } from './meter.js';
 //   1. pigment (linear, before tone mapping): one shared pigment field drives the wash, the
 //      granulation, the wet-edge darkening and the bleed, so the effects agree with each other.
 //   2. finish: exposure, the one tone map, sRGB encoding, then the grade (lifted warm blacks,
-//      lower saturation, cream highlights).
+//      lower saturation, cream highlights; the outside has its own, scene/mix.js MIX.grade).
 // Debug: ?debug=paint-pigment | paint-edge | paint-bleed shows a field in grey; ?off=pigment or
 // ?off=grade switches a stage off. The wash blotches and the paper tooth are read at each pixel's
 // direction in the world, so they stay on the room when the view turns instead of the room sliding
@@ -164,6 +164,17 @@ export const FINISH_SHADER = {
     // clearly blue before the grade keep this much of their plain colour. The grade's low
     // saturation and cream paper turned the sky grey-green (pass e10). 0 is off.
     blueKeep: { value: 0 },
+    // The outside's own grade (scene/mix.js MIX.grade, the user's ask 2026-12-03: each category
+    // its own grade). The outside's materials write OUTSIDE_ALPHA into the scene buffer's alpha;
+    // those pixels take this grade instead of the room's. outsideOn 0: the room's grade everywhere.
+    outsideOn: { value: 0 },
+    outsideAlpha: { value: 0.98 },
+    oBlackLift: { value: new THREE.Color('#000000') },
+    oPaper: { value: new THREE.Color('#ffffff') },
+    oSaturation: { value: 1 },
+    oContrast: { value: 1 },
+    oMidLift: { value: 1 },
+    oBlueKeep: { value: 0 },
     view: { value: 0 },
   },
   vertexShader: VERTEX,
@@ -172,6 +183,8 @@ export const FINISH_SHADER = {
     uniform sampler2D tDiffuse;
     uniform vec3 blackLift, paper;
     uniform float saturation, contrast, midLift, view, clarity, clarityRadius, fabricKeep, blueKeep;
+    uniform float outsideOn, outsideAlpha, oSaturation, oContrast, oMidLift, oBlueKeep;
+    uniform vec3 oBlackLift, oPaper;
     uniform vec2 texel;
     varying vec2 vUv;
     // Tone map (multiplies by toneMappingExposure) and encode one linear sample.
@@ -183,7 +196,10 @@ export const FINISH_SHADER = {
     void main() {
       vec3 c = encoded(vUv);
       vec3 plain = c; // tone mapped and encoded, not graded
-      float fabric = 1.0 - texture2D(tDiffuse, vUv).a; // 1 on the fabrics (their material writes alpha 0)
+      float alpha = texture2D(tDiffuse, vUv).a;
+      // 1 on the outside (its materials write outsideAlpha; scene/mix.js), else 0
+      float outside = outsideOn * (1.0 - smoothstep(0.004, 0.008, abs(alpha - outsideAlpha)));
+      float fabric = (1.0 - alpha) * (1.0 - outside); // 1 on the fabrics (their material writes alpha 0)
       if (view < 0.5) {
         if (clarity > 0.0) {
           // The average value around the pixel: 8 samples on each of two rings (r and r / 2),
@@ -197,17 +213,18 @@ export const FINISH_SHADER = {
           c = clamp(c + clarity * (luma(c) - around / 24.0), 0.0, 1.0);
         }
         float l = dot(c, vec3(0.299, 0.587, 0.114));
-        c = mix(vec3(l), c, saturation);
-        c = pow(max(c, 0.0), vec3(midLift));
-        c = (c - 0.5) * contrast + 0.5;
-        c = mix(blackLift, paper, clamp(c, 0.0, 1.0)); // maps 0 → blackLift, 1 → paper
+        // the room's grade, or the outside's on outside pixels
+        c = mix(vec3(l), c, mix(saturation, oSaturation, outside));
+        c = pow(max(c, 0.0), vec3(mix(midLift, oMidLift, outside)));
+        c = (c - 0.5) * mix(contrast, oContrast, outside) + 0.5;
+        c = mix(mix(blackLift, oBlackLift, outside), mix(paper, oPaper, outside), clamp(c, 0.0, 1.0)); // maps 0 → blackLift, 1 → paper
         c = mix(c, plain, fabric * fabricKeep); // the fabrics keep most of their photo's colour
         // How sky-blue the plain colour is: green clearly above red and blue above green (the sky
         // and its reflection in the river). 0 on wood, cream and greens (blue under green), and
         // on the clouds' lavender undersides (red about green), which a plain "blue above red and
         // green" key tinted lilac (pass e10).
         float blue = smoothstep(0.05, 0.11, plain.g - plain.r) * smoothstep(0.0, 0.04, plain.b - plain.g);
-        c = mix(c, plain, blue * blueKeep * (1.0 - fabric * fabricKeep));
+        c = mix(c, plain, blue * mix(blueKeep, oBlueKeep, outside) * (1.0 - fabric * fabricKeep));
       }
       if (view > 1.5) c = vec3(fabric); // ?debug=fabric-mask
       gl_FragColor = vec4(c, 1.0);
