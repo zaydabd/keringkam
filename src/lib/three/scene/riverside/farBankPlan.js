@@ -1,0 +1,118 @@
+// The far bank planting plan (research/far-bank-plan/FAR-BANK-PLAN-DETAIL.md), as spots, for the
+// ?layout=plan placeholders (the user's OK, 2026-12-03). Only what the house window shows: each plant
+// was checked against the window shot (see the plan). Worked out on the scene's ground, bridge and
+// building as they stand after the bridge moved (2026-12-03), with rain trees and old kapoks only
+// (the user found the trumpet and the tall kapok bare). A snapshot: if the bridge or the bank moves,
+// the plan is worked out again and this list replaced.
+//
+// [role, x, z, height m, crown m, zone]. Roles: rain (rain tree), kapok (old kapok), pedada, bush
+// (oak bush), bed (bougainvillea). Zones as the plan numbers them: 2 stairs, 4 groves, 5 apron,
+// 6 bridge landing, 7 backdrop, 8 parkland. Numbers in the comments match the planting map.
+export const FAR_BANK_PLAN = [
+  ['bed', 31.9, -121.2, 1.0, 1.8, '2'], // 1 stairs
+  ['bed', 36.1, -114.8, 0.9, 1.8, '2'], // 2 stairs
+  ['bed', 42.3, -105.4, 1.2, 1.8, '2'], // 3 stairs
+  ['kapok', 19.0, -188.6, 12.4, 8.0, '4'], // 8 left grove
+  ['rain', 13.9, -183.6, 12.9, 9.0, '4'], // 9 left grove
+  ['bush', 22.5, -192.8, 1.9, 2.4, '4'], // 10 left grove
+  ['bush', 24.9, -189.1, 1.8, 2.4, '4'], // 11 left grove
+  ['bush', 25.3, -184.7, 2.0, 2.4, '4'], // 12 left grove
+  ['rain', 96.2, -72.2, 11.1, 8.4, '4'], // 13 right grove
+  ['rain', 91.3, -67.0, 13.4, 9.0, '4'], // 14 right grove
+  ['bush', 101.8, -75.5, 1.5, 2.4, '4'], // 18 right grove
+  ['rain', 125.0, -95.6, 10.5, 9.0, '4'], // 19 right grove
+  ['rain', 132.4, -93.8, 10.8, 9.0, '4'], // 22 right grove
+  ['kapok', 132.2, -100.9, 11.8, 8.0, '4'], // 23 right grove
+  ['bush', 60.3, -171.4, 1.9, 2.4, '5'], // 51 apron
+  ['bush', 53.3, -171.8, 1.5, 2.4, '5'], // 52 apron
+  ['bush', 50.8, -175.6, 2.0, 2.4, '5'], // 53 apron
+  ['bush', 48.4, -179.4, 1.8, 2.4, '5'], // 54 apron
+  ['bush', 46.3, -183.3, 1.8, 2.4, '5'], // 55 apron
+  ['bush', 47.1, -188.6, 1.5, 2.4, '5'], // 56 apron
+  ['bush', 72.8, -203.6, 1.9, 2.4, '5'], // 57 apron
+  ['bush', 69.3, -207.3, 1.9, 2.4, '5'], // 58 apron
+  ['bush', 65.6, -211.0, 1.9, 2.4, '5'], // 59 apron
+  ['bush', 64.7, -215.4, 1.8, 2.4, '5'], // 60 apron
+  ['bush', 66.8, -220.1, 1.5, 2.4, '5'], // 61 apron
+  ['bush', 68.8, -224.6, 1.9, 2.4, '5'], // 62 apron
+  ['bush', 70.7, -229.0, 1.9, 2.4, '5'], // 63 apron
+  ['bush', 72.5, -233.3, 1.7, 2.4, '5'], // 64 apron
+  ['bush', 72.0, -238.0, 1.9, 2.4, '5'], // 65 apron
+  ['bush', 71.6, -242.9, 2.0, 2.4, '5'], // 66 apron
+  ['bush', 71.1, -247.9, 1.5, 2.4, '5'], // 67 apron
+  ['bush', 70.7, -253.2, 1.9, 2.4, '5'], // 68 apron
+  ['rain', 35.0, -183.0, 11.6, 8.4, '5'], // 69 apron
+  ['bush', -17.6, -195.9, 1.9, 2.4, '6'], // 71 bridge landing
+  ['bush', -17.6, -190.9, 1.8, 2.4, '6'], // 72 bridge landing
+  ['bush', -17.6, -185.9, 1.6, 2.4, '6'], // 73 bridge landing
+  ['bush', -17.6, -180.9, 1.9, 2.4, '6'], // 74 bridge landing
+  ['bush', -17.6, -175.9, 1.4, 2.4, '6'], // 75 bridge landing
+  ['bush', -12.6, -195.9, 1.6, 2.4, '6'], // 76 bridge landing
+  ['bush', -12.6, -190.9, 1.8, 2.4, '6'], // 77 bridge landing
+  ['bush', -12.6, -185.9, 1.9, 2.4, '6'], // 78 bridge landing
+  ['bush', -7.6, -195.9, 1.5, 2.4, '6'], // 79 bridge landing
+  ['bush', -7.6, -190.9, 1.7, 2.4, '6'], // 80 bridge landing
+  ['bush', -7.6, -165.9, 1.8, 2.4, '6'], // 81 bridge landing
+  ['bush', -7.6, -160.9, 1.7, 2.4, '6'], // 82 bridge landing
+  ['bush', -2.6, -195.9, 1.5, 2.4, '6'], // 83 bridge landing
+  ['bush', -2.6, -190.9, 1.8, 2.4, '6'], // 84 bridge landing
+  ['bush', -2.6, -165.9, 1.7, 2.4, '6'], // 85 bridge landing
+  ['bush', -2.6, -160.9, 1.4, 2.4, '6'], // 86 bridge landing
+  ['bush', -2.6, -155.9, 1.8, 2.4, '6'], // 87 bridge landing
+  ['bush', 2.4, -195.9, 2.0, 2.4, '6'], // 88 bridge landing
+  ['bush', 2.4, -190.9, 1.6, 2.4, '6'], // 89 bridge landing
+  ['bush', 2.4, -185.9, 1.7, 2.4, '6'], // 90 bridge landing
+  ['bush', 2.4, -170.9, 1.9, 2.4, '6'], // 91 bridge landing
+  ['bush', 2.4, -165.9, 1.8, 2.4, '6'], // 92 bridge landing
+  ['bush', 2.4, -160.9, 1.4, 2.4, '6'], // 93 bridge landing
+  ['bush', 2.4, -155.9, 1.8, 2.4, '6'], // 94 bridge landing
+  ['bush', 2.4, -150.9, 1.6, 2.4, '6'], // 95 bridge landing
+  ['bush', 2.4, -145.9, 1.8, 2.4, '6'], // 96 bridge landing
+  ['bush', 7.4, -185.9, 1.4, 2.4, '6'], // 97 bridge landing
+  ['bush', 7.4, -180.9, 1.8, 2.4, '6'], // 98 bridge landing
+  ['bush', 7.4, -175.9, 1.9, 2.4, '6'], // 99 bridge landing
+  ['bush', 7.4, -170.9, 1.9, 2.4, '6'], // 100 bridge landing
+  ['bush', 7.4, -165.9, 1.8, 2.4, '6'], // 101 bridge landing
+  ['bush', 7.4, -160.9, 1.7, 2.4, '6'], // 102 bridge landing
+  ['bush', 7.4, -155.9, 1.4, 2.4, '6'], // 103 bridge landing
+  ['bush', 7.4, -150.9, 1.9, 2.4, '6'], // 104 bridge landing
+  ['bush', 7.4, -145.9, 1.7, 2.4, '6'], // 105 bridge landing
+  ['bush', 7.4, -140.9, 1.9, 2.4, '6'], // 106 bridge landing
+  ['bush', 12.4, -175.9, 1.9, 2.4, '6'], // 107 bridge landing
+  ['bush', 12.4, -170.9, 1.9, 2.4, '6'], // 108 bridge landing
+  ['bush', 12.4, -165.9, 2.0, 2.4, '6'], // 109 bridge landing
+  ['bush', 12.4, -160.9, 1.5, 2.4, '6'], // 110 bridge landing
+  ['bush', 12.4, -155.9, 1.4, 2.4, '6'], // 111 bridge landing
+  ['bush', 22.4, -165.9, 1.7, 2.4, '6'], // 112 bridge landing
+  ['bush', 22.4, -145.9, 1.7, 2.4, '6'], // 113 bridge landing
+  ['kapok', 69.9, -281.7, 12.5, 8.0, '7'], // 114 backdrop
+  ['rain', 86.7, -296.1, 10.7, 9.0, '7'], // 115 backdrop
+  ['kapok', 93.0, -305.1, 13.8, 8.0, '7'], // 116 backdrop
+  ['kapok', 67.1, -290.3, 12.3, 8.0, '7'], // 129 backdrop
+  ['rain', 74.9, -294.4, 10.6, 9.0, '7'], // 130 backdrop
+  ['rain', 82.2, -302.8, 11.9, 9.0, '7'], // 131 backdrop
+  ['kapok', 85.8, -313.0, 14.2, 8.0, '7'], // 132 backdrop
+  ['kapok', 98.5, -318.8, 12.9, 8.0, '7'], // 133 backdrop
+  ['pedada', -141.7, -334.2, 7.1, 5.0, '8'], // 154 parkland
+  ['kapok', -118.8, -283.1, 12.9, 8.0, '8'], // 156 parkland
+  ['rain', -70.0, -282.7, 10.2, 9.0, '8'], // 157 parkland
+  ['rain', -72.9, -275.9, 10.9, 9.0, '8'], // 158 parkland
+  ['rain', -78.1, -286.5, 13.8, 9.0, '8'], // 159 parkland
+  ['rain', -65.8, -293.6, 11.5, 9.0, '8'], // 160 parkland
+  ['rain', -80.5, -278.3, 10.5, 9.0, '8'], // 161 parkland
+  ['rain', -38.7, -236.3, 10.3, 9.0, '8'], // 162 parkland
+];
+
+/** Today's trees the plan takes out ([x, z]): they stand in the view to the Assembly. */
+export const FAR_BANK_PLAN_REMOVE = [
+  [30.9, -145.0],
+  [27.7, -133.8],
+];
+
+/** The plan as placeholder entries for buildLayoutPlaceholders: on the ground at `groundAt(x, z)`. */
+export function farBankPlanEntries(groundAt, plan = FAR_BANK_PLAN) {
+  return plan.map(([role, x, z, height, width, zone]) => ({ role, zone, at: [x, groundAt(x, z) - 0.05, z], height, width }));
+}
+
+/** True for a tree entry the plan takes out (within 1 m of a FAR_BANK_PLAN_REMOVE spot). */
+export const plannedOut = (e, remove = FAR_BANK_PLAN_REMOVE) => remove.some(([x, z]) => Math.hypot(e.at[0] - x, e.at[2] - z) < 1);

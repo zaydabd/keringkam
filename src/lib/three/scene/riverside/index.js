@@ -38,7 +38,8 @@ import { FAR_GRASS_GROUND } from './grass.js';
 import { buildFarFur } from './fur.js';
 import { bladePatches, farBankProposal, nearBankProposal, farBankShoreRow, rainTreesAtStairs, SHORE_ROW, bareKapokToRainAndTrumpet } from './plants.js';
 import { BRIDGE, bridgePoint, bridgeClash, underBridge } from './bridgePlace.js';
-import { landscapePlan, buildLayoutPlaceholders, assemblyFootprint } from './landscapePlan.js';
+import { buildLayoutPlaceholders } from './landscapePlan.js';
+import { farBankPlanEntries, plannedOut } from './farBankPlan.js';
 import { buildFloraStylised } from '../../vegetation/stylised.js';
 import { buildNearWaterfront } from './waterfront.js';
 import { planAssembly, compileAssembly } from './assembly.js';
@@ -131,12 +132,10 @@ export function createRiverside({ gradientMap, seed = 0, fog, haze = OUTSIDE_THE
   // Our side's planting (nearLayout.js: the waterfront plan, 2026-12-03): verge trees, bank shrubs, the belt behind the house.
   if (flora && want('waterfront')) floraEntries.push(...nearBankProposal({ rand: mulberry32(829 + seed) }));
 
-  let assemblyEdge = null; // ?layout=plan: the Assembly's base seen from above (landscapePlan.js)
   // --- Assembly building (planned, then compiled; measured on the user's Sketchfab model) -------
   if (want('assembly')) {
     const building = new SlotWriter();
     reports.assembly = compileAssembly(planAssembly(), building);
-    if (layout === 'plan') assemblyEdge = assemblyFootprint(building);
     // Scene materials by role. Since pass e15 the concrete and glass have their own painted map
     // (paint.js paintAssembly): each quad's 0..1 uv goes into the left half (glass) or the right
     // (concrete), inset so the halves do not bleed into each other.
@@ -330,12 +329,11 @@ export function createRiverside({ gradientMap, seed = 0, fog, haze = OUTSIDE_THE
   }
 
   // ?flora=stylised: the approved plants at the same entries (vegetation/stylised.js), also after the budget.
-  // ?layout=plan (landscapePlan.js): the far bank's trees, planted and proposed, as placeholders
-  // coloured by role, in place of the detailed trees.
-  if (layout === 'plan' && reports.farbank && assemblyEdge) {
-    const trees = floraEntries.filter((e) => e.kind === 'tree');
-    const { place, groundAt } = reports.farbank;
-    const plan = landscapePlan({ place, groundAt, forecourt: forecourtFrame().xRange, footprint: assemblyEdge, trees: trees.map((e) => [e.at[0], e.at[2]]) });
+  // ?layout=plan: the far bank planting plan (farBankPlan.js) and today's trees as placeholders
+  // coloured by role, in place of the detailed trees; the trees the plan takes out are left out.
+  if (layout === 'plan' && reports.farbank) {
+    const trees = floraEntries.filter((e) => e.kind === 'tree' && !plannedOut(e));
+    const plan = farBankPlanEntries(reports.farbank.groundAt);
     const marks = buildLayoutPlaceholders(trees, plan);
     disposables.push(marks);
     group.add(marks.group);
