@@ -50,6 +50,7 @@ import { PLAN } from './world/plan.js';
 import { V } from '../../utils/three.js';
 import { floraMode } from '../vegetation/stylised.js';
 import { setFoliageSun } from '../vegetation/celFoliage.js';
+import { applyMix } from './mix.js';
 import { sceneOptions } from '../../utils/urlOptions.js';
 import { createLights } from './stage/lights.js';
 import { NO_INK_LAYER, MIRROR_LAYER } from './layers.js';
@@ -177,6 +178,8 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
     const toSun = sun.position.clone().sub(sun.target.position);
     for (const root of [landscape.group, house.outsidePlants]) if (root) setFoliageSun(root, toSun);
   }
+  // The mix (mix.js): one light and one palette over the outside; ?mix=off skips it.
+  if (!clay && !debug) console.info('[mix]', JSON.stringify(applyMix({ roots: [landscape.group, house.outsidePlants], ground: house.outsideGround, groundRoot: house.group })));
   scene.traverse((o) => o.isLight && o.layers.enable(MIRROR_LAYER)); // the river's mirror is lit like the view itself
   landscape.group.userData.noAO = true; // the view outside is too far for AO, and it moves
   scene.add(landscape.group);
