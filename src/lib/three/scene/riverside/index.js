@@ -35,7 +35,7 @@ import { OUTSIDE_THEME } from '../themes/index.js';
 import { ASSEMBLY_STYLE } from '../themes/outside.js';
 import { buildFarBank, BANK_PAINT } from './banks.js';
 import { FAR_GRASS_GROUND } from './grass.js';
-import { buildFarFur } from './fur.js';
+import { buildFarFur, createFarFurMaterial, FAR_FUR } from './fur.js';
 import { bladePatches, farBankProposal, nearBankProposal, farBankShoreRow, rainTreesAtStairs, SHORE_ROW, bareKapokToRainAndTrumpet } from './plants.js';
 import { BRIDGE, bridgePoint, bridgeClash, underBridge } from './bridgePlace.js';
 import { buildLayoutPlaceholders } from './landscapePlan.js';
@@ -70,7 +70,7 @@ const SKY_KEY = OUTSIDE_THEME.air.skyKey;
  * clay render of the clay theme (plain grey, no painted textures, no water shader); `stage` lists
  * the objects to build (default: all).
  */
-export function createRiverside({ gradientMap, seed = 0, fog, haze = OUTSIDE_THEME.air.daylight, light = 1, key = 1, sun, mode, stage, flora = null, layout = null }) {
+export function createRiverside({ gradientMap, seed = 0, fog, haze = OUTSIDE_THEME.air.daylight, light = 1, key = 1, sun, mode, stage, flora = null, layout = null, grass = null }) {
   const group = new THREE.Group();
   const disposables = [];
   const S = SITE;
@@ -352,7 +352,11 @@ export function createRiverside({ gradientMap, seed = 0, fog, haze = OUTSIDE_THE
   // (grass.js FAR_GRASS_GROUND). One instanced draw, after the budget like the plants. Layer 1: the
   // ink pass would outline every blade.
   if (flora === 'stylised' && want('farbank')) {
-    const fur = buildFarFur(reports.farbank, { seed, material: toon({ side: THREE.DoubleSide }) });
+    // ?grass=soft|strong: the blades in the trees' cel shading (FAR_FUR.cel), on trial (3 Dec 2026).
+    const cel = !mode && FAR_FUR.cel.strengths[grass] ? grass : null;
+    const furMaterial = cel ? createFarFurMaterial(cel) : toon({ side: THREE.DoubleSide });
+    if (cel) disposables.push(furMaterial);
+    const fur = buildFarFur(reports.farbank, { seed, material: furMaterial, cel });
     fur.mesh.layers.set(NO_INK_LAYER);
     fur.mesh.layers.enable(MIRROR_LAYER);
     disposables.push(fur.mesh.geometry);

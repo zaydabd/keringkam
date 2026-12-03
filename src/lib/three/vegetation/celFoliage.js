@@ -92,3 +92,62 @@ export function setCelLeafAttributes(geometry, leaves) {
   geometry.setAttribute('proxyNormal', new THREE.InstancedBufferAttribute(proxy, 3));
   geometry.setAttribute('instanceAo', new THREE.InstancedBufferAttribute(ao, 1));
 }
+
+/**
+ * Cel material for grass blades drawn as an InstancedMesh (the far bank's fur, fur.js). Our own
+ * adaptation of the guide's foliage shading to grass (the guide has no grass method): the bank
+ * stands in for the crown, so each blade's normal is blended with a per-instance `proxyNormal`
+ * (the ground's normal, tilted by a slow noise; fur.js `grassProxy`) by `proxyWeight`, and the
+ * whole bank shades in broad patches through the same 3-tone ramp as the trees. The blade's
+ * vertex colour (dark root .. light tip, bladeGeometry) scales the shade, as AO does on the
+ * trees, times `shadeScale` (so a flat sunlit bank sits on the mid/light step and the tilt
+ * decides which side of it a patch falls). The instance colour, relative to `paintRef` and softened by `paintMix`, tints the
+ * result. Fogged like the scene's other materials. `proxyWeight` and `paintMix` are design choices.
+ */
+export function createCelGrassMaterial({ tones, paintRef, proxyWeight = 0.7, paintMix = 0.5, shadeScale = 1 }) {
+  const ref = new THREE.Color(paintRef);
+  return new THREE.ShaderMaterial({
+    uniforms: THREE.UniformsUtils.merge([
+      THREE.UniformsLib.fog,
+      toneUniforms(tones),
+      { proxyWeight: { value: proxyWeight }, paintRef: { value: ref }, paintMix: { value: paintMix }, shadeScale: { value: shadeScale } },
+    ]),
+    vertexColors: true,
+    fog: true,
+    vertexShader: /* glsl */ `
+      #include <fog_pars_vertex>
+      attribute vec3 proxyNormal;
+      uniform float proxyWeight;
+      uniform vec3 paintRef;
+      uniform float paintMix;
+      uniform float shadeScale;
+      varying vec3 vNormal;
+      varying vec3 vPaint;
+      varying float vAo;
+      void main() {
+        vec3 bladeN = normalize(mat3(instanceMatrix) * normal);
+        vec3 n = normalize(mix(bladeN, proxyNormal, proxyWeight));
+        vNormal = normalize(normalMatrix * n);
+        vPaint = mix(vec3(1.0), clamp(instanceColor / paintRef, 0.0, 1.8), paintMix);
+        vAo = color.r * shadeScale;
+        vec4 mvPosition = modelViewMatrix * instanceMatrix * vec4(position, 1.0);
+        gl_Position = projectionMatrix * mvPosition;
+        #include <fog_vertex>
+      }`,
+    fragmentShader: /* glsl */ `
+      #include <fog_pars_fragment>
+      uniform vec3 sunDir;
+      ${CEL_RAMP_GLSL}
+      varying vec3 vNormal;
+      varying vec3 vPaint;
+      varying float vAo;
+      void main() {
+        vec3 L = normalize((viewMatrix * vec4(sunDir, 0.0)).xyz);
+        float shade = max(dot(normalize(vNormal), L), 0.0) * vAo;
+        gl_FragColor = vec4(celRamp(shade) * vPaint, 1.0);
+        #include <colorspace_fragment>
+        #include <fog_fragment>
+      }`,
+    side: THREE.DoubleSide,
+  });
+}

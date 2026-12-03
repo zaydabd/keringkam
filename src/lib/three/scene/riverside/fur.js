@@ -13,6 +13,8 @@ import { SITE, WINDOW_EYE, fbm, rgb } from '../world/site.js';
 import { mulberry32 } from '../../../utils/rng.js';
 import { underForecourt } from './forecourt.js';
 import { OUTSIDE_THEME } from '../themes/index.js';
+import { createCelGrassMaterial } from '../../vegetation/celFoliage.js';
+import { RAIN_LEAVES } from '../../vegetation/plants/treeStudies.js';
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
@@ -36,6 +38,24 @@ export const FAR_FUR = {
   // with `flowMin`/`lightMin` in m near the eye.
   // The user (26 Nov 2026): "the grass looks like it is always pushed by the wind". So the blades
   // stand up more (`comb` 0.9 to 0.32) and lean any way (`combSpread` 0.35 to pi), not all one way.
+  // The user (3 Dec 2026): "stylze the grass bit like the trees follow the guides". The trees'
+  // cel shading (celFoliage.js), carried over to the blades: the rain tree's leaf ramp, each blade
+  // lit from the ground under it (tilted by a slow noise, so the bank shades in broad patches)
+  // instead of from itself. `proxyWeight`: how much of a blade's light comes from the ground;
+  // `tilt`: how far the noise tips the ground's normal; `tiltSize`: m per unit of that noise, as
+  // a multiple of the cell spacing (min `tiltMin` m); `paintRef`: the instance colour drawn as the
+  // ramp's own colours; `paintMix`: how much of the instance colour shows; `shadeScale`: the
+  // blade's root-to-tip shade, scaled so only some patches reach the light tone. `strengths` are the
+  // two looks tried on the test patch.
+  cel: {
+    tones: RAIN_LEAVES.tones,
+    paintRef: '#3b6229',
+    paintMix: 0.5,
+    shadeScale: 0.62,
+    tiltSize: 30,
+    tiltMin: 5,
+    strengths: { soft: { proxyWeight: 0.6, tilt: 0.25 }, strong: { proxyWeight: 0.9, tilt: 0.5 } },
+  },
   stroke: { spacing: 0.16, height: [0.28, 0.42], width: 0.16, comb: 0.32, combSpread: Math.PI, tip: 1.35, seg: 3, perCell: 2, flow: 25, flowMin: 4, light: 14, lightMin: 2.2 },
 };
 
@@ -94,21 +114,40 @@ export function bladeGeometry({ seg = 4, width = 1, bend = 0.35, tipLight = 1 } 
   return g;
 }
 
+/** The cel grass material (FAR_FUR.cel) at one of its `strengths` ('soft' or 'strong'). */
+export function createFarFurMaterial(strength = 'soft') {
+  const C = FAR_FUR.cel;
+  const { proxyWeight } = C.strengths[strength] ?? C.strengths.soft;
+  return createCelGrassMaterial({ tones: C.tones, paintRef: C.paintRef, paintMix: C.paintMix, shadeScale: C.shadeScale, proxyWeight });
+}
+
+/**
+ * A blade's light normal (FAR_FUR.cel): the ground's normal `ground` (unit Vector3) tipped by a
+ * slow noise of `size` m, by `tilt`. Written into `out`.
+ */
+export function grassProxy(x, z, ground, { tilt, size, seed = 0 }, out) {
+  const tx = (noise01(x / size, z / size, 541 + seed) - 0.5) * 2 * tilt;
+  const tz = (noise01(x / size, z / size, 547 + seed) - 0.5) * 2 * tilt;
+  return out.set(ground.x + tx, ground.y, ground.z + tz).normalize();
+}
+
 // latticeFbm is about -0.5..0.5 (5th to 95th percentile); this maps it to about 0..1.
 const noise01 = (x, z, s) => clamp(0.5 + fbm(x, z, s), 0, 1);
 
 /**
  * Places the blades. `bank` is buildFarBank's report; `material` the outdoor toon material
- * (vertex colours on; the tuft's green comes in as instanceColor). Returns { mesh, stats }.
+ * (vertex colours on; the tuft's green comes in as instanceColor), or createFarFurMaterial's, with
+ * `cel` its strength: then each blade also gets its light normal (grassProxy). Returns { mesh, stats }.
  */
-export function buildFarFur(bank, { seed = 0, material, density = 1 }) {
+export function buildFarFur(bank, { seed = 0, material, density = 1, cel = null }) {
   const F = FAR_FUR;
   const rand = mulberry32(1531 + seed);
   const { stations, place } = bank;
   const [ex, , ez] = WINDOW_EYE;
   const short = F.short.map((h) => new THREE.Color(...rgb(h)));
   const tall = F.tall.map((h) => new THREE.Color(...rgb(h)));
-  const matrices = [], colours = [];
+  const matrices = [], colours = [], proxies = [];
+  const ground = new THREE.Vector3(), proxy = new THREE.Vector3();
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), v = new THREE.Vector3(), s = new THREE.Vector3();
   const visible = (x, z) => Math.abs((Math.atan2(x - ex, -(z - ez)) * 180) / Math.PI) <= F.bearing;
   const stats = { tufts: 0, tall: 0 };
@@ -143,6 +182,14 @@ export function buildFarFur(bank, { seed = 0, material, density = 1 }) {
           const c = short[Math.floor(rand() * short.length)].clone().lerp(tall[1], Math.max(0, n - 0.45) * 1.2);
           const grow = clamp(dist / F.height.from, 1, F.height.max);
           const foot = sp / S.spacing; // the test patch's blade, scaled to this cell
+          if (cel) {
+            // The ground's normal from two nearby points on the bank, then tipped by the noise.
+            const px = place(xw + 0.5, o), pz = place(xw, o + 0.5);
+            const ax = [px[0] - p[0], px[1] - p[1], px[2] - p[2]], az = [pz[0] - p[0], pz[1] - p[1], pz[2] - p[2]];
+            ground.set(ax[1] * az[2] - ax[2] * az[1], ax[2] * az[0] - ax[0] * az[2], ax[0] * az[1] - ax[1] * az[0]).normalize();
+            if (ground.y < 0) ground.negate();
+            grassProxy(p[0], p[2], ground, { tilt: F.cel.strengths[cel].tilt, size: Math.max(F.cel.tiltMin, cell * F.cel.tiltSize), seed }, proxy);
+          }
           for (let k = 0; k < S.perCell; k++) {
             const ox = (rand() - 0.5) * sp, oz = (rand() - 0.5) * sp;
             q.setFromAxisAngle(up, flow + (rand() * 2 - 1) * S.combSpread);
@@ -150,6 +197,7 @@ export function buildFarFur(bank, { seed = 0, material, density = 1 }) {
             m.compose(v.set(p[0] + ox, p[1] + 0.02, p[2] + oz), q, s.set(foot, h, foot));
             matrices.push(m.clone());
             colours.push(c.clone().multiplyScalar(0.92 + 0.14 * rand()));
+            if (cel) proxies.push(proxy.x, proxy.y, proxy.z);
           }
           stats.tufts++;
           if (isTall) stats.tall++;
@@ -159,6 +207,7 @@ export function buildFarFur(bank, { seed = 0, material, density = 1 }) {
   }
   const S = F.stroke;
   const geometry = bladeGeometry({ seg: S.seg, width: S.width, bend: S.comb, tipLight: S.tip });
+  if (cel) geometry.setAttribute('proxyNormal', new THREE.InstancedBufferAttribute(new Float32Array(proxies), 3));
   const mesh = new THREE.InstancedMesh(geometry, material, matrices.length);
   matrices.forEach((mat, j) => mesh.setMatrixAt(j, mat));
   colours.forEach((c, j) => mesh.setColorAt(j, c));

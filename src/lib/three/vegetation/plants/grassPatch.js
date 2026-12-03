@@ -1,6 +1,6 @@
 // A test patch of far-bank grass, to choose a look before it goes on the bank (the user: "create
 // the grass in an isolated area first. make a few variations and then we will choose").
-// Preview: #/vegetation?plant=grassPatch&variant=fur|clumps|strokes|meadow&d=9&el=12
+// Preview: #/vegetation?plant=grassPatch&variant=fur|clumps|strokes|meadow|celSoft|celStrong&d=9&el=12
 //
 // Guides read first (26 Nov 2026):
 //   - Eric Wohllaib, "Procedural Grass in Ghost of Tsushima", GDC 2022: blades grouped into
@@ -11,13 +11,16 @@
 //     in one direction with strong light tips, like brush marks. (strokes)
 //   - .claude/skills/threejs-procedural-vegetation (stylized meadow grass): colour clumps plus
 //     larger macro patches. (meadow)
+//   - The trees' anime-foliage guide (research/CREDITS.md, celFoliage.js): a 3-tone ramp lit from
+//     the mass's smooth normal, not the leaf's. Here the ground is the mass. (celSoft, celStrong:
+//     the strokes, shaded that way; the user, 3 Dec 2026: "stylze the grass bit like the trees")
 // Colours come from the far bank's theme (themes/outside.js fur). Every size and count here is a
 // design choice for the test, not a measurement.
 
 import * as THREE from 'three';
 import { mulberry32, range } from '../../../utils/rng.js';
 import { latticeFbm } from '../../../utils/noise.js';
-import { tuftGeometry, bladeGeometry, FAR_FUR } from '../../scene/riverside/fur.js';
+import { tuftGeometry, bladeGeometry, FAR_FUR, createFarFurMaterial, grassProxy } from '../../scene/riverside/fur.js';
 import { toonGradient } from '../../scene/toon.js';
 import { INTERIOR_THEME, OUTSIDE_THEME } from '../../scene/themes/index.js';
 
@@ -33,6 +36,9 @@ export const GRASS_VARIANTS = {
   // C: brush strokes (Ghibli-like): broad blades combed one way, light tips. The user's pick
   // (26 Nov 2026), so its numbers live in fur.js (FAR_FUR.stroke) and the far bank uses them.
   strokes: { ...FAR_FUR.stroke, flow: 4, light: 2.2 },
+  // E, F: the strokes in the trees' cel shading (FAR_FUR.cel), at its two strengths.
+  celSoft: { ...FAR_FUR.stroke, flow: 4, light: 2.2, cel: 'soft' },
+  celStrong: { ...FAR_FUR.stroke, flow: 4, light: 2.2, cel: 'strong' },
   // D: meadow: short fur plus tall, lighter patches and a few small flowers.
   meadow: { spacing: 0.1, height: 0.25, tallHeight: [0.6, 1.0], patch: 2.6, tallShare: 0.4, flowers: 0.012 },
 };
@@ -135,7 +141,9 @@ function strokeItems(rand, V, seed) {
     const c = greens[Math.floor(rand() * greens.length)].clone().lerp(light, Math.max(0, n - 0.45) * 1.2);
     for (let k = 0; k < 2; k++) {
       const ox = range(rand, -0.5, 0.5) * V.spacing, oz = range(rand, -0.5, 0.5) * V.spacing;
-      items.push({ m: place(x + ox, z + oz, yaw, 1, range(rand, V.height[0], V.height[1])), c: c.clone().multiplyScalar(range(rand, 0.92, 1.06)) });
+      const item = { m: place(x + ox, z + oz, yaw, 1, range(rand, V.height[0], V.height[1])), c: c.clone().multiplyScalar(range(rand, 0.92, 1.06)) };
+      if (V.cel) item.n = grassProxy(x, z, UP, { tilt: FAR_FUR.cel.strengths[V.cel].tilt, size: FAR_FUR.cel.tiltMin, seed }, new THREE.Vector3());
+      items.push(item);
     }
   });
   return [{ geometry: bladeGeometry({ seg: V.seg, width: V.width, bend: V.comb, tipLight: V.tip }), items, name: 'grass' }];
@@ -166,13 +174,14 @@ function meadowItems(rand, V, seed) {
   ];
 }
 
-const BUILD = { fur: furItems, clumps: clumpItems, strokes: strokeItems, meadow: meadowItems };
+const BUILD = { fur: furItems, clumps: clumpItems, strokes: strokeItems, meadow: meadowItems, celSoft: strokeItems, celStrong: strokeItems };
 
 export function createGrassPatch({ seed = 1, variant = 'fur' } = {}) {
   const name = BUILD[variant] ? variant : 'fur';
   const rand = mulberry32(4211 + seed);
   const gradientMap = toonGradient(INTERIOR_THEME.shading.bands, { smooth: INTERIOR_THEME.shading.smooth });
-  const material = new THREE.MeshToonMaterial({ gradientMap, vertexColors: true, side: THREE.DoubleSide });
+  const cel = GRASS_VARIANTS[name].cel;
+  const material = cel ? createFarFurMaterial(cel) : new THREE.MeshToonMaterial({ gradientMap, vertexColors: true, side: THREE.DoubleSide });
   const groundMat = new THREE.MeshToonMaterial({ gradientMap, color: col(PATCH.ground).multiplyScalar(0.55) });
   const group = new THREE.Group();
   const ground = new THREE.Mesh(new THREE.CircleGeometry(PATCH.size / 2 + 1.5, 64).rotateX(-Math.PI / 2), groundMat);
@@ -181,6 +190,11 @@ export function createGrassPatch({ seed = 1, variant = 'fur' } = {}) {
   let triangles = 0, blades = 0;
   for (const p of parts) {
     if (!p.items.length) continue;
+    if (cel) {
+      const normals = new Float32Array(p.items.length * 3);
+      p.items.forEach((it, i) => it.n.toArray(normals, i * 3));
+      p.geometry.setAttribute('proxyNormal', new THREE.InstancedBufferAttribute(normals, 3));
+    }
     group.add(instanced(p.geometry, material, p.items, p.name));
     const t = p.geometry.index ? p.geometry.index.count / 3 : p.geometry.attributes.position.count / 3;
     triangles += t * p.items.length;
