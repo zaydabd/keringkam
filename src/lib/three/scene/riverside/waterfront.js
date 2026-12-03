@@ -25,6 +25,8 @@ import { createContract } from './contract.js';
 import { SITE, rgbTable } from '../world/site.js';
 import { OUTSIDE_THEME } from '../themes/index.js';
 import { sub, add, scale, cross, dot, norm } from '../../../utils/vec3.js';
+import { NEAR_LAYOUT, benchXs } from './nearLayout.js';
+import { HOUSE } from '../world/house.js';
 
 const UP = [0, 1, 0];
 
@@ -235,6 +237,9 @@ export function buildNearWaterfront(w) {
     tris.grass += 2;
   }
   const railing = buildRailing(w, nearStations(), { kerbY: () => kerbTop, lattice: true });
+  tris.benches = buildBenches(w, top);
+  const steps = buildSteps(w, top, zIn);
+  tris.steps = steps.tris;
 
   const c = createContract('near waterfront');
   c.range('street above the water (m), estimated', top - SITE.water, 2, 2.8); // 2.35 m (pass e13; was 1.35)
@@ -244,5 +249,72 @@ export function buildNearWaterfront(w) {
   c.min('lattice circles off the bars\' plane (m)', railing.coplanar, 0.001);
   c.is('railing gaps (none on our side)', railing.gaps, 0);
   c.min('railing bays', railing.bays, Math.floor((N.x1 - N.x0) / WATERFRONT.railing.spacing) - 1);
-  return { contract: c.assert(), stats: { posts: railing.posts, bays: railing.bays }, triangles: { ...tris, railing: railing.tris } };
+  c.max('top step above the terrace (m)', Math.abs(steps.topY - HOUSE.ground.y), 1e-9);
+  c.max('step riser (m)', steps.riser, 0.19);
+  return { contract: c.assert(), stats: { posts: railing.posts, bays: railing.bays, benches: benchXs().length }, triangles: { ...tris, railing: railing.tris } };
+}
+
+/**
+ * The benches on the paving's inland edge (nearLayout.js), facing the river (-z): wooden slats on
+ * an iron frame at each end. Returns the triangle count.
+ */
+function buildBenches(w, top) {
+  const B = NEAR_LAYOUT.bench, S = B.seat, K = B.back;
+  const half = B.length / 2, d = S.depth, z0 = B.z - d / 2; // z0: the seat's front edge
+  const slatGap = (d - S.slats * S.slat) / (S.slats - 1);
+  let tris = 0;
+  const box = (cx, cy, cz, hx, hy, hz, colour) => {
+    w.box('paint', [cx, cy, cz], [hx, 0, 0], [0, hy, 0], [0, 0, hz], colour);
+    tris += 12;
+  };
+  for (const x of benchXs()) {
+    for (const e of [-1, 1]) {
+      const ex = x + e * (half - 0.12); // the frames stand a little in from the ends
+      box(ex, top + S.height / 2, z0 + 0.06, B.leg / 2, S.height / 2, B.leg / 2, FRONT_PAINT.iron); // front leg
+      box(ex, top + (S.height + K.height) / 2, z0 + d - 0.04, B.leg / 2, (S.height + K.height) / 2, B.leg / 2, FRONT_PAINT.iron); // back leg, up to the backrest's top
+      box(ex, top + S.height - 0.03, B.z, B.leg / 2, 0.02, d / 2, FRONT_PAINT.iron); // the rail under the slats
+    }
+    for (let i = 0; i < S.slats; i++) box(x, top + S.height + 0.015, z0 + S.slat / 2 + i * (S.slat + slatGap), half, 0.015, S.slat / 2, FRONT_PAINT.wood);
+    for (let i = 0; i < K.slats; i++) {
+      const y = top + S.height + 0.12 + (i * (K.height - 0.12)) / (K.slats - 1);
+      box(x, y, z0 + d - 0.04 + 0.04, half, 0.04, 0.012, FRONT_PAINT.wood);
+    }
+  }
+  return tris;
+}
+
+/**
+ * The steps from the house's terrace down the grass bank to the street (nearLayout.js steps):
+ * solid blocks from the street up, one per tread, with a low cheek wall each side, then a paved
+ * path across the verge to the street. Returns { tris, topY, riser } for the contract.
+ */
+function buildSteps(w, top, zIn) {
+  const T = NEAR_LAYOUT.steps, G = HOUSE.ground;
+  const [x0, x1] = T.x, xc = (x0 + x1) / 2;
+  const n = Math.round((G.y - top) / T.rise), riser = (G.y - top) / n;
+  let tris = 0, topY = -Infinity;
+  const block = (cx, hx, y1, za, zb, colour) => {
+    w.box('paint', [cx, (top + y1) / 2, (za + zb) / 2], [hx, 0, 0], [0, (y1 - top) / 2, 0], [0, 0, Math.abs(za - zb) / 2], colour);
+    tris += 12;
+  };
+  // tread i (0 at the top, level with the terrace) runs from G.z0 - i*tread outwards
+  for (let i = 0; i < n; i++) {
+    // the flight starts T.lead out from the slope's top, so every tread stands clear above the grass
+    // slope (the slope falls one riser per tread too); the top tread reaches back into the terrace
+    const y1 = G.y - i * riser, za = G.z0 + 0.3 - i * T.tread, zb = G.z0 - T.lead - (i + 1) * T.tread;
+    topY = Math.max(topY, y1);
+    block(xc, (x1 - x0) / 2, y1, za, zb, FRONT_PAINT.steps);
+    // the tread's lip: a little proud of the riser, a shade darker, so each step reads
+    w.box('paint', [xc, y1 - T.nosing, zb - T.nosing / 2], [(x1 - x0) / 2, 0, 0], [0, T.nosing, 0], [0, 0, T.nosing / 2], FRONT_PAINT.kerb);
+    tris += 12;
+    // the side walls, stepping down with the treads, each capped with a coping that overhangs it
+    for (const cx of [x0 - T.cheek / 2, x1 + T.cheek / 2]) {
+      block(cx, T.cheek / 2, y1 + 0.25, za, zb, FRONT_PAINT.stepCheek);
+      w.box('paint', [cx, y1 + 0.25 + T.cap / 2, (za + zb) / 2], [T.cheek / 2 + T.cap, 0, 0], [0, T.cap / 2, 0], [0, 0, Math.abs(za - zb) / 2 + 0.001], FRONT_PAINT.kerb);
+      tris += 12;
+    }
+  }
+  const zFoot = G.z0 - T.lead - n * T.tread;
+  tris += paveQuad(w, [x0, top + 0.01, zIn], [x0, top + 0.01, zFoot], [x1, top + 0.01, zFoot], [x1, top + 0.01, zIn]);
+  return { tris, topY, riser };
 }

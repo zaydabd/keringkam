@@ -14,8 +14,8 @@ g += rect(X0, -18, X1, -17.6, '#e8e0cf'); // kerb
 for (let x = -48; x <= 48; x += 1.7) g += `<rect x="${px(x) - 2}" y="${pz(-17.7) - 2}" width="4" height="4" fill="#111"/>`;
 g += `<line x1="${px(X0)}" y1="${pz(-17.7)}" x2="${px(X1)}" y2="${pz(-17.7)}" stroke="#111" stroke-width="1.5"/>`;
 g += rect(X0, -17.6, X1, -11, '#a98d73'); // promenade
-g += rect(X0, -11, X1, -8, '#a9cf7c'); // verge
-g += rect(X0, -8, X1, -6.8, '#6f9a4f'); // bank
+g += rect(X0, -11, X1, -9.6, '#a9cf7c'); // verge
+g += rect(X0, -9.6, X1, -6.8, '#6f9a4f'); // bank (a gentle slope)
 g += rect(X0, -6.8, X1, ZB, '#c4dd96'); // terrace
 // house + garden
 g += rect(-4.31, -5.61, 1.45, 1.31, '#c9a27a', 'stroke="#5a3d22" stroke-width="2"');
@@ -30,13 +30,13 @@ const [ax, az] = pt(a0), [bx, bz] = pt(a1);
 g += `<polygon points="${px(ex)},${pz(ez)} ${px(ax)},${pz(az)} ${px(bx)},${pz(bz)}" fill="#fff" opacity="0.35" stroke="#fff" stroke-width="2" stroke-dasharray="6 4"/>`;
 g += label(9, -24.4, 'window view (keep open)', 14, '#fff');
 // steps down the bank
-for (let i = 0; i < 4; i++) g += rect(-1.6, -6.8 - i * 0.3, 0.6, -7.1 - i * 0.3, i % 2 ? '#d8cfbe' : '#cfc4b0');
-g += rect(-1.6, -8, 0.6, -11, '#cfc4b0');
+for (let i = 0; i < 8; i++) g += rect(3, -7.05 - i * 0.35, 5, -7.4 - i * 0.35, i % 2 ? '#d8cfbe' : '#cfc4b0');
+g += rect(3, -9.85, 5, -11, '#cfc4b0');
 // bank shrubs (low)
-for (let x = -48; x <= 48; x += 2.2) if (x < -2.2 || x > 1.2) g += `<circle cx="${px(x)}" cy="${pz(-7.4)}" r="${0.9 * S}" fill="#3f7a3a" stroke="#2c5a28"/>${x % 6.6 < 2.2 ? `<circle cx="${px(x) + 4}" cy="${pz(-7.6)}" r="3" fill="#e0475b"/>` : ''}`;
+for (let x = -48; x <= 48; x += 2.2) if (x < 1.8 || x > 6.2) g += `<circle cx="${px(x)}" cy="${pz(-8.2)}" r="${0.9 * S}" fill="#3f7a3a" stroke="#2c5a28"/>${x % 6.6 < 2.2 ? `<circle cx="${px(x) + 4}" cy="${pz(-7.6)}" r="3" fill="#e0475b"/>` : ''}`;
 // shade trees on the verge, 12 m apart, skipping the window view
 const trees = [-46, -34, -22, -10, 22, 34, 46];
-for (const x of trees) g += `<circle cx="${px(x)}" cy="${pz(-9.5)}" r="${4 * S}" fill="#2f6b2f" opacity="0.55" stroke="#1d4a1d" stroke-width="2"/><circle cx="${px(x)}" cy="${pz(-9.5)}" r="4" fill="#5a3d22"/>`;
+for (const x of trees) g += `<circle cx="${px(x)}" cy="${pz(-10.3)}" r="${4 * S}" fill="#2f6b2f" opacity="0.55" stroke="#1d4a1d" stroke-width="2"/><circle cx="${px(x)}" cy="${pz(-10.3)}" r="4" fill="#5a3d22"/>`;
 // benches between trees, facing the river
 for (const x of [-40, -28, -16, 28, 40, 4, 12]) g += rect(x - 0.9, -10.6, x + 0.9, -10.1, '#8a5a2b', 'stroke="#4a2f12"');
 // promenade swirls hint
@@ -45,8 +45,8 @@ for (let x = -44; x <= 44; x += 9) g += `<circle cx="${px(x)}" cy="${pz(-14.3)}"
 g += rect(X0, 7, X1, ZB, '#2f5e33', 'opacity="0.75"');
 g += label(-30, 9.5, 'tree belt behind the house (option)', 14, '#fff');
 // numbers
-g += num(-44, -7.4, 1); g += num(-34, -9.5, 2); g += num(-12, -14.3, 3); g += num(-25, -17.8, 4);
-g += num(-20, 3, 5); g += num(-48, -14.3, 6); g += num(-0.5, -9.4, 7);
+g += num(-44, -8.2, 1); g += num(-34, -10.3, 2); g += num(-12, -14.3, 3); g += num(-25, -17.8, 4);
+g += num(-20, 3, 5); g += num(-48, -14.3, 6); g += num(6.5, -8.4, 7);
 // scale + legend
 const ly = (ZB - ZT) * S + 20;
 g += `<rect x="0" y="${ly - 20}" width="${W}" height="90" fill="#fbf8f1"/>`;

@@ -44,7 +44,7 @@ export const SITE = {
   // edge 12.5 m out from the house's wall (z -5.5), so the window sees the street below the
   // railing and the near boat clear above it; the street about 7 m wide; grass from it to under
   // the house. x0..x1 reach past every window view.
-  near: { waterline: -18, width: 7, house: -4, x0: -40, x1: 40, step: 4 },
+  near: { waterline: -18, width: 7, house: -4, x0: -160, x1: 160, step: 4 }, // x0..x1: to the ground's ends (house.js), so the street fades into the haze (waterfront plan 2026-12-03; was -40..40)
   extent: { x0: -1100, x1: 900, z0: -1100, z1: 400 }, // the land and the water end here, in the haze
 
   // Placed for R3's composition as seen from the window shot (eye -0.475, 1.5, -4.62, looking

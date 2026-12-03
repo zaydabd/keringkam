@@ -13,5 +13,5 @@ export const HOUSE = {
   stairs: { rise: 0.15, going: 0.3, width: 1.0 },
   // The terrace the house stands on: its top 45 cm below the floor; it ends at z0 in a grass bank
   // down to the street's grass at bankFoot (the bush below the window starts beyond it).
-  ground: { y: -0.45, x0: -160, x1: 160, z0: -6.8, z1: 160, bankFoot: -8.0 },
+  ground: { y: -0.45, x0: -160, x1: 160, z0: -6.8, z1: 160, bankFoot: -9.6 }, // bankFoot: a gentle grass slope (about 27°), so the house reads as on a low hill (the user, 2026-12-03; was -8.0, a steep 49° step)
 };

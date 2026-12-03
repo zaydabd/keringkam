@@ -138,6 +138,9 @@ const STREET = {
   kerb: '#b49e78', // the concrete strip at the edge
   edge: '#9a8f7a', // the concrete edge face down to the water
   iron: '#1c1a1a', // the cast-iron railing
+  wood: '#8a5c38', // the benches' slats (waterfront plan, 2026-12-03: a design choice; the real ones are wooden)
+  steps: '#c2b494', // the concrete steps down the bank (design choice, a little paler than the kerb)
+  stepCheek: '#e6ddc9', // the steps' plastered side walls, pale like the house's trim (design choice)
 };
 
 const GLASS = { cabin: '#1f2326' };
@@ -277,7 +280,7 @@ export const OUTSIDE_THEME = {
   // The Kuching Waterfront below the window (waterfront.js; pass e11): vertex colours; the street's
   // tint is white, its colour is the texture's (textures.paving).
   waterfront: {
-    paint: { kerb: STREET.kerb, edge: STREET.edge, iron: STREET.iron, grass: PLANT.rough, pavingTint: '#ffffff' },
+    paint: { kerb: STREET.kerb, edge: STREET.edge, iron: STREET.iron, wood: STREET.wood, steps: STREET.steps, stepCheek: STREET.stepCheek, grass: PLANT.rough, pavingTint: '#ffffff' },
   },
 
   // Painted textures (paint.js).

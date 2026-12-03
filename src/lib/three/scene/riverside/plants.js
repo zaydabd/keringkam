@@ -2,6 +2,9 @@
 // and the far-bank planting. vegetation/stylised.js grows the plants at these entries.
 
 import { mulberry32 } from '../../../utils/rng.js';
+import { SITE } from '../world/site.js';
+import { NEAR_LAYOUT, onSlope } from './nearLayout.js';
+import { HOUSE } from '../world/house.js';
 
 /**
  * Patches of the grass blades of the banks, read back from their geometry: each blade's root is
@@ -117,6 +120,35 @@ export function farBankProposal({ place, forecourt: [f0, f1], rand, stepPlanting
     // shows little of them; at most a few through the side window, checked by ray tests from each
     // view's eye through the window openings). Dropped last, so the other plants keep their draws.
     return out.filter((e) => !(e.line > f1 && /\((street|terrace)\)|nipah/.test(e.group)));
+  }
+  return out;
+}
+
+/**
+ * Our side's planting (nearLayout.js, the waterfront plan approved 2026-12-03): the verge's shade
+ * trees, the shrubs along the bank's foot, and the tree belt far behind the house. Entries as
+ * farBankProposal's; sizes vary a little per plant. `rand` is its own stream.
+ */
+export function nearBankProposal({ rand }) {
+  const L = NEAR_LAYOUT, y = SITE.ground, out = [];
+  const add = (group, kind, at, [h0, h1], width) => {
+    const squash = 0.85 + rand() * 0.3;
+    out.push({ group, kind, at, height: h0 + rand() * (h1 - h0), width: width * squash, squash, yaw: rand() * Math.PI * 2 });
+  };
+  for (const x of L.trees.xs) add('proposed: rain tree (near verge)', 'tree', [x, y, L.trees.z], L.trees.height, L.trees.width);
+  // shrubs in loose threes, with a gap at the steps; none in front of the house's own hedge
+  const [s0, s1] = L.steps.x;
+  for (let x = SITE.near.x0 + 1; x < SITE.near.x1 - 1; x += L.shrubs.step) {
+    if (x > s0 - 1.2 && x < s1 + 1.2) continue;
+    if (Math.floor(x / L.shrubs.step) % 4 === 3) continue; // every fourth left out: the bank shows between the groups
+    const [sy, sz] = onSlope(L.shrubs.along + (rand() - 0.5) * 0.3);
+    add('proposed: near bank shrub', 'bush', [x + (rand() - 0.5) * 0.6, sy, sz], L.shrubs.height, L.shrubs.width);
+  }
+  // the belt behind the house (behind the window, so never in its view), two staggered rows on the terrace
+  const [b0, b1] = L.belt.z;
+  for (const [i, x] of L.belt.xs.entries()) {
+    const z = i % 2 ? b1 - rand() * 6 : b0 + rand() * 6;
+    add('proposed: rain tree (behind the house)', 'tree', [x + (rand() - 0.5) * 4, HOUSE.ground.y, z], L.belt.height, L.belt.width);
   }
   return out;
 }
