@@ -6,6 +6,8 @@
 //   flora   = off                      hide the stylised plants and the far bank's trees (house/garden/plants.js and riverside/plants.js)
 //   theme   = original | detailed | clay (themes/index.js; off = clay)
 //   asm     = c | d | cd | none        the Assembly building's look (themes/outside.js; default d)
+//   grade   = on                       the colour grade over the screen (off by default since 2026-12-03; post/post.js)
+//   mix     = off                      the outside's colour mix (scene/mix.js; the Mix button)
 //   quality = low | medium | high      a graphics preset for this load, not saved (quality.js)
 //   view    = seat | window | fabric-<name>     the camera shot to start in
 //   fabrics = which fabric set         eye/yaw/pitch/fov = a free camera; look = x,y; cam = near | far

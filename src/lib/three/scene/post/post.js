@@ -73,7 +73,11 @@ export function createPost(renderer, scene, camera, { theme, quality: Q, params,
   const pigmentField = createPigmentField(renderer, pigment.uniforms, { detail: paintDetail });
   pigmentField.update(seed);
   if (!off.has('pigment') && !clay) composer.addPass(pigment);
-  finish.uniforms.view.value = debug === 'fabric-mask' ? 2 : off.has('grade') || paintView || clay ? 1 : 0; // 1: tone map and encode only, no grade; 2: the fabric mask
+  // No grade over the screen for now (the user, 2026-12-03: "i dont want a blanket grade on the
+  // entire screen"): tone map and encode only. ?grade=on brings back the room's grade and the
+  // outside's own (mix.js MIX.grade).
+  const gradeOn = params.get('grade') === 'on' && !off.has('grade');
+  finish.uniforms.view.value = debug === 'fabric-mask' ? 2 : !gradeOn || paintView || clay ? 1 : 0; // 1: tone map and encode only, no grade; 2: the fabric mask
   // The fabrics keep most of their photo (theme.fabric; their material marks them with alpha 0).
   outline.material.uniforms.fabricKeep.value = pigment.uniforms.fabricKeep.value = finish.uniforms.fabricKeep.value = theme.fabric.keep;
   outline.material.uniforms.fabricInk.value = theme.fabric.ink;
