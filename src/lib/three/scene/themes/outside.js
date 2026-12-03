@@ -78,6 +78,8 @@ const WATER = {
   river: '#cf9a5c', // the body colour seen into the water
   film: '#f4d8a2', // the thin silt film on top
   foam: '#f6f2e6', // the white shapes, the foam at the banks and piers and the splashes (Wind Waker's white, a touch warm)
+  // the floating water hyacinth (hyacinth.js): glossy leaves in two greens and the pale lilac flower
+  hyacinth: { leaf: ['#3f7a34', '#5f9a3e'], flower: '#b9a6e6', heart: '#e8d25a' },
 };
 
 const EARTH = {
@@ -250,7 +252,8 @@ export const OUTSIDE_THEME = {
   // (chop 0.7 -> 0.45); lighter shallows in soft painted bands with a faint net of light (`shallow`,
   // `caustic`); sparse white outline shapes drifting with the current (`shapes`); foam along both
   // banks (`bankFoam`) and round the piers, with rings and a wake (`pierFoam`). Paint controls.
-  water: { body: WATER.river, film: WATER.film, foam: WATER.foam, silt: 0.3, filmAmount: 0.5, gain: 1.6, bodyLight: 0.45, chop: 0.45, streak: 0.14, glint: 0.9, shallow: 0.35, caustic: 0.12, shapes: 0.5, bankFoam: 0.7, pierFoam: 0.9 },
+  hyacinth: WATER.hyacinth,
+  water: { body: WATER.river, film: WATER.film, foam: WATER.foam, silt: 0.3, filmAmount: 0.5, gain: 1.6, bodyLight: 0.45, chop: 0.45, streak: 0.14, glint: 0.9, shallow: 0.35, caustic: 0.12, shapes: 0.5, bankFoam: 0.7, pierFoam: 0.9, paint: 1, sparkle: 1 }, // paint: painted reflections; sparkle: the sun's sparkles (water.js; later the same day)
 
   // The far bank (banks.js), as vertex colours.
   farBank: {

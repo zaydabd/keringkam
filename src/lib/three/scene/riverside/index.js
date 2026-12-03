@@ -44,6 +44,7 @@ import { PENAMBANG, planBoat, compileBoat } from './boats.js';
 import { checkBoats } from './placement.js';
 import { createBridge } from './bridge.js';
 import { createWater, fresnelF0, WAVES, FLOW } from './water.js';
+import { createHyacinth } from './hyacinth.js';
 import { NO_INK_LAYER, MIRROR_LAYER } from '../layers.js';
 import { clayMaterial, FLAT_GREY } from '../debugMaterials.js';
 
@@ -285,6 +286,15 @@ export function createRiverside({ gradientMap, seed = 0, fog, haze = OUTSIDE_THE
       .finally(() => (bridgePending = false));
   }
 
+  // Floating water hyacinth drifting down the river (hyacinth.js), also after the budget: two
+  // instanced meshes, moved each frame.
+  const hyacinth = want('river') ? createHyacinth({ level: S.water, material: toon(), rand: mulberry32(907 + seed), layers: [MIRROR_LAYER] }) : null;
+  if (hyacinth) {
+    disposables.push(hyacinth);
+    group.add(hyacinth.mesh);
+    reports.hyacinth = hyacinth.report;
+  }
+
   // ?flora=stylised: the approved plants at the same entries (vegetation/stylised.js), also after the budget.
   const stylised = flora === 'stylised' ? buildFloraStylised(floraEntries, { eye: WINDOW_EYE, layer: MIRROR_LAYER }) : null;
   if (stylised) group.add(stylised.group);
@@ -310,9 +320,10 @@ export function createRiverside({ gradientMap, seed = 0, fog, haze = OUTSIDE_THE
     },
     /** ?flora=stylised: { copies, triangles, meshes } of the plants, or null. */
     floraStats: stylised?.stats ?? null,
-    /** Moves the water. t in seconds (dt unused). */
+    /** Moves the water and what floats on it. t in seconds (dt unused). */
     update(t) {
       water.material.uniforms.uTime.value = t;
+      hyacinth?.update(t);
     },
     /** Draws the river's mirror image. Call each frame before the scene is drawn. */
     renderMirror(renderer, scene, camera) {

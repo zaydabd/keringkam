@@ -42,6 +42,15 @@
 //   - shapes: sparse white outlines drifting downstream, kept thin so the sky still shows;
 //   - foam: a broken white line along both banks and a ring drifting out from them; round each
 //     pier a rim (thicker on its upstream face), rings spreading out, a V wake and churn behind.
+// Later the same day (the user: "any other way to make the river more aesthetic", then "go" on
+// painted reflections, a sun sparkle path and water hyacinth, hyacinth.js):
+//   - painted reflections: the mirror smeared downward in horizontal brush strokes (as Ghibli and
+//     Shinkai paint water), five taps along the reflected ray's rise, the smear's length varying
+//     stroke by stroke; a stylisation, `paint` 0 = the mirror as before;
+//   - sparkles: four-pointed stars that twinkle, on a screen grid (so each is a few pixels, near or
+//     far), where a rough sea's facets would turn the sun into the eye: the chance of a facet
+//     tilted by tan theta is a Gaussian of slope spread `spread` (a glitter path, Beckmann-like,
+//     widened on purpose so it reaches the window's view; the sun stands high, 46 degrees).
 // view: 0 final, 1 normal, 2 Fresnel, 3 how much of the finest band survives the filter,
 //       4 reflection alone, 5 body alone, 6 crest metric, 7 roughness lost to the filter, 8 foam.
 
@@ -84,6 +93,12 @@ export const STYLE = {
   bank: { width: 0.9, every: 2.6, ring: 0.22, speed: 0.35, reach: 7 },
   pier: { rim: 1.1, bow: 1.4, every: 2.6, ring: 0.28, speed: 0.6, reach: 8, spread: 0.27, wake: 0.3, length: 32, churn: 7, round: 0.35 },
   piers: 2, // at most this many piers have foam
+  // painted reflections: the smear's angle (rad of the reflected ray's rise) at its shortest and
+  // longest; brush strokes `stroke` [along x, across z] per metre; how much each stroke's value varies
+  paint: { smear: [0.03, 0.12], stroke: [0.04, 0.9], value: 0.12 },
+  // sparkles: the screen grid (px), the facets' slope spread, how many cells may hold one where the
+  // path is brightest, their brightness, how fast they twinkle (rad/s, the slowest)
+  sparkle: { cell: 14, spread: 0.45, density: 0.3, gain: 2.2, rate: 1.8 },
 };
 
 /** Fresnel reflectance at normal incidence, from the camera's side of the surface. */
@@ -98,7 +113,7 @@ const f = (n) => n.toFixed(5);
  * The water material and its mirror. `level` is the water's height; `layer` is the layer the
  * mirrored camera draws (everything outside except the water itself).
  */
-export function createWater({ level, layer = 2, foam = OUTSIDE_THEME.water.foam, shallow = OUTSIDE_THEME.water.shallow, caustic = OUTSIDE_THEME.water.caustic, shapes = OUTSIDE_THEME.water.shapes, bankFoam = OUTSIDE_THEME.water.bankFoam, pierFoam = OUTSIDE_THEME.water.pierFoam, body = OUTSIDE_THEME.water.body, film = OUTSIDE_THEME.water.film, silt = OUTSIDE_THEME.water.silt, filmAmount = OUTSIDE_THEME.water.filmAmount, bodyLight = OUTSIDE_THEME.water.bodyLight, pale = OUTSIDE_THEME.air.daylight, sun = new THREE.Vector3(0, 1, 0), light = 1, key = 1, fog, gain = OUTSIDE_THEME.water.gain, chop = OUTSIDE_THEME.water.chop, streak = OUTSIDE_THEME.water.streak, glint = OUTSIDE_THEME.water.glint, shade = 0.8, reach = 14 }) {
+export function createWater({ level, layer = 2, paint = OUTSIDE_THEME.water.paint, sparkle = OUTSIDE_THEME.water.sparkle, foam = OUTSIDE_THEME.water.foam, shallow = OUTSIDE_THEME.water.shallow, caustic = OUTSIDE_THEME.water.caustic, shapes = OUTSIDE_THEME.water.shapes, bankFoam = OUTSIDE_THEME.water.bankFoam, pierFoam = OUTSIDE_THEME.water.pierFoam, body = OUTSIDE_THEME.water.body, film = OUTSIDE_THEME.water.film, silt = OUTSIDE_THEME.water.silt, filmAmount = OUTSIDE_THEME.water.filmAmount, bodyLight = OUTSIDE_THEME.water.bodyLight, pale = OUTSIDE_THEME.air.daylight, sun = new THREE.Vector3(0, 1, 0), light = 1, key = 1, fog, gain = OUTSIDE_THEME.water.gain, chop = OUTSIDE_THEME.water.chop, streak = OUTSIDE_THEME.water.streak, glint = OUTSIDE_THEME.water.glint, shade = 0.8, reach = 14 }) {
   const target = new THREE.WebGLRenderTarget(2, 2, { type: THREE.HalfFloatType });
   const textureMatrix = new THREE.Matrix4();
   const material = new THREE.ShaderMaterial({
@@ -131,6 +146,8 @@ export function createWater({ level, layer = 2, foam = OUTSIDE_THEME.water.foam,
       uPierA: { value: Array.from({ length: STYLE.piers }, () => new THREE.Vector4()) }, // centre x, z; axis u x, z
       uPierH: { value: Array.from({ length: STYLE.piers }, () => new THREE.Vector2()) }, // half sizes along u, v
       uPiers: { value: 0 },
+      uPaint: { value: paint }, // painted reflections: 0 the plain mirror
+      uSparkle: { value: sparkle }, // the sparkles' strength
       uFogColor: { value: fog.color },
       uFogNear: { value: fog.near },
       uFogFar: { value: fog.far },
@@ -152,7 +169,7 @@ export function createWater({ level, layer = 2, foam = OUTSIDE_THEME.water.foam,
       uniform mat4 uMirrorMatrix;
       uniform float uSilt, uFilmAmount, uMirrorOn, uTime, uEta, uSunLight, uGain, uShade, uChop, uReach, uFogNear, uFogFar, uView, uStreak, uGlint;
       uniform vec3 uBody, uFilm, uPale, uSun, uFogColor, uFoam;
-      uniform float uShallow, uCaustic, uShapes, uBankFoam, uPierFoam, uPiers;
+      uniform float uShallow, uCaustic, uShapes, uBankFoam, uPierFoam, uPiers, uPaint, uSparkle;
       uniform vec2 uFar[${SITE.farLine.length}];
       uniform vec4 uPierA[${STYLE.piers}];
       uniform vec2 uPierH[${STYLE.piers}];
@@ -253,6 +270,17 @@ ${WAVES.map((w) => `        keep = band(p, dpx, dpy, vec2(${f(w.dir[0])}, ${f(w.
           float spread = 2.0 * sqrt(lost) * uChop; // the angle the lost slopes would have spread the ray by
           vec3 up = vec3(0.0, spread, 0.0);
           refl = 0.5 * mirror(R) + 0.25 * mirror(normalize(R + up)) + 0.25 * mirror(normalize(R - up * 0.6));
+          // Painted: smeared downward in horizontal brush strokes, each stroke its own length and value.
+          float brush = wN(p * vec2(${f(STYLE.paint.stroke[0])}, ${f(STYLE.paint.stroke[1])})) * 0.7 + wN(p * vec2(${f(2.3 * STYLE.paint.stroke[0])}, ${f(2.1 * STYLE.paint.stroke[1])}) + 9.0) * 0.3;
+          float smear = mix(${f(STYLE.paint.smear[0])}, ${f(STYLE.paint.smear[1])}, brush);
+          vec3 painted = vec3(0.0);
+          for (int i = 0; i < 5; i++) {
+            float t = float(i) / 4.0;
+            painted += mirror(normalize(R - vec3(0.0, smear * t, 0.0))) * (1.0 - 0.6 * t);
+          }
+          painted /= 3.0; // the weights' sum: 5 - 0.6 * 2.5
+          painted *= 1.0 + ${f(STYLE.paint.value)} * (brush - 0.5) * 2.0;
+          refl = mix(refl, painted, uPaint);
         }
         refl = mix(refl, vec3(dot(refl, vec3(0.2126, 0.7152, 0.0722))), uSilt) * mix(vec3(1.0), uFilm, uFilmAmount); // the silt film: keeps the value, takes some of the water's hue
 
@@ -302,6 +330,20 @@ ${WAVES.map((w) => `        keep = band(p, dpx, dpy, vec2(${f(w.dir[0])}, ${f(w.
           * (1.0 - smoothstep(0.0, ${f(STYLE.bank.reach)}, shore)) * smoothstep(0.4, 0.55, wN(p * 0.3 + 11.0)));
         float foam = clamp(max(max(shape * uShapes, bank * uBankFoam), pierFoam(p, px) * uPierFoam), 0.0, 1.0);
         col = mix(col, uFoam, foam);
+        // Sparkles: on a screen grid, where the sun's glitter path is (a Gaussian of the facet slope
+        // that would mirror the sun into the eye), each a four-pointed star that twinkles.
+        vec3 Hs = normalize(V * side + uSun);
+        float path = exp(-dot(Hs.xz, Hs.xz) / max(Hs.y * Hs.y, 1e-4) / ${f(2 * STYLE.sparkle.spread ** 2)}) * step(0.0, uSun.y * side);
+        vec2 cell = floor(gl_FragCoord.xy / ${f(STYLE.sparkle.cell)});
+        float r1 = wH(cell), r2 = wH(cell + 17.3);
+        vec2 sd = gl_FragCoord.xy - (cell + 0.5 + (vec2(r1, r2) - 0.5) * 0.5) * ${f(STYLE.sparkle.cell)};
+        float arm = ${f(0.45 * STYLE.sparkle.cell)} * (0.6 + 0.4 * r2);
+        float star = max(0.0, 1.0 - length(sd) / (arm * 0.3))
+          + (1.0 - smoothstep(0.3, 1.1, abs(sd.y))) * max(0.0, 1.0 - abs(sd.x) / arm)
+          + (1.0 - smoothstep(0.3, 1.1, abs(sd.x))) * max(0.0, 1.0 - abs(sd.y) / arm);
+        float twinkle = pow(max(sin(uTime * ${f(STYLE.sparkle.rate)} * (1.0 + r1) + r2 * 6.283), 0.0), 6.0);
+        float lit = step(1.0 - ${f(STYLE.sparkle.density)} * path, wH(cell + 5.1));
+        col += uPale * vec3(1.0, 0.96, 0.84) * min(star, 1.0) * twinkle * lit * path * (1.0 - foam) * uSparkle * ${f(STYLE.sparkle.gain)};
         col = mix(col, uFogColor, smoothstep(uFogNear, uFogFar, vDepth)); // the same haze as the land
 
         if (uView > 0.5) {
