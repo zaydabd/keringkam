@@ -185,9 +185,9 @@ export function createCardMaterial(map, leafTones, bractTones, { crown = 0.25, w
         float shade = clamp((dot(normalize(vNormal), L) + wrap) / (1.0 + wrap), 0.0, 1.0) * vAo;
         vec3 col = (mod(vKind + 0.5, 2.0) > 1.0 ? bractRamp(shade) : celRamp(shade)) * vTint * tex.r;
         // The small white flowers: a soft edge too, and blended into the bract round them once a
-        // flower gets as small as a couple of pixels (mip levels 1.5 to 3 of the 128 px cell; at 3 it
+        // flower gets as small as a few pixels (mip levels 0.5 to 2 of the 128 px cell; at 3 it
         // is one pixel), where it could only blink. Up close they stay as they were.
-        float flower = clamp((tex.g - 0.5) / max(fwidth(tex.g), 1e-4) + 0.5, 0.0, 1.0) * (1.0 - smoothstep(1.5, 3.0, level));
+        float flower = clamp((tex.g - 0.5) / max(fwidth(tex.g), 1e-4) + 0.5, 0.0, 1.0) * (1.0 - smoothstep(0.5, 2.0, level));
         col = mix(col, ${FLOWER} * (0.6 + 0.4 * shade), flower);
         gl_FragColor = vec4(col, a);
         #include <colorspace_fragment>
