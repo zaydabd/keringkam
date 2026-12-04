@@ -352,6 +352,7 @@ export function buildGarden({ layout, noVines = false }) {
     else plant.scale.setScalar((sl.h * 1.15) / top);
     plant.rotation.y = n * 1.7;
     plant.position.set(sl.at[0], baseOf(sl), sl.at[1]);
+    plant.userData.windPlant = `garden ${n}`; // its stems, leaves and outer cards bend as one plant (scene/wind.js)
     plant.updateMatrixWorld(true);
     const kept = [];
     // A bougainvillea's stems stay inside its leaves, and its own leaves keep close to the bush's
@@ -379,6 +380,7 @@ function bushParts(sl, n, coreMaterial, disposables, stats) {
     ? createHedgeFoliage(1 + n, placedLumps(sl, 101 + n), HEDGE, (p, size) => !inHouse(p, size * 0.75))
     : createBushFoliage(1 + n, bushClumps(sl, 101 + n), { radius: B.clump, card: B.card, bractCard: B.card * B.bract, count: B.cards });
   leaves.mesh.name = `bush ${n}`;
+  leaves.mesh.userData.windPlant = `garden ${n}`; // one plant with the slot's shrub (scene/wind.js)
   cardsMaskInk(leaves.mesh);
   leaves.mesh.userData.noAO = true;
   disposables.push(leaves);

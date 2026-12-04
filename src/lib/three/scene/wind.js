@@ -1,74 +1,96 @@
-// Wind (the user, 2026-12-04: "now i want to add aesthetics.. wind"; "curtains should also
-// sway"). One breeze for the whole view: the river's own wind (riverside/water.js WIND, its
-// strength, direction and gust run), so the gusts that darken the water as cat's paws are the
-// same gusts that lean the trees and roll across the far bank's grass, at the same place, size
-// and speed. Subtle and painterly: things lean a little downwind in each gust and bob slowly
-// between them; leaves shimmer a little; the grass bends at the tips; the curtains breathe.
+// Wind (the user, 2026-12-04: "now i want to add aesthetics.. wind"; "curtains should also sway";
+// then, on the first version: "wind is supposed to be realistic", "wind should also affect
+// individual leaves not just the entire thing", "for now let it be a constant breeze, like a
+// sine.. that control is by a sine wave for now", "the leaf shake dont make it like everywhere
+// like random", "blow more left to right with it going in a bit", "curtains should flutter a bit
+// too sometimes based on wind strength").
 //
-// Done in the vertex shaders, after the scene is made (like tones.js): each moving material's
-// object-space `position` is moved before it is drawn. The move is a smooth field of the world
-// position, so neighbouring leaves, the twig they sit on and the branch under it all move
-// together (nothing comes apart), and trunks and stems are held still at the ground.
-//   - The bougainvillea's cards keep their depth from where they rest (its "range", from the
-//     distance to the eye): so overlapping cards cannot swap front and back as they move (the
-//     flicker fix, bougainvillea/materials.js, holds). Its edge pass (materials.js
-//     userData.edge) moves with it.
+// How it moves, after the usual game method (GPU Gems 3 ch. 16, Crysis: main bending and detail
+// bending; SpeedTree's leaf tumble; Ghost of Tsushima's wind scrolled across the land), all in the
+// vertex shaders, after the scene is made (like tones.js):
+//   - One control: the wind's strength over time, for now a sine (`breeze`). It travels downwind
+//     at `speed`, so each place feels a push a moment after the place upwind of it: bands of push
+//     roll across the far bank's grass. The way it blows is the river's (riverside/water.js
+//     WIND.dir), so the water and the plants agree.
+//   - Each plant bends downwind from its own base (`windRoot`: its base and height, per vertex),
+//     the top most, keeping its length (a bend, not a stretch), a little after the wind (big ones
+//     later), with a slow sway of its own about that; the parts of a crown sway a little out of
+//     step with each other (by where they sit round the plant's axis); things ease back as the
+//     wind drops, never past upright.
+//   - Each leaf turns on its stalk (the cards: about the card's stalk end; the vines' leaves: about
+//     their petiole) and turns edge-on a little, each at its own rate, but only where the wind is
+//     strong at that moment, and most on the outside facing the wind: the shake passes through a
+//     bush with the push, and the leaves are still between pushes.
+//   - The curtains drift with the wind at the window and ripple down their folds; at the top of a
+//     strong push their free edges flutter.
+//   - The bougainvillea's cards keep their depth from where they rest (its "range"), so overlapping
+//     cards cannot swap front and back as they move (the flicker fix, bougainvillea/materials.js,
+//     holds). Its edge pass (materials.js userData.edge) moves with it.
 //   - The ink (toon.js createOutline) draws every object with one material of its own: that
 //     material takes the move too, read from a byte per vertex that says how each moving object
 //     moves (patchOverrides), so the lines stay on what moves.
-//   - The shadows stay where they are (the painted ones are traced against fixed boxes; a few cm
-//     of sway does not show in them).
+//   - The shadows stay where they are (the painted ones are traced against fixed boxes).
 // Not moved: anything in the room but the curtains, and the hyacinth (it floats on the water and
 // already drifts). Every number is a design choice judged in the window shot, not a measurement.
 
 import * as THREE from 'three';
 import { chainCompile } from './shaderPatch.js';
-import { STYLE as WATER } from './riverside/water.js';
-import { valueNoise2Glsl } from '../../utils/noise.js';
 import { PLAN } from './world/plan.js';
 
 export const WIND_LOOK = {
-  // The gain at the river's wind strength s (0..1): gain[0] + gain[1] * s, so 1 at the starting 0.5.
-  gain: [0.2, 1.6],
-  calm: 0.35, // how much of the sway is still there between gusts (0..1)
-  gust: [0.3, 0.75], // the gust noise from where a gust starts to where it is full (the water's cut-off sits in between)
-  ground: -2, // m: world height of the banks' foot, where trunks and stems are held still
-  flutterRate: 3.2, // rad/s of the leaves' shimmer
-  // Per kind: `height` m over which the hold eases off from the ground; `sway` m the top leans at
-  // full gust; `flutter` m the leaves shimmer; `period` s of the slow bob.
-  tree: { height: 9, sway: 0.16, flutter: 0.035, period: 4.6 },
-  shrub: { height: 2.2, sway: 0.035, flutter: 0.018, period: 2.8 }, // the bougainvillea and the garden's bushes
-  palm: { height: 3, sway: 0.08, flutter: 0.03, period: 3.4 }, // the nipah
+  // The control: the wind's strength over time, between `base` and 1, a sine every `period` s.
+  breeze: { period: 6, base: 0.2 },
+  speed: 6, // m/s the push travels downwind (bands about speed × period apart)
+  gain: [0.2, 1.6], // at the river's wind strength s (0..1, ?wind=): gain[0] + gain[1] * s, so 1 at the starting 0.5
+  shake: [0.55, 1], // the leaves start to shake at this wind strength, and shake fully at this one
+  far: { boost: 1, from: 30, to: 150 }, // m: plants this far from the eye lean up to (1 + boost) times more, so it shows from the window
+  // Whole plants: the top moves `bend` × the plant's height (m) in a full push; `natural` its own
+  // sway about that (share of the bend); `branch` the crown's parts out of step (share of the
+  // bend); it answers the wind `lag` × √height s late.
+  tree: { bend: 0.02, natural: 0.25, branch: 0.3, lag: 0.35 },
+  shrub: { bend: 0.005, natural: 0.3, branch: 0.35, lag: 0.2 }, // the bougainvillea and the garden's bushes
+  palm: { bend: 0.015, natural: 0.3, branch: 0.5, lag: 0.3 }, // the nipah
+  // The leaf cards: each turns on its stalk by up to `turn` rad and edge-on by up to `flip` (share
+  // of its width), at about `rate` Hz (each leaf a little faster or slower).
+  leaf: { turn: 0.12, flip: 0.25, rate: 2.4 },
+  // The nipah's leaflets and the far crowns' edges shiver by up to these (m), `across` rad per m.
+  ripple: { palm: 0.015, crown: 0.06, palmAcross: 25, crownAcross: 4 },
   // The vines hang from their top (vegetation/hangingVine.js, vineCurtain.js: about 1.1 m tall,
-  // y up from the planter in their own space): held at `top`, free over `length` below it.
-  vine: { top: 1.12, length: 0.9, sway: 0.03, flutter: 0.012, period: 3.1 },
+  // y up from the planter in their own space): held at `top`, free over `length` below it; their
+  // leaves flip by up to `flip` rad on the petiole and twist by up to `twist`.
+  vine: { top: 1.12, length: 0.9, sway: 0.035, lag: 0.3, flip: 0.2, twist: 0.3 },
   // The far bank's blades (unit tall in their own space, fur.js): the tip leans this share of the
-  // blade's height in a full gust, and shivers by `flutter`.
-  grass: { sway: 0.38, flutter: 0.07, period: 2.2 },
-  // The curtains (house/curtains.js): they billow into the room by `billow` m at the hem and drift
-  // along the window by `drift` m, over a breath of `period` s that gusts over `breath` s.
-  curtain: { billow: 0.055, drift: 0.02, period: 3.8, breath: 11 },
+  // blade's height in a full push, and shivers by `shiver`.
+  grass: { sway: 0.38, shiver: 0.05 },
+  // The curtains (house/curtains.js), at the hem in a full push: `drift` m along the window,
+  // `billow` m into the room (each times how much the wind blows that way), a `ripple` of m down
+  // the folds every `period` s, and a `flutter` of m above `flutterFrom` wind strength. The side
+  // window's (on the lee wall) moves `side` as much.
+  curtain: { drift: 0.06, billow: 0.05, ripple: 0.012, period: 2.6, flutter: 0.01, flutterFrom: 0.7, side: 0.4 },
 };
 
 const W = WIND_LOOK;
 const f = (v) => v.toFixed(4);
-// How a material moves (the shader's windMode): held at the ground (wood: sway only; leaves: and
-// shimmer), the grass blades, the hanging vines, the curtains.
-const MODE = { held: 1, leaves: 2, grass: 3, vine: 4, curtain: 5 };
+// How a material moves (the shader's windMode): wood bends; leaf cards bend and turn; grass blades;
+// hanging vines; curtains; far crown blobs bend and shiver; the nipah's fronds bend and shiver.
+const MODE = { wood: 1, cards: 2, grass: 3, vine: 4, curtain: 5, crown: 6, palm: 7 };
+const PLANT = { tree: 'tree', treeLeaf: 'tree', crown: 'tree', shrub: 'shrub', shrubLeaf: 'shrub', palmLeaf: 'palm' };
+const MODE_OF = { tree: 'wood', treeLeaf: 'cards', crown: 'crown', shrub: 'wood', shrubLeaf: 'cards', palmLeaf: 'palm', vine: 'vine', vineLeaf: 'vine', grass: 'grass', curtain: 'curtain' };
 
 /** The per-material settings: [mode, vec4 params] for a kind. */
 function settings(kind) {
-  const leaf = kind.endsWith('Leaf');
-  const base = kind.replace(/Leaf$/, '');
-  const k = W[base];
-  if (base === 'grass') return [MODE.grass, [0, k.sway, k.flutter, k.period]];
-  if (base === 'vine') return [MODE.vine, [k.top, k.sway, k.flutter, k.period]];
-  if (base === 'curtain') return [MODE.curtain, [0, 0, 0, 0]];
-  return [leaf ? MODE.leaves : MODE.held, [k.height, k.sway, k.flutter, k.period]];
+  const mode = MODE[MODE_OF[kind]];
+  const p = W[PLANT[kind]];
+  if (p) return [mode, [p.bend, p.natural, p.branch, p.lag]];
+  if (kind === 'grass') return [mode, [0, W.grass.sway, W.grass.shiver, 0]];
+  if (kind.startsWith('vine')) return [mode, [W.vine.top, W.vine.sway, W.vine.lag, 0]];
+  return [mode, [0, 0, 0, 0]];
 }
+/** Kinds that bend from a plant's base (they need its `windRoot`). */
+const ROOTED = new Set(Object.keys(PLANT));
 
 // The kinds by number, for the ink's per-vertex code (windCode: 0 is still).
-const CODES = ['tree', 'treeLeaf', 'shrub', 'shrubLeaf', 'palmLeaf', 'vine', 'vineLeaf', 'curtain', 'grass'];
+const CODES = ['tree', 'treeLeaf', 'crown', 'shrub', 'shrubLeaf', 'palmLeaf', 'vine', 'vineLeaf', 'curtain', 'grass'];
 const LOOKUP_GLSL = CODES.map((kind, i) => {
   const [mode, k] = settings(kind);
   return `  if (c == ${i + 1}) { windMode = ${mode.toFixed(1)}; windKind = vec4(${k.map(f).join(', ')}); }`;
@@ -77,72 +99,73 @@ const LOOKUP_GLSL = CODES.map((kind, i) => {
 const Wn = PLAN.window;
 const SIDE = PLAN.sideWindow;
 const C = W.curtain;
+const L = W.leaf;
+const TAU = 6.2832;
 
 /**
- * GLSL: `vec3 windMove(vec3 p)`, the object-space move of an object-space point `p`. How the
- * object moves (windMode, windKind) is a uniform of its material, or, in a material that draws
- * every object (`perObject`: the ink's), an attribute of the object's geometry.
+ * GLSL: `vec3 windMove(vec3 p)`, the object-space move of an object-space point `p`, and
+ * `vec2 windCornerOf(vec2 corner)`, a leaf card's corner turned on its stalk (after windMove).
+ * How the object moves (windMode, windKind) is a uniform of its material, or, in a material that
+ * draws every object (`perObject`: the ink's), an attribute of the object's geometry.
  */
 const windGlsl = (perObject) => /* glsl */ `
 uniform float windOn;
 uniform float windClock;
 uniform float uWindStrength;
-uniform float uWindTime;
 uniform vec2 uWind;
-${perObject ? 'attribute float windCode;\nfloat windMode;\nvec4 windKind;' : 'uniform float windMode;\nuniform vec4 windKind;'} // held/leaves: height, sway, flutter, period; vine: top, sway, flutter, period; grass: -, sway, flutter, period
-${valueNoise2Glsl('windH', 'windN')}
-// The river's gusts (water.js, its cat's paws): the same noise, place, size and speed.
-float windGust(vec2 p) {
-  vec2 wd = normalize(uWind);
-  vec2 gq = (p - wd * uWindTime * ${f(WATER.gust.speed)}) * ${f(WATER.gust.scale)};
-  float gn = windN(gq * vec2(1.0, 1.6)) * 0.65 + windN(gq * 2.7 + 3.3) * 0.35;
-  return smoothstep(${f(W.gust[0])}, ${f(W.gust[1])}, gn);
+attribute vec4 windRoot; // the plant's base (object space) and height (object units)
+${perObject ? 'attribute float windCode;\nfloat windMode;\nvec4 windKind;' : 'uniform float windMode;\nuniform vec4 windKind;'} // plants: bend, natural, branch, lag; vine: top, sway, lag; grass: -, sway, shiver
+float windTurn; // a card's turn on its stalk (rad), and how far edge-on (share of its width): set by windMove
+float windFlip;
+float windHash(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
+// The control, travelling: the wind's strength at a place (world x, z), lag s late.
+float windAt(vec2 xz, float lag) {
+  float t = windClock - dot(xz, normalize(uWind)) / ${f(W.speed)} - lag;
+  return ${f(W.breeze.base)} + ${f(1 - W.breeze.base)} * (0.5 + 0.5 * sin(${f(TAU)} * t / ${f(W.breeze.period)}));
 }
-// A lean downwind in each gust and a slow bob between them, with a little sideways sway.
-vec3 windSway(vec3 w, float amp, float period, float g) {
-  vec2 wd = normalize(uWind);
-  float ph = windClock * 6.2832 / period + dot(w.xz, vec2(0.11, 0.07));
-  float push = amp * mix(${f(W.calm)}, 1.0, g) * (0.6 + 0.4 * sin(ph));
-  float side = amp * 0.22 * sin(ph * 0.73 + 1.7);
-  vec2 d = wd * push + vec2(-wd.y, wd.x) * side;
-  return vec3(d.x, -0.12 * push, d.y);
-}
-// The leaves' shimmer: smooth in space (a few cm apart, nearly the same), quicker in time.
-vec3 windFlutter(vec3 w, float amp, float g) {
-  vec3 q = w * 1.7;
-  float t = windClock * ${f(W.flutterRate)};
-  return amp * mix(0.4, 1.0, g) * vec3(sin(t + q.x * 2.0 + q.z * 1.3), 0.6 * sin(t * 1.17 + q.y * 2.1 + q.x * 1.1), sin(t * 0.91 + q.z * 2.3 + q.y * 0.9));
-}
+// How much the leaves shake at a wind strength: none in the calm part, full at a strong push.
+float windShake(float w) { return smoothstep(${f(W.shake[0])}, ${f(W.shake[1])}, w); }
 // A world-space move into the object space of m (a translation, rotation and scale: no shear).
 vec3 windToLocal(mat4 m, vec3 v) {
   return vec3(dot(m[0].xyz, v) / dot(m[0].xyz, m[0].xyz), dot(m[1].xyz, v) / dot(m[1].xyz, m[1].xyz), dot(m[2].xyz, v) / dot(m[2].xyz, m[2].xyz));
 }
 // The curtains, in the room's own space (PLAN): held at the rod, free towards the hem, pinned a
-// little at the tie-backs; into the room and along the window. The side window's hangs on the
-// right wall (x = room.x1).
-vec3 windCurtain(vec3 p) {
+// little at the tie-backs. They drift with the wind at the window (along it, and into the room as
+// much as the wind blows in), ripple down their folds, and flutter at the top of a strong push.
+// The side window's hangs on the right wall (x = room.x1), on the lee side: it moves less.
+vec3 windCurtain(vec3 p, vec3 w, float gain) {
   float onSide = step(${f(PLAN.room.x1 - 0.3)}, p.x);
   float top = mix(${f(Wn.valance[0] + 0.02)}, ${f(Wn.y1 + 0.05)}, onSide);
   float bottom = mix(0.05, ${f(SIDE.y0 + 0.02)}, onSide);
   float free = clamp((top - p.y) / (top - bottom), 0.0, 1.0);
   free = free * free * (3.0 - 2.0 * free);
   free *= 1.0 - (1.0 - onSide) * 0.7 * exp(-pow((p.y - ${f(Wn.tie)}) / 0.3, 2.0));
+  if (free <= 0.0) return vec3(0.0);
+  vec2 wd2 = normalize(uWind);
+  vec3 wd = normalize(windToLocal(modelMatrix, vec3(wd2.x, 0.0, wd2.y)));
   vec3 into = mix(vec3(0.0, 0.0, 1.0), vec3(-1.0, 0.0, 0.0), onSide);
   vec3 along = mix(vec3(1.0, 0.0, 0.0), vec3(0.0, 0.0, 1.0), onSide);
-  float t = windClock * 6.2832;
-  float a = dot(p.xz, vec2(1.3, 1.1)) + p.y * 1.6;
-  float breath = 0.55 + 0.45 * sin(t / ${f(C.breath)} + onSide * 2.1);
-  float wave = 0.5 + 0.35 * sin(t / ${f(C.period)} + a) + 0.15 * sin(t / ${f(C.period * 0.53)} + a * 1.9);
-  return (into * ${f(C.billow)} * wave + along * ${f(C.drift)} * sin(t / ${f(C.period * 1.4)} + a * 0.7)) * breath * free;
+  float wind = windAt(w.xz, 0.15) * gain;
+  float a = dot(p.xz, vec2(1.3, 1.1));
+  float t = windClock;
+  float ripple = sin(${f(TAU)} * t / ${f(C.period)} - (top - p.y) * 2.5 + a);
+  float flutter = smoothstep(${f(C.flutterFrom)}, 1.0, wind) * (0.6 * sin(t * 31.0 + p.y * 9.0 + a * 7.0) + 0.4 * sin(t * 23.0 + p.x * 13.0 + p.z * 11.0));
+  vec3 o = (into * dot(wd, into) * ${f(C.billow)} + along * dot(wd, along) * ${f(C.drift)}) * wind
+    + into * ${f(C.ripple)} * wind * ripple
+    + (into * 0.7 + along * 0.3) * ${f(C.flutter)} * flutter;
+  return o * free * mix(1.0, ${f(C.side)}, onSide);
 }
 vec3 windMove(vec3 p) {
+  windTurn = 0.0;
+  windFlip = 0.0;
   ${perObject ? `int c = int(windCode + 0.5);
+  if (c == 0) return vec3(0.0); // a still object: most of what the ink draws
   windMode = 0.0;
   windKind = vec4(0.0);
 ${LOOKUP_GLSL}` : ''}
   float gain = windOn * (${f(W.gain[0])} + ${f(W.gain[1])} * uWindStrength);
   if (windMode < 0.5 || gain <= 0.0) return vec3(0.0);
-  if (windMode > 4.5) return windCurtain(p) * gain;
+  if (windMode > 4.5 && windMode < 5.5) return windCurtain(p, (modelMatrix * vec4(p, 1.0)).xyz, gain);
   mat4 m = modelMatrix;
   vec3 local = p;
   #ifdef USE_INSTANCING
@@ -150,29 +173,110 @@ ${LOOKUP_GLSL}` : ''}
     local = (instanceMatrix * vec4(p, 1.0)).xyz;
   #endif
   vec3 w = (m * vec4(p, 1.0)).xyz;
-  // How free this point is (0: held still, and no more work).
-  float hold;
-  if (windMode > 3.5) hold = clamp((windKind.x - local.y) / ${f(W.vine.length)}, 0.0, 1.0);
-  else if (windMode > 2.5) hold = p.y; // unit blades: root 0 .. tip 1
-  else hold = smoothstep(${f(W.ground)}, ${f(W.ground)} + windKind.x, w.y);
-  if (hold <= 0.0) return vec3(0.0);
-  float g = windGust(w.xz);
-  vec3 o;
-  if (windMode > 3.5) {
-    o = (windSway(w, windKind.y, windKind.w, g) + windFlutter(w, windKind.z, g)) * hold * hold;
-  } else if (windMode > 2.5) {
-    o = (windSway(w, windKind.y, windKind.w, g) + windFlutter(w * 2.5, windKind.z, g)) * length(m[1].xyz) * hold * hold;
-  } else {
-    o = windSway(w, windKind.y, windKind.w, g) * hold * hold;
-    if (windMode > 1.5) o += windFlutter(w, windKind.z, g) * hold;
+  vec2 wd = normalize(uWind);
+  vec3 wd3 = vec3(wd.x, 0.0, wd.y);
+  vec3 side = vec3(-wd.y, 0.0, wd.x);
+  float t = windClock;
+  vec3 o = vec3(0.0);
+  if (windMode > 3.5 && windMode < 4.5) {
+    // A vine, held at its top: it swings downwind with the wind there; its leaves flip on their petioles.
+    float hold = clamp((windKind.x - local.y) / ${f(W.vine.length)}, 0.0, 1.0);
+    if (hold <= 0.0) return vec3(0.0);
+    float wind = windAt(w.xz, windKind.z) * gain;
+    float ph = windHash(floor(modelMatrix[3].xyz * 4.0)); // one phase for the whole vine
+    o = (wd3 * wind + side * 0.3 * sin(${f(TAU)} * t / 3.1 + ph * ${f(TAU)}) * (0.3 + 0.7 * wind)) * windKind.y * hold * hold;
+    vec3 leaf = vec3(0.0);
+    #ifdef USE_INSTANCING
+      // The leaf's own space: its petiole at the origin, the blade along +y, facing +z (leaf.js).
+      float s = windShake(windAt(w.xz, 0.0) * gain) * (0.4 + 0.6 * hold);
+      if (s <= 0.0) return windToLocal(m, o);
+      float hs = windHash(instanceMatrix[3].xyz);
+      float fa = ${f(W.vine.flip)} * s * sin(t * ${f(L.rate * TAU)} * (0.75 + 0.5 * hs) + hs * ${f(TAU)});
+      float ta = ${f(W.vine.twist)} * s * sin(t * ${f(L.rate * TAU * 0.8)} * (0.7 + 0.6 * fract(hs * 7.13)) + hs * 17.0);
+      vec3 q = vec3(p.x, p.y * cos(fa) - p.z * sin(fa), p.y * sin(fa) + p.z * cos(fa));
+      q = vec3(q.x * cos(ta) + q.z * sin(ta), q.y, -q.x * sin(ta) + q.z * cos(ta));
+      leaf = q - p;
+    #endif
+    return windToLocal(m, o) + leaf;
   }
-  return windToLocal(m, o * gain);
+  if (windMode > 2.5 && windMode < 3.5) {
+    // Grass: unit blades, root 0 .. tip 1. The tip leans with the wind at the blade, and shivers in a strong push.
+    float hold = p.y;
+    if (hold <= 0.0) return vec3(0.0);
+    float wind = windAt(w.xz, 0.05) * gain;
+    float shiver = windShake(wind);
+    if (shiver > 0.0) {
+      float hs = windHash(floor(m[3].xyz * 8.0));
+      shiver *= sin(t * ${f(L.rate * TAU * 1.3)} * (0.8 + 0.4 * hs) + hs * ${f(TAU)});
+    }
+    o = (wd3 * windKind.y * wind + (side * 0.7 + wd3 * 0.3) * windKind.z * shiver) * length(m[1].xyz) * hold * hold;
+    return windToLocal(m, o);
+  }
+  // A plant, from its own base (windRoot): world base R, height H, how high up this point is (h).
+  vec3 R = (modelMatrix * vec4(windRoot.xyz, 1.0)).xyz;
+  float H = max(windRoot.w * length(modelMatrix[1].xyz), 0.3);
+  float h = clamp((w.y - R.y) / H, 0.0, 1.0);
+  if (h <= 0.0) return vec3(0.0);
+  float far = 1.0 + ${f(W.far.boost)} * smoothstep(${f(W.far.from)}, ${f(W.far.to)}, distance(R, cameraPosition));
+  float bend = windKind.x * H * far; // m the top moves in a full push
+  float lag = windKind.w * sqrt(H);
+  float ph = windHash(floor(R * 10.0));
+  float period = 1.6 + 0.45 * sqrt(H); // its own sway: big plants slower
+  // Main bending: downwind with the wind at the plant (a little late), with its own slow sway about that.
+  float wind = windAt(R.xz, lag) * gain;
+  float own = sin(${f(TAU)} * t / period + ph * ${f(TAU)});
+  o = (wd3 * wind + (wd3 * 0.3 + side * 0.6) * windKind.y * own * (0.3 + 0.7 * wind)) * bend * h * h;
+  // The crown's parts, out of step by where they sit round the plant's axis.
+  vec2 rad = (w.xz - R.xz) / (0.5 * H);
+  float r = min(length(rad), 1.0);
+  float br = sin(${f(TAU)} * t / (period * 0.55) + dot(rad, vec2(2.3, 1.7)) * 1.5 + ph * 3.0 + h * 2.0);
+  o += (wd3 * 0.6 + vec3(0.0, 0.4, 0.0)) * br * windKind.z * bend * r * h * (0.3 + 0.7 * wind);
+  // Keep the length from the base: a bend, not a stretch.
+  vec3 rel = w - R;
+  float len = length(rel);
+  if (len > 1e-3) o = normalize(rel + o) * len - rel;
+  // The leaves (cards, the nipah's leaflets, the far crowns' edges): only where the wind is strong
+  // now, most on the outside facing the wind.
+  if (windMode > 1.5) {
+    float here = windAt(w.xz, 0.0) * gain;
+    vec3 outward = w - (R + vec3(0.0, 0.6 * H, 0.0));
+    float facing = 0.5 - 0.5 * dot(normalize(outward.xz + vec2(1e-4, 0.0)), wd);
+    float s = windShake(here) * (0.25 + 0.75 * clamp(length(outward) / (0.5 * H), 0.0, 1.0)) * (0.45 + 0.55 * facing);
+    if (s <= 0.0) {
+      // calm here: nothing shakes (and no more work)
+    } else if (windMode < 2.5) {
+      float hs = windHash(p);
+      windTurn = ${f(L.turn)} * s * sin(t * ${f(L.rate * TAU)} * (0.75 + 0.5 * hs) + hs * ${f(TAU)});
+      windFlip = ${f(L.flip)} * s * (0.5 + 0.5 * sin(t * ${f(L.rate * TAU * 0.8)} * (0.7 + 0.6 * fract(hs * 13.7)) + hs * 31.0));
+    } else {
+      bool palm = windMode > 6.5;
+      float amp = palm ? ${f(W.ripple.palm)} : ${f(W.ripple.crown)} * far;
+      float across = palm ? ${f(W.ripple.palmAcross)} : ${f(W.ripple.crownAcross)};
+      vec3 dir = palm ? vec3(0.0, 0.7, 0.0) + wd3 * 0.3 : normalize(outward + vec3(0.0, 1e-4, 0.0));
+      o += dir * amp * s * sin(t * ${f(L.rate * TAU)} + dot(w, vec3(1.3, 1.7, 1.1)) * across);
+    }
+  }
+  return windToLocal(m, o);
+}
+// A leaf card's corner (camera-facing cards: corner = its view-space offset from the card's
+// centre, a turn and a size of (u, v) in -0.5..0.5, with uv = (u, v) + 0.5): turned on its stalk
+// end (the card's bottom middle) by windTurn, and narrowed across by windFlip as it turns edge-on.
+vec2 windCornerOf(vec2 c) {
+  if (windTurn == 0.0 && windFlip == 0.0) return c;
+  vec2 q = uv - 0.5;
+  float d = max(dot(q, q), 1e-4);
+  vec2 U = vec2(c.x * q.x + c.y * q.y, c.y * q.x - c.x * q.y) / d; // the card's across axis (its size and turn)
+  vec2 V = vec2(-U.y, U.x); // and its length axis
+  vec2 rel = U * q.x * (1.0 - windFlip) + V * (q.y + 0.5);
+  float cs = cos(windTurn), sn = sin(windTurn);
+  return -0.5 * V + vec2(rel.x * cs - rel.y * sn, rel.x * sn + rel.y * cs);
 }
 `;
 
 /**
- * Patches a shader's main(): `position` (and the cards' `centre`) moved by windMove. In a built
- * material (MeshStandardMaterial, MeshToonMaterial) `transformed` is moved instead.
+ * Patches a shader's main(): `position` (and the cards' `centre`) moved by windMove, and the
+ * cards' `corner` turned on its stalk. In a built material (MeshStandardMaterial,
+ * MeshToonMaterial) `transformed` is moved instead.
  */
 function patchVertex(shader, perObject = false) {
   const WIND_GLSL = windGlsl(perObject);
@@ -181,10 +285,18 @@ function patchVertex(shader, perObject = false) {
     shader.vertexShader = `${before}${WIND_GLSL}\nvoid main() {${main.replace('#include <begin_vertex>', '#include <begin_vertex>\n  transformed += windMove(transformed);')}`;
     return;
   }
+  const cards = /attribute vec2 corner;/.test(before);
   let body = main.replace(/\bposition\b/g, 'windP').replace(/\bcentre\b/g, '(centre + windD)');
+  if (cards) {
+    body = body.replace(/\bcorner\b/g, 'windC');
+    // A card's shading stays as it rests (its normal from the clump centre to the unturned
+    // corner): a turn of a few degrees would otherwise step it from one cel band to the next and
+    // make the leaves blink.
+    body = body.replace('normalize(mv.xyz - c)', 'normalize(mv.xyz + vec3(corner - windC, 0.0) - c)');
+  }
   // The bougainvillea's depth: from where the card rests, so cards cannot swap as they move.
   body = body.replace('float range = length(mv.xyz);', 'float range = length((modelViewMatrix * vec4(position, 1.0)).xyz);');
-  shader.vertexShader = `${before}${WIND_GLSL}\nvoid main() {\n  vec3 windD = windMove(position);\n  vec3 windP = position + windD;${body}`;
+  shader.vertexShader = `${before}${WIND_GLSL}\nvoid main() {\n  vec3 windD = windMove(position);\n  vec3 windP = position + windD;${cards ? '\n  vec2 windC = windCornerOf(corner);' : ''}${body}`;
 }
 
 /** The kind of wind a plant material takes, from its shader or where it is (null: none). */
@@ -196,7 +308,7 @@ function kindOf(m, object) {
     if (vs.includes('attribute vec2 corner')) return vs.includes('attribute float kind') ? 'shrubLeaf' : 'treeLeaf';
     if (vs.includes('attribute float barkRep')) return 'tree';
     if (m.uniforms?.outline && vs.includes('attribute vec3 proxyNormal')) return 'palmLeaf';
-    if (vs.includes('attribute float ao;') && vs.includes('vWorld')) return 'tree'; // the far crown blobs (farTree.js): they lean, no shimmer
+    if (vs.includes('attribute float ao;') && vs.includes('vWorld')) return 'crown'; // the far crown blobs (farTree.js)
     return null;
   }
   if (m.isMeshStandardMaterial || m.isMeshToonMaterial) {
@@ -210,9 +322,49 @@ function kindOf(m, object) {
 }
 
 /**
+ * Gives each rooted mover's geometry its `windRoot` (the plant's base and height, in the mesh's own
+ * space), unless it has one (vegetation/stylised.js bakes one per copy). Meshes that share a
+ * `userData.windPlant` (on them or an ancestor: the garden's bushes, garden.js) are one plant, so
+ * stems and leaves bend as one; any other mesh is a plant of its own.
+ */
+function giveRoots(movers, kinds) {
+  const plants = new Map(); // key -> { box, meshes }
+  for (const o of movers) {
+    if (!ROOTED.has(kinds.get(o)) || o.isInstancedMesh || !o.geometry?.attributes.position) continue;
+    if (o.geometry.attributes.windRoot) continue;
+    let key = o.uuid;
+    for (let a = o; a; a = a.parent) {
+      if (a.userData.windPlant != null) {
+        key = `plant:${a.userData.windPlant}`;
+        break;
+      }
+    }
+    if (!plants.has(key)) plants.set(key, { box: new THREE.Box3(), meshes: [] });
+    const p = plants.get(key);
+    o.geometry.computeBoundingBox();
+    p.box.union(o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld));
+    p.meshes.push(o);
+  }
+  const root = new THREE.Vector3();
+  const axis = new THREE.Vector3();
+  for (const { box, meshes } of plants.values()) {
+    for (const o of meshes) {
+      if (o.geometry.attributes.windRoot) continue; // a geometry shared with a mesh already done
+      root.set((box.min.x + box.max.x) / 2, box.min.y, (box.min.z + box.max.z) / 2);
+      o.worldToLocal(root);
+      const height = (box.max.y - box.min.y) / axis.setFromMatrixColumn(o.matrixWorld, 1).length();
+      const n = o.geometry.attributes.position.count;
+      const a = new Float32Array(n * 4);
+      for (let i = 0; i < n; i++) a.set([root.x, root.y, root.z, height], i * 4);
+      o.geometry.setAttribute('windRoot', new THREE.BufferAttribute(a, 4));
+    }
+  }
+}
+
+/**
  * Adds the wind to the plants under `roots` (the outside's) and to the `curtains` mesh, once,
- * after the scene is made (scene/index.js). `river` is the water's uniforms (uWind,
- * uWindStrength, uWindTime: its wind and gust run), shared so both move as one.
+ * after the scene is made (scene/index.js). `river` is the water's uniforms (uWind: the way it
+ * blows; uWindStrength: how hard), shared so both move as one.
  * Returns { stats, update(t), set(on), patchOverrides(materials), dispose() }.
  */
 export function applyWind({ roots, curtains, river, on }) {
@@ -221,10 +373,9 @@ export function applyWind({ roots, curtains, river, on }) {
     windClock: { value: 0 },
     uWind: river.uWind,
     uWindStrength: river.uWindStrength,
-    uWindTime: river.uWindTime,
   };
   const seen = new Map(); // material -> its [mode, params]
-  const kinds = new Map(); // material -> its kind
+  const kinds = new Map(); // material or object -> its kind
   const stats = { materials: 0, kinds: {} };
   const patch = (m, kind) => {
     const [mode, params] = settings(kind);
@@ -235,11 +386,14 @@ export function applyWind({ roots, curtains, river, on }) {
       Object.assign(shader.uniforms, shared, own);
       patchVertex(shader);
     });
+    // A mesh without the attribute (the curtains, grass and vines need none) reads this.
+    m.defaultAttributeValues = { ...m.defaultAttributeValues, windRoot: [0, 0, 0, 1] };
     stats.materials++;
     stats.kinds[kind] = (stats.kinds[kind] ?? 0) + 1;
   };
   const movers = new Set();
   for (const root of roots) {
+    root?.updateMatrixWorld(true);
     root?.traverse((o) => {
       for (const m of [o.material].flat()) {
         if (!m) continue;
@@ -262,7 +416,12 @@ export function applyWind({ roots, curtains, river, on }) {
     movers.add(curtains);
   }
   // Each moving object remembers how it moves, for the materials that draw everything (the ink).
-  for (const o of movers) o.userData.windKind = kinds.get([o.material].flat()[0]);
+  for (const o of movers) {
+    const kind = kinds.get([o.material].flat()[0]);
+    o.userData.windKind = kind;
+    kinds.set(o, kind);
+  }
+  giveRoots(movers, kinds);
   stats.objects = movers.size;
 
   return {
@@ -281,8 +440,8 @@ export function applyWind({ roots, curtains, river, on }) {
           Object.assign(shader.uniforms, shared);
           patchVertex(shader, true);
         });
-        // Still objects lack the attribute: they read this, code 0 (no move).
-        m.defaultAttributeValues = { ...m.defaultAttributeValues, windCode: [0] };
+        // Still objects lack the attributes: they read these, code 0 (no move).
+        m.defaultAttributeValues = { ...m.defaultAttributeValues, windCode: [0], windRoot: [0, 0, 0, 1] };
       }
       // Each moving object's geometry says how it moves, in a byte per vertex the ink reads (its
       // kind, CODES). Not a uniform set as each object is drawn: the ink draws every object with

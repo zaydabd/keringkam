@@ -150,7 +150,14 @@ export function buildFloraStylised(entries, { eye = null, layer, potColour = 'wh
         // `squash` narrows a copy across (x, z) without lowering it; card corners follow the height.
         m.compose(new THREE.Vector3(...c.at), q, new THREE.Vector3(s * c.squash, s, s * c.squash)).multiply(part.matrixWorld);
         rot.setFromMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(q).multiply(new THREE.Matrix4().extractRotation(part.matrixWorld)));
-        return bake(part.geometry, m, rot, s);
+        const g = bake(part.geometry, m, rot, s);
+        // The copy's base and height, per vertex, for the wind (scene/wind.js): copies baked into
+        // one mesh each bend from their own base, and a copy's stems and leaves bend as one.
+        const n = g.attributes.position.count;
+        const root = new Float32Array(n * 4);
+        for (let i = 0; i < n; i++) root.set([c.at[0], c.at[1], c.at[2], top * s], i * 4);
+        g.setAttribute('windRoot', new THREE.BufferAttribute(root, 4));
+        return g;
       });
       const geometry = baked.length > 1 ? mergeGeometries(baked) : baked[0];
       if (baked.length > 1) baked.forEach((g) => g.dispose());
