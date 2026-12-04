@@ -305,7 +305,8 @@ export function splashMaterial(time, color, wind = { value: 0.5 }) {
  * Small banners along both edges of the deck, hung on the railings (BRIDGE.flags): the walk's
  * open edges (edges of one triangle only) above the ramps' lower turns, walked one after another,
  * a banner every `spacing` metres. Each is a double-sided card of horizontal stripes, `colours`
- * [[r, g, b], share of the height] top first. Returns { geometry, count }.
+ * [[r, g, b], share of the height] top first; its uv: across it 0 .. 1, down it from its top 0 .. 1
+ * (the wind flutters it: scene/wind.js). Returns { geometry, count }.
  */
 export function flagGeometry(parts, at, colours) {
   const F = BRIDGE.flags, P = placed(parts.walk.position, 'walk', at), I = parts.walk.index;
@@ -336,7 +337,7 @@ export function flagGeometry(parts, at, colours) {
     const [p, q] = ends.get(k).map(v), ey = (p[1] + q[1]) / 2;
     if (list.length === 2 && list.some((x) => x.level) && list.some((x) => !x.level && x.cy < ey - 1e-4)) seen.set(k, 1);
   }
-  const pos = [], col = [];
+  const pos = [], col = [], uv = [];
   const placedAt = [];
   let carry = 0, count = 0;
   for (const [k, n] of seen) {
@@ -354,9 +355,12 @@ export function flagGeometry(parts, at, colours) {
       if (placedAt.some((o) => Math.hypot(o[0] - c[0], o[1] - c[1], o[2] - c[2]) < F.spacing * 0.7)) continue;
       placedAt.push(c);
       let yTop = c[1] + F.to;
+      const down = (y) => (c[1] + F.to - y) / (F.to - F.from);
       for (const [colour, share] of colours) {
         const yBot = yTop - (F.to - F.from) * share;
         pos.push(x0, yBot, z0, x1, yBot, z1, x1, yTop, z1, x0, yBot, z0, x1, yTop, z1, x0, yTop, z0);
+        const [b, t] = [down(yBot), down(yTop)];
+        uv.push(0, b, 1, b, 1, t, 0, b, 1, t, 0, t);
         for (let q = 0; q < 6; q++) col.push(...colour);
         yTop = yBot;
       }
@@ -367,6 +371,7 @@ export function flagGeometry(parts, at, colours) {
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   g.computeVertexNormals();
   return { geometry: g, count };
 }

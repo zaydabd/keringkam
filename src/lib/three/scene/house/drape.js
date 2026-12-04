@@ -26,6 +26,42 @@ export function pieceOf(on) {
 const frameOf = ({ x, z, ry }) => ({ x, z, ry });
 
 /**
+ * For the wind (scene/wind.js), which moves only the cloth that hangs free: a function of a point
+ * (world space) giving how far it is from the solid parts of the piece `on` and the floor (m, 0
+ * inside), and where it is in the piece's own frame (x, y, z; front = +z).
+ */
+export function pieceDistance(on) {
+  const { frame, boxes, capsules } = pieceOf(on);
+  const cos = Math.cos(frame.ry);
+  const sin = Math.sin(frame.ry);
+  const B = boxes.map(([c, size, rx]) => ({ c, h: size.map((v) => v / 2), cos: Math.cos(rx), sin: Math.sin(rx) }));
+  return (X, Y, Z) => {
+    const dx = X - frame.x;
+    const dz = Z - frame.z;
+    const x = dx * cos - dz * sin;
+    const y = Y;
+    const z = dx * sin + dz * cos;
+    let distance = Math.max(0, y); // the floor
+    for (const b of B) {
+      // As cloth.js collides with a box: tilted by rx about x.
+      const qy = y - b.c[1];
+      const qz = z - b.c[2];
+      const ox = Math.max(0, Math.abs(x - b.c[0]) - b.h[0]);
+      const oy = Math.max(0, Math.abs(b.cos * qy + b.sin * qz) - b.h[1]);
+      const oz = Math.max(0, Math.abs(-b.sin * qy + b.cos * qz) - b.h[2]);
+      distance = Math.min(distance, Math.hypot(ox, oy, oz));
+    }
+    for (const [a, b, r] of capsules) {
+      const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+      const len2 = d[0] * d[0] + d[1] * d[1] + d[2] * d[2] || 1;
+      const t = Math.min(1, Math.max(0, ((x - a[0]) * d[0] + (y - a[1]) * d[1] + (z - a[2]) * d[2]) / len2));
+      distance = Math.min(distance, Math.max(0, Math.hypot(x - a[0] - d[0] * t, y - a[1] - d[1] * t, z - a[2] - d[2] * t) - r));
+    }
+    return { distance, x, y, z };
+  };
+}
+
+/**
  * A seat's solid parts, after buildSeat (furniture.js): the seat and the leaning back as boxes;
  * the arms, the posts and the arched top of the crest rail as round bars (capsules).
  */

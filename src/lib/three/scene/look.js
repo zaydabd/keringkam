@@ -14,7 +14,7 @@ export const LOOK = {
   shadows: { label: 'Shadows under things', note: 'Shadows under trees, bushes, hedges, benches and the railing.' },
   bounce: { label: 'Bounce light', note: 'Green from the grass below, sky blue from above.' },
   tones: { label: 'In-between tones', note: 'Lighter tops on trees and bushes (tones.js).' },
-  wind: { label: 'Wind', note: 'Trees, bushes, grass and curtains move in the breeze (wind.js).' },
+  wind: { label: 'Wind', note: 'Plants, grass, curtains, cloth and flags move in the breeze (wind.js).' },
   sine: { label: 'Sine breeze', note: 'Comes and goes by itself every 6 s.', off: true },
 };
 /** The wind slider (0 calm .. 1 a full push): where it starts. */
@@ -26,13 +26,18 @@ export const WIND_START = 0.5;
 export const LEAN = { min: 1, max: 4, start: 2 };
 /** The Pick-up slider: 0 slow (the plain sine) .. 1 fast (wind.js WIND_LOOK.pickup); it starts in the middle. */
 export const PICKUP_START = 0.5;
+/**
+ * The Curtains slider: how much the curtains and the room's fabrics move, times wind.js's numbers
+ * (the user, 2026-12-04: "the curtains should be blowing more").
+ */
+export const CURTAINS = { min: 0, max: 2, start: 1 };
 const STORE = 'keringkam.look';
 const KEYS = Object.keys(LOOK);
 
 /**
  * The switches: all on but the sine (the wind slider sets the wind), as saved in this browser, and
  * the slider's `windStrength`. For captures,
- * ?mix=off, ?sway=off (the wind), ?breeze=sine | slider, ?gust=0..1 (the slider), ?lean=1..4, ?pickup=0..1 and ?blend=none | on | shadows,bounce (the blend switches named are
+ * ?mix=off, ?sway=off (the wind), ?breeze=sine | slider, ?gust=0..1 (the slider), ?lean=1..4, ?pickup=0..1, ?curtains=0..2 and ?blend=none | on | shadows,bounce (the blend switches named are
  * on, the rest off)
  * win over the saved ones without saving.
  */
@@ -41,12 +46,14 @@ export function loadLook() {
   look.windStrength = WIND_START;
   look.lean = LEAN.start;
   look.pickup = PICKUP_START;
+  look.curtains = CURTAINS.start;
   try {
     const saved = JSON.parse(localStorage.getItem(STORE) ?? '{}');
     for (const k of KEYS) if (typeof saved[k] === 'boolean') look[k] = saved[k];
     if (typeof saved.windStrength === 'number') look.windStrength = Math.min(1, Math.max(0, saved.windStrength));
     if (typeof saved.lean === 'number') look.lean = Math.min(LEAN.max, Math.max(LEAN.min, saved.lean));
     if (typeof saved.pickup === 'number') look.pickup = Math.min(1, Math.max(0, saved.pickup));
+    if (typeof saved.curtains === 'number') look.curtains = Math.min(CURTAINS.max, Math.max(CURTAINS.min, saved.curtains));
   } catch {
     // storage blocked or not there (tools under Node): the defaults
   }
@@ -56,6 +63,7 @@ export function loadLook() {
   if (p.has('breeze')) look.sine = p.get('breeze') === 'sine'; // ?breeze=sine | slider
   if (p.has('lean')) look.lean = Math.min(LEAN.max, Math.max(LEAN.min, Number(p.get('lean')) || LEAN.start)); // ?lean=1..4
   if (p.has('pickup')) look.pickup = Math.min(1, Math.max(0, Number(p.get('pickup')) || 0)); // ?pickup=0..1
+  if (p.has('curtains')) look.curtains = Math.min(CURTAINS.max, Math.max(CURTAINS.min, Number(p.get('curtains')) || 0)); // ?curtains=0..2
   if (p.has('gust')) look.windStrength = Math.min(1, Math.max(0, Number(p.get('gust')) || 0)); // ?gust=0..1: the slider
   const blend = p.get('blend');
   if (blend != null) {
@@ -67,7 +75,7 @@ export function loadLook() {
 
 export function saveLook(look) {
   try {
-    localStorage.setItem(STORE, JSON.stringify({ ...Object.fromEntries(KEYS.map((k) => [k, !!look[k]])), windStrength: look.windStrength, lean: look.lean, pickup: look.pickup }));
+    localStorage.setItem(STORE, JSON.stringify({ ...Object.fromEntries(KEYS.map((k) => [k, !!look[k]])), windStrength: look.windStrength, lean: look.lean, pickup: look.pickup, curtains: look.curtains }));
   } catch {
     // storage blocked: the switches last until the page closes
   }

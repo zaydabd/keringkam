@@ -152,6 +152,12 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
   // The house (house/index.js): the room, its fabrics, the shell and the garden.
   const house = own(createHouse({
     renderer, scene, camera, theme: THEME, params, debug, clay, off, seed, stage, flora, TX: TEXTURES[Q.textures], gradientMap, light: LIGHT, sky,
+    // The wind stirs the fabrics where they hang free (wind.js addCloth). They are draped in
+    // Workers, so this comes after the scene is made and the wind is set up below.
+    onFabricsMade(meshes) {
+      const most = wind?.addCloth(meshes);
+      if (most) console.info('[cloth]', JSON.stringify(most)); // m each moves at most
+    },
     onFabricsPlaced(stats) {
       if (!stats) return;
       // They change what the camera sees: metered again. The page does not wait for that reading:
@@ -206,15 +212,19 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
   // The in-between tones (tones.js): lighter tops on the outside's crowns. Not in clay or debug.
   const tones = clay || debug ? null : own(applyTones({ roots: [landscape.group, house.outsidePlants], on: looks.tones }));
   if (tones) console.info('[tones]', JSON.stringify(tones.stats));
-  // The wind (wind.js): the river's breeze in the outside's plants and the room's curtains. Not in
-  // clay or debug (the debug views compare still frames).
+  // The wind (wind.js): the river's breeze in the outside's plants, the room's plants, curtains and
+  // valances (and its fabrics, once draped: onFabricsMade). Not in clay or debug (the debug views
+  // compare still frames).
+  const roomMesh = (name) => house.group.getObjectByName('room')?.getObjectByName(name);
   const wind = clay || debug ? null : own(applyWind({
     roots: [landscape.group, house.outsidePlants],
-    curtains: house.group.getObjectByName('room')?.getObjectByName('sheer'),
+    room: house.roomPlants,
+    curtains: roomMesh('sheer'),
+    valances: roomMesh('valance'),
     river: landscape.windUniforms,
     setRiver: (s) => landscape.setWind(s), // the slider sets the river's wind too
     on: looks.wind,
-    control: { sine: looks.sine, strength: looks.windStrength, lean: looks.lean, pickup: looks.pickup },
+    control: { sine: looks.sine, strength: looks.windStrength, lean: looks.lean, pickup: looks.pickup, curtains: looks.curtains },
   }));
   if (wind) console.info('[wind]', JSON.stringify(wind.stats));
   scene.traverse((o) => o.isLight && o.layers.enable(MIRROR_LAYER)); // the river's mirror is lit like the view itself
@@ -504,7 +514,7 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
       blend?.set(next);
       tones?.set(next.tones);
       wind?.set(next.wind);
-      wind?.setControl({ sine: next.sine, strength: next.windStrength, lean: next.lean, pickup: next.pickup });
+      wind?.setControl({ sine: next.sine, strength: next.windStrength, lean: next.lean, pickup: next.pickup, curtains: next.curtains });
     },
     /**
      * Changes the graphics settings while the page runs (quality.js). Returns whether the page must

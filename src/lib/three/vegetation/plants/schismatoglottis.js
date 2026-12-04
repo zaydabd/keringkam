@@ -551,6 +551,7 @@ export const plant = {
   label: "Schismatoglottis 'Sarawak'",
   create: createSchismatoglottis,
   switchAt: 4, // guess: a small pot plant
+  windBase: SOIL_Y, // m: the wind bends it from the soil up, so its pot stays put (scene/wind.js)
   target: [0, 0.17, 0],
   distance: 1.1,
   // background: unset, so the preview's default light grey is used.

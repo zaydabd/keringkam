@@ -11,11 +11,13 @@ import { createTextureStore, fabrics as FABRIC_PHOTOS } from '../../common.js';
 import { clayMaterial, FLAT_GREY } from '../debugMaterials.js';
 
 /**
- * Starts settling the fabrics and adds their group to `scene`. `onPlaced(stats)` is called once
- * they are in the room (or with null if that failed); `onFull()` once every full photo is shown.
+ * Starts settling the fabrics and adds their group to `scene`. `onMade(meshes)` is called once they
+ * are made, before their shaders are compiled (the wind patches them then: scene/wind.js);
+ * `onPlaced(stats)` once they are in the room (or with null if that failed); `onFull()` once
+ * every full photo is shown.
  * Returns { group, pending, showFull(name), dispose() }.
  */
-export function loadFabrics({ renderer, scene, camera, theme, clay, flat, stage, previewsOnly, onPlaced, onFull }) {
+export function loadFabrics({ renderer, scene, camera, theme, clay, flat, stage, previewsOnly, onMade, onPlaced, onFull }) {
   const group = new THREE.Group();
   group.visible = !stage;
   scene.add(group);
@@ -58,6 +60,7 @@ export function loadFabrics({ renderer, scene, camera, theme, clay, flat, stage,
         staged.add(mesh);
         meshes.set(f.name, mesh);
       });
+      onMade?.([...meshes.values()]);
       // Their shaders are compiled off the frame (in parallel where the driver can) before they
       // join the room: compiled inside a frame, they held the first exposure reading back.
       const compileAt = performance.now();

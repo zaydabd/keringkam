@@ -162,10 +162,12 @@ export function buildFloraStylised(entries, { eye = null, layer, potColour = 'wh
         rot.setFromMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(q).multiply(new THREE.Matrix4().extractRotation(part.matrixWorld)));
         const g = bake(part.geometry, m, rot, s);
         // The copy's base and height, per vertex, for the wind (scene/wind.js): copies baked into
-        // one mesh each bend from their own base, and a copy's stems and leaves bend as one.
+        // one mesh each bend from their own base, and a copy's stems and leaves bend as one. A
+        // plant in its own pot bends from `windBase` m up (its soil).
         const n = g.attributes.position.count;
         const root = new Float32Array(n * 4);
-        for (let i = 0; i < n; i++) root.set([c.at[0], c.at[1], c.at[2], top * s], i * 4);
+        const base = (c.plant.windBase ?? 0) * s;
+        for (let i = 0; i < n; i++) root.set([c.at[0], c.at[1] + base, c.at[2], top * s - base], i * 4);
         g.setAttribute('windRoot', new THREE.BufferAttribute(root, 4));
         return g;
       });

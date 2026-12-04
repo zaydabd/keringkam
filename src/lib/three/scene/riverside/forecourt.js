@@ -12,12 +12,13 @@
 // most of it (the frame sees about 26 m of the embankment), and it stands left of the building's
 // axis for the same reason. It lies on the embankment's slope (banks.js, SITE.far foot..crest),
 // which is straight where it is built, so the slope's height depends on the offset only.
-// Writes slot 'paint'.
+// Writes slots 'paint' and 'flag' (the flags: two-sided, they move in the wind: scene/wind.js).
 
 import { createContract } from './contract.js';
 import { SITE, sampleLine, rgbTable } from '../world/site.js';
 import { OUTSIDE_THEME } from '../themes/index.js';
 import { lerp } from '../../../utils/vec3.js';
+import { WIND } from './water.js';
 
 
 export const FORECOURT = {
@@ -31,7 +32,8 @@ export const FORECOURT = {
   plinth: { width: 10, height: 2.2, depth: 0.8, offset: 27.6, cell: 0.5, sign: { width: 7.6, height: 1.5, lift: 0.35 } },
   // The name in letter blocks: too small to read from the window, so a block per letter.
   letters: { lines: ['DEWAN UNDANGAN NEGERI', 'SARAWAK'], size: [[0.26, 0.38], [0.3, 0.42]], pitch: [0.35, 0.42], gap: 0.18 },
-  flags: { count: 3, spacing: 3.2, offset: 29.5, height: 12, pole: 0.2, flag: [1.0, 1.6], droop: 0.35 }, // the photo shows three, too small to identify: colours are a design choice
+  // flag: m from the pole, m down it; droop: its foot drawn in by this share; grid: cells along it, rows down it (the wind waves them)
+  flags: { count: 3, spacing: 3.2, offset: 29.5, height: 12, pole: 0.2, flag: [1.0, 1.6], droop: 0.35, grid: [8, 8] }, // the photo shows three, too small to identify: colours are a design choice
 };
 
 // Paint, as vertex colours (themes/outside.js).
@@ -205,23 +207,28 @@ export function buildForecourt(w, R = FORECOURT) {
   contract.is('name: letter blocks', glyphs, Lt.lines.join('').replace(/ /g, '').length);
   contract.max('name: widest line within the panel (m)', Math.max(...Lt.lines.map((t, i) => t.length * Lt.pitch[i])) - Q.sign.width, 0);
 
-  // --- Flagpoles behind the plinth, flags hanging limp --------------------------------------------
+  // --- Flagpoles behind the plinth, flags drooping downwind (the river's wind, water.js WIND):
+  // the wind lifts them out and waves them (scene/wind.js). Their own slot, drawn two-sided; uv:
+  // 2 x the flag's number + s (s along it from the pole, 0 .. 1), t down it (0 .. 1). ------------
   const G = R.flags;
   const schemes = [[C.flagRed, C.flagWhite], [C.flagYellow, C.flagRed], [C.flagRed, C.flagWhite]];
+  const wl = Math.hypot(WIND.dir[0], WIND.dir[1]);
+  const [wx, wz] = [WIND.dir[0] / wl, WIND.dir[1] / wl];
+  const [cols, rows] = G.grid, bands = 4;
   for (let i = 0; i < G.count; i++) {
     const u = uc + (i - (G.count - 1) / 2) * G.spacing, y0 = slopeAt(G.offset) - 0.1;
     block(u - G.pole / 2, u + G.pole / 2, G.offset, G.offset + G.pole, y0, y0 + G.height, C.pole);
-    const f = frameAt(u), tx = -f.nz, tz = f.nx; // along the bank
     const top = at(u, G.offset + G.pole / 2, y0 + G.height - 0.2);
-    const [fw, fh] = G.flag, bands = 4, [c0, c1] = schemes[i % schemes.length];
-    for (let b = 0; b < bands; b++) {
-      const t0 = b / bands, t1 = (b + 1) / bands;
-      const p = (s, t) => [top[0] + tx * s * fw * (1 - G.droop * t), top[1] - t * fh, top[2] + tz * s * fw * (1 - G.droop * t)];
-      const q = [p(0, t0), p(1, t0), p(1, t1), p(0, t1)];
-      const col = b % 2 ? c1 : c0;
-      w.quad('paint', q[0], q[1], q[2], q[3], col);
-      w.quad('paint', q[3], q[2], q[1], q[0], col); // two-sided
-      stats.quads += 2;
+    const [fw, fh] = G.flag, [c0, c1] = schemes[i % schemes.length];
+    const p = (s, t) => [top[0] + wx * s * fw * (1 - G.droop * t), top[1] - t * fh, top[2] + wz * s * fw * (1 - G.droop * t)];
+    for (let r = 0; r < rows; r++) {
+      const t0 = r / rows, t1 = (r + 1) / rows;
+      const col = Math.floor((r * bands) / rows) % 2 ? c1 : c0; // four bands down it
+      for (let k = 0; k < cols; k++) {
+        const s0 = k / cols, s1 = (k + 1) / cols;
+        w.quad('flag', p(s0, t0), p(s1, t0), p(s1, t1), p(s0, t1), col, [[2 * i + s0, t0], [2 * i + s1, t0], [2 * i + s1, t1], [2 * i + s0, t1]]);
+        stats.quads++;
+      }
     }
   }
 

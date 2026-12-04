@@ -1,7 +1,7 @@
 <script>
   // The Look panel (scene/look.js LOOK): the switches that tie the outside into one painting.
   import { fade } from 'svelte/transition';
-  import { LOOK, LEAN } from '../../three/scene/look.js';
+  import { LOOK, LEAN, CURTAINS } from '../../three/scene/look.js';
   import { windRise } from '../../three/scene/wind.js';
 
   let { open, look, onchange } = $props();
@@ -70,9 +70,25 @@
             oninput={(e) => onchange({ ...look, pickup: Number(e.currentTarget.value) }, 'pickup')}
           />
         </label>
+        <!-- How much the curtains and the room's fabrics move (wind.js windCurtains). -->
+        <label class="slider" class:off={!look.wind}>
+          <span>
+            Curtains
+            <small>{look.curtains.toFixed(1)} times; the fabrics follow.</small>
+          </span>
+          <input
+            type="range"
+            min={CURTAINS.min}
+            max={CURTAINS.max}
+            step="0.1"
+            value={look.curtains}
+            disabled={!look.wind}
+            oninput={(e) => onchange({ ...look, curtains: Number(e.currentTarget.value) }, 'curtains')}
+          />
+        </label>
       {/if}
     {/each}
-    <p class="note">Outside only, and the curtains. Colour mix reloads the page; the rest change at once.</p>
+    <p class="note">Colour mix reloads the page; the rest change at once.</p>
   </section>
 {/if}
 

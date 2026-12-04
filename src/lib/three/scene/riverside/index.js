@@ -230,6 +230,7 @@ export function createRiverside({ gradientMap, seed = 0, fog, haze = OUTSIDE_THE
     paint: toon(),
     blade: toon({ side: THREE.DoubleSide }),
     gold: toon({ side: THREE.DoubleSide }), // the Assembly building's gold: plain paint; its folds come from the facets
+    flag: toon({ side: THREE.DoubleSide }), // the forecourt's flags: their own mesh, which the wind moves (scene/wind.js)
   };
   // The waterfront's street (pass e11): its colour is the painted map; flat and clay modes leave it plain.
   if (textures.paving) materials.paving = toon({ map: mode ? null : textures.paving });
@@ -304,7 +305,7 @@ export function createRiverside({ gradientMap, seed = 0, fog, haze = OUTSIDE_THE
   // 155,196 built (pass e11, both waterfronts). The user set no limit; the history of this number
   // (95,000 to 240,000 and back) is in research/INTERIOR-NOTES.md, pass by pass.
   budget.max('triangles', total, 160000);
-  budget.max('meshes (draw calls)', group.children.length, 8); // 6 since pass e5 (the mud and turf meshes went with the near bank); 7 since e11 (the paving); 8 since e15 (the Assembly's painted concrete and glass)
+  budget.max('meshes (draw calls)', group.children.length, 9); // 6 since pass e5 (the mud and turf meshes went with the near bank); 7 since e11 (the paving); 8 since e15 (the Assembly's painted concrete and glass); 9 since the wind (the flags, 2026-12-04)
   reports.budget = { contract: budget.assert() };
   const stats = { triangles: total, meshes: group.children.length, perMesh: triangles };
 

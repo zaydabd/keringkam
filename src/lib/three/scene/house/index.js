@@ -30,7 +30,7 @@ import { clayMaterial, FLAT_GREY } from '../debugMaterials.js';
  * (house/fabricLoader.js, which adds its own group to `scene`), `inkMask` the lattice texture that
  * masks the ink of the view behind it.
  */
-export function createHouse({ renderer, scene, camera, theme: THEME, params, debug, clay, off, seed, stage, flora, TX, gradientMap, light: LIGHT, sky, onFabricsPlaced, onFabricsFull }) {
+export function createHouse({ renderer, scene, camera, theme: THEME, params, debug, clay, off, seed, stage, flora, TX, gradientMap, light: LIGHT, sky, onFabricsMade, onFabricsPlaced, onFabricsFull }) {
   const owned = [];
   const own = (x) => (x && owned.push(x), x);
   const num = (k) => (params.has(k) ? Number(params.get(k)) || 0 : null);
@@ -168,6 +168,7 @@ export function createHouse({ renderer, scene, camera, theme: THEME, params, deb
   const fabrics = own(loadFabrics({
     renderer, scene, camera, theme: THEME, clay, flat: debug === 'flat', stage,
     previewsOnly: (params.get('fabrics') ?? TX.fabrics) === 'preview',
+    onMade: onFabricsMade,
     onPlaced: onFabricsPlaced,
     onFull: onFabricsFull,
   }));
@@ -194,6 +195,8 @@ export function createHouse({ renderer, scene, camera, theme: THEME, params, deb
     inkMask: textures.lattice,
     /** The planting round the house (garden.js), or null: lit by the scene's sun (scene/index.js). */
     outsidePlants: garden?.group ?? null,
+    /** The room's plants (vegetation/stylised.js), or null: the wind sways them (scene/wind.js). */
+    roomPlants: vineBlockout?.group ?? null,
     /** The grass round the house (outside only): the scene's mix adjusts it (scene/mix.js). */
     outsideGround: clay ? null : materials.ground,
     /** The house's outside paint (house/exterior.js; nothing in the room uses it): the blend's bounce (scene/blend.js). */
