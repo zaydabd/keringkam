@@ -812,7 +812,9 @@ function giveRoots(movers, kinds) {
  * the slider drives. `control` is { sine, strength, lean }: the sine, or the slider at `strength` (0..1);
  * `lean` multiplies how far the plants lean in a full push (the Lean slider); `pickup` (0..1) is the
  * Pick-up slider (how quickly the push builds up); `curtains` (0..2) the Curtains slider.
- * Returns { stats, update(t), set(on), setControl(control), patchOverrides(materials), addCloth(meshes), dispose() }.
+ * Returns { stats, update(t), set(on), setControl(control), strengthAt(x, z), way(), window,
+ * patchOverrides(materials), addCloth(meshes), dispose() } (strengthAt, way and window: for the
+ * leaf bits, leafBits.js).
  */
 export function applyWind({ roots, room = null, curtains, valances = null, river, setRiver, on, control = { sine: true, strength: 0.5, lean: 1, pickup: 0, curtains: 1 } }) {
   const P = W.pickup;
@@ -1002,6 +1004,19 @@ export function applyWind({ roots, room = null, curtains, valances = null, river
       shared.windFrom.value = (atWindow.x * wd.x + atWindow.z * wd.y) / Math.hypot(wd.x, wd.y) - S.near;
     },
     set: (v) => (shared.windOn.value = v ? 1 : 0),
+    /** The wind's strength now at world (x, z), as the plants there feel it (0 calm .. 1 a full push; 0 with the wind off). */
+    strengthAt(x, z) {
+      if (!shared.windOn.value) return 0;
+      if (shared.windSine.value < 0.5) return slide.now;
+      const wd = river.uWind.value;
+      const t = shared.windClock.value - (x * wd.x + z * wd.y) / Math.hypot(wd.x, wd.y) / W.speed;
+      const ph = (((t / W.breeze.period) % 1) + 1) % 1;
+      return push(ph, pickup.rise) * (W.gain[0] + W.gain[1] * river.uWindStrength.value);
+    },
+    /** The way the wind blows (world x, z; a Vector2, live). */
+    way: () => river.uWind.value,
+    /** The window (the middle of its curtains, world space). */
+    window: atWindow,
     /** The Look panel's wind control: { sine } (the breeze by itself) or the slider's { strength } (0..1), the { lean } and the { pickup }. */
     setControl,
     /**

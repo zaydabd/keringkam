@@ -86,6 +86,22 @@
             oninput={(e) => onchange({ ...look, curtains: Number(e.currentTarget.value) }, 'curtains')}
           />
         </label>
+        <!-- How many leaf bits come off the plants in a strong push (leafBits.js). -->
+        <label class="slider" class:off={!look.wind}>
+          <span>
+            Leaf bits
+            <small>{look.leafBits > 0 ? `${Math.round(look.leafBits * 100)}%, in strong pushes.` : 'None.'}</small>
+          </span>
+          <input
+            type="range"
+            min="0"
+            max="1"
+            step="0.05"
+            value={look.leafBits}
+            disabled={!look.wind}
+            oninput={(e) => onchange({ ...look, leafBits: Number(e.currentTarget.value) }, 'leafBits')}
+          />
+        </label>
       {/if}
     {/each}
     <p class="note">Colour mix reloads the page; the rest change at once.</p>

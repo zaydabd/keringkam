@@ -55,6 +55,7 @@ import { applyBlend } from './blend.js';
 import { loadLook } from './look.js';
 import { applyTones } from './tones.js';
 import { applyWind } from './wind.js';
+import { createLeafBits } from './leafBits.js';
 import { sceneOptions } from '../../utils/urlOptions.js';
 import { createLights } from './stage/lights.js';
 import { NO_INK_LAYER, MIRROR_LAYER } from './layers.js';
@@ -227,10 +228,17 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
     control: { sine: looks.sine, strength: looks.windStrength, lean: looks.lean, pickup: looks.pickup, curtains: looks.curtains },
   }));
   if (wind) console.info('[wind]', JSON.stringify(wind.stats));
+  // A few leaf bits off the plants in a strong push (leafBits.js). ?bits=off for captures.
+  const leafBits = wind && params.get('bits') !== 'off' ? createLeafBits({ wind, plants: house.outsidePlants, amount: looks.wind ? looks.leafBits : 0 }) : null;
+  if (leafBits) {
+    own(leafBits);
+    scene.add(leafBits.group);
+    console.info('[leaf bits]', JSON.stringify(leafBits.stats));
+  }
   scene.traverse((o) => o.isLight && o.layers.enable(MIRROR_LAYER)); // the river's mirror is lit like the view itself
   landscape.group.userData.noAO = true; // the view outside is too far for AO, and it moves
   scene.add(landscape.group);
-  const items = [house, landscape, ...(wind ? [wind] : [])]; // each update(t, dt)
+  const items = [house, landscape, ...(wind ? [wind] : []), ...(leafBits ? [leafBits] : [])]; // each update(t, dt)
   if (flora === 'stylised') console.info('[flora] stylised', JSON.stringify({ outside: landscape.floraStats, room: house.stats.plants }));
   if (house.stats.garden) console.info('[garden]', JSON.stringify(house.stats.garden));
   if (debug) {
@@ -515,6 +523,7 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
       tones?.set(next.tones);
       wind?.set(next.wind);
       wind?.setControl({ sine: next.sine, strength: next.windStrength, lean: next.lean, pickup: next.pickup, curtains: next.curtains });
+      leafBits?.setAmount(next.wind ? next.leafBits : 0);
     },
     /**
      * Changes the graphics settings while the page runs (quality.js). Returns whether the page must
