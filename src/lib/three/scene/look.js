@@ -24,13 +24,15 @@ export const WIND_START = 0.5;
  * twice them (the user, 2026-12-04: "could you make even more lean?", "maybe a slider for the lean too").
  */
 export const LEAN = { min: 1, max: 4, start: 2 };
+/** The Pick-up slider: 0 slow (the plain sine) .. 1 fast (wind.js WIND_LOOK.pickup); it starts in the middle. */
+export const PICKUP_START = 0.5;
 const STORE = 'keringkam.look';
 const KEYS = Object.keys(LOOK);
 
 /**
  * The switches: all on but the sine (the wind slider sets the wind), as saved in this browser, and
  * the slider's `windStrength`. For captures,
- * ?mix=off, ?sway=off (the wind), ?breeze=sine | slider, ?gust=0..1 (the slider), ?lean=1..4 and ?blend=none | on | shadows,bounce (the blend switches named are
+ * ?mix=off, ?sway=off (the wind), ?breeze=sine | slider, ?gust=0..1 (the slider), ?lean=1..4, ?pickup=0..1 and ?blend=none | on | shadows,bounce (the blend switches named are
  * on, the rest off)
  * win over the saved ones without saving.
  */
@@ -38,11 +40,13 @@ export function loadLook() {
   const look = Object.fromEntries(KEYS.map((k) => [k, !LOOK[k].off]));
   look.windStrength = WIND_START;
   look.lean = LEAN.start;
+  look.pickup = PICKUP_START;
   try {
     const saved = JSON.parse(localStorage.getItem(STORE) ?? '{}');
     for (const k of KEYS) if (typeof saved[k] === 'boolean') look[k] = saved[k];
     if (typeof saved.windStrength === 'number') look.windStrength = Math.min(1, Math.max(0, saved.windStrength));
     if (typeof saved.lean === 'number') look.lean = Math.min(LEAN.max, Math.max(LEAN.min, saved.lean));
+    if (typeof saved.pickup === 'number') look.pickup = Math.min(1, Math.max(0, saved.pickup));
   } catch {
     // storage blocked or not there (tools under Node): the defaults
   }
@@ -51,6 +55,7 @@ export function loadLook() {
   if (p.get('sway') === 'off') look.wind = false;
   if (p.has('breeze')) look.sine = p.get('breeze') === 'sine'; // ?breeze=sine | slider
   if (p.has('lean')) look.lean = Math.min(LEAN.max, Math.max(LEAN.min, Number(p.get('lean')) || LEAN.start)); // ?lean=1..4
+  if (p.has('pickup')) look.pickup = Math.min(1, Math.max(0, Number(p.get('pickup')) || 0)); // ?pickup=0..1
   if (p.has('gust')) look.windStrength = Math.min(1, Math.max(0, Number(p.get('gust')) || 0)); // ?gust=0..1: the slider
   const blend = p.get('blend');
   if (blend != null) {
@@ -62,7 +67,7 @@ export function loadLook() {
 
 export function saveLook(look) {
   try {
-    localStorage.setItem(STORE, JSON.stringify({ ...Object.fromEntries(KEYS.map((k) => [k, !!look[k]])), windStrength: look.windStrength, lean: look.lean }));
+    localStorage.setItem(STORE, JSON.stringify({ ...Object.fromEntries(KEYS.map((k) => [k, !!look[k]])), windStrength: look.windStrength, lean: look.lean, pickup: look.pickup }));
   } catch {
     // storage blocked: the switches last until the page closes
   }

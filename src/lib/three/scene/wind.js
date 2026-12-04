@@ -41,11 +41,16 @@ export const WIND_LOOK = {
   // The control: the wind's strength over time, between `base` and 1, a sine every `period` s.
   breeze: { period: 6, base: 0.1 },
   // Or the Look panel's slider (the user, 2026-12-04: "give me a slider for the wind"): it sets the
-  // strength (0..1, 1 a full push) and the plants follow it, quickly as it rises (`rise` s) and slowly
-  // as it falls (`fall` s). The strength is kept `rate` times a second for `keep` s, so the push still
+  // strength (0..1, 1 a full push) and the plants follow it, quickly as it rises (pickup.follow s)
+  // and slowly as it falls (`fall` s). The strength is kept `rate` times a second for `keep` s, so the push still
   // travels downwind: it reaches the window `near` m downwind of it at once, places upwind at the
   // same moment, and places further downwind up to `upTo` s later.
-  slider: { rise: 0.5, fall: 2.5, rate: 16, keep: 12, near: 3, upTo: 8 },
+  slider: { fall: 2.5, rate: 16, keep: 12, near: 3, upTo: 8 },
+  // The Look panel's Pick-up slider (the user, 2026-12-04: "the wind picks up slowly"), p 0 (slow:
+  // the plain sine) .. 1 (fast): the sine's push builds up in `rise` s (and eases back over the
+  // rest of its period), the Wind strength slider's in `follow` s (a time constant), and each
+  // plant answers `lag` times as late. Between the ends: windRise(p) and mix(a, b, p).
+  pickup: { rise: [3, 0.5], curve: 1.32, follow: [0.5, 0.05], lag: [1, 0.35] },
   speed: 6, // m/s the push travels downwind (bands about speed × period apart)
   gain: [0.2, 1.6], // at the river's wind strength s (0..1, ?wind=): gain[0] + gain[1] * s, so 1 at the starting 0.5
   shake: [0.55, 1], // the leaves start to shake at this wind strength, and shake fully at this one
@@ -76,6 +81,11 @@ export const WIND_LOOK = {
 };
 
 const W = WIND_LOOK;
+/** The Pick-up slider (0 slow .. 1 fast): the s the sine's push takes to build up. */
+export function windRise(p) {
+  const [slow, fast] = W.pickup.rise;
+  return fast + (slow - fast) * Math.pow(1 - THREE.MathUtils.clamp(p, 0, 1), W.pickup.curve);
+}
 const f = (v) => v.toFixed(4);
 // How a material moves (the shader's windMode): wood bends; leaf cards bend and turn; grass blades;
 // hanging vines; curtains; far crown blobs bend and shiver; the nipah's fronds bend and shiver.
@@ -121,6 +131,8 @@ uniform float windClock;
 uniform float uWindStrength;
 uniform vec2 uWind;
 uniform float windLean; // the Look panel's Lean slider: how far the plants lean in a full push, times the numbers here
+uniform float windRise; // the Pick-up slider: s the sine's push takes to build up
+uniform float windLagScale; // and how late each plant answers, times its lag
 uniform float windSine; // 1: the sine; 0: the slider's strength, kept over time in windHist
 uniform float windFrom; // the slider's: dot(world x z, the wind's way) where the push starts
 uniform float windHistFrac; // samples since the newest was kept
@@ -139,6 +151,7 @@ float windKept(int i) {
 }
 float windAt(vec2 xz, float lag) {
   float along = dot(xz, normalize(uWind));
+  lag *= windLagScale;
   float w; // one return: the D3D compiler warned of an unset value with two
   if (windSine < 0.5) {
     float p = max((clamp((along - windFrom) / ${f(W.speed)}, 0.0, ${f(W.slider.upTo)}) + lag) * ${f(W.slider.rate)} - windHistFrac, 0.0);
@@ -146,7 +159,12 @@ float windAt(vec2 xz, float lag) {
     w = mix(windKept(i), windKept(i + 1), fract(p));
   } else {
     float t = windClock - along / ${f(W.speed)} - lag;
-    w = ${f(W.breeze.base)} + ${f(1 - W.breeze.base)} * (0.5 + 0.5 * sin(${f(TAU)} * t / ${f(W.breeze.period)}));
+    // A push that builds up over windRise s and eases back over the rest of the period (at half
+    // the period, the plain sine).
+    float ph = fract(t / ${f(W.breeze.period)});
+    float r = clamp(windRise / ${f(W.breeze.period)}, 0.02, 0.98);
+    float x = ph < r ? ph / r : 1.0 - (ph - r) / (1.0 - r);
+    w = ${f(W.breeze.base)} + ${f(1 - W.breeze.base)} * (0.5 - 0.5 * cos(3.14159 * x));
   }
   return w;
 }
@@ -393,10 +411,13 @@ function giveRoots(movers, kinds) {
  * after the scene is made (scene/index.js). `river` is the water's uniforms (uWind: the way it
  * blows; uWindStrength: how hard), shared so both move as one, and `setRiver(strength)`, which
  * the slider drives. `control` is { sine, strength, lean }: the sine, or the slider at `strength` (0..1);
- * `lean` multiplies how far the plants lean in a full push (the Lean slider).
+ * `lean` multiplies how far the plants lean in a full push (the Lean slider); `pickup` (0..1) is the
+ * Pick-up slider (how quickly the push builds up).
  * Returns { stats, update(t), set(on), setControl(control), patchOverrides(materials), dispose() }.
  */
-export function applyWind({ roots, curtains, river, setRiver, on, control = { sine: true, strength: 0.5, lean: 1 } }) {
+export function applyWind({ roots, curtains, river, setRiver, on, control = { sine: true, strength: 0.5, lean: 1, pickup: 0 } }) {
+  const P = W.pickup;
+  const pickup = { follow: P.follow[0] };
   const hist = new Float32Array(HIST).fill(control.strength);
   const shared = {
     windOn: { value: on ? 1 : 0 },
@@ -405,6 +426,8 @@ export function applyWind({ roots, curtains, river, setRiver, on, control = { si
     uWindStrength: river.uWindStrength,
     windSine: { value: control.sine ? 1 : 0 },
     windLean: { value: control.lean ?? 1 },
+    windRise: { value: P.rise[0] },
+    windLagScale: { value: 1 },
     windFrom: { value: 0 },
     windHistFrac: { value: 0 },
     windHist: { value: hist },
@@ -414,8 +437,13 @@ export function applyWind({ roots, curtains, river, setRiver, on, control = { si
   const slide = { target: control.strength, now: control.strength, last: null, kept: null, river: true, riverAt: river.uWindStrength.value };
   curtains?.updateWorldMatrix(true, false);
   const atWindow = curtains ? new THREE.Box3().setFromObject(curtains).getCenter(new THREE.Vector3()) : new THREE.Vector3();
-  const setControl = ({ sine, strength, lean }) => {
+  const setControl = ({ sine, strength, lean, pickup: p }) => {
     if (typeof lean === 'number') shared.windLean.value = lean;
+    if (typeof p === 'number') {
+      shared.windRise.value = windRise(p);
+      shared.windLagScale.value = THREE.MathUtils.lerp(P.lag[0], P.lag[1], p);
+      pickup.follow = THREE.MathUtils.lerp(P.follow[0], P.follow[1], p);
+    }
     if (typeof strength === 'number') slide.target = THREE.MathUtils.clamp(strength, 0, 1);
     const wasSine = shared.windSine.value > 0.5;
     shared.windSine.value = sine ? 1 : 0;
@@ -426,6 +454,7 @@ export function applyWind({ roots, curtains, river, setRiver, on, control = { si
       hist.fill(slide.now);
     }
   };
+  setControl({ sine: control.sine, pickup: control.pickup ?? 0 });
   const seen = new Map(); // material -> its [mode, params]
   const kinds = new Map(); // material or object -> its kind
   const stats = { materials: 0, kinds: {} };
@@ -485,7 +514,7 @@ export function applyWind({ roots, curtains, river, setRiver, on, control = { si
       const dt = slide.last == null ? 0 : THREE.MathUtils.clamp(t - slide.last, 0, 0.1);
       slide.last = t;
       const before = slide.now;
-      slide.now += (slide.target - slide.now) * (1 - Math.exp(-dt / (slide.target > slide.now ? S.rise : S.fall)));
+      slide.now += (slide.target - slide.now) * (1 - Math.exp(-dt / (slide.target > slide.now ? pickup.follow : S.fall)));
       if (slide.river || Math.abs(slide.now - before) > 1e-5) setRiver?.(slide.now);
       slide.river = false;
       // Keep the strength `rate` times a second, newest first.

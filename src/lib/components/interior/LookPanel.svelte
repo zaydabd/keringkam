@@ -2,6 +2,7 @@
   // The Look panel (scene/look.js LOOK): the switches that tie the outside into one painting.
   import { fade } from 'svelte/transition';
   import { LOOK, LEAN } from '../../three/scene/look.js';
+  import { windRise } from '../../three/scene/wind.js';
 
   let { open, look, onchange } = $props();
 </script>
@@ -53,9 +54,25 @@
             oninput={(e) => onchange({ ...look, lean: Number(e.currentTarget.value) }, 'lean')}
           />
         </label>
+        <!-- How quickly the push builds up (wind.js WIND_LOOK.pickup), with the sine or the slider. -->
+        <label class="slider" class:off={!look.wind}>
+          <span>
+            Pick-up
+            <small>The push builds in {windRise(look.pickup).toFixed(1)} s.</small>
+          </span>
+          <input
+            type="range"
+            min="0"
+            max="1"
+            step="0.05"
+            value={look.pickup}
+            disabled={!look.wind}
+            oninput={(e) => onchange({ ...look, pickup: Number(e.currentTarget.value) }, 'pickup')}
+          />
+        </label>
       {/if}
     {/each}
-    <p class="note">Outside only (the wind also moves the curtains): the room keeps its own light. Colour mix reloads the page; the rest change at once. Kept in this browser.</p>
+    <p class="note">Outside only, and the curtains. Colour mix reloads the page; the rest change at once.</p>
   </section>
 {/if}
 
