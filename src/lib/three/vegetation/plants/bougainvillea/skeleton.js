@@ -5,7 +5,7 @@
 
 import * as THREE from 'three';
 import { range, stratified, shuffled } from '../../../../utils/rng.js';
-import { growHanging, taper, UP } from '../../grow.js';
+import { branchJoint as joint, growHanging, taper, UP } from '../../grow.js';
 
 export const SPEC = {
   trunks: [3, 5], // (guess) "multi-trunked" is sourced, the count is not
@@ -40,9 +40,11 @@ function at(points, t) {
 }
 
 /**
- * Returns { stems: [{level, points, radii}], tips: [{point, dir, t, level}] }.
+ * Returns { stems: [{level, points, radii, wind}], tips: [{point, dir, t, level, wind}] }.
  * `tips` are foliage anchor points: along the canes and at the twig ends, with `t` the position
  * along the cane (0 base .. 1 tip), used to put the bracts on the outer branch ends.
+ * `wind` = { limb, twig }: the cane and the twig a stem or tip swings with in the wind (each
+ * [x, y, z, length], or null), as tree.js windJoints.
  */
 export function growSkeleton(rand) {
   const S = SPEC;
@@ -59,7 +61,7 @@ export function growSkeleton(rand) {
     const base = new THREE.Vector3(Math.cos(az) * 0.06, -0.03, Math.sin(az) * 0.06);
     const len = range(rand, ...S.trunk.length);
     const pts = growStem(rand, base, dir, len, S.trunk.sections, S.trunk.gnarl);
-    stems.push({ level: 0, points: pts, radii: taper(pts.length, S.trunk.radius, S.trunk.tip, 0.8) });
+    stems.push({ level: 0, points: pts, radii: taper(pts.length, S.trunk.radius, S.trunk.tip, 0.8), wind: { limb: null, twig: null } });
 
     // Canes fan out around the trunk's own lean, so the mound fills all round.
     const nCanes = Math.round(range(rand, ...S.cane.perTrunk));
@@ -76,20 +78,22 @@ export function growSkeleton(rand) {
         stopY: S.stopY,
         length: range(rand, ...S.cane.length),
       });
-      canes.push(cpts);
-      stems.push({ level: 1, points: cpts, radii: taper(cpts.length, S.cane.radius, S.cane.tip, 0.9) });
+      const limb = joint(cpts);
+      canes.push({ points: cpts, limb });
+      stems.push({ level: 1, points: cpts, radii: taper(cpts.length, S.cane.radius, S.cane.tip, 0.9), wind: { limb, twig: null } });
     });
   }
 
-  for (const cpts of canes) {
+  for (const { points: cpts, limb } of canes) {
     // Foliage anchors along the outer two thirds of each cane.
     const n = cpts.length;
+    const onCane = { limb, twig: null };
     for (let i = Math.floor(n * 0.15); i < n; i += 2) {
       const t = i / (n - 1);
       const dir = cpts[Math.min(n - 1, i + 1)].clone().sub(cpts[Math.max(0, i - 1)]).normalize();
-      tips.push({ point: cpts[i].clone(), dir, t, level: 1 });
+      tips.push({ point: cpts[i].clone(), dir, t, level: 1, wind: onCane });
     }
-    tips.push({ point: cpts[n - 1].clone(), dir: cpts[n - 1].clone().sub(cpts[n - 2]).normalize(), t: 1, level: 1 });
+    tips.push({ point: cpts[n - 1].clone(), dir: cpts[n - 1].clone().sub(cpts[n - 2]).normalize(), t: 1, level: 1, wind: onCane });
 
     // Short side twigs, each ending in a leaf and bract clump.
     const hs = stratified(rand, S.twig.count, ...S.twig.emerge);
@@ -105,9 +109,10 @@ export function growSkeleton(rand) {
         length: range(rand, ...S.twig.length) * (1 - 0.4 * h),
       });
       if (tpts.length < 2) continue;
-      stems.push({ level: 2, points: tpts, radii: taper(tpts.length, S.twig.radius, S.twig.tip) });
+      const wind = { limb, twig: joint(tpts) };
+      stems.push({ level: 2, points: tpts, radii: taper(tpts.length, S.twig.radius, S.twig.tip), wind });
       const m = tpts.length;
-      tips.push({ point: tpts[m - 1].clone(), dir: tpts[m - 1].clone().sub(tpts[m - 2]).normalize(), t: h, level: 2 });
+      tips.push({ point: tpts[m - 1].clone(), dir: tpts[m - 1].clone().sub(tpts[m - 2]).normalize(), t: h, level: 2, wind });
     }
   }
   return { stems, tips };

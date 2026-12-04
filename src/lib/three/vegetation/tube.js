@@ -3,7 +3,15 @@
 
 import * as THREE from 'three';
 
-export function createMeshWriter() {
+// No branch to swing with (the wind's per-vertex branch data, below).
+const NO_JOINT = [0, 0, 0, 0];
+
+/**
+ * Collects tube vertices. `wind` (default false): the geometry also gets the wind's branch data
+ * (scene/wind.js): per vertex `windLimb` and `windTwig`, each the joint (x, y, z) and length of the
+ * limb and the twig it swings with (zeros: none), from addTube's `wind`.
+ */
+export function createMeshWriter({ wind = false } = {}) {
   const positions = [];
   const normals = [];
   const uvs = [];
@@ -12,6 +20,8 @@ export function createMeshWriter() {
   // Bark cells around each tube vertex (addTube's uRepeat), so the bark shader can wrap its
   // pattern without a seam. Written only by addTube; kept when every vertex has one.
   const reps = [];
+  const limbs = [];
+  const twigs = [];
   return {
     positions,
     normals,
@@ -19,6 +29,8 @@ export function createMeshWriter() {
     colors,
     indices,
     reps,
+    limbs,
+    twigs,
     get vertexCount() {
       return positions.length / 3;
     },
@@ -29,6 +41,12 @@ export function createMeshWriter() {
       g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
       g.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
       if (reps.length === positions.length / 3) g.setAttribute('barkRep', new THREE.Float32BufferAttribute(reps, 1));
+      if (wind) {
+        // Vertices written without addTube have no branch: zeros.
+        for (const a of [limbs, twigs]) while (a.length < (positions.length / 3) * 4) a.push(0);
+        g.setAttribute('windLimb', new THREE.Float32BufferAttribute(limbs, 4));
+        g.setAttribute('windTwig', new THREE.Float32BufferAttribute(twigs, 4));
+      }
       g.setIndex(indices);
       g.computeBoundingSphere();
       return g;
@@ -52,12 +70,20 @@ const _d = new THREE.Vector3();
  * can keep about the same width in metres on thick and thin stems without a seam.
  * `shape(i, angle)` (optional) returns a factor on ring i's radius at that angle (0..2π), e.g.
  * buttress lobes at a trunk base.
+ * `wind` (optional): { limb, twig }, the wind's branch data for every vertex of this tube (each
+ * [x, y, z, length], or null for none; see createMeshWriter).
  * Returns the number of triangles written.
  */
-export function addTube(writer, points, radii, { radial = 6, color, colorAt, closeStart = false, uRepeat = 1, shape } = {}) {
+export function addTube(writer, points, radii, { radial = 6, color, colorAt, closeStart = false, uRepeat = 1, shape, wind } = {}) {
   const n = points.length;
   if (n < 2) return 0;
   const base = writer.vertexCount;
+  const limb = wind?.limb ?? NO_JOINT;
+  const twig = wind?.twig ?? NO_JOINT;
+  const joints = () => {
+    writer.limbs.push(limb[0], limb[1], limb[2], limb[3]);
+    writer.twigs.push(twig[0], twig[1], twig[2], twig[3]);
+  };
   let along = 0;
 
   for (let i = 0; i < n; i++) {
@@ -96,6 +122,7 @@ export function addTube(writer, points, radii, { radial = 6, color, colorAt, clo
       const col = colorAt ? colorAt(along, k / radial, i / (n - 1)) : color;
       writer.colors.push(col.r, col.g, col.b);
       writer.reps.push(uRepeat);
+      joints();
     }
   }
 
@@ -122,6 +149,7 @@ export function addTube(writer, points, radii, { radial = 6, color, colorAt, clo
     const c = colorAt ? colorAt(along, 0.5, i / (n - 1)) : color;
     writer.colors.push(c.r, c.g, c.b);
     writer.reps.push(uRepeat);
+    joints();
     const first = base + i * ring;
     for (let k = 0; k < radial; k++) {
       if (sign > 0) writer.indices.push(first + k, first + k + 1, centre);

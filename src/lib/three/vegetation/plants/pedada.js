@@ -121,7 +121,7 @@ function boundsOf(group) {
 function createNear(seed) {
   const tree = createTree({ seed, kind: 'pedada', species: PEDADA_SPECIES });
   const stems = tree.group.getObjectByName('branches');
-  const writer = createMeshWriter();
+  const writer = createMeshWriter({ wind: true }); // the roots keep still (no branch), but the merge needs the tree's attributes
   const rootTris = addRoots(writer, seed, { count: 70, radial: 6, sections: 4, branched: true });
   mergeRootsInto(stems, writer);
   tree.group.name = 'pedada near';
@@ -177,7 +177,7 @@ function createFar(seed) {
   };
   const low = createTree({ seed, kind: 'pedada', species: lowSpecies });
   const stemMesh = low.group.getObjectByName('branches');
-  const writer = createMeshWriter();
+  const writer = createMeshWriter({ wind: true });
   addRoots(writer, seed, { count: 30, radial: 4, sections: 1, branched: false });
   mergeRootsInto(stemMesh, writer);
   const lowLeaves = low.group.getObjectByName('leaves');

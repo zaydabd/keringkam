@@ -50,7 +50,10 @@ function boundsOf(group) {
   return new THREE.Box3().setFromObject(group).getSize(new THREE.Vector3()).toArray().map((v) => +v.toFixed(2));
 }
 
-/** Merges close anchors into clumps; each keeps the mean bract share of its members. */
+/**
+ * Merges close anchors into clumps; each keeps the mean bract share of its members, and swings in
+ * the wind with the cane and twig of its first (`wind`).
+ */
 function clumps(tips, radius) {
   const out = [];
   for (const tip of tips) {
@@ -61,7 +64,7 @@ function clumps(tips, radius) {
       hit.sum.add(c);
       hit.n++;
       hit.b += b;
-    } else out.push({ centre: c, sum: c.clone(), n: 1, b });
+    } else out.push({ centre: c, sum: c.clone(), n: 1, b, wind: tip.wind });
   }
   for (const o of out) {
     o.centre.copy(o.sum).divideScalar(o.n);
@@ -76,13 +79,13 @@ function crownFrame(centres, pad) {
 }
 
 function writeStems(stems, { radial, every = 1 }) {
-  const w = createMeshWriter();
+  const w = createMeshWriter({ wind: true });
   let tris = 0;
   for (const s of stems) {
     const pick = (a) => a.filter((_, i) => i % every === 0 || i === a.length - 1);
     const pts = every > 1 ? pick(s.points) : s.points;
     const rad = every > 1 ? pick(s.radii) : s.radii;
-    tris += addTube(w, pts, rad, { radial: radial[s.level], colorAt: (v, u, t) => barkColor(s.level, t), closeStart: s.level === 0 });
+    tris += addTube(w, pts, rad, { radial: radial[s.level], colorAt: (v, u, t) => barkColor(s.level, t), closeStart: s.level === 0, wind: s.wind });
   }
   const geometry = w.toGeometry();
   const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 });
@@ -94,11 +97,13 @@ function writeStems(stems, { radial, every = 1 }) {
 /**
  * Camera-facing cards on round clumps (after tree.js): most on the shell, a sparse fill inside.
  * `cells` = [leaf cell, bract cell] in the atlas. Bracts go on the outward, upper side of a
- * clump, in proportion to its bract share (guess).
+ * clump, in proportion to its bract share (guess). A clump's `wind` ({ limb, twig }, each
+ * [x, y, z, length] or null) is the branch data its cards swing with (scene/wind.js).
  */
 export function writeCards(rand, list, { radius, count, leafCard, bractCard, cells, aoScale = 1, bractBias = 1, tuck = false, crown, wrap, keep }) {
   const frame = crownFrame(list.map((c) => c.centre), radius);
-  const A = { position: [], normal: [], uv: [], corner: [], centre: [], color: [], ao: [], kind: [] };
+  const A = { position: [], normal: [], uv: [], corner: [], centre: [], color: [], ao: [], kind: [], windLimb: [], windTwig: [] };
+  const NONE = [0, 0, 0, 0];
   const indices = [];
   const p = new THREE.Vector3();
   const n = new THREE.Vector3();
@@ -115,6 +120,8 @@ export function writeCards(rand, list, { radius, count, leafCard, bractCard, cel
     const clumpAo = (0.6 + 0.25 * depth + 0.15 * away) * aoScale;
     out.normalize();
     const hue = range(rand, 0.94, 1.06);
+    const limb = c.wind?.limb ?? NONE;
+    const twig = c.wind?.twig ?? NONE;
     const m = count(r);
     for (let k = 0; k < m; k++) {
       const zz = range(rand, -1, 1);
@@ -148,6 +155,8 @@ export function writeCards(rand, list, { radius, count, leafCard, bractCard, cel
         A.color.push(tint, tint, tint);
         A.ao.push(ao);
         A.kind.push(kind);
+        A.windLimb.push(...limb);
+        A.windTwig.push(...twig);
       }
       indices.push(base, base + 1, base + 2, base, base + 2, base + 3);
       if (isBract) bracts++;
@@ -155,7 +164,7 @@ export function writeCards(rand, list, { radius, count, leafCard, bractCard, cel
     }
   }
   const geometry = new THREE.BufferGeometry();
-  const size = { position: 3, normal: 3, uv: 2, corner: 2, centre: 3, color: 3, ao: 1, kind: 1 };
+  const size = { position: 3, normal: 3, uv: 2, corner: 2, centre: 3, color: 3, ao: 1, kind: 1, windLimb: 4, windTwig: 4 };
   for (const [k, v] of Object.entries(A)) geometry.setAttribute(k, new THREE.Float32BufferAttribute(v, size[k]));
   geometry.setIndex(indices);
   geometry.computeBoundingSphere();

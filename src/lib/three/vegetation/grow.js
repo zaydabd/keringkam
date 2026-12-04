@@ -18,6 +18,16 @@ export function pointAt(points, t) {
   return { index: i, point: points[i].clone().lerp(points[i + 1], f - i), tangent: points[i + 1].clone().sub(points[i]).normalize() };
 }
 
+/**
+ * The wind's branch data for a stem (scene/wind.js): [x, y, z, length], where it starts and its
+ * length along its points.
+ */
+export function branchJoint(points) {
+  let length = 0;
+  for (let i = 1; i < points.length; i++) length += points[i].distanceTo(points[i - 1]);
+  return [points[0].x, points[0].y, points[0].z, length];
+}
+
 export function taper(n, r0, r1, power = 1) {
   return Array.from({ length: n }, (_, i) => r0 + (r1 - r0) * (i / (n - 1)) ** power);
 }

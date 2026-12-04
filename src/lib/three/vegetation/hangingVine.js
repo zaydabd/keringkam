@@ -5,15 +5,16 @@
 //
 // Same growth contract as vineCurtain.js: a per-level species table, a growth queue,
 // stratified slots with shuffled sides, gravity plus a seeded wander, leaves after the stems.
-// The branch (level 0) is grown, not authored. No wind: the reference does not move.
+// The branch (level 0) is grown, not authored. No wind of its own (the reference does not move):
+// each strand carries the data the scene's wind swings it by (`windLimb`, scene/wind.js).
 // Units: metres. The size (about 0.45 m wide, 1.1 m tall) is a design choice: the reference gives no scale.
 
 import * as THREE from 'three';
 import { mulberry32, range, shuffled, stratified } from '../../utils/rng.js';
 import { addTube, createMeshWriter } from './tube.js';
 import { HEART_LEAF_PAINT, HEART_LEAF_SHAPE, createLeafGeometry } from './leaf.js';
-import { createCelLeafMaterial, setCelLeafAttributes } from './celFoliage.js';
-import { growHanging, growTendril, pointAt, taper } from './grow.js';
+import { createCelLeafMaterial, setCelLeafAttributes, setLeafJoints } from './celFoliage.js';
+import { branchJoint, growHanging, growTendril, pointAt, taper } from './grow.js';
 
 export const HANGING_VINE = {
   branch: { length: 0.34, radius: 0.012, tipRadius: 0.005, radial: 7, step: 0.02, droop: 0.12 },
@@ -48,7 +49,7 @@ export const HANGING_VINE_PAINT = {
 
 export function createHangingVine({ seed = 1, species = HANGING_VINE, paint = HANGING_VINE_PAINT } = {}) {
   const rand = mulberry32(seed);
-  const stems = createMeshWriter();
+  const stems = createMeshWriter({ wind: true });
   const stats = { seed, levels: { branch: 0, strand: 0, tendril: 0 }, triangles: { stems: 0, leaves: 0 }, leaves: 0 };
   const branches = [];
 
@@ -80,13 +81,14 @@ export function createHangingVine({ seed = 1, species = HANGING_VINE, paint = HA
           plane: 0.15,
           length: range(rand, ...s.length),
         });
-        queue.push({ kind: 'strand', points, radii: taper(points.length, s.radius, s.tipRadius), bare: rand() < s.bare });
+        // `limb`: the wind's branch data, the strand's top and length (its tendril swings with it).
+        queue.push({ kind: 'strand', points, radii: taper(points.length, s.radius, s.tipRadius), bare: rand() < s.bare, limb: branchJoint(points) });
       });
     } else if (job.kind === 'strand' && rand() < species.strand.tendril) {
       const n = job.points.length;
       const T = species.tendril;
       const points = growTendril(rand, job.points[n - 1], job.points[n - 1].clone().sub(job.points[n - 2]).normalize(), T);
-      queue.push({ kind: 'tendril', points, radii: taper(points.length, T.radius, T.tipRadius) });
+      queue.push({ kind: 'tendril', points, radii: taper(points.length, T.radius, T.tipRadius), limb: job.limb });
     }
   }
 
@@ -95,7 +97,7 @@ export function createHangingVine({ seed = 1, species = HANGING_VINE, paint = HA
     strand: { radial: species.strand.radial, color: paint.strand },
     tendril: { radial: species.tendril.radial, color: paint.tendril },
   };
-  for (const b of branches) stats.triangles.stems += addTube(stems, b.points, b.radii, style[b.kind]);
+  for (const b of branches) stats.triangles.stems += addTube(stems, b.points, b.radii, { ...style[b.kind], wind: { limb: b.limb ?? null, twig: null } });
 
   // ---- Leaves. Heart leaves hang: the petiole leaves the stem sideways, the blade points down.
   const L = species.leaf;
@@ -110,7 +112,7 @@ export function createHangingVine({ seed = 1, species = HANGING_VINE, paint = HA
   const crownCentre = branch.points.reduce((c, q) => c.add(q), new THREE.Vector3()).divideScalar(branch.points.length);
   crownCentre.y -= L.crownSize[1] * 0.4;
   const crownRadius = B.length * 0.5 + L.crownSize[1];
-  const place = (root, blade, size, axis) => {
+  const place = (root, blade, size, axis, limb = null) => {
     const back = rand() < L.faceBack ? -1 : 1;
     const facing = new THREE.Vector3(range(rand, -0.6, 0.6), range(rand, 0.1, 0.5), back);
     y.copy(blade).normalize();
@@ -140,6 +142,7 @@ export function createHangingVine({ seed = 1, species = HANGING_VINE, paint = HA
       quaternion: new THREE.Quaternion().setFromRotationMatrix(basis),
       scale: size,
       tint: new THREE.Color(bright * (1 + yellow * 0.6), bright, bright * (1 - yellow)),
+      limb,
     });
   };
 
@@ -162,7 +165,7 @@ export function createHangingVine({ seed = 1, species = HANGING_VINE, paint = HA
       const size = THREE.MathUtils.lerp(L.size[1], L.size[0], t ** 0.8) * range(rand, 0.85, 1.15);
       const blade = new THREE.Vector3(side * range(rand, 0.3, 0.9), range(rand, -1.2, -0.4), range(rand, -0.3, 0.5));
       const at = pointAt(pts, t);
-      place(at.point, blade, size, at.tangent);
+      place(at.point, blade, size, at.tangent, b.limb);
     }
   }
 
@@ -182,6 +185,7 @@ export function createHangingVine({ seed = 1, species = HANGING_VINE, paint = HA
     paintRef: HEART_LEAF_PAINT.blade,
   });
   setCelLeafAttributes(leafGeometry, leaves);
+  setLeafJoints(leafGeometry, leaves);
   const leafMesh = new THREE.InstancedMesh(leafGeometry, leafMaterial, leaves.length);
   leafMesh.name = 'leaves';
   const m = new THREE.Matrix4();

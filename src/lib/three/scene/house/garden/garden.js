@@ -52,6 +52,12 @@ export const GARDEN = {
   // uneven", then "more uneven"). `bract`: a flower card's size as a share of a leaf card's (the
   // user: "spread out the flowers more or make it smaller"). Guesses, tuned by eye.
   bush: { spacing: 0.1, clump: 0.12, card: 0.2, bract: 0.6, cards: 14, core: 0.85, pink: 0.4, round: 0.14, grow: 0.2, swell: 0.1, growScale: 3, sprig: 0.12, sprigOut: 0.2 },
+  // The wind's branch data (scene/wind.js) for the leaves on a bush or hedge, which have no branches
+  // of their own: a bush's clumps swing with one of `canes` canes round it (from near its base, by
+  // which way they face) and with their sprig (the clumps in one `sprig` m cell swing as one, about
+  // a joint `sprigIn` m inside the bush); each of a hedge's lumps swings about a joint `lumpIn` m
+  // inside it. Guesses, tuned by eye.
+  wind: { canes: 8, sprig: 0.25, sprigIn: 0.3, lumpIn: 0.35 },
 };
 
 const baseOf = (sl) => sl.base ?? GH; // where a slot stands
@@ -156,10 +162,13 @@ const bractAt = (height) => GARDEN.bush.pink * (1.0 + 0.4 * THREE.MathUtils.smoo
 function placedLumps(sl, seed) {
   const base = baseOf(sl);
   const out = [];
+  const W = GARDEN.wind;
   for (const l of hedgeLumps([sl.w, sl.d, sl.h], seed)) {
     l.centre.x += sl.at[0];
     l.centre.y += base;
     l.centre.z += sl.at[1];
+    const j = l.centre.clone().addScaledVector(l.normal, -W.lumpIn);
+    l.wind = { limb: null, twig: [j.x, j.y, j.z, W.lumpIn + l.r] };
     if (!inHouse(l.centre)) out.push(l);
   }
   return out;
@@ -254,10 +263,26 @@ function bushClumps(sl, seed) {
       if (inHouse(p, clear)) continue;
       const height = (p.y - base) / sl.h;
       const normal = new THREE.Vector3(Math.cos(a) / sl.rx, up / half, Math.sin(a) / sl.rz).normalize();
-      out.push({ centre: p.clone(), normal, b: bractAt(height) });
+      out.push({ centre: p.clone(), normal, b: bractAt(height), wind: bushWind(sl, base, p) });
     }
   }
   return out;
+}
+
+/** The wind's branch data for a clump at `p` on a bush slot: its cane and its sprig (GARDEN.wind). */
+function bushWind(sl, base, p) {
+  const W = GARDEN.wind;
+  const half = sl.h / 2;
+  const around = (q) => Math.atan2((q.z - sl.at[1]) / sl.rz, (q.x - sl.at[0]) / sl.rx); // where on the slot's ellipse
+  const share = (((around(p) / (2 * Math.PI)) % 1) + 1) % 1;
+  const a = ((Math.floor(share * W.canes) + 0.5) / W.canes) * 2 * Math.PI;
+  const limb = [sl.at[0] + 0.3 * sl.rx * Math.cos(a), base + 0.05 * sl.h, sl.at[1] + 0.3 * sl.rz * Math.sin(a), Math.hypot(Math.max(sl.rx, sl.rz), sl.h)];
+  // The sprig: the cell's centre, moved in along the bush's normal there.
+  const c = new THREE.Vector3(Math.floor(p.x / W.sprig) + 0.5, Math.floor(p.y / W.sprig) + 0.5, Math.floor(p.z / W.sprig) + 0.5).multiplyScalar(W.sprig);
+  const ac = around(c);
+  const up = Math.max(0, c.y - base - half) / half;
+  c.addScaledVector(new THREE.Vector3(Math.cos(ac) / sl.rx, up / half, Math.sin(ac) / sl.rz).normalize(), -W.sprigIn);
+  return { limb, twig: [c.x, c.y, c.z, W.sprigIn + GARDEN.bush.clump] };
 }
 
 const inHouse = (p, m = 0.03) => p.x > WALLS.X0 - m && p.x < WALLS.X1 + m && p.z > WALLS.Z0 - m && p.z < WALLS.Z1 + m;

@@ -14,15 +14,16 @@
 //   - level 0 (the arch) is an authored spline, not grown: its "M" shape is the plant's identity
 //     in every reference view;
 //   - leaves are real lobed geometry (leaf.js), not alpha cards, so no texture is needed;
-//   - no wind: the reference does not move, so nothing here moves.
+//   - no wind of its own: the reference does not move. Each strand carries the data the scene's
+//     wind swings it by (`windLimb`, scene/wind.js).
 // Units: metres. The size (about 0.75 m wide, 1.25 m tall) is a design choice: the reference gives no scale.
 
 import * as THREE from 'three';
 import { mulberry32, range, shuffled, stratified } from '../../utils/rng.js';
 import { addTube, createMeshWriter } from './tube.js';
 import { LEAF_PAINT, createLeafGeometry } from './leaf.js';
-import { createCelLeafMaterial, setCelLeafAttributes } from './celFoliage.js';
-import { UP, growHanging, growTendril, pointAt, resample, taper } from './grow.js';
+import { createCelLeafMaterial, setCelLeafAttributes, setLeafJoints } from './celFoliage.js';
+import { UP, branchJoint, growHanging, growTendril, pointAt, resample, taper } from './grow.js';
 
 export const VINE_CURTAIN = {
   name: 'vine curtain',
@@ -109,7 +110,7 @@ export const VINE_PAINT = {
  */
 export function createVineCurtain({ seed = 1, species = VINE_CURTAIN, paint = VINE_PAINT } = {}) {
   const rand = mulberry32(seed);
-  const stems = createMeshWriter();
+  const stems = createMeshWriter({ wind: true });
   const stats = { seed, levels: { arch: 0, strand: 0, shoot: 0, tendril: 0 }, triangles: { stems: 0, leaves: 0 }, leaves: 0 };
   const branches = []; // finished stems, for the leaf pass: { kind, points, radii }
 
@@ -154,7 +155,8 @@ export function createVineCurtain({ seed = 1, species = VINE_CURTAIN, paint = VI
           length: 2,
         });
         const r0 = Math.min(leader ? s.leaderRadius : s.radius, job.radii[at.index] * 0.9);
-        queue.push({ kind: 'strand', points, radii: taper(points.length, r0, s.tipRadius, 0.7), leader });
+        // `limb`: the wind's branch data, the strand's top and length (its shoots and tendrils swing with it).
+        queue.push({ kind: 'strand', points, radii: taper(points.length, r0, s.tipRadius, 0.7), leader, limb: branchJoint(points) });
       });
     } else if (job.kind === 'strand') {
       branches.push(job);
@@ -173,7 +175,7 @@ export function createVineCurtain({ seed = 1, species = VINE_CURTAIN, paint = VI
           plane: 1,
           length: range(rand, ...sh.length),
         });
-        queue.push({ kind: 'shoot', points, radii: taper(points.length, sh.radius, sh.tipRadius) });
+        queue.push({ kind: 'shoot', points, radii: taper(points.length, sh.radius, sh.tipRadius), limb: job.limb });
       });
       if (rand() < s.tendril) queue.push(tendrilJob(job));
     } else if (job.kind === 'shoot') {
@@ -191,7 +193,7 @@ export function createVineCurtain({ seed = 1, species = VINE_CURTAIN, paint = VI
     const t = species.tendril;
     const points = growTendril(rand, tip, dir, t);
     const r0 = Math.min(t.radius, parent.radii[n - 1] * 1.1);
-    return { kind: 'tendril', points, radii: taper(points.length, r0, t.tipRadius) };
+    return { kind: 'tendril', points, radii: taper(points.length, r0, t.tipRadius), limb: parent.limb };
   }
 
   // ---- Stem mesh.
@@ -201,7 +203,7 @@ export function createVineCurtain({ seed = 1, species = VINE_CURTAIN, paint = VI
     shoot: { radial: species.shoot.radial, color: paint.strand },
     tendril: { radial: species.tendril.radial, color: paint.tendril },
   };
-  for (const b of branches) stats.triangles.stems += addTube(stems, b.points, b.radii, tubeStyle[b.kind]);
+  for (const b of branches) stats.triangles.stems += addTube(stems, b.points, b.radii, { ...tubeStyle[b.kind], wind: { limb: b.limb ?? null, twig: null } });
 
   // ---- Leaves, after the stems are final.
   const L = species.leaf;
@@ -218,7 +220,7 @@ export function createVineCurtain({ seed = 1, species = VINE_CURTAIN, paint = VI
   const archCentre = archPts.reduce((c, q) => c.add(q), new THREE.Vector3()).divideScalar(archPts.length);
   const archBox = new THREE.Box3().setFromPoints(archPts);
   const archRadius = Math.max(0.05, archBox.getSize(new THREE.Vector3()).length() * 0.5);
-  const place = (root, blade, facing, size, axis, isArch) => {
+  const place = (root, blade, facing, size, axis, isArch, limb = null) => {
     // Facing: mostly towards the front (+Z), tilted up a little towards the light.
     // The blade direction comes first; the facing is made perpendicular to it.
     y.copy(blade).normalize();
@@ -241,7 +243,7 @@ export function createVineCurtain({ seed = 1, species = VINE_CURTAIN, paint = VI
       depth = 0.8;
     }
     if (proxy.lengthSq() < 1e-8) proxy.set(0, 0, 1);
-    leaves.push({ proxy: proxy.normalize(), depth, position: root.clone(), quaternion: new THREE.Quaternion().setFromRotationMatrix(basis), scale: size, tint });
+    leaves.push({ proxy: proxy.normalize(), depth, position: root.clone(), quaternion: new THREE.Quaternion().setFromRotationMatrix(basis), scale: size, tint, limb });
   };
 
   const facingFor = () => {
@@ -276,7 +278,7 @@ export function createVineCurtain({ seed = 1, species = VINE_CURTAIN, paint = VI
       } else {
         size = range(rand, ...L.shootSize) * (1 - 0.4 * t);
       }
-      place(root, blade, facingFor(), size, at.tangent, b.kind === 'arch');
+      place(root, blade, facingFor(), size, at.tangent, b.kind === 'arch', b.limb ?? null);
     }
   }
 
@@ -294,6 +296,7 @@ export function createVineCurtain({ seed = 1, species = VINE_CURTAIN, paint = VI
   // as blotches), so the vine keeps its colours.
   const leafMaterial = createCelLeafMaterial({ tones: [LEAF_PAINT.edge, LEAF_PAINT.blade, LEAF_PAINT.blade.clone().lerp(LEAF_PAINT.vein, 0.5)], paintRef: LEAF_PAINT.blade });
   setCelLeafAttributes(leafGeometry, leaves);
+  setLeafJoints(leafGeometry, leaves);
   const leafMesh = new THREE.InstancedMesh(leafGeometry, leafMaterial, leaves.length);
   leafMesh.name = 'leaves';
   const m = new THREE.Matrix4();

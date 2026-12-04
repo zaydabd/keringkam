@@ -106,6 +106,16 @@ export function setCelLeafAttributes(geometry, leaves) {
 }
 
 /**
+ * The wind's branch data per leaf instance (scene/wind.js): `windLimb`, the [x, y, z, length] of
+ * the strand each leaf hangs on (`leaf.limb`), or zeros for a leaf on no strand.
+ */
+export function setLeafJoints(geometry, leaves) {
+  const limbs = new Float32Array(leaves.length * 4);
+  leaves.forEach((leaf, i) => leaf.limb && limbs.set(leaf.limb, i * 4));
+  geometry.setAttribute('windLimb', new THREE.InstancedBufferAttribute(limbs, 4));
+}
+
+/**
  * Cel material for grass blades drawn as an InstancedMesh (the far bank's fur, fur.js). Our own
  * adaptation of the guide's foliage shading to grass (the guide has no grass method): the bank
  * stands in for the crown, so each blade's normal is blended with a per-instance `proxyNormal`

@@ -12,7 +12,8 @@
 //   - each section turns by inherited direction + smooth gnarl + tropism (upward pull);
 //   - foliage only after the branches are final: round clumps of leaf-size alpha-cut cards at the
 //     twig ends, with normals from each clump's sphere and the crown volume (stylised style);
-//   - no wind: the references do not move.
+//   - no wind of its own: the references do not move. Each branch carries the data the scene's wind
+//     needs to swing it on its own (`wind`, below; scene/wind.js).
 // Units: metres. Every size is a design choice.
 
 import * as THREE from 'three';
@@ -246,8 +247,9 @@ function createClumpMaterial(map, tones) {
 const radiiFor = (n, r0, r1) => Array.from({ length: n }, (_, i) => r0 + (r1 - r0) * (i / (n - 1)) ** 0.8);
 
 /**
- * Grows the branch skeleton of a species: [{ level, points, radii, length, parent, t }], where
- * `parent` is the index of the parent branch and `t` (0..1) where along it this one leaves.
+ * Grows the branch skeleton of a species: [{ level, points, radii, length, parent, t, wind }], where
+ * `parent` is the index of the parent branch and `t` (0..1) where along it this one leaves, and
+ * `wind` its branch data for the wind (windJoints).
  * The near and far levels of a plant both call this, so they grow the same limbs for a seed.
  * `rand` is a mulberry32 stream for the seed; it is left where the growth stopped.
  * The radii are the plain taper; `shapeBranches` adds the flares.
@@ -303,7 +305,27 @@ export function growBranches(rand, species) {
     });
   }
   if (species.pipe) pipeRadii(branches, species.pipe, T.radius);
+  windJoints(branches);
   return branches;
+}
+
+/**
+ * The wind's branch data (scene/wind.js, after GPU Gems 3 ch. 6: a tree as two or three levels of
+ * rigid branches, each turned about its own joint): on each branch `wind` = { limb, twig }, the
+ * [x, y, z, length] of where the branch it swings with leaves its parent, and how long it is. The
+ * limb is the main branch off the trunk (level 1) it is on; the twig the branch off that limb
+ * (level 2), which carries the finer ones and their leaves. null: none (the trunk; a limb's twig).
+ * Parents come before their children in `branches`.
+ */
+function windJoints(branches) {
+  const joint = (b) => [b.points[0].x, b.points[0].y, b.points[0].z, b.length];
+  for (const b of branches) {
+    const up = b.parent >= 0 ? branches[b.parent].wind : null;
+    b.wind = {
+      limb: b.level === 1 ? joint(b) : (up?.limb ?? null),
+      twig: b.level === 2 ? joint(b) : b.level > 2 ? (up?.twig ?? null) : null,
+    };
+  }
 }
 
 /**
@@ -455,20 +477,28 @@ export function shapeBranches(branches, species, { detail = 1 } = {}) {
   return branches;
 }
 
-/** Leaf-clump centres at the outer twig ends (close ones merge), as createTree places them. */
-export function clumpCentres(branches, species) {
+/**
+ * The leaf clumps at the outer twig ends (close ones merge into the first), as createTree places
+ * them: [{ centre, branch }], `branch` the twig it grows on.
+ */
+function clumpsOf(branches, species) {
   const F = species.foliage;
   const last = species.levels.length - 1;
-  const centres = [];
+  const clumps = [];
   for (const b of branches) {
     if (b.level !== last) continue;
     const n = b.points.length;
     const tip = b.points[n - 1];
     const dir = tip.clone().sub(b.points[n - 2]).normalize();
     const c = tip.clone().addScaledVector(dir, F.radius * 0.3);
-    if (centres.every((o) => o.distanceTo(c) > F.radius * F.merge)) centres.push(c);
+    if (clumps.every((o) => o.centre.distanceTo(c) > F.radius * F.merge)) clumps.push({ centre: c, branch: b });
   }
-  return centres;
+  return clumps;
+}
+
+/** Leaf-clump centres at the outer twig ends (close ones merge), as createTree places them. */
+export function clumpCentres(branches, species) {
+  return clumpsOf(branches, species).map((c) => c.centre);
 }
 
 /**
@@ -498,6 +528,7 @@ export function writeBranches(writer, branches, species, { radial } = {}) {
       closeStart: b.level === 0,
       uRepeat: barkRepeat(pattern, b.radii[Math.min(b.radii.length - 1, 2)]),
       shape: lobes && lobes.d.length === b.points.length ? shape : undefined,
+      wind: b.wind,
     });
   }
   return tris;
@@ -506,12 +537,13 @@ export function writeBranches(writer, branches, species, { radial } = {}) {
 export function createTree({ seed = 1, kind = 'birch', species = TREE_SPECIES[kind] } = {}) {
   // One random stream: the branches, then the leaf cards.
   const rand = mulberry32(seed);
-  const stems = createMeshWriter();
+  const stems = createMeshWriter({ wind: true });
   const L = species.levels;
   const stats = { seed, kind, levels: L.map(() => 0), triangles: { stems: 0, leaves: 0 }, leaves: 0 };
   const branches = growBranches(rand, species);
   for (const b of branches) stats.levels[b.level]++;
-  const centres = clumpCentres(branches, species);
+  const clumps = clumpsOf(branches, species);
+  const centres = clumps.map((c) => c.centre);
   shapeBranches(branches, species);
   stats.triangles.stems += writeBranches(stems, branches, species);
 
@@ -531,13 +563,18 @@ export function createTree({ seed = 1, kind = 'birch', species = TREE_SPECIES[ki
   const centreAttr = [];
   const colors = [];
   const aos = [];
+  const limbs = []; // the wind's branch data (windJoints): each card swings with its twig and limb
+  const twigs = [];
   const indices = [];
   const p = new THREE.Vector3();
   const n = new THREE.Vector3();
   const cn = new THREE.Vector3();
   const CORNERS = [[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]];
   let cards = 0;
-  for (const c of centres) {
+  const NONE = [0, 0, 0, 0];
+  for (const { centre: c, branch } of clumps) {
+    const limb = branch.wind.limb ?? NONE;
+    const twig = branch.wind.twig ?? NONE;
     // Scale randomness 0.2, as in the guide; leaves per clump follow its surface area.
     const scale = range(rand, 0.8, 1.2);
     const r = F.radius * scale;
@@ -576,6 +613,8 @@ export function createTree({ seed = 1, kind = 'birch', species = TREE_SPECIES[ki
         uvs.push(u + 0.5, v + 0.5);
         colors.push(tint, tint, tint);
         aos.push(ao);
+        limbs.push(...limb);
+        twigs.push(...twig);
       }
       indices.push(base, base + 1, base + 2, base, base + 2, base + 3);
       cards++;
@@ -599,6 +638,8 @@ export function createTree({ seed = 1, kind = 'birch', species = TREE_SPECIES[ki
   leafGeometry.setAttribute('centre', new THREE.Float32BufferAttribute(centreAttr, 3));
   leafGeometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
   leafGeometry.setAttribute('ao', new THREE.Float32BufferAttribute(aos, 1));
+  leafGeometry.setAttribute('windLimb', new THREE.Float32BufferAttribute(limbs, 4));
+  leafGeometry.setAttribute('windTwig', new THREE.Float32BufferAttribute(twigs, 4));
   leafGeometry.setIndex(indices);
   leafGeometry.computeBoundingSphere();
   leafGeometry.boundingSphere.radius += F.card * 1.7;

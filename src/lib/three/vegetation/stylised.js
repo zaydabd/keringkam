@@ -60,10 +60,12 @@ const SEEDS = 5; // seeds per plant, reused round the copies: each a different b
 const POTHOS_SPACING = 0.35; // m between pothos along a ledge trough
 
 // How each vertex attribute moves with a copy: points, directions, or view-space card offsets
-// (`corner`, in metres, which the model matrix does not scale).
+// (`corner`, in metres, which the model matrix does not scale); the wind's branch joints (a point
+// and a length: scene/wind.js).
 const POINTS = ['position', 'centre'];
 const DIRECTIONS = ['normal', 'proxyNormal', 'tanU', 'tanV', 'face', 'tangent'];
 const SCALED = ['corner'];
+const JOINTS = ['windLimb', 'windTwig'];
 
 function bake(geometry, matrix, rotation, scale) {
   const g = geometry.clone();
@@ -71,7 +73,15 @@ function bake(geometry, matrix, rotation, scale) {
     if (POINTS.includes(name)) attr.applyMatrix4(matrix);
     else if (DIRECTIONS.includes(name)) attr.applyMatrix3(rotation);
     else if (SCALED.includes(name)) for (let i = 0; i < attr.array.length; i++) attr.array[i] *= scale;
-    else continue;
+    else if (JOINTS.includes(name)) {
+      // The joint moves with the copy (applyMatrix4 takes x, y, z of each); a length grows with it.
+      // No branch (length 0) stays none.
+      attr.applyMatrix4(matrix);
+      for (let i = 3; i < attr.array.length; i += 4) {
+        if (attr.array[i] === 0) attr.array.fill(0, i - 3, i);
+        attr.array[i] *= scale;
+      }
+    } else continue;
     attr.needsUpdate = true;
   }
   return g;

@@ -137,7 +137,8 @@ const _po = new THREE.Vector3();
  * a little away from the clump's centre, so each frond is a soft volume within the clump.
  */
 function createLeafWriter(crownCentre) {
-  const w = { positions: [], normals: [], uvs: [], proxy: [], colors: [], ao: [], indices: [] };
+  // `limb`: the wind's branch data of the frond being written (scene/wind.js), set per frond.
+  const w = { positions: [], normals: [], uvs: [], proxy: [], colors: [], ao: [], limbs: [], indices: [], limb: [0, 0, 0, 0] };
   const _p = new THREE.Vector3();
   w.count = () => w.positions.length / 3;
   w.vertex = (p, n, tint, ao, uv, group) => {
@@ -158,6 +159,7 @@ function createLeafWriter(crownCentre) {
     w.colors.push(tint.r, tint.g, tint.b);
     const away = _po.dot(FOLIAGE_SUN) * 0.5 + 0.5;
     w.ao.push(ao * (0.85 + 0.15 * away));
+    w.limbs.push(...w.limb);
   };
   w.toGeometry = () => {
     const g = new THREE.BufferGeometry();
@@ -167,6 +169,7 @@ function createLeafWriter(crownCentre) {
     g.setAttribute('proxyNormal', new THREE.Float32BufferAttribute(w.proxy, 3));
     g.setAttribute('color', new THREE.Float32BufferAttribute(w.colors, 3));
     g.setAttribute('ao', new THREE.Float32BufferAttribute(w.ao, 1));
+    g.setAttribute('windLimb', new THREE.Float32BufferAttribute(w.limbs, 4));
     g.setIndex(w.indices);
     g.computeBoundingSphere();
     return g;
@@ -203,7 +206,8 @@ function growFrond(rand, S, index, count) {
     const n = new THREE.Vector3().crossVectors(s, t).normalize(); // frond "up" (upper surface)
     return { t, s, n };
   });
-  return { points, frames, length };
+  // The wind's branch data: the frond swings about its base as one limb (scene/wind.js).
+  return { points, frames, length, limb: [base.x, base.y, base.z, length] };
 }
 
 /** Point and frame at fraction u along a frond (linear between samples). */
@@ -240,7 +244,7 @@ function addRachis(stems, f, S, radial, sections) {
   const c1 = new THREE.Color(S.rachis[1]);
   const col = new THREE.Color();
   return n
-    ? addTube(stems, pts, radii, { radial, colorAt: (v, k, t) => col.copy(c0).lerp(c1, Math.min(1, t * 1.6)) })
+    ? addTube(stems, pts, radii, { radial, colorAt: (v, k, t) => col.copy(c0).lerp(c1, Math.min(1, t * 1.6)), wind: { limb: f.limb, twig: null } })
     : 0;
 }
 
@@ -254,7 +258,7 @@ export function createNipah({ seed = 1, lod = 'near', species = NIPAH } = {}) {
   const height = Math.max(...fronds.flatMap((f) => f.points.map((p) => p.y)));
   const crownCentre = new THREE.Vector3(0, height * 0.35, 0);
 
-  const stems = createMeshWriter();
+  const stems = createMeshWriter({ wind: true });
   const leaves = createLeafWriter(crownCentre);
   const stats = { seed, lod, fronds: count, triangles: { stems: 0, leaves: 0 }, leaves: 0 };
   const tint = new THREE.Color();
@@ -269,6 +273,7 @@ export function createNipah({ seed = 1, lod = 'near', species = NIPAH } = {}) {
     const old = rand() < 0.2;
     const frondTint = new THREE.Color(old ? '#e2e09a' : '#ffffff').multiplyScalar(range(rand, 0.9, 1.05));
     stats.triangles.stems += addRachis(stems, f, S, far ? 3 : 6, far ? 6 : S.sections);
+    leaves.limb = f.limb;
     const droop = range(rand, ...S.droop);
 
     if (!far) {
