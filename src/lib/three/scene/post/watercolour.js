@@ -7,7 +7,7 @@ import { REFERENCE_EXPOSURE } from './meter.js';
 //   1. pigment (linear, before tone mapping): one shared pigment field drives the wash, the
 //      granulation, the wet-edge darkening and the bleed, so the effects agree with each other.
 //   2. finish: exposure, the one tone map, sRGB encoding, then the grade (lifted warm blacks,
-//      lower saturation, cream highlights; the outside has its own, scene/mix.js MIX.grade).
+//      lower saturation, cream highlights; the outside has its own, themes/outside.js grade).
 // Debug: ?debug=paint-pigment | paint-edge | paint-bleed shows a field in grey; ?off=pigment or
 // ?off=grade switches a stage off. The wash blotches and the paper tooth are read at each pixel's
 // direction in the world, so they stay on the room when the view turns instead of the room sliding
@@ -164,7 +164,7 @@ export const FINISH_SHADER = {
     // clearly blue before the grade keep this much of their plain colour. The grade's low
     // saturation and cream paper turned the sky grey-green (pass e10). 0 is off.
     blueKeep: { value: 0 },
-    // The outside's own grade (scene/mix.js MIX.grade, the user's ask 2026-12-03: each category
+    // The outside's own grade (themes/outside.js grade, the user's ask 2026-12-03: each category
     // its own grade). The outside's materials write OUTSIDE_ALPHA into the scene buffer's alpha;
     // those pixels take this grade instead of the room's. outsideOn 0: the room's grade everywhere.
     outsideOn: { value: 0 },

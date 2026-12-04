@@ -1,7 +1,8 @@
 // The mix: the pass that makes the outside read as one painting (2026-12-03, the user's ask after
 // all the layers landed). Every mix setting lives here; the layers keep their own colours and this
 // pass adjusts what they built, once, after the scene is made (scene/index.js calls applyMix).
-// Off in the Look panel (blend.js LOOK) or with ?mix=off, to compare.
+// Off in the Look panel (look.js LOOK) or with ?mix=off, to compare: scene/index.js calls it only
+// when the switch is on.
 //
 // The user's rules for it (2026-12-03):
 //   - no haze for now;
@@ -20,33 +21,19 @@
 // All values are design choices, tuned in the window and street shots.
 
 import * as THREE from 'three';
-import { loadLook } from './blend.js';
+import { chainCompile } from './shaderPatch.js';
 
 export const MIX = {
-  on: loadLook().mix, // the Look panel's Colour mix switch (blend.js), or ?mix=off
-  // 1. One light: linear RGB multipliers on the plants' ramp (1 = as built)
+  // 1. One light: linear RGB multipliers on the plants' shadow tone (1 = as built). The sun's lit
+  // side stays neutral (it was warm 1.06, 1.02, 0.94; the user found it all too yellow).
   light: {
     shadow: [0.94, 0.98, 1.08], // the sky's cool light in the shadows
-    sun: [1.0, 1.0, 1.0], // the sun's light on the lit side: neutral (was warm 1.06, 1.02, 0.94; the user found it all too yellow)
   },
   // White balance over every outside colour: less yellow, a little blue (the user, 2026-12-03:
   // "everything kinda looks yellow.. less yellow more blueish"). Linear RGB multipliers.
   cool: [0.95, 0.99, 1.1],
-  // 3. The outside's own grade, after the tone map (post/watercolour.js FINISH_SHADER; the room
-  // keeps its own, themes/interior.js grade). The room's is warm (cream paper, brown blacks) and
-  // takes 38% of the colour out; the outside's whites lean a little blue, its blacks are a cool
-  // dark, and it keeps nearly all its colour (the user, 2026-12-03: less yellow, more blueish,
-  // never bleach; each category its own grade).
-  grade: {
-    blackLift: '#16191f',
-    paper: '#f4f8ff',
-    saturation: 0.95,
-    contrast: 1.08, // as the room's
-    midLift: 0.86, // as the room's
-    blueKeep: 0, // the room's grade needed it to keep the sky blue; this one does not grey it
-  },
   // 2. Balance: how much each part is brought out (k above; 0 = as built). Dull parts get more.
-  // Smaller since the outside has its own grade (3.), which no longer takes 38% of the colour out.
+  // Smaller since the outside has its own grade (themes/outside.js grade), which no longer takes 38% of the colour out.
   parts: {
     lawn: 0.2, // the grass round the house: dull yellow-green
     ground: 0.3, // the riverside's painted ground ('paint'): street edge, banks, far bank, forecourt
@@ -59,7 +46,7 @@ export const MIX = {
 };
 
 /**
- * The scene buffer's alpha on the outside: the finish pass grades those pixels with MIX.grade.
+ * The scene buffer's alpha on the outside: the finish pass grades those pixels with themes/outside.js OUTSIDE_THEME.grade.
  * The fabrics write 0 and everything else 1; 0.98 is far enough from both in the half-float buffer.
  */
 export const OUTSIDE_ALPHA = 0.98;
@@ -71,17 +58,12 @@ export const OUTSIDE_ALPHA = 0.98;
 function markOutside(m) {
   if (m.transparent || m.userData.outside) return false;
   m.userData.outside = true;
-  const before = m.onBeforeCompile;
-  const key = m.customProgramCacheKey;
-  m.onBeforeCompile = (shader, renderer) => {
-    before?.call(m, shader, renderer);
+  chainCompile(m, 'outside', (shader) => {
     const fs = shader.fragmentShader;
     const end = fs.lastIndexOf('}');
     shader.fragmentShader = `${fs.slice(0, end)}  gl_FragColor.a = ${OUTSIDE_ALPHA.toFixed(3)};
 }`;
-  };
-  m.customProgramCacheKey = () => `${key.call(m)}|outside`;
-  m.needsUpdate = true;
+  });
   return true;
 }
 
@@ -101,7 +83,7 @@ function mixTones(u) {
   const k = MIX.parts.plants;
   bringOut(cool(tint(u.tone0.value, MIX.light.shadow)), k);
   bringOut(cool(u.tone1.value), k);
-  bringOut(cool(tint(u.tone2.value, MIX.light.sun)), k);
+  bringOut(cool(u.tone2.value), k);
 }
 
 /** Vertex colours brought out by `k`, in place. */
@@ -145,7 +127,6 @@ const NAMED = { paint: 'ground', blade: 'ground', paving: 'paving', assembly: 'a
  */
 export function applyMix({ roots, ground }) {
   const stats = { plants: 0, painted: 0, maps: 0, river: 0, lawn: 0, marked: 0 };
-  if (!MIX.on) return stats;
   const P = MIX.parts;
   const seen = new Set();
   const once = (x) => (x && !seen.has(x) ? (seen.add(x), true) : false);

@@ -1,6 +1,5 @@
-// The blend: what ties the outside's parts into one painting, beside the colour mix (mix.js), and
-// the switches of the Look panel (components/interior/LookPanel.svelte). Every blend setting is
-// here. The user's picks from the blend list (2026-12-04): shadows under things and bounce light;
+// The blend: what ties the outside's parts into one painting, beside the colour mix (mix.js).
+// Every blend setting is here; its switches are the Look panel's (look.js). The user's picks from the blend list (2026-12-04): shadows under things and bounce light;
 // in-between tones later, in a file of their own.
 //
 //   shadows  A soft painted shadow on the ground under each tree, bush, hedge and bench outside,
@@ -24,55 +23,10 @@
 // choices, tuned in the window and street shots.
 
 import * as THREE from 'three';
-import { sceneOptions } from '../../utils/urlOptions.js';
 import { OUTSIDE_THEME } from './themes/index.js';
 import { PLAN } from './world/plan.js';
-
-// --- The Look panel's switches -------------------------------------------------------------------
-
-/**
- * Each switch: its label, a line on what it does and whether changing it reloads the page (the
- * mix changes colours once, at load).
- */
-export const LOOK = {
-  mix: { label: 'Colour mix', note: 'One light and stronger colours outside (mix.js).', reload: true },
-  shadows: { label: 'Shadows under things', note: 'Shadows under trees, bushes, hedges, benches and the railing.' },
-  bounce: { label: 'Bounce light', note: 'Green from the grass below, sky blue from above.' },
-  tones: { label: 'In-between tones', note: 'Lighter tops on trees and bushes (tones.js).' },
-};
-const STORE = 'keringkam.look';
-const KEYS = Object.keys(LOOK);
-
-/**
- * The switches: all on, as saved in this browser. For captures,
- * ?mix=off and ?blend=none | on | shadows,bounce (the blend switches named are on, the rest off)
- * win over the saved ones without saving.
- */
-export function loadLook() {
-  const look = Object.fromEntries(KEYS.map((k) => [k, true]));
-  try {
-    const saved = JSON.parse(localStorage.getItem(STORE) ?? '{}');
-    for (const k of KEYS) if (typeof saved[k] === 'boolean') look[k] = saved[k];
-  } catch {
-    // storage blocked or not there (tools under Node): the defaults
-  }
-  const p = sceneOptions();
-  if (p.get('mix') === 'off') look.mix = false;
-  const blend = p.get('blend');
-  if (blend != null) {
-    const on = new Set(blend.split(','));
-    for (const k of KEYS) if (k !== 'mix') look[k] = blend === 'on' || on.has(k);
-  }
-  return look;
-}
-
-export function saveLook(look) {
-  try {
-    localStorage.setItem(STORE, JSON.stringify(Object.fromEntries(KEYS.map((k) => [k, !!look[k]]))));
-  } catch {
-    // storage blocked: the switches last until the page closes
-  }
-}
+import { chainCompile, upFacing } from './shaderPatch.js';
+import { luminance } from '../../utils/three.js';
 
 // --- The settings ----------------------------------------------------------------------------------
 
@@ -110,11 +64,6 @@ export const BLEND = {
 
 // --- 1. Shadows under things ---------------------------------------------------------------------
 
-const smooth = (e0, e1, x) => {
-  const t = Math.min(1, Math.max(0, (x - e0) / (e1 - e0)));
-  return t * t * (3 - 2 * t);
-};
-
 /** An ellipse: centre (cx, cz), `along` the unit (dx, dz) and `across` it, radii in m. */
 function ellipse(cx, cz, dx, dz, along, across, dark, soft) {
   const r = Math.max(along, across);
@@ -124,7 +73,7 @@ function ellipse(cx, cz, dx, dz, along, across, dark, soft) {
     at(x, z) {
       const px = x - cx, pz = z - cz;
       const a = (px * dx + pz * dz) / along, c = (pz * dx - px * dz) / across;
-      return dark * (1 - smooth(1 - soft, 1, Math.hypot(a, c)));
+      return dark * (1 - THREE.MathUtils.smoothstep(Math.hypot(a, c), 1 - soft, 1));
     },
   };
 }
@@ -146,7 +95,7 @@ function swept(cx, cz, hx, hz, o0, o1, dark, edge) {
         const dx = Math.abs(x - (cx + o0[0] + (o1[0] - o0[0]) * t)) - hx;
         const dz = Math.abs(z - (cz + o0[1] + (o1[1] - o0[1]) * t)) - hz;
         const d = Math.hypot(Math.max(dx, 0), Math.max(dz, 0)) + Math.min(Math.max(dx, dz), 0); // the box's signed distance
-        best = Math.max(best, 1 - smooth(-edge, edge, d));
+        best = Math.max(best, 1 - THREE.MathUtils.smoothstep(d, -edge, edge));
         if (best >= 1) break;
       }
       return dark * best;
@@ -438,18 +387,6 @@ vec3 blendBounce( const in HemisphereLight hemi, const in vec3 n ) {
 
 const HEMI_CALL = 'getHemisphereLightIrradiance( hemisphereLights[ i ], geometryNormal )';
 
-/** Chains `patch(shader)` after any onBeforeCompile already on `m`, and keys its program by `tag`. */
-function chain(m, tag, patch) {
-  const before = m.onBeforeCompile;
-  const key = m.customProgramCacheKey;
-  m.onBeforeCompile = (shader, renderer) => {
-    before?.call(m, shader, renderer);
-    patch(shader);
-  };
-  m.customProgramCacheKey = () => `${key.call(m)}|${tag}`;
-  m.needsUpdate = true;
-}
-
 const WORLD_VERTEX = /* glsl */ `
   {
     vec4 blendP = vec4( transformed, 1.0 );
@@ -468,8 +405,7 @@ const WORLD_VERTEX = /* glsl */ `
 function shadeToon(m, uniforms, { up, traced }) {
   if (m.userData.blendShadow) return false;
   m.userData.blendShadow = true;
-  const [u0, u1] = BLEND.shadows.up;
-  chain(m, `shadow${up ? 'Up' : ''}${traced ? 'Traced' : ''}`, (shader) => {
+  chainCompile(m, `shadow${up ? 'Up' : ''}${traced ? 'Traced' : ''}`, (shader) => {
     Object.assign(shader.uniforms, uniforms);
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec2 vBlendXZ;\nvarying float vBlendY;')
@@ -481,7 +417,7 @@ function shadeToon(m, uniforms, { up, traced }) {
         /* glsl */ `#include <lights_fragment_end>
   {
     float blendS = blendShade * ${traced ? 'max( blendShadowAt( vBlendXZ ), blendTracedAt( vec3( vBlendXZ.x, vBlendY, vBlendXZ.y ) ) )' : 'blendShadowAt( vBlendXZ )'};
-    ${up ? `blendS *= smoothstep( ${u0.toFixed(3)}, ${u1.toFixed(3)}, dot( normal, normalize( ( viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz ) ) );` : ''}
+    ${up ? `blendS *= ${upFacing('normal', BLEND.shadows.up)};` : ''}
     reflectedLight.directDiffuse *= 1.0 - blendS;
   }`,
       );
@@ -493,7 +429,7 @@ function shadeToon(m, uniforms, { up, traced }) {
 function shadeCel(m, uniforms) {
   if (m.userData.blendShadow || !/float shade = [^;]*;/.test(m.fragmentShader)) return false;
   m.userData.blendShadow = true;
-  chain(m, 'shadowCel', (shader) => {
+  chainCompile(m, 'shadowCel', (shader) => {
     Object.assign(shader.uniforms, uniforms);
     shader.vertexShader = shader.vertexShader
       .replace('void main() {', 'varying vec2 vBlendXZ;\nvoid main() {')
@@ -510,7 +446,7 @@ function bounceOutside(m, uniforms) {
   if (m.userData.blendBounce || m.isShaderMaterial) return false;
   if (!(m.isMeshToonMaterial || m.isMeshStandardMaterial || m.isMeshLambertMaterial || m.isMeshPhongMaterial)) return false;
   m.userData.blendBounce = true;
-  chain(m, 'bounce', (shader) => {
+  chainCompile(m, 'bounce', (shader) => {
     Object.assign(shader.uniforms, uniforms);
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <lights_pars_begin>', `#include <lights_pars_begin>\n${BOUNCE_GLSL}`)
@@ -521,10 +457,9 @@ function bounceOutside(m, uniforms) {
 
 /** A colour of unit luminance (linear), `amount` of the way from white to `c`'s hue. */
 function tintOf(c, amount) {
-  const Y = (v) => 0.2126 * v.r + 0.7152 * v.g + 0.0722 * v.b;
-  const hue = c.clone().multiplyScalar(1 / Math.max(1e-4, Y(c)));
+  const hue = c.clone().multiplyScalar(1 / Math.max(1e-4, luminance(c)));
   const t = new THREE.Color(1, 1, 1).lerp(hue, amount);
-  return t.multiplyScalar(1 / Y(t));
+  return t.multiplyScalar(1 / luminance(t));
 }
 
 // --- Applying it ---------------------------------------------------------------------------------
@@ -538,7 +473,7 @@ function tintOf(c, amount) {
  *   materials  more lit materials outside (the house's outside), for the bounce
  *   lawn       the lawn's colour: the green the bounce brings up from below
  *   toSun      the direction to the sun (world)
- *   look       the Look switches (loadLook)
+ *   look       the Look switches (look.js loadLook)
  * Returns { stats, set(look), dispose() }: set switches shadows and bounce at once.
  */
 export function applyBlend({ casters, ground, roots, materials = [], lawn, toSun, look }) {

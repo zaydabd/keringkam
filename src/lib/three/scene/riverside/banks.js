@@ -11,7 +11,7 @@
 
 import * as THREE from 'three';
 import { createContract } from './contract.js';
-import { SITE, sampleLine, smooth, rgbTable, fbm } from '../world/site.js';
+import { SITE, sampleLine, rgbTable, fbm } from '../world/site.js';
 import { mulberry32 } from '../../../utils/rng.js';
 import { OUTSIDE_THEME } from '../themes/index.js';
 import { underForecourt } from './forecourt.js';
@@ -139,7 +139,7 @@ export function buildFarBank(w, { seed = 0, paint = null } = {}) {
   const S = SITE, F = S.far, C = paint ? { ...BANK_PAINT, ...paint } : BANK_PAINT, R = FAR_RELIEF; // paint: overrides (grass.js FAR_GRASS_GROUND)
   const rand = mulberry32(211 + seed);
   const stations = sampleLine(S.farLine, { landOnLeft: false, ...R.stations });
-  const lawnAt = (s) => smooth(F.lawnFrom[0], F.lawnFrom[1], s.x); // 0 natural bank, 1 embankment
+  const lawnAt = (s) => THREE.MathUtils.smoothstep(s.x, F.lawnFrom[0], F.lawnFrom[1]); // 0 natural bank, 1 embankment
   const footY = F.roughY + 0.1;
   const slopeLow = lerp(F.foot, F.crest, 0.2);
   const landEnd = R.land.back[R.land.back.length - 1];
@@ -148,7 +148,7 @@ export function buildFarBank(w, { seed = 0, paint = null } = {}) {
   const rollAmp = (o) => {
     if (o <= F.crest) return lerp(ampFoot, ampCrest, Math.max(0, (o - F.foot) / (F.crest - F.foot)));
     if (o <= F.back) return lerp(ampCrest, ampBack, (o - F.crest) / (F.back - F.crest));
-    return ampBack * (1 - smooth(F.back, landEnd, o));
+    return ampBack * (1 - THREE.MathUtils.smoothstep(o, F.back, landEnd));
   };
   const roll = (st, o, L) => (1 - L) * rollAmp(o) * fbm(st.s / R.meadow.along, o / R.meadow.inland, 401 + seed);
   const rough = (st, o) => R.rough.height * fbm(st.s / R.rough.along, o / R.rough.inland, 411 + seed);

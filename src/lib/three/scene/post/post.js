@@ -13,7 +13,7 @@ import { REFERENCE_EXPOSURE } from './meter.js';
 import * as THREE from 'three';
 import { INK_MASK_LAYER, CARD_MASK_LAYER, SOFT_INK_LAYER } from '../layers.js';
 import { createAtlas, CELLS } from '../../vegetation/plants/bougainvillea/materials.js';
-import { MIX, OUTSIDE_ALPHA } from '../mix.js';
+import { OUTSIDE_ALPHA } from '../mix.js';
 
 /** Sets a pass's uniforms from a theme section: colours take a hex, vectors an array, the rest a number. */
 function setUniforms(uniforms, values) {
@@ -28,7 +28,7 @@ function setUniforms(uniforms, values) {
  * Builds the pass chain. `quality` is the live settings object (quality.js; setQuality changes it
  * in place); `inkMask` is the lattice texture that masks the ink of the view behind it.
  */
-export function createPost(renderer, scene, camera, { theme, quality: Q, params, off, debug, clay, stage, seed, inkMask }) {
+export function createPost(renderer, scene, camera, { theme, outsideGrade = null, quality: Q, params, off, debug, clay, stage, seed, inkMask }) {
   const num = (k) => (params.has(k) ? Number(params.get(k)) || 0 : null);
 
   const { color: ink, lineWidth, ...inkLook } = theme.ink;
@@ -60,10 +60,11 @@ export function createPost(renderer, scene, camera, { theme, quality: Q, params,
   const { detail: paintDetail, ...paintLook } = theme.paint;
   setUniforms(pigment.uniforms, paintLook);
   setUniforms(finish.uniforms, theme.grade);
-  // The outside's own grade (mix.js MIX.grade): on outside pixels only, while the mix is on.
-  finish.uniforms.outsideOn.value = MIX.on && !clay ? 1 : 0;
+  // The outside's own grade (themes/outside.js grade): on outside pixels only, while the colour
+  // mix is on (outsideGrade is null when it is off).
+  finish.uniforms.outsideOn.value = outsideGrade && !clay ? 1 : 0;
   finish.uniforms.outsideAlpha.value = OUTSIDE_ALPHA;
-  for (const [k, v] of Object.entries(MIX.grade)) {
+  for (const [k, v] of Object.entries(outsideGrade ?? {})) {
     const u = finish.uniforms[`o${k[0].toUpperCase()}${k.slice(1)}`];
     if (u.value?.isColor) u.value.set(v);
     else u.value = v;
@@ -75,7 +76,7 @@ export function createPost(renderer, scene, camera, { theme, quality: Q, params,
   if (!off.has('pigment') && !clay) composer.addPass(pigment);
   // No grade over the screen for now (the user, 2026-12-03: "i dont want a blanket grade on the
   // entire screen"): tone map and encode only. ?grade=on brings back the room's grade and the
-  // outside's own (mix.js MIX.grade).
+  // outside's own (themes/outside.js grade).
   const gradeOn = params.get('grade') === 'on' && !off.has('grade');
   finish.uniforms.view.value = debug === 'fabric-mask' ? 2 : !gradeOn || paintView || clay ? 1 : 0; // 1: tone map and encode only, no grade; 2: the fabric mask
   // The fabrics keep most of their photo (theme.fabric; their material marks them with alpha 0).

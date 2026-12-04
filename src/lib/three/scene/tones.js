@@ -12,6 +12,8 @@
 // bougainvillea (under the window nearly all its leaves face up, so it only went paler). Nothing
 // in the room is touched. The values are design choices.
 
+import { chainCompile, upFacing } from './shaderPatch.js';
+
 const TONES = {
   top: 0.5, // the tops' tone: this far from the crown's mid green (0) to its light green (1)
   up: [0.5, 0.6], // leaves facing up this much (normal·up) take it: a cel step, soft over this range
@@ -25,10 +27,7 @@ function lift(m, uniforms) {
   const name = m.fragmentShader.match(RAMP)?.[1];
   if (!name || !/varying vec3 vNormal;/.test(m.fragmentShader) || !m.fragmentShader.includes('void main() {') || m.fragmentShader.includes('bractRamp')) return false;
   m.userData.tones = true;
-  const before = m.onBeforeCompile;
-  const key = m.customProgramCacheKey;
-  m.onBeforeCompile = (shader, renderer) => {
-    before?.call(m, shader, renderer);
+  chainCompile(m, 'tones', (shader) => {
     Object.assign(shader.uniforms, uniforms);
     shader.fragmentShader = shader.fragmentShader
       .replace(RAMP, `vec3 ${name}Base(float shade) {`)
@@ -41,11 +40,9 @@ vec3 ${name}(float shade) {
   return mix(col, max(col, mix(tone1, tone2, ${TONES.top.toFixed(3)})), tonesOn * tonesTop);
 }
 void main() {
-  tonesTop = smoothstep(${TONES.up[0].toFixed(3)}, ${TONES.up[1].toFixed(3)}, dot(normalize(vNormal), normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz)));`,
+  tonesTop = ${upFacing('normalize(vNormal)', TONES.up)};`,
       );
-  };
-  m.customProgramCacheKey = () => `${key.call(m)}|tones`;
-  m.needsUpdate = true;
+  });
   return true;
 }
 
@@ -69,6 +66,6 @@ export function applyTones({ roots, on }) {
   return {
     stats: { lifted },
     set: (v) => (uniforms.tonesOn.value = v ? 1 : 0),
-    dispose() {},
+    dispose() {}, // nothing of its own to free: the patched materials are the scene's
   };
 }

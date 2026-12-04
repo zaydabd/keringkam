@@ -15,6 +15,7 @@
 // themes/interior.js: sizes in texture pixels, opacities 0-1, a plain number is fixed and a pair
 // [from, by] is random, from `from` up to `from + by`.
 
+import { LUMA } from '../../../utils/three.js';
 import { sceneOptions } from '../../../utils/urlOptions.js';
 
 // --- 1. Swatches and marks ----------------------------------------------------------------------
@@ -161,7 +162,6 @@ export const ASSEMBLY_STYLE = (() => {
   if (asked === 'none') return null;
   return ASSEMBLY_STYLES.includes(asked) ? asked : 'd';
 })();
-const LUMA = [0.2126, 0.7152, 0.0722];
 /** A linear colour with its saturation scaled by k round its own luminance, kept in 0..1. */
 const saturate = (rgb, k) => {
   const l = rgb.reduce((a, v, i) => a + v * LUMA[i], 0);
@@ -368,4 +368,19 @@ export const OUTSIDE_THEME = {
 
   // The far bank's grass fur (?flora=stylised): the ground under it (grass.js) and its blades (fur.js).
   fur: { ground: PLANT.furGround, short: PLANT.furShort, tall: PLANT.furTall },
+
+  // The outside's own grade, after the tone map (post/watercolour.js FINISH_SHADER), on the
+  // outside's pixels while the colour mix is on (scene/mix.js). The room keeps its own
+  // (themes/interior.js grade), which is warm (cream paper, brown blacks) and takes 38% of the
+  // colour out; the outside's whites lean a little blue, its blacks are a cool dark, and it keeps
+  // nearly all its colour (the user, 2026-12-03: less yellow, more blueish, never bleach; each
+  // category its own grade). Design choices.
+  grade: {
+    blackLift: '#16191f',
+    paper: '#f4f8ff',
+    saturation: 0.95,
+    contrast: 1.08, // as the room's
+    midLift: 0.86, // as the room's
+    blueKeep: 0, // the room's grade needed it to keep the sky blue; this one does not grey it
+  },
 };

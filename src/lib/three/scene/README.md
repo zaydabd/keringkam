@@ -14,12 +14,22 @@ frees everything on `destroy()`.
     bank's grass and plants, plus its own paint and sky.
 - **post/**: the passes on the finished image. AO, ink, watercolour pigment, the exposure meter,
   the finish and anti-aliasing.
+- **The look outside.** Passes run once, after the items are made, over the outside's
+  materials (the room is never touched). Each returns its stats, and blend and tones also
+  `set()` and `dispose()`:
+  - `mix.js` (`applyMix`): one light and stronger colours outside.
+  - `blend.js` (`applyBlend`): painted shadows under things, and the outside's bounce light.
+  - `tones.js` (`applyTones`): lighter tops on the crowns.
+  - `look.js`: the Look panel's switches for all three, kept in the browser.
+  - `shaderPatch.js`: the shared way they patch a material's shader.
 
 Shared by all of them:
 - `themes/`: colours and looks
 - `layers.js`: render layers
 - `toon.js`: toon ramp and outline
 - `quality.js`: settings
+- `stableShadows.js`: the sun's soft shadows, steady when the view turns
+- `perf.js`: the performance run (`?perf`)
 - `debugMaterials.js`
 - `paint/core.js`: the brush tools
 - `../vegetation/`: the plants, and `stylised.js`, the plant builder both items use

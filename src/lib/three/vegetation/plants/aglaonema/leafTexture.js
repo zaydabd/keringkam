@@ -39,11 +39,6 @@ function valueNoise(seed, cells) {
   };
 }
 
-const smooth = (e0, e1, x) => {
-  const t = Math.min(1, Math.max(0, (x - e0) / (e1 - e0)));
-  return t * t * (3 - 2 * t);
-};
-
 /**
  * Builds the albedo and normal maps for one plant.
  * pal: { green, deep, tip, light, rib } as THREE.Color (linear); pattern: { veins, phase, amount }.
@@ -65,7 +60,7 @@ export function createLeafTextures(seed, pal, pattern) {
       // Curved lateral veins: they leave the midrib and bend towards the tip.
       const p = (t - 0.32 * Math.pow(a, 0.8)) * pattern.veins + pattern.phase;
       const dv = Math.abs(p - Math.round(p)); // 0 on a vein .. 0.5 between
-      const veinLine = Math.exp(-((dv / 0.06) ** 2)) * (1 - 0.7 * a) * smooth(0.04, 0.12, a);
+      const veinLine = Math.exp(-((dv / 0.06) ** 2)) * (1 - 0.7 * a) * THREE.MathUtils.smoothstep(a, 0.04, 0.12);
       const rib = Math.exp(-((a / 0.035) ** 2));
 
       // ---- "Sculpt": sunken veins and midrib, puffed panels, margin rolled down.
@@ -75,7 +70,7 @@ export function createLeafTextures(seed, pal, pattern) {
       // ---- "Paint", stylised: flat colour zones with hard (1-pixel antialiased) edges, no
       // gradients or brush noise. Bands: deep base, green blade, lighter tip (guess).
       const px = 1.5 / W; // edge softness: about one texel
-      const band = (e, x) => smooth(e - px, e + px, x);
+      const band = (e, x) => THREE.MathUtils.smoothstep(x, e - px, e + px);
       c.copy(pal.deep).lerp(pal.green, band(0.12 + 0.03 * (noise(u, 0.1) - 0.5), t)).lerp(pal.tip, band(0.78 + 0.04 * (noise(u, 0.9) - 0.5), t) * 0.6);
       // Variegation: a light core whose edge steps out along each vein; a slight wobble keeps it
       // hand-drawn rather than mechanical.

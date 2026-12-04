@@ -6,7 +6,7 @@
   import GraphicsPanel from './interior/GraphicsPanel.svelte';
   import ViewMenus from './interior/ViewMenus.svelte';
   import LookPanel from './interior/LookPanel.svelte';
-  import { LOOK, loadLook, saveLook } from '../three/scene/blend.js';
+  import { LOOK, loadLook, saveLook } from '../three/scene/look.js';
   import { reloadWithOption } from '../utils/urlOptions.js';
 
   let canvas;
@@ -33,7 +33,7 @@
     saveWalk(walking);
     scene?.setWalk(walking);
   }
-  // The Look panel (scene/blend.js): the outside's colour mix, shadows and bounce, kept in this
+  // The Look panel (scene/look.js): the outside's colour mix, shadows, bounce and tones, kept in this
   // browser. The mix changes colours once, at load, so it reloads (dropping any ?mix= in the address).
   let look = $state(loadLook());
   let lookOpen = $state(false);
@@ -54,6 +54,7 @@
   onMount(() => {
     scene = createScene(canvas, {
       quality: $state.snapshot(quality),
+      lookSwitches: $state.snapshot(look),
       onReady: () => (ready = true),
       onShot: (name) => (shot = name),
       onResolution: (r) => (drawn = r),

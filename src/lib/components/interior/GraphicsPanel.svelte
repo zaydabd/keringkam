@@ -40,26 +40,7 @@
 {/if}
 
 <style>
-  .settings {
-    position: absolute;
-    top: 72px;
-    right: 32px;
-    width: 280px;
-    display: grid;
-    gap: 10px;
-    padding: 16px 18px;
-    border: 1px solid rgba(var(--cream-rgb), 0.5);
-    border-radius: 14px;
-    background: rgba(var(--brown-rgb), 0.88);
-    color: var(--cream);
-    font-size: 13px;
-  }
-  .settings label {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 12px;
-  }
+  /* The panel itself, its rows, checkboxes and note: app.css (.settings). */
   .settings select {
     min-width: 7.5em;
     padding: 4px 6px;
@@ -76,30 +57,5 @@
   }
   .settings option {
     color: var(--brown);
-  }
-  .settings input[type='checkbox'] {
-    width: 16px;
-    height: 16px;
-    margin: 0;
-    accent-color: var(--cream);
-    cursor: pointer;
-  }
-  .settings input[type='checkbox']:focus-visible {
-    outline: 2px solid var(--cream);
-    outline-offset: 2px;
-  }
-  .settings .note {
-    margin: 0;
-    font-size: 11px;
-    line-height: 1.4;
-    opacity: 0.85;
-  }
-  @media (max-width: 700px) {
-    .settings {
-      top: 64px;
-      left: 20px;
-      right: 20px;
-      width: auto;
-    }
   }
 </style>

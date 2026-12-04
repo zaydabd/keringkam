@@ -104,3 +104,52 @@ body {
     animation: none;
   }
 }
+
+/* The room's settings panels (components/interior: GraphicsPanel, LookPanel): a see-through
+   brown card under the top right buttons. Each panel adds only its own controls' styles. */
+.settings {
+  position: absolute;
+  top: 72px;
+  right: 32px;
+  width: 280px;
+  display: grid;
+  gap: 10px;
+  padding: 16px 18px;
+  border: 1px solid rgba(var(--cream-rgb), 0.5);
+  border-radius: 14px;
+  background: rgba(var(--brown-rgb), 0.88);
+  color: var(--cream);
+  font-size: 13px;
+}
+.settings label {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+.settings input[type='checkbox'] {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--cream);
+  cursor: pointer;
+}
+.settings input[type='checkbox']:focus-visible {
+  outline: 2px solid var(--cream);
+  outline-offset: 2px;
+}
+.settings .note {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.4;
+  opacity: 0.85;
+}
+@media (max-width: 700px) {
+  .settings {
+    top: 64px;
+    left: 20px;
+    right: 20px;
+    width: auto;
+  }
+}

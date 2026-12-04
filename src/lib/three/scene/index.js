@@ -51,7 +51,8 @@ import { V } from '../../utils/three.js';
 import { floraMode } from '../vegetation/stylised.js';
 import { setFoliageSun } from '../vegetation/celFoliage.js';
 import { applyMix } from './mix.js';
-import { applyBlend, loadLook } from './blend.js';
+import { applyBlend } from './blend.js';
+import { loadLook } from './look.js';
 import { applyTones } from './tones.js';
 import { sceneOptions } from '../../utils/urlOptions.js';
 import { createLights } from './stage/lights.js';
@@ -67,7 +68,7 @@ export { furnitureOverlaps } from './house/furniture.js';
 const THEME = INTERIOR_THEME;
 const WALK_MARGIN = 0.3; // m: how close walking gets to a wall
 
-export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate, quality } = {}) {
+export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate, quality, lookSwitches } = {}) {
   // The graphics settings (quality.js): the resolution, AO, shadows, anti-aliasing and texture
   // detail. setQuality changes them while the page runs.
   const Q = normalise(quality);
@@ -180,8 +181,9 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
   if (params.get('plantsun') !== 'old') {
     for (const root of [landscape.group, house.outsidePlants]) if (root) setFoliageSun(root, toSun);
   }
-  // The Look panel's switches (blend.js loadLook): the mix, and the blend's shadows and bounce.
-  const looks = loadLook();
+  // The Look panel's switches (look.js): the mix, the blend's shadows and bounce, and the tones.
+  // Passed in by the page; read here only when it gave none.
+  const looks = lookSwitches ?? loadLook();
   // The mix (mix.js): one light and one palette over the outside; off in the Look panel or ?mix=off.
   if (!clay && !debug && looks.mix) console.info('[mix]', JSON.stringify(applyMix({ roots: [landscape.group, house.outsidePlants], ground: house.outsideGround })));
   // The blend (blend.js): painted shadows under things outside, and the outside's own bounce light.
@@ -219,7 +221,7 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
   camera.layers.enable(NO_INK_LAYER);
 
   // Post-processing (post/post.js).
-  const post = own(createPost(renderer, scene, camera, { theme: THEME, quality: Q, params, off, debug, clay, stage, seed, inkMask: house.inkMask }));
+  const post = own(createPost(renderer, scene, camera, { theme: THEME, outsideGrade: looks.mix ? OUTSIDE_THEME.grade : null, quality: Q, params, off, debug, clay, stage, seed, inkMask: house.inkMask }));
   const meter = own(createMeter(renderer));
   let metered = false;
   let meterToken = 0;
@@ -484,7 +486,7 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
     getShot: () => shot,
     /** Turns walking with WASD and the arrow keys on or off; off stops any held key. */
     setWalk: (on) => controls.setWalk(on),
-    /** The Look panel's switches (blend.js LOOK): the shadows, bounce and tones change at once; the mix needs a reload. */
+    /** The Look panel's switches (look.js LOOK): the shadows, bounce and tones change at once; the mix needs a reload. */
     setLook: (next) => {
       blend?.set(next);
       tones?.set(next.tones);

@@ -117,11 +117,6 @@ export function sampleLine(points, { landOnLeft, focus = [0, -5], rate = 0.05, m
   return out;
 }
 
-export const smooth = (a, b, v) => {
-  const t = Math.min(1, Math.max(0, (v - a) / (b - a)));
-  return t * t * (3 - 2 * t);
-};
-
 // Value noise in 2D, deterministic, in -1..1; fbm adds two finer octaves (utils/noise.js).
 export { latticeNoise as vnoise, latticeFbm as fbm } from '../../../utils/noise.js';
 
