@@ -20,6 +20,24 @@
           onchange={(e) => onchange({ ...look, [key]: e.currentTarget.checked }, key)}
         />
       </label>
+      {#if key === 'wind'}
+        <!-- The wind slider (wind.js WIND_LOOK.slider): the wind's strength, unless the sine sets it. -->
+        <label class="slider" class:off={!look.wind || look.sine}>
+          <span>
+            Wind strength
+            <small>Calm to a full push. Drag up and the plants lean over; lower it and they ease back.</small>
+          </span>
+          <input
+            type="range"
+            min="0"
+            max="1"
+            step="0.01"
+            value={look.windStrength}
+            disabled={!look.wind || look.sine}
+            oninput={(e) => onchange({ ...look, windStrength: Number(e.currentTarget.value) }, 'windStrength')}
+          />
+        </label>
+      {/if}
     {/each}
     <p class="note">Outside only (the wind also moves the curtains): the room keeps its own light. Colour mix reloads the page; the rest change at once. Kept in this browser.</p>
   </section>
@@ -30,6 +48,16 @@
   .settings label span {
     display: grid;
     gap: 2px;
+  }
+  .slider input {
+    flex: none;
+    width: 96px;
+    margin: 0;
+    accent-color: var(--cream);
+    cursor: pointer;
+  }
+  .slider.off {
+    opacity: 0.5;
   }
   .settings small {
     font-size: 11px;

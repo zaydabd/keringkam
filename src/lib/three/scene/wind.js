@@ -40,6 +40,12 @@ import { PLAN } from './world/plan.js';
 export const WIND_LOOK = {
   // The control: the wind's strength over time, between `base` and 1, a sine every `period` s.
   breeze: { period: 6, base: 0.1 },
+  // Or the Look panel's slider (the user, 2026-12-04: "give me a slider for the wind"): it sets the
+  // strength (0..1, 1 a full push) and the plants follow it, quickly as it rises (`rise` s) and slowly
+  // as it falls (`fall` s). The strength is kept `rate` times a second for `keep` s, so the push still
+  // travels downwind: it reaches the window `near` m downwind of it at once, places upwind at the
+  // same moment, and places further downwind up to `upTo` s later.
+  slider: { rise: 0.5, fall: 2.5, rate: 16, keep: 12, near: 3, upTo: 8 },
   speed: 6, // m/s the push travels downwind (bands about speed × period apart)
   gain: [0.2, 1.6], // at the river's wind strength s (0..1, ?wind=): gain[0] + gain[1] * s, so 1 at the starting 0.5
   shake: [0.55, 1], // the leaves start to shake at this wind strength, and shake fully at this one
@@ -101,6 +107,7 @@ const SIDE = PLAN.sideWindow;
 const C = W.curtain;
 const L = W.leaf;
 const TAU = 6.2832;
+const HIST = Math.ceil((W.slider.keep * W.slider.rate) / 4) * 4; // the slider's kept samples
 
 /**
  * GLSL: `vec3 windMove(vec3 p)`, the object-space move of an object-space point `p`, and
@@ -113,14 +120,30 @@ uniform float windOn;
 uniform float windClock;
 uniform float uWindStrength;
 uniform vec2 uWind;
+uniform float windSine; // 1: the sine; 0: the slider's strength, kept over time in windHist
+uniform float windFrom; // the slider's: dot(world x z, the wind's way) where the push starts
+uniform float windHistFrac; // samples since the newest was kept
+uniform vec4 windHist[${HIST / 4}]; // the slider's strength, newest first, ${f(1 / W.slider.rate)} s apart
 attribute vec4 windRoot; // the plant's base (object space) and height (object units)
 ${perObject ? 'attribute float windCode;\nfloat windMode;\nvec4 windKind;' : 'uniform float windMode;\nuniform vec4 windKind;'} // plants: bend, natural, branch, lag; vine: top, sway, lag; grass: -, sway, shiver
 float windTurn; // a card's turn on its stalk (rad), and how far edge-on (share of its width): set by windMove
 float windFlip;
 float windHash(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
 // The control, travelling: the wind's strength at a place (world x, z), lag s late.
+float windKept(int i) {
+  i = clamp(i, 0, ${HIST - 1});
+  vec4 v = windHist[i / 4];
+  int c = i - (i / 4) * 4;
+  return c == 0 ? v.x : c == 1 ? v.y : c == 2 ? v.z : v.w;
+}
 float windAt(vec2 xz, float lag) {
-  float t = windClock - dot(xz, normalize(uWind)) / ${f(W.speed)} - lag;
+  float along = dot(xz, normalize(uWind));
+  if (windSine < 0.5) {
+    float p = max((clamp((along - windFrom) / ${f(W.speed)}, 0.0, ${f(W.slider.upTo)}) + lag) * ${f(W.slider.rate)} - windHistFrac, 0.0);
+    int i = int(p);
+    return mix(windKept(i), windKept(i + 1), fract(p));
+  }
+  float t = windClock - along / ${f(W.speed)} - lag;
   return ${f(W.breeze.base)} + ${f(1 - W.breeze.base)} * (0.5 + 0.5 * sin(${f(TAU)} * t / ${f(W.breeze.period)}));
 }
 // How much the leaves shake at a wind strength: none in the calm part, full at a strong push.
@@ -163,7 +186,7 @@ vec3 windMove(vec3 p) {
   windMode = 0.0;
   windKind = vec4(0.0);
 ${LOOKUP_GLSL}` : ''}
-  float gain = windOn * (${f(W.gain[0])} + ${f(W.gain[1])} * uWindStrength);
+  float gain = windOn * mix(1.0, ${f(W.gain[0])} + ${f(W.gain[1])} * uWindStrength, windSine); // the slider's strength is the wind itself
   if (windMode < 0.5 || gain <= 0.0) return vec3(0.0);
   if (windMode > 4.5 && windMode < 5.5) return windCurtain(p, (modelMatrix * vec4(p, 1.0)).xyz, gain);
   mat4 m = modelMatrix;
@@ -364,15 +387,37 @@ function giveRoots(movers, kinds) {
 /**
  * Adds the wind to the plants under `roots` (the outside's) and to the `curtains` mesh, once,
  * after the scene is made (scene/index.js). `river` is the water's uniforms (uWind: the way it
- * blows; uWindStrength: how hard), shared so both move as one.
- * Returns { stats, update(t), set(on), patchOverrides(materials), dispose() }.
+ * blows; uWindStrength: how hard), shared so both move as one, and `setRiver(strength)`, which
+ * the slider drives. `control` is { sine, strength }: the sine, or the slider at `strength` (0..1).
+ * Returns { stats, update(t), set(on), setControl(control), patchOverrides(materials), dispose() }.
  */
-export function applyWind({ roots, curtains, river, on }) {
+export function applyWind({ roots, curtains, river, setRiver, on, control = { sine: true, strength: 0.5 } }) {
+  const hist = new Float32Array(HIST).fill(control.strength);
   const shared = {
     windOn: { value: on ? 1 : 0 },
     windClock: { value: 0 },
     uWind: river.uWind,
     uWindStrength: river.uWindStrength,
+    windSine: { value: control.sine ? 1 : 0 },
+    windFrom: { value: 0 },
+    windHistFrac: { value: 0 },
+    windHist: { value: hist },
+  };
+  // The slider: its strength (`target`), the strength the wind has reached (`now`), the river's own
+  // strength to go back to with the sine, and the window (the push reaches it at once).
+  const slide = { target: control.strength, now: control.strength, last: null, kept: null, river: true, riverAt: river.uWindStrength.value };
+  curtains?.updateWorldMatrix(true, false);
+  const atWindow = curtains ? new THREE.Box3().setFromObject(curtains).getCenter(new THREE.Vector3()) : new THREE.Vector3();
+  const setControl = ({ sine, strength }) => {
+    if (typeof strength === 'number') slide.target = THREE.MathUtils.clamp(strength, 0, 1);
+    const wasSine = shared.windSine.value > 0.5;
+    shared.windSine.value = sine ? 1 : 0;
+    if (sine && !wasSine) setRiver?.(slide.riverAt);
+    if (!sine && wasSine) {
+      slide.now = slide.target;
+      slide.river = true;
+      hist.fill(slide.now);
+    }
   };
   const seen = new Map(); // material -> its [mode, params]
   const kinds = new Map(); // material or object -> its kind
@@ -428,8 +473,28 @@ export function applyWind({ roots, curtains, river, on }) {
     stats,
     update(t) {
       shared.windClock.value = t;
+      if (shared.windSine.value > 0.5) return;
+      const S = W.slider;
+      const dt = slide.last == null ? 0 : THREE.MathUtils.clamp(t - slide.last, 0, 0.1);
+      slide.last = t;
+      const before = slide.now;
+      slide.now += (slide.target - slide.now) * (1 - Math.exp(-dt / (slide.target > slide.now ? S.rise : S.fall)));
+      if (slide.river || Math.abs(slide.now - before) > 1e-5) setRiver?.(slide.now);
+      slide.river = false;
+      // Keep the strength `rate` times a second, newest first.
+      if (slide.kept == null || t - slide.kept > 1) slide.kept = t; // the first frame, or after a pause
+      while (t - slide.kept >= 1 / S.rate) {
+        slide.kept += 1 / S.rate;
+        hist.copyWithin(1, 0, HIST - 1);
+        hist[0] = slide.now;
+      }
+      shared.windHistFrac.value = (t - slide.kept) * S.rate;
+      const wd = river.uWind.value;
+      shared.windFrom.value = (atWindow.x * wd.x + atWindow.z * wd.y) / Math.hypot(wd.x, wd.y) - S.near;
     },
     set: (v) => (shared.windOn.value = v ? 1 : 0),
+    /** The Look panel's wind control: { sine } (the breeze by itself) or the slider's { strength } (0..1). */
+    setControl,
     /**
      * The materials a pass draws every object with (scene.overrideMaterial: the ink's edges and
      * masks, toon.js): each takes the move of the object it is drawing, from its geometry.

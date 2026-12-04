@@ -15,38 +15,46 @@ export const LOOK = {
   bounce: { label: 'Bounce light', note: 'Green from the grass below, sky blue from above.' },
   tones: { label: 'In-between tones', note: 'Lighter tops on trees and bushes (tones.js).' },
   wind: { label: 'Wind', note: 'Trees, bushes, grass and curtains move in the breeze (wind.js).' },
+  sine: { label: 'Sine breeze', note: 'The wind comes and goes by itself every 6 s. Off: the slider sets it.', off: true },
 };
+/** The wind slider (0 calm .. 1 a full push): where it starts. */
+export const WIND_START = 0.5;
 const STORE = 'keringkam.look';
 const KEYS = Object.keys(LOOK);
 
 /**
- * The switches: all on, as saved in this browser. For captures,
- * ?mix=off, ?sway=off (the wind) and ?blend=none | on | shadows,bounce (the blend switches named are
+ * The switches: all on but the sine (the wind slider sets the wind), as saved in this browser, and
+ * the slider's `windStrength`. For captures,
+ * ?mix=off, ?sway=off (the wind), ?breeze=sine | slider, ?gust=0..1 (the slider) and ?blend=none | on | shadows,bounce (the blend switches named are
  * on, the rest off)
  * win over the saved ones without saving.
  */
 export function loadLook() {
-  const look = Object.fromEntries(KEYS.map((k) => [k, true]));
+  const look = Object.fromEntries(KEYS.map((k) => [k, !LOOK[k].off]));
+  look.windStrength = WIND_START;
   try {
     const saved = JSON.parse(localStorage.getItem(STORE) ?? '{}');
     for (const k of KEYS) if (typeof saved[k] === 'boolean') look[k] = saved[k];
+    if (typeof saved.windStrength === 'number') look.windStrength = Math.min(1, Math.max(0, saved.windStrength));
   } catch {
     // storage blocked or not there (tools under Node): the defaults
   }
   const p = sceneOptions();
   if (p.get('mix') === 'off') look.mix = false;
   if (p.get('sway') === 'off') look.wind = false;
+  if (p.has('breeze')) look.sine = p.get('breeze') === 'sine'; // ?breeze=sine | slider
+  if (p.has('gust')) look.windStrength = Math.min(1, Math.max(0, Number(p.get('gust')) || 0)); // ?gust=0..1: the slider
   const blend = p.get('blend');
   if (blend != null) {
     const on = new Set(blend.split(','));
-    for (const k of KEYS) if (k !== 'mix' && k !== 'wind') look[k] = blend === 'on' || on.has(k);
+    for (const k of KEYS) if (k !== 'mix' && k !== 'wind' && k !== 'sine') look[k] = blend === 'on' || on.has(k);
   }
   return look;
 }
 
 export function saveLook(look) {
   try {
-    localStorage.setItem(STORE, JSON.stringify(Object.fromEntries(KEYS.map((k) => [k, !!look[k]]))));
+    localStorage.setItem(STORE, JSON.stringify({ ...Object.fromEntries(KEYS.map((k) => [k, !!look[k]])), windStrength: look.windStrength }));
   } catch {
     // storage blocked: the switches last until the page closes
   }
