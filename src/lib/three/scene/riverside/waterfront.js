@@ -61,6 +61,17 @@ export function nearStations() {
   return out;
 }
 
+/**
+ * The near railing as one straight run, for its shadow (scene/blend.js railingShadow): the plane
+ * its posts and lattice stand in (z), the kerb top they stand on (base), the first and last
+ * posts' x, and the sizes. buildRailing puts its posts at these places along nearStations.
+ */
+export function nearRailing() {
+  const N = SITE.near, R = WATERFRONT.railing;
+  const posts = Math.floor((N.x1 - N.x0) / R.spacing + 1e-9) + 1;
+  return { z: N.waterline + R.inset, base: SITE.ground + WATERFRONT.kerb.rise, x0: N.x0, x1: N.x0 + (posts - 1) * R.spacing, R };
+}
+
 /** The circles' offset in front of the lattice bars' plane (m): a named allowance, under 0.02 px from the window. */
 const ARC_LIFT = 0.002;
 

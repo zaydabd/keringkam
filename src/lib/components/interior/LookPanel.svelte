@@ -9,7 +9,7 @@
 {#if open}
   <section id="look" class="settings" aria-label="Look settings" transition:fade={{ duration: 150 }}>
     {#each Object.entries(LOOK) as [key, o] (key)}
-      <label class:soon={o.ready === false}>
+      <label>
         <span>
           {o.label}
           <small>{o.note}</small>
@@ -17,7 +17,6 @@
         <input
           type="checkbox"
           checked={look[key]}
-          disabled={o.ready === false}
           onchange={(e) => onchange({ ...look, [key]: e.currentTarget.checked }, key)}
         />
       </label>
@@ -47,9 +46,6 @@
     align-items: center;
     gap: 12px;
   }
-  .settings label.soon {
-    opacity: 0.6;
-  }
   .settings label span {
     display: grid;
     gap: 2px;
@@ -65,9 +61,6 @@
     margin: 0;
     accent-color: var(--cream);
     cursor: pointer;
-  }
-  .settings input[type='checkbox']:disabled {
-    cursor: default;
   }
   .settings input[type='checkbox']:focus-visible {
     outline: 2px solid var(--cream);

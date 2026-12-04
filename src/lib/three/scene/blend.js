@@ -1,7 +1,7 @@
 // The blend: what ties the outside's parts into one painting, beside the colour mix (mix.js), and
 // the switches of the Look panel (components/interior/LookPanel.svelte). Every blend setting is
-// here. The user's picks from the blend list (2026-12-04): shadows under things, bounce light and
-// one outline; in-between tones later, in a file of their own.
+// here. The user's picks from the blend list (2026-12-04): shadows under things and bounce light;
+// in-between tones later, in a file of their own.
 //
 //   shadows  A soft painted shadow on the ground under each tree, bush, hedge and bench outside,
 //            leaning away from the sun, the way a painter grounds things. The sun's shadow map
@@ -9,12 +9,13 @@
 //            The shapes are painted once, at load, into two top-down maps (near the house and
 //            everything else), and the ground's paint reads them by its own x, z: on the toon
 //            ground a shadow takes away part of the direct light, on the far bank's grass blades
-//            part of the cel shade, so each falls to its own shadow colour.
+//            part of the cel shade, so each falls to its own shadow colour. The railing at the
+//            water is too fine for a map (2 cm bars): the ground's shader traces its pattern.
 //   bounce   The outside's bounce light. Outside things were lit by the room's bounce (stage/lights.js:
 //            warm white from above, brown from the floor), which is wrong out there. Outside, faces
 //            looking down take a little of the lawn's green and faces looking up a little of the
 //            sky's blue, at the room bounce's own brightness, so the exposure does not move.
-//   outlines One ink weight and colour outside: measured first, built after the user sees the numbers.
+// One outline outside was measured and dropped (2026-12-04, the user: far away, no lines needed).
 //
 // Nothing here touches the room: only the outside's materials are patched. All values are design
 // choices, tuned in the window and street shots.
@@ -27,28 +28,27 @@ import { PLAN } from './world/plan.js';
 // --- The Look panel's switches -------------------------------------------------------------------
 
 /**
- * Each switch: its label, a line on what it does, whether changing it reloads the page (the mix
- * changes colours once, at load) and whether it is built yet.
+ * Each switch: its label, a line on what it does and whether changing it reloads the page (the
+ * mix changes colours once, at load).
  */
 export const LOOK = {
   mix: { label: 'Colour mix', note: 'One light and stronger colours outside (mix.js).', reload: true },
-  shadows: { label: 'Shadows under things', note: 'Soft shadows under trees, bushes, hedges and benches.' },
+  shadows: { label: 'Shadows under things', note: 'Shadows under trees, bushes, hedges, benches and the railing.' },
   bounce: { label: 'Bounce light', note: 'Green from the grass below, sky blue from above.' },
-  outlines: { label: 'Same outlines', note: 'After you see the measurements.', ready: false },
 };
 const STORE = 'keringkam.look';
 const KEYS = Object.keys(LOOK);
 
 /**
- * The switches: all on (the outlines once built), as saved in this browser. For captures,
+ * The switches: all on, as saved in this browser. For captures,
  * ?mix=off and ?blend=none | on | shadows,bounce (the blend switches named are on, the rest off)
  * win over the saved ones without saving.
  */
 export function loadLook() {
-  const look = Object.fromEntries(KEYS.map((k) => [k, LOOK[k].ready !== false]));
+  const look = Object.fromEntries(KEYS.map((k) => [k, true]));
   try {
     const saved = JSON.parse(localStorage.getItem(STORE) ?? '{}');
-    for (const k of KEYS) if (typeof saved[k] === 'boolean' && LOOK[k].ready !== false) look[k] = saved[k];
+    for (const k of KEYS) if (typeof saved[k] === 'boolean') look[k] = saved[k];
   } catch {
     // storage blocked or not there (tools under Node): the defaults
   }
@@ -57,7 +57,7 @@ export function loadLook() {
   const blend = p.get('blend');
   if (blend != null) {
     const on = new Set(blend.split(','));
-    for (const k of KEYS) if (k !== 'mix') look[k] = LOOK[k].ready !== false && (blend === 'on' || on.has(k));
+    for (const k of KEYS) if (k !== 'mix') look[k] = blend === 'on' || on.has(k);
   }
   return look;
 }
@@ -88,6 +88,7 @@ export const BLEND = {
     crown: { kuchingTree: [0.38, 1], pedada: [0.3, 1], nipah: [0.05, 0.95], oakBush: [0, 1], bougainvillea: [0, 1], mound: [0, 1], other: [0.25, 1] },
     trunk: { radius: 0.035, dark: 0.7 }, // a tree's trunk shadow: radius as a share of its height, darkness
     contact: { radius: 0.32, dark: 0.95 }, // the dark spot at a tree's foot, m
+    railing: { dark: 1, soft: 0.01 }, // the railing's traced shadow: darkness (solid iron), and its edge's blur per m of the sun's ray (the sun's disc: about 0.009)
     near: { within: 60, texel: 0.06 }, // the map near the house: shapes whose middle is within this many m of the room, m a texel at best
     far: { texel: 0.25 }, // the map of the rest
     maxSize: 2048, // texels a side, at most (then the texels grow)
@@ -149,6 +150,7 @@ function swept(cx, cz, hx, hz, o0, o1, dark, edge) {
  * The shadow shapes of `casters` under the sun `toSun` (world, towards the sun). A caster is
  *   { kind: 'plant', id, at: [x, y, z], height, radius }  a tree or bush (its crown), or
  *   { kind: 'box', at: [x, y, z], hx, hz, h0, h1 }        a footprint between heights h0 and h1 (a bench, a hedge).
+ *   { kind: 'railing', ... }                              not painted: see railingShadow.
  * The shapes lean away from the sun: a point h m up falls h·(−sx, −sz)/sy away on flat ground.
  */
 export function shadowShapes(casters, toSun) {
@@ -160,6 +162,7 @@ export function shadowShapes(casters, toSun) {
   const sinEl = L.y, cosEl = Math.sqrt(Math.max(0, 1 - L.y * L.y));
   const shapes = [];
   for (const c of casters) {
+    if (c.kind === 'railing') continue; // traced in the ground's shader (railingShadow)
     const [x, , z] = c.at;
     if (c.kind === 'box') {
       shapes.push(swept(x, z, c.hx, c.hz, [off[0] * c.h0, off[1] * c.h0], [off[0] * c.h1, off[1] * c.h1], S.boxDark, S.edge));
@@ -235,6 +238,72 @@ float blendShadowAt( vec2 xz ) {
   return max( blendShadowIn( blendShadowNear, blendRectNear, xz ), blendShadowIn( blendShadowFar, blendRectFar, xz ) );
 }`;
 
+const f = (v) => (Number.isInteger(v) ? v.toFixed(1) : String(+v.toFixed(5)));
+
+/**
+ * The railing's shadow (riverside/waterfront.js nearRailing: a straight run along x), traced in
+ * the ground's shader: its bars are 2 cm wide, finer than the near map's texels. The sun's ray
+ * from a ground point meets the railing's plane at a place s along it and a height h above the
+ * kerb, and the railing's elevation there (posts, rails, the lattice's bars and circles) says how
+ * much of the ray is blocked. Each part's box is widened by its depth seen along the ray, and the
+ * edges are box-filtered over the pixel (fwidth) and blurred a little with the ray's length, so
+ * the pattern neither shimmers nor turns hard far from the bars. Returns GLSL for
+ * blendRailAt(world position), or '' when the sun is on the house's side (the shadow then falls
+ * on the water).
+ */
+function railingShadow(r, toSun) {
+  const L = toSun.clone().normalize();
+  if (!r || L.z > -0.05) return '';
+  const R = r.R, S = BLEND.shadows.railing;
+  const kx = L.x / L.z, ky = L.y / L.z; // per m inland: along the railing, and up it (ky < 0)
+  const wide = (half, depthHalf, k) => half + depthHalf * Math.abs(k); // a box's half size seen along the ray
+  const post = wide(R.post / 2, R.post / 2, kx), foot = wide(R.foot[0] / 2, R.foot[0] / 2, kx), cap = wide(R.cap[0] / 2, R.cap[0] / 2, kx), knob = wide(R.knob / 2, R.knob / 2, kx);
+  const top = R.height + R.cap[1] + R.knob;
+  const reach = (top + wide(R.knob / 2, R.knob / 2, ky) + 0.1) / Math.abs(ky); // m inland the shadow can reach
+  const rail = (y, th) => [y - wide(th / 2, th / 2, ky), y + wide(th / 2, th / 2, ky)];
+  const [t0, t1] = rail(R.height - R.topRail / 2, R.topRail), [b0, b1] = rail(R.bottomRail[0], R.bottomRail[1]);
+  const [y0, y1] = R.panel, ym = (y0 + y1) / 2, sp = R.spacing, bar = R.bar / 2;
+  const hz = (y, half, k) => [y - wide(half, half, k), y + wide(half, half, k)];
+  const [c0, c1] = hz(R.height + R.cap[1] / 2, R.cap[1] / 2, ky), [k0, k1] = hz(R.height + R.cap[1] + R.knob / 2, R.knob / 2, ky);
+  return /* glsl */ `
+float blendBand( float u, float lo, float hi, float fw ) {
+  return clamp( ( min( u + 0.5 * fw, hi ) - max( u - 0.5 * fw, lo ) ) / fw, 0.0, 1.0 );
+}
+float blendRing( vec2 p, vec2 c, float fw ) {
+  return blendBand( length( p - c ) - ${f(R.ring)}, ${f(-bar)}, ${f(bar)}, fw );
+}
+float blendRailAt( vec3 p ) {
+  float back = p.z - ${f(r.z)}; // m inland of the railing's plane
+  float s = p.x - ${f(r.x0)} - back * ${f(kx)}; // where the ray meets it: m from the first post
+  float h = p.y - ${f(r.base)} - back * ${f(ky)}; // and how high above the kerb
+  float fs = max( fwidth( s ), 1e-5 ), fh = max( fwidth( h ), 1e-5 ); // before any branch
+  if ( back <= 0.0 || back > ${f(reach)} || h < 0.0 || s < -0.2 || s > ${f(r.x1 - r.x0 + 0.2)} ) return 0.0;
+  float blur = ${f(S.soft / Math.abs(L.z))} * back; // the ray's length times the sun disc's blur
+  fs = max( fs, blur );
+  fh = max( fh, blur );
+  float sp = s - ${f(sp)} * floor( s / ${f(sp)} + 0.5 ); // from the nearest post's middle
+  float c = blendBand( sp, ${f(-post)}, ${f(post)}, fs ) * blendBand( h, -1.0, ${f(R.height)}, fh );
+  c = max( c, blendBand( sp, ${f(-foot)}, ${f(foot)}, fs ) * blendBand( h, -1.0, ${f(R.foot[1])}, fh ) );
+  c = max( c, blendBand( sp, ${f(-cap)}, ${f(cap)}, fs ) * blendBand( h, ${f(c0)}, ${f(c1)}, fh ) );
+  c = max( c, blendBand( sp, ${f(-knob)}, ${f(knob)}, fs ) * blendBand( h, ${f(k0)}, ${f(k1)}, fh ) );
+  float run = blendBand( s, 0.0, ${f(r.x1 - r.x0)}, fs ); // the rails and lattice: between the first and last posts
+  c = max( c, run * blendBand( h, ${f(t0)}, ${f(t1)}, fh ) );
+  c = max( c, run * blendBand( h, ${f(b0)}, ${f(b1)}, fh ) );
+  float sb = s - ${f(sp)} * floor( s / ${f(sp)} ); // within the bay
+  float bay = run * blendBand( sb, ${f(R.post / 2)}, ${f(sp - R.post / 2)}, fs );
+  float panel = run * blendBand( h, ${f(y0)}, ${f(y1)}, fh );
+  c = max( c, bay * max( blendBand( h, ${f(y0 - bar)}, ${f(y0 + bar)}, fh ), max( blendBand( h, ${f(y1 - bar)}, ${f(y1 + bar)}, fh ), blendBand( h, ${f(ym - bar)}, ${f(ym + bar)}, fh ) ) ) );
+  c = max( c, panel * max( blendBand( sb, ${f(sp * 0.25 - bar)}, ${f(sp * 0.25 + bar)}, fs ), max( blendBand( sb, ${f(sp * 0.5 - bar)}, ${f(sp * 0.5 + bar)}, fs ), blendBand( sb, ${f(sp * 0.75 - bar)}, ${f(sp * 0.75 + bar)}, fs ) ) ) );
+  vec2 q = vec2( sb, h );
+  float fr = max( fs, fh );
+  float rings = max( blendRing( q, vec2( ${f(sp * 0.25)}, ${f(ym)} ), fr ), blendRing( q, vec2( ${f(sp * 0.75)}, ${f(ym)} ), fr ) );
+  rings = max( rings, blendRing( q, vec2( ${f(sp * 0.5)}, ${f(y0)} ), fr ) * blendBand( h, ${f(y0)}, 9.0, fh ) );
+  rings = max( rings, blendRing( q, vec2( ${f(sp * 0.5)}, ${f(y1)} ), fr ) * blendBand( h, -9.0, ${f(y1)}, fh ) );
+  c = max( c, run * rings );
+  return ${f(S.dark)} * c;
+}`;
+}
+
 const BOUNCE_GLSL = /* glsl */ `
 uniform vec3 blendBounceSky;
 uniform vec3 blendBounceGround;
@@ -263,32 +332,37 @@ function chain(m, tag, patch) {
   m.needsUpdate = true;
 }
 
-const WORLD_XZ_VERTEX = /* glsl */ `
+const WORLD_VERTEX = /* glsl */ `
   {
     vec4 blendP = vec4( transformed, 1.0 );
     #ifdef USE_INSTANCING
     blendP = instanceMatrix * blendP;
     #endif
-    vBlendXZ = ( modelMatrix * blendP ).xz;
+    blendP = modelMatrix * blendP;
+    vBlendXZ = blendP.xz;
+    vBlendY = blendP.y;
   }`;
 
-/** A built-in lit material (toon, standard) on the ground: shadows take part of its direct light. */
-function shadeToon(m, uniforms, { up }) {
+/**
+ * A built-in lit material (toon, standard) on the ground: shadows take part of its direct light.
+ * `rail`: the railing's traced shadow (railingShadow), or ''.
+ */
+function shadeToon(m, uniforms, { up, rail }) {
   if (m.userData.blendShadow) return false;
   m.userData.blendShadow = true;
   const [u0, u1] = BLEND.shadows.up;
-  chain(m, `shadow${up ? 'Up' : ''}`, (shader) => {
+  chain(m, `shadow${up ? 'Up' : ''}${rail ? 'Rail' : ''}`, (shader) => {
     Object.assign(shader.uniforms, uniforms);
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec2 vBlendXZ;')
-      .replace('#include <project_vertex>', `#include <project_vertex>\n${WORLD_XZ_VERTEX}`);
+      .replace('#include <common>', '#include <common>\nvarying vec2 vBlendXZ;\nvarying float vBlendY;')
+      .replace('#include <project_vertex>', `#include <project_vertex>\n${WORLD_VERTEX}`);
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', `#include <common>\nuniform float blendShade;\n${SHADOW_GLSL}`)
+      .replace('#include <common>', `#include <common>\nuniform float blendShade;\nvarying float vBlendY;\n${SHADOW_GLSL}\n${rail}`)
       .replace(
         '#include <lights_fragment_end>',
         /* glsl */ `#include <lights_fragment_end>
   {
-    float blendS = blendShade * blendShadowAt( vBlendXZ );
+    float blendS = blendShade * ${rail ? 'max( blendShadowAt( vBlendXZ ), blendRailAt( vec3( vBlendXZ.x, vBlendY, vBlendXZ.y ) ) )' : 'blendShadowAt( vBlendXZ )'};
     ${up ? `blendS *= smoothstep( ${u0.toFixed(3)}, ${u1.toFixed(3)}, dot( normal, normalize( ( viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz ) ) );` : ''}
     reflectedLight.directDiffuse *= 1.0 - blendS;
   }`,
@@ -375,9 +449,10 @@ export function applyBlend({ casters, ground, roots, materials = [], lawn, toSun
     blendBounceOn: { value: 0 },
   };
 
-  const stats = { casters: casters.length, shapes: shapes.length, near: near && { size: near.size, texel: near.texel }, far: far && { size: far.size, texel: far.texel }, shadowed: 0, bounced: 0 };
-  for (const m of ground.toonUp ?? []) stats.shadowed += shadeToon(m, shadowUniforms, { up: true }) ? 1 : 0;
-  for (const m of ground.toon ?? []) stats.shadowed += shadeToon(m, shadowUniforms, { up: false }) ? 1 : 0;
+  const rail = railingShadow(casters.find((c) => c.kind === 'railing'), toSun);
+  const stats = { casters: casters.length, shapes: shapes.length, near: near && { size: near.size, texel: near.texel }, far: far && { size: far.size, texel: far.texel }, railing: !!rail, shadowed: 0, bounced: 0 };
+  for (const m of ground.toonUp ?? []) stats.shadowed += shadeToon(m, shadowUniforms, { up: true, rail }) ? 1 : 0;
+  for (const m of ground.toon ?? []) stats.shadowed += shadeToon(m, shadowUniforms, { up: false, rail: '' }) ? 1 : 0;
   for (const m of ground.cel ?? []) stats.shadowed += shadeCel(m, shadowUniforms) ? 1 : 0;
   const lit = new Set(materials);
   for (const root of roots) root?.traverse((o) => o.isMesh && [o.material].flat().forEach((m) => m && lit.add(m)));
