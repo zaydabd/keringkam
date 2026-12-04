@@ -1,7 +1,7 @@
 <script>
   // The Look panel (scene/look.js LOOK): the switches that tie the outside into one painting.
   import { fade } from 'svelte/transition';
-  import { LOOK } from '../../three/scene/look.js';
+  import { LOOK, LEAN } from '../../three/scene/look.js';
 
   let { open, look, onchange } = $props();
 </script>
@@ -35,6 +35,22 @@
             value={look.windStrength}
             disabled={!look.wind || look.sine}
             oninput={(e) => onchange({ ...look, windStrength: Number(e.currentTarget.value) }, 'windStrength')}
+          />
+        </label>
+        <!-- How far the plants lean in a full push (wind.js windLean), with the sine or the slider. -->
+        <label class="slider" class:off={!look.wind}>
+          <span>
+            Lean
+            <small>How far the plants lean in a full push: {look.lean.toFixed(1)} times the first lean.</small>
+          </span>
+          <input
+            type="range"
+            min={LEAN.min}
+            max={LEAN.max}
+            step="0.1"
+            value={look.lean}
+            disabled={!look.wind}
+            oninput={(e) => onchange({ ...look, lean: Number(e.currentTarget.value) }, 'lean')}
           />
         </label>
       {/if}

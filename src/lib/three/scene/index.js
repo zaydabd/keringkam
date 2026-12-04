@@ -214,7 +214,7 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
     river: landscape.windUniforms,
     setRiver: (s) => landscape.setWind(s), // the slider sets the river's wind too
     on: looks.wind,
-    control: { sine: looks.sine, strength: looks.windStrength },
+    control: { sine: looks.sine, strength: looks.windStrength, lean: looks.lean },
   }));
   if (wind) console.info('[wind]', JSON.stringify(wind.stats));
   scene.traverse((o) => o.isLight && o.layers.enable(MIRROR_LAYER)); // the river's mirror is lit like the view itself
@@ -504,7 +504,7 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
       blend?.set(next);
       tones?.set(next.tones);
       wind?.set(next.wind);
-      wind?.setControl({ sine: next.sine, strength: next.windStrength });
+      wind?.setControl({ sine: next.sine, strength: next.windStrength, lean: next.lean });
     },
     /**
      * Changes the graphics settings while the page runs (quality.js). Returns whether the page must

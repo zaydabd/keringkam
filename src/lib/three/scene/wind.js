@@ -67,7 +67,7 @@ export const WIND_LOOK = {
   vine: { top: 1.12, length: 0.9, sway: 0.085, lag: 0.3, flip: 0.2, twist: 0.3 },
   // The far bank's blades (unit tall in their own space, fur.js): the tip leans this share of the
   // blade's height in a full push, and shivers by `shiver`.
-  grass: { sway: 0.38, shiver: 0.05 },
+  grass: { sway: 0.38, shiver: 0.05, leanUpTo: 2 }, // the blades keep no length: the Lean slider stops at 2 for them
   // The curtains (house/curtains.js), at the hem in a full push: `drift` m along the window,
   // `billow` m into the room (each times how much the wind blows that way), a `ripple` of m down
   // the folds every `period` s, and a `flutter` of m above `flutterFrom` wind strength. The side
@@ -120,6 +120,7 @@ uniform float windOn;
 uniform float windClock;
 uniform float uWindStrength;
 uniform vec2 uWind;
+uniform float windLean; // the Look panel's Lean slider: how far the plants lean in a full push, times the numbers here
 uniform float windSine; // 1: the sine; 0: the slider's strength, kept over time in windHist
 uniform float windFrom; // the slider's: dot(world x z, the wind's way) where the push starts
 uniform float windHistFrac; // samples since the newest was kept
@@ -207,7 +208,7 @@ ${LOOKUP_GLSL}` : ''}
     if (hold <= 0.0) return vec3(0.0);
     float wind = windAt(w.xz, windKind.z) * gain;
     float ph = windHash(floor(modelMatrix[3].xyz * 4.0)); // one phase for the whole vine
-    o = (wd3 * wind + side * 0.3 * sin(${f(TAU)} * t / 3.1 + ph * ${f(TAU)}) * (0.3 + 0.7 * wind)) * windKind.y * hold * hold;
+    o = (wd3 * wind * windLean + side * 0.3 * sin(${f(TAU)} * t / 3.1 + ph * ${f(TAU)}) * (0.3 + 0.7 * wind)) * windKind.y * hold * hold;
     vec3 leaf = vec3(0.0);
     #ifdef USE_INSTANCING
       // The leaf's own space: its petiole at the origin, the blade along +y, facing +z (leaf.js).
@@ -232,7 +233,7 @@ ${LOOKUP_GLSL}` : ''}
       float hs = windHash(floor(m[3].xyz * 8.0));
       shiver *= sin(t * ${f(L.rate * TAU * 1.3)} * (0.8 + 0.4 * hs) + hs * ${f(TAU)});
     }
-    o = (wd3 * windKind.y * wind + (side * 0.7 + wd3 * 0.3) * windKind.z * shiver) * length(m[1].xyz) * hold * hold;
+    o = (wd3 * windKind.y * wind * min(windLean, ${f(W.grass.leanUpTo)}) + (side * 0.7 + wd3 * 0.3) * windKind.z * shiver) * length(m[1].xyz) * hold * hold;
     return windToLocal(m, o);
   }
   // A plant, from its own base (windRoot): world base R, height H, how high up this point is (h).
@@ -248,7 +249,7 @@ ${LOOKUP_GLSL}` : ''}
   // Main bending: downwind with the wind at the plant (a little late), with its own slow sway about that.
   float wind = windAt(R.xz, lag) * gain;
   float own = sin(${f(TAU)} * t / period + ph * ${f(TAU)});
-  o = (wd3 * wind + (wd3 * 0.3 + side * 0.6) * windKind.y * own * (0.3 + 0.7 * wind)) * bend * h * h;
+  o = (wd3 * wind * windLean + (wd3 * 0.3 + side * 0.6) * windKind.y * own * (0.3 + 0.7 * wind)) * bend * h * h;
   // The crown's parts, out of step by where they sit round the plant's axis.
   vec2 rad = (w.xz - R.xz) / (0.5 * H);
   float r = min(length(rad), 1.0);
@@ -388,10 +389,11 @@ function giveRoots(movers, kinds) {
  * Adds the wind to the plants under `roots` (the outside's) and to the `curtains` mesh, once,
  * after the scene is made (scene/index.js). `river` is the water's uniforms (uWind: the way it
  * blows; uWindStrength: how hard), shared so both move as one, and `setRiver(strength)`, which
- * the slider drives. `control` is { sine, strength }: the sine, or the slider at `strength` (0..1).
+ * the slider drives. `control` is { sine, strength, lean }: the sine, or the slider at `strength` (0..1);
+ * `lean` multiplies how far the plants lean in a full push (the Lean slider).
  * Returns { stats, update(t), set(on), setControl(control), patchOverrides(materials), dispose() }.
  */
-export function applyWind({ roots, curtains, river, setRiver, on, control = { sine: true, strength: 0.5 } }) {
+export function applyWind({ roots, curtains, river, setRiver, on, control = { sine: true, strength: 0.5, lean: 1 } }) {
   const hist = new Float32Array(HIST).fill(control.strength);
   const shared = {
     windOn: { value: on ? 1 : 0 },
@@ -399,6 +401,7 @@ export function applyWind({ roots, curtains, river, setRiver, on, control = { si
     uWind: river.uWind,
     uWindStrength: river.uWindStrength,
     windSine: { value: control.sine ? 1 : 0 },
+    windLean: { value: control.lean ?? 1 },
     windFrom: { value: 0 },
     windHistFrac: { value: 0 },
     windHist: { value: hist },
@@ -408,7 +411,8 @@ export function applyWind({ roots, curtains, river, setRiver, on, control = { si
   const slide = { target: control.strength, now: control.strength, last: null, kept: null, river: true, riverAt: river.uWindStrength.value };
   curtains?.updateWorldMatrix(true, false);
   const atWindow = curtains ? new THREE.Box3().setFromObject(curtains).getCenter(new THREE.Vector3()) : new THREE.Vector3();
-  const setControl = ({ sine, strength }) => {
+  const setControl = ({ sine, strength, lean }) => {
+    if (typeof lean === 'number') shared.windLean.value = lean;
     if (typeof strength === 'number') slide.target = THREE.MathUtils.clamp(strength, 0, 1);
     const wasSine = shared.windSine.value > 0.5;
     shared.windSine.value = sine ? 1 : 0;
@@ -493,7 +497,7 @@ export function applyWind({ roots, curtains, river, setRiver, on, control = { si
       shared.windFrom.value = (atWindow.x * wd.x + atWindow.z * wd.y) / Math.hypot(wd.x, wd.y) - S.near;
     },
     set: (v) => (shared.windOn.value = v ? 1 : 0),
-    /** The Look panel's wind control: { sine } (the breeze by itself) or the slider's { strength } (0..1). */
+    /** The Look panel's wind control: { sine } (the breeze by itself) or the slider's { strength } (0..1), and the { lean }. */
     setControl,
     /**
      * The materials a pass draws every object with (scene.overrideMaterial: the ink's edges and
