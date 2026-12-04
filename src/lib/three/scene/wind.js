@@ -501,6 +501,10 @@ export function applyWind({ roots, curtains, river, setRiver, on, control = { si
     const kind = kinds.get([o.material].flat()[0]);
     o.userData.windKind = kind;
     kinds.set(o, kind);
+    // Out of the room's AO (post/ao.js): it is worked out once while the view holds still, so a
+    // moving vine left a grey copy of itself where it had been (the user: "a ghosting effect on
+    // the vines").
+    o.userData.noAO = true;
   }
   giveRoots(movers, kinds);
   stats.objects = movers.size;
