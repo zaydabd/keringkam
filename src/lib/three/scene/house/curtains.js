@@ -1,5 +1,5 @@
 // Pleated valances and tied-back curtains at every window (PLAN.window, backWindows, sideWindow).
-// Materials: valance, sheer, white.
+// Materials: valance, sheer.
 
 import * as THREE from 'three';
 import { PLAN } from '../world/plan.js';
@@ -72,8 +72,8 @@ export function buildCurtains(b) {
     b.place('sheer', curtain(opts), M(w.x0 + 0.01, 0, z0 + 0.1), 0.05, false);
     b.place('sheer', curtain(opts), new THREE.Matrix4().makeScale(-1, 1, 1).premultiply(M(w.x1 - 0.01, 0, z0 + 0.1)), 0.05, false);
   }
-  // Right-wall window: a long white sheer, drawn across.
+  // Right-wall window: a long sheer, drawn across, in the same pattern as the others (the user, 2026-12-04).
   const s = PLAN.sideWindow;
   const g = curtain({ width: s.z1 - s.z0 + 0.1, top: W.y1 + 0.05, bottom: s.y0 + 0.02, tie: null, folds: 7, depth: 0.05 });
-  b.place('white', g, M(x1 - 0.08, 0, s.z0 - 0.05, 0, -Math.PI / 2, 0), 0.03, false);
+  b.place('sheer', g, M(x1 - 0.08, 0, s.z0 - 0.05, 0, -Math.PI / 2, 0), 0.03, false);
 }

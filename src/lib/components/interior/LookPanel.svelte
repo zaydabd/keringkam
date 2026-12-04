@@ -21,7 +21,7 @@
         />
       </label>
     {/each}
-    <p class="note">Outside only: the room keeps its own light. Colour mix reloads the page; the rest change at once. Kept in this browser.</p>
+    <p class="note">Outside only (the wind also moves the curtains): the room keeps its own light. Colour mix reloads the page; the rest change at once. Kept in this browser.</p>
   </section>
 {/if}
 

@@ -410,6 +410,8 @@ export function createRiverside({ gradientMap, seed = 0, fog, haze = OUTSIDE_THE
       if (dir) wind.dir = [...dir];
       water.setWind(wind.strength, wind.dir);
     },
+    /** The river's wind as uniforms (uWind, uWindStrength, uWindTime), for the plants' wind to share (wind.js). */
+    windUniforms: { uWind: water.material.uniforms.uWind, uWindStrength: water.material.uniforms.uWindStrength, uWindTime: water.material.uniforms.uWindTime },
     /** Draws the river's mirror image. Call each frame before the scene is drawn. */
     renderMirror(renderer, scene, camera) {
       if (hasRiver && group.visible) water.renderMirror(renderer, scene, camera);

@@ -207,6 +207,7 @@ export function createCardMaterial(map, leafTones, bractTones, { crown = 0.25, w
   });
   const solid = make(false);
   const edgeMaterial = make(true);
+  solid.userData.edge = edgeMaterial; // so a later patch of the solid pass (wind.js) reaches the edges too
   // The edge pass runs straight after a mesh's solid pass, for every mesh drawn with this material
   // (the stylised plants copy meshes, so the hook is set from the material, on first draw). Not in
   // renders that swap every material (scene.overrideMaterial: the ink's masks, the AO's normals).

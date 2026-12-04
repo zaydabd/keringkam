@@ -54,6 +54,7 @@ import { applyMix } from './mix.js';
 import { applyBlend } from './blend.js';
 import { loadLook } from './look.js';
 import { applyTones } from './tones.js';
+import { applyWind } from './wind.js';
 import { sceneOptions } from '../../utils/urlOptions.js';
 import { createLights } from './stage/lights.js';
 import { NO_INK_LAYER, MIRROR_LAYER } from './layers.js';
@@ -205,10 +206,19 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
   // The in-between tones (tones.js): lighter tops on the outside's crowns. Not in clay or debug.
   const tones = clay || debug ? null : own(applyTones({ roots: [landscape.group, house.outsidePlants], on: looks.tones }));
   if (tones) console.info('[tones]', JSON.stringify(tones.stats));
+  // The wind (wind.js): the river's breeze in the outside's plants and the room's curtains. Not in
+  // clay or debug (the debug views compare still frames).
+  const wind = clay || debug ? null : own(applyWind({
+    roots: [landscape.group, house.outsidePlants],
+    curtains: house.group.getObjectByName('room')?.getObjectByName('sheer'),
+    river: landscape.windUniforms,
+    on: looks.wind,
+  }));
+  if (wind) console.info('[wind]', JSON.stringify(wind.stats));
   scene.traverse((o) => o.isLight && o.layers.enable(MIRROR_LAYER)); // the river's mirror is lit like the view itself
   landscape.group.userData.noAO = true; // the view outside is too far for AO, and it moves
   scene.add(landscape.group);
-  const items = [house, landscape]; // each { group, update(t, dt), dispose() }
+  const items = [house, landscape, ...(wind ? [wind] : [])]; // each update(t, dt)
   if (flora === 'stylised') console.info('[flora] stylised', JSON.stringify({ outside: landscape.floraStats, room: house.stats.plants }));
   if (house.stats.garden) console.info('[garden]', JSON.stringify(house.stats.garden));
   if (debug) {
@@ -222,6 +232,7 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
 
   // Post-processing (post/post.js).
   const post = own(createPost(renderer, scene, camera, { theme: THEME, outsideGrade: looks.mix ? OUTSIDE_THEME.grade : null, quality: Q, params, off, debug, clay, stage, seed, inkMask: house.inkMask }));
+  wind?.patchOverrides(post.outline.overrides); // the ink's lines move with what they outline
   const meter = own(createMeter(renderer));
   let metered = false;
   let meterToken = 0;
@@ -490,6 +501,7 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
     setLook: (next) => {
       blend?.set(next);
       tones?.set(next.tones);
+      wind?.set(next.wind);
     },
     /**
      * Changes the graphics settings while the page runs (quality.js). Returns whether the page must
