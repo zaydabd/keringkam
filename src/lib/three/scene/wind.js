@@ -39,7 +39,7 @@ import { PLAN } from './world/plan.js';
 
 export const WIND_LOOK = {
   // The control: the wind's strength over time, between `base` and 1, a sine every `period` s.
-  breeze: { period: 6, base: 0.2 },
+  breeze: { period: 6, base: 0.1 },
   speed: 6, // m/s the push travels downwind (bands about speed × period apart)
   gain: [0.2, 1.6], // at the river's wind strength s (0..1, ?wind=): gain[0] + gain[1] * s, so 1 at the starting 0.5
   shake: [0.55, 1], // the leaves start to shake at this wind strength, and shake fully at this one
@@ -47,9 +47,9 @@ export const WIND_LOOK = {
   // Whole plants: the top moves `bend` × the plant's height (m) in a full push; `natural` its own
   // sway about that (share of the bend); `branch` the crown's parts out of step (share of the
   // bend); it answers the wind `lag` × √height s late.
-  tree: { bend: 0.02, natural: 0.25, branch: 0.3, lag: 0.35 },
-  shrub: { bend: 0.005, natural: 0.3, branch: 0.35, lag: 0.2 }, // the bougainvillea and the garden's bushes
-  palm: { bend: 0.015, natural: 0.3, branch: 0.5, lag: 0.3 }, // the nipah
+  tree: { bend: 0.05, natural: 0.25, branch: 0.3, lag: 0.35 },
+  shrub: { bend: 0.0125, natural: 0.3, branch: 0.35, lag: 0.2 }, // the bougainvillea and the garden's bushes
+  palm: { bend: 0.035, natural: 0.3, branch: 0.5, lag: 0.3 }, // the nipah
   // The leaf cards: each turns on its stalk by up to `turn` rad and edge-on by up to `flip` (share
   // of its width), at about `rate` Hz (each leaf a little faster or slower).
   leaf: { turn: 0.12, flip: 0.25, rate: 2.4 },
@@ -58,7 +58,7 @@ export const WIND_LOOK = {
   // The vines hang from their top (vegetation/hangingVine.js, vineCurtain.js: about 1.1 m tall,
   // y up from the planter in their own space): held at `top`, free over `length` below it; their
   // leaves flip by up to `flip` rad on the petiole and twist by up to `twist`.
-  vine: { top: 1.12, length: 0.9, sway: 0.035, lag: 0.3, flip: 0.2, twist: 0.3 },
+  vine: { top: 1.12, length: 0.9, sway: 0.085, lag: 0.3, flip: 0.2, twist: 0.3 },
   // The far bank's blades (unit tall in their own space, fur.js): the tip leans this share of the
   // blade's height in a full push, and shivers by `shiver`.
   grass: { sway: 0.38, shiver: 0.05 },
