@@ -749,6 +749,22 @@ function clothFreedom(geometry, place, touch = CL.touch) {
 }
 
 /**
+ * Gives a mover's geometry the branch attributes its shader reads (a plant's `windLimb` and
+ * `windTwig`, a vine's `windLimb`) where its generator made none: zeros, no branch. Not left to
+ * the material's defaultAttributeValues: three sets those only when it first binds a geometry to
+ * a program, and WebGL keeps one such value per attribute slot for every program, so another
+ * program's (the ink's) came through in its place. The room's plants, which have no branches,
+ * were thrown sideways and their ink stayed behind (the user, 2026-12-05: "great but some issues").
+ */
+function giveBranches(o) {
+  const g = o.geometry;
+  const kind = o.userData.windKind;
+  if (!g?.attributes.position || !kind) return;
+  const names = ROOTED.has(kind) ? ['windLimb', 'windTwig'] : kind.startsWith('vine') ? ['windLimb'] : [];
+  for (const name of names) if (!g.attributes[name]) g.setAttribute(name, new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 4), 4));
+}
+
+/**
  * Gives each rooted mover's geometry its `windRoot` (the plant's base and height, in the mesh's own
  * space), unless it has one (vegetation/stylised.js bakes one per copy). Meshes that share a
  * `userData.windPlant` (on them or an ancestor: the garden's bushes, garden.js) are one plant, so
@@ -948,6 +964,7 @@ export function applyWind({ roots, room = null, curtains, valances = null, river
   };
   movers.forEach(remember);
   giveRoots(movers, kinds);
+  movers.forEach(giveBranches);
   stats.objects = movers.size;
   // The ink's per-vertex code for a mover (see patchOverrides).
   const code = (o) => {
