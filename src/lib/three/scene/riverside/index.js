@@ -42,7 +42,7 @@ import { BRIDGE, bridgePoint, bridgeClash, underBridge } from './bridgePlace.js'
 import { buildLayoutPlaceholders } from './landscapePlan.js';
 import { farBankPlanEntries, farBankPlanFlora, plannedOut } from './farBankPlan.js';
 import { buildFloraStylised } from '../../vegetation/stylised.js';
-import { buildNearWaterfront, nearRailing } from './waterfront.js';
+import { buildNearWaterfront, nearRailing, nearStepBoxes, nearEdges } from './waterfront.js';
 import { NEAR_LAYOUT, benchXs } from './nearLayout.js';
 import { planAssembly, compileAssembly } from './assembly.js';
 import { PENAMBANG, planBoat, compileBoat } from './boats.js';
@@ -371,12 +371,13 @@ export function createRiverside({ gradientMap, seed = 0, fog, haze = OUTSIDE_THE
   }
 
   // What casts the blend's shadows (scene/blend.js): the plants, the benches (a box from under the
-  // seat to the top of the back) and the railing at the water, and the paint that takes them.
+  // seat to the top of the back), the railing at the water and the steps, the street's edges (a
+  // soft shadow where the ground meets them), and the paint that takes them.
   const casters = [...(stylised?.placed ?? [])];
   if (want('waterfront')) {
     const B = NEAR_LAYOUT.bench;
     for (const x of benchXs()) casters.push({ kind: 'box', at: [x, 0, B.z], hx: B.length / 2, hz: B.seat.depth / 2, h0: B.seat.height - 0.05, h1: B.seat.height + B.back.height });
-    casters.push({ kind: 'railing', ...nearRailing() });
+    casters.push({ kind: 'railing', ...nearRailing() }, { kind: 'steps', boxes: nearStepBoxes() }, ...nearEdges().map((e) => ({ kind: 'edge', ...e })));
   }
   const ground = mode ? { toon: [], toonUp: [], cel: [] } : {
     toonUp: [materials.paint, materials.paving].filter(Boolean),

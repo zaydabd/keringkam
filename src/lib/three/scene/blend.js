@@ -10,7 +10,10 @@
 //            everything else), and the ground's paint reads them by its own x, z: on the toon
 //            ground a shadow takes away part of the direct light, on the far bank's grass blades
 //            part of the cel shade, so each falls to its own shadow colour. The railing at the
-//            water is too fine for a map (2 cm bars): the ground's shader traces its pattern.
+//            water is too fine for a map (2 cm bars) and the steps stand on a slope (a flat map
+//            would shade their own treads): the ground's shader traces those two along the sun's
+//            ray, and paints a soft dark band where the street meets its kerb, its grass and the
+//            steps, so the street sits down instead of looking pasted on.
 //   bounce   The outside's bounce light. Outside things were lit by the room's bounce (stage/lights.js:
 //            warm white from above, brown from the floor), which is wrong out there. Outside, faces
 //            looking down take a little of the lawn's green and faces looking up a little of the
@@ -89,6 +92,10 @@ export const BLEND = {
     trunk: { radius: 0.035, dark: 0.7 }, // a tree's trunk shadow: radius as a share of its height, darkness
     contact: { radius: 0.32, dark: 0.95 }, // the dark spot at a tree's foot, m
     railing: { dark: 1, soft: 0.01 }, // the railing's traced shadow: darkness (solid iron), and its edge's blur per m of the sun's ray (the sun's disc: about 0.009)
+    steps: { dark: 1, soft: 0.02 }, // the steps' traced shadow: darkness (solid concrete), and its edge's blur, m (at least 1.5 px)
+    // The soft band where the ground meets something (riverside/waterfront.js nearEdges): how wide
+    // it is (m) and how dark at the edge; it fades out across its width.
+    edges: { kerb: { width: 0.35, dark: 0.6 }, verge: { width: 0.3, dark: 0.45 }, steps: { width: 0.25, dark: 0.55 } },
     near: { within: 60, texel: 0.06 }, // the map near the house: shapes whose middle is within this many m of the room, m a texel at best
     far: { texel: 0.25 }, // the map of the rest
     maxSize: 2048, // texels a side, at most (then the texels grow)
@@ -150,7 +157,7 @@ function swept(cx, cz, hx, hz, o0, o1, dark, edge) {
  * The shadow shapes of `casters` under the sun `toSun` (world, towards the sun). A caster is
  *   { kind: 'plant', id, at: [x, y, z], height, radius }  a tree or bush (its crown), or
  *   { kind: 'box', at: [x, y, z], hx, hz, h0, h1 }        a footprint between heights h0 and h1 (a bench, a hedge).
- *   { kind: 'railing', ... }                              not painted: see railingShadow.
+ *   { kind: 'railing' | 'steps' | 'edge', ... }           not painted: traced (tracedShadows).
  * The shapes lean away from the sun: a point h m up falls h·(−sx, −sz)/sy away on flat ground.
  */
 export function shadowShapes(casters, toSun) {
@@ -162,7 +169,7 @@ export function shadowShapes(casters, toSun) {
   const sinEl = L.y, cosEl = Math.sqrt(Math.max(0, 1 - L.y * L.y));
   const shapes = [];
   for (const c of casters) {
-    if (c.kind === 'railing') continue; // traced in the ground's shader (railingShadow)
+    if (c.kind !== 'plant' && c.kind !== 'box') continue; // traced in the ground's shader (tracedShadows)
     const [x, , z] = c.at;
     if (c.kind === 'box') {
       shapes.push(swept(x, z, c.hx, c.hz, [off[0] * c.h0, off[1] * c.h0], [off[0] * c.h1, off[1] * c.h1], S.boxDark, S.edge));
@@ -251,8 +258,7 @@ const f = (v) => (Number.isInteger(v) ? v.toFixed(1) : String(+v.toFixed(5)));
  * blendRailAt(world position), or '' when the sun is on the house's side (the shadow then falls
  * on the water).
  */
-function railingShadow(r, toSun) {
-  const L = toSun.clone().normalize();
+function railingShadow(r, L) {
   if (!r || L.z > -0.05) return '';
   const R = r.R, S = BLEND.shadows.railing;
   const kx = L.x / L.z, ky = L.y / L.z; // per m inland: along the railing, and up it (ky < 0)
@@ -304,6 +310,91 @@ float blendRailAt( vec3 p ) {
 }`;
 }
 
+const vec3 = (v) => `vec3( ${v.map(f).join(', ')} )`;
+
+/**
+ * The steps' shadow (riverside/waterfront.js nearStepBoxes): the sun's ray from each ground point
+ * near them is tested against their boxes, so a side wall shades its treads and the grass slope
+ * beside it, and no tread shades itself (a flat map would). How far the ray runs inside a box
+ * softens the edge over a pixel or two. Returns GLSL for blendStepsAt(world position), or ''.
+ */
+function stepsShadow(st, L) {
+  if (!st?.boxes.length || Math.min(Math.abs(L.x), Math.abs(L.y), Math.abs(L.z)) < 1e-3) return '';
+  const S = BLEND.shadows.steps, B = st.boxes, n = B.length;
+  const lo = [0, 1, 2].map((k) => Math.min(...B.map((b) => b[k]))), hi = [3, 4, 5].map((k) => Math.max(...B.map((b) => b[k])));
+  const fall = hi[1] - lo[1], off = [(-L.x / L.y) * fall, (-L.z / L.y) * fall]; // the farthest a shadow reaches
+  const x0 = lo[0] + Math.min(0, off[0]), x1 = hi[0] + Math.max(0, off[0]), z0 = lo[2] + Math.min(0, off[1]), z1 = hi[2] + Math.max(0, off[1]);
+  return /* glsl */ `
+const vec3 blendBoxLo[ ${n} ] = vec3[ ${n} ]( ${B.map((b) => vec3(b.slice(0, 3))).join(', ')} );
+const vec3 blendBoxHi[ ${n} ] = vec3[ ${n} ]( ${B.map((b) => vec3(b.slice(3))).join(', ')} );
+float blendStepsAt( vec3 p ) {
+  float soft = max( ${f(S.soft)}, 1.5 * length( fwidth( p ) ) ); // before any branch
+  if ( p.x < ${f(x0)} || p.x > ${f(x1)} || p.z < ${f(z0)} || p.z > ${f(z1)} || p.y > ${f(hi[1])} ) return 0.0;
+  const vec3 toSun = ${vec3([L.x, L.y, L.z])};
+  vec3 o = p + toSun * 0.01; // just off the surface
+  float c = 0.0;
+  for ( int i = 0; i < ${n}; i++ ) {
+    vec3 t0 = ( blendBoxLo[ i ] - o ) / toSun, t1 = ( blendBoxHi[ i ] - o ) / toSun;
+    vec3 tn = min( t0, t1 ), tf = max( t0, t1 );
+    float a = max( max( tn.x, tn.y ), max( tn.z, 0.0 ) ), b = min( min( tf.x, tf.y ), tf.z );
+    c = max( c, clamp( ( b - a ) / soft, 0.0, 1.0 ) ); // the ray's run inside the box
+  }
+  return ${f(S.dark)} * c;
+}`;
+}
+
+/**
+ * The soft bands where the ground meets something (riverside/waterfront.js nearEdges): darkest at
+ * the edge, fading over the band's width on its shaded side, with short soft ends. Returns GLSL
+ * for blendEdgesAt(world x, z), or ''.
+ */
+function edgesShadow(edges) {
+  const E = BLEND.shadows.edges;
+  const list = edges.filter((e) => E[e.name]);
+  if (!list.length) return '';
+  const pad = Math.max(...list.map((e) => E[e.name].width));
+  const xs = list.flatMap((e) => [e.a[0], e.b[0]]), zs = list.flatMap((e) => [e.a[1], e.b[1]]);
+  const body = list.map((e) => {
+    const { width, dark } = E[e.name];
+    const len = Math.hypot(e.b[0] - e.a[0], e.b[1] - e.a[1]), u = [(e.b[0] - e.a[0]) / len, (e.b[1] - e.a[1]) / len];
+    return `  d = xz - vec2( ${f(e.a[0])}, ${f(e.a[1])} );
+  t = dot( d, vec2( ${f(u[0])}, ${f(u[1])} ) );
+  k = clamp( 1.0 - dot( d, vec2( ${f(e.side[0])}, ${f(e.side[1])} ) ) / ${f(width)}, 0.0, 1.0 ) * step( 0.0, dot( d, vec2( ${f(e.side[0])}, ${f(e.side[1])} ) ) );
+  c = max( c, ${f(dark)} * k * k * smoothstep( 0.0, 0.08, t ) * smoothstep( 0.0, 0.08, ${f(len)} - t ) );`;
+  });
+  return /* glsl */ `
+float blendEdgesAt( vec2 xz ) {
+  if ( xz.x < ${f(Math.min(...xs) - pad)} || xz.x > ${f(Math.max(...xs) + pad)} || xz.y < ${f(Math.min(...zs) - pad)} || xz.y > ${f(Math.max(...zs) + pad)} ) return 0.0;
+  vec2 d;
+  float t, k, c = 0.0;
+${body.join('\n')}
+  return c;
+}`;
+}
+
+/**
+ * The traced shadows (railing, steps, edges) of `casters` under the sun `toSun`: GLSL for
+ * blendTracedAt(world position), or '' when there are none.
+ */
+function tracedShadows(casters, toSun) {
+  const L = toSun.clone().normalize();
+  const parts = [
+    [railingShadow(casters.find((c) => c.kind === 'railing'), L), 'blendRailAt( p )'],
+    [stepsShadow(casters.find((c) => c.kind === 'steps'), L), 'blendStepsAt( p )'],
+    [edgesShadow(casters.filter((c) => c.kind === 'edge')), 'blendEdgesAt( p.xz )'],
+  ].filter(([glsl]) => glsl);
+  if (!parts.length) return { glsl: '', parts: [] };
+  return {
+    glsl: `${parts.map(([glsl]) => glsl).join('\n')}
+float blendTracedAt( vec3 p ) {
+  float c = 0.0;
+${parts.map(([, call]) => `  c = max( c, ${call} );`).join('\n')}
+  return c;
+}`,
+    parts: parts.map(([, call]) => call.slice(5, call.indexOf('At'))),
+  };
+}
+
 const BOUNCE_GLSL = /* glsl */ `
 uniform vec3 blendBounceSky;
 uniform vec3 blendBounceGround;
@@ -345,24 +436,24 @@ const WORLD_VERTEX = /* glsl */ `
 
 /**
  * A built-in lit material (toon, standard) on the ground: shadows take part of its direct light.
- * `rail`: the railing's traced shadow (railingShadow), or ''.
+ * `traced`: the traced shadows' GLSL (tracedShadows), or ''.
  */
-function shadeToon(m, uniforms, { up, rail }) {
+function shadeToon(m, uniforms, { up, traced }) {
   if (m.userData.blendShadow) return false;
   m.userData.blendShadow = true;
   const [u0, u1] = BLEND.shadows.up;
-  chain(m, `shadow${up ? 'Up' : ''}${rail ? 'Rail' : ''}`, (shader) => {
+  chain(m, `shadow${up ? 'Up' : ''}${traced ? 'Traced' : ''}`, (shader) => {
     Object.assign(shader.uniforms, uniforms);
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec2 vBlendXZ;\nvarying float vBlendY;')
       .replace('#include <project_vertex>', `#include <project_vertex>\n${WORLD_VERTEX}`);
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', `#include <common>\nuniform float blendShade;\nvarying float vBlendY;\n${SHADOW_GLSL}\n${rail}`)
+      .replace('#include <common>', `#include <common>\nuniform float blendShade;\nvarying float vBlendY;\n${SHADOW_GLSL}\n${traced}`)
       .replace(
         '#include <lights_fragment_end>',
         /* glsl */ `#include <lights_fragment_end>
   {
-    float blendS = blendShade * ${rail ? 'max( blendShadowAt( vBlendXZ ), blendRailAt( vec3( vBlendXZ.x, vBlendY, vBlendXZ.y ) ) )' : 'blendShadowAt( vBlendXZ )'};
+    float blendS = blendShade * ${traced ? 'max( blendShadowAt( vBlendXZ ), blendTracedAt( vec3( vBlendXZ.x, vBlendY, vBlendXZ.y ) ) )' : 'blendShadowAt( vBlendXZ )'};
     ${up ? `blendS *= smoothstep( ${u0.toFixed(3)}, ${u1.toFixed(3)}, dot( normal, normalize( ( viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz ) ) );` : ''}
     reflectedLight.directDiffuse *= 1.0 - blendS;
   }`,
@@ -449,10 +540,10 @@ export function applyBlend({ casters, ground, roots, materials = [], lawn, toSun
     blendBounceOn: { value: 0 },
   };
 
-  const rail = railingShadow(casters.find((c) => c.kind === 'railing'), toSun);
-  const stats = { casters: casters.length, shapes: shapes.length, near: near && { size: near.size, texel: near.texel }, far: far && { size: far.size, texel: far.texel }, railing: !!rail, shadowed: 0, bounced: 0 };
-  for (const m of ground.toonUp ?? []) stats.shadowed += shadeToon(m, shadowUniforms, { up: true, rail }) ? 1 : 0;
-  for (const m of ground.toon ?? []) stats.shadowed += shadeToon(m, shadowUniforms, { up: false, rail: '' }) ? 1 : 0;
+  const traced = tracedShadows(casters, toSun);
+  const stats = { casters: casters.length, shapes: shapes.length, near: near && { size: near.size, texel: near.texel }, far: far && { size: far.size, texel: far.texel }, traced: traced.parts, shadowed: 0, bounced: 0 };
+  for (const m of ground.toonUp ?? []) stats.shadowed += shadeToon(m, shadowUniforms, { up: true, traced: traced.glsl }) ? 1 : 0;
+  for (const m of ground.toon ?? []) stats.shadowed += shadeToon(m, shadowUniforms, { up: false, traced: '' }) ? 1 : 0;
   for (const m of ground.cel ?? []) stats.shadowed += shadeCel(m, shadowUniforms) ? 1 : 0;
   const lit = new Set(materials);
   for (const root of roots) root?.traverse((o) => o.isMesh && [o.material].flat().forEach((m) => m && lit.add(m)));
