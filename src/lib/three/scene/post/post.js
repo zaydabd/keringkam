@@ -13,6 +13,7 @@ import { REFERENCE_EXPOSURE } from './meter.js';
 import * as THREE from 'three';
 import { INK_MASK_LAYER, CARD_MASK_LAYER, SOFT_INK_LAYER } from '../layers.js';
 import { createAtlas, CELLS } from '../../vegetation/plants/bougainvillea/materials.js';
+import { MIX, OUTSIDE_ALPHA } from '../mix.js';
 
 /** Sets a pass's uniforms from a theme section: colours take a hex, vectors an array, the rest a number. */
 function setUniforms(uniforms, values) {
@@ -59,12 +60,24 @@ export function createPost(renderer, scene, camera, { theme, quality: Q, params,
   const { detail: paintDetail, ...paintLook } = theme.paint;
   setUniforms(pigment.uniforms, paintLook);
   setUniforms(finish.uniforms, theme.grade);
+  // The outside's own grade (mix.js MIX.grade): on outside pixels only, while the mix is on.
+  finish.uniforms.outsideOn.value = MIX.on && !clay ? 1 : 0;
+  finish.uniforms.outsideAlpha.value = OUTSIDE_ALPHA;
+  for (const [k, v] of Object.entries(MIX.grade)) {
+    const u = finish.uniforms[`o${k[0].toUpperCase()}${k.slice(1)}`];
+    if (u.value?.isColor) u.value.set(v);
+    else u.value = v;
+  }
   const paintView = { 'paint-pigment': 1, 'paint-edge': 2, 'paint-bleed': 3 }[debug] ?? 0;
   pigment.uniforms.view.value = paintView;
   const pigmentField = createPigmentField(renderer, pigment.uniforms, { detail: paintDetail });
   pigmentField.update(seed);
   if (!off.has('pigment') && !clay) composer.addPass(pigment);
-  finish.uniforms.view.value = debug === 'fabric-mask' ? 2 : off.has('grade') || paintView || clay ? 1 : 0; // 1: tone map and encode only, no grade; 2: the fabric mask
+  // No grade over the screen for now (the user, 2026-12-03: "i dont want a blanket grade on the
+  // entire screen"): tone map and encode only. ?grade=on brings back the room's grade and the
+  // outside's own (mix.js MIX.grade).
+  const gradeOn = params.get('grade') === 'on' && !off.has('grade');
+  finish.uniforms.view.value = debug === 'fabric-mask' ? 2 : !gradeOn || paintView || clay ? 1 : 0; // 1: tone map and encode only, no grade; 2: the fabric mask
   // The fabrics keep most of their photo (theme.fabric; their material marks them with alpha 0).
   outline.material.uniforms.fabricKeep.value = pigment.uniforms.fabricKeep.value = finish.uniforms.fabricKeep.value = theme.fabric.keep;
   outline.material.uniforms.fabricInk.value = theme.fabric.ink;

@@ -61,6 +61,68 @@ export function nearStations() {
   return out;
 }
 
+/**
+ * The near railing as one straight run, for its shadow (scene/blend.js railingShadow): the plane
+ * its posts and lattice stand in (z), the kerb top they stand on (base), the first and last
+ * posts' x, and the sizes. buildRailing puts its posts at these places along nearStations.
+ */
+export function nearRailing() {
+  const N = SITE.near, R = WATERFRONT.railing;
+  const posts = Math.floor((N.x1 - N.x0) / R.spacing + 1e-9) + 1;
+  return { z: N.waterline + R.inset, base: SITE.ground + WATERFRONT.kerb.rise, x0: N.x0, x1: N.x0 + (posts - 1) * R.spacing, R };
+}
+
+/**
+ * The steps' treads (buildSteps), top first: each tread's top `y` and the z its block runs between
+ * (`za` inland, `zb` its front edge), the riser and the path's foot. The flight starts T.lead out
+ * from the slope's top, so every tread stands clear above the grass slope (the slope falls one
+ * riser per tread too); the top tread reaches back into the terrace.
+ */
+function stepTreads() {
+  const T = NEAR_LAYOUT.steps, G = HOUSE.ground, top = SITE.ground;
+  const n = Math.round((G.y - top) / T.rise), riser = (G.y - top) / n;
+  const treads = [];
+  for (let i = 0; i < n; i++) treads.push({ y: G.y - i * riser, za: G.z0 + 0.3 - i * T.tread, zb: G.z0 - T.lead - (i + 1) * T.tread });
+  return { treads, riser, zFoot: G.z0 - T.lead - n * T.tread };
+}
+
+/** The steps' side walls stand this far above their tread. */
+const CHEEK_RISE = 0.25;
+
+/**
+ * The steps' solid parts as boxes [x0, y0, z0, x1, y1, z1], for their shadow (scene/blend.js):
+ * per tread its block, and each side wall with its coping (as one box the coping's width).
+ */
+export function nearStepBoxes() {
+  const T = NEAR_LAYOUT.steps, top = SITE.ground, [x0, x1] = T.x;
+  const boxes = [];
+  for (const { y, za, zb } of stepTreads().treads) {
+    const wall = y + CHEEK_RISE + T.cap;
+    boxes.push([x0, top, zb, x1, y, za], [x0 - T.cheek - T.cap, top, zb, x0 + T.cap, wall, za], [x1 - T.cap, top, zb, x1 + T.cheek + T.cap, wall, za]);
+  }
+  return boxes;
+}
+
+/**
+ * The near street's edges where the ground meets something standing on or beside it, for the
+ * blend's soft edge shadows (scene/blend.js): each { name, a, b ([x, z] ends), side (unit [x, z]
+ * towards the shaded side) }. The paving at the kerb's step and at the grass verge (not across the
+ * steps' path), and the grass and the path beside and in front of the steps.
+ */
+export function nearEdges() {
+  const N = SITE.near, K = WATERFRONT.kerb, T = NEAR_LAYOUT.steps, G = HOUSE.ground;
+  const zKerb = N.waterline + K.width, zIn = N.waterline + N.width, [x0, x1] = T.x;
+  const { zFoot } = stepTreads(), out = x0 - T.cheek - T.cap, outR = x1 + T.cheek + T.cap, back = G.z0 + 0.3;
+  return [
+    { name: 'kerb', a: [N.x0, zKerb], b: [N.x1, zKerb], side: [0, 1] },
+    { name: 'verge', a: [N.x0, zIn], b: [x0, zIn], side: [0, -1] },
+    { name: 'verge', a: [x1, zIn], b: [N.x1, zIn], side: [0, -1] },
+    { name: 'steps', a: [out, zFoot], b: [out, back], side: [-1, 0] },
+    { name: 'steps', a: [outR, zFoot], b: [outR, back], side: [1, 0] },
+    { name: 'steps', a: [out, zFoot], b: [outR, zFoot], side: [0, -1] },
+  ];
+}
+
 /** The circles' offset in front of the lattice bars' plane (m): a named allowance, under 0.02 px from the window. */
 const ARC_LIFT = 0.002;
 
@@ -289,19 +351,16 @@ function buildBenches(w, top) {
  * path across the verge to the street. Returns { tris, topY, riser } for the contract.
  */
 function buildSteps(w, top, zIn) {
-  const T = NEAR_LAYOUT.steps, G = HOUSE.ground;
+  const T = NEAR_LAYOUT.steps;
   const [x0, x1] = T.x, xc = (x0 + x1) / 2;
-  const n = Math.round((G.y - top) / T.rise), riser = (G.y - top) / n;
+  const { treads, riser, zFoot } = stepTreads();
   let tris = 0, topY = -Infinity;
   const block = (cx, hx, y1, za, zb, colour) => {
     w.box('paint', [cx, (top + y1) / 2, (za + zb) / 2], [hx, 0, 0], [0, (y1 - top) / 2, 0], [0, 0, Math.abs(za - zb) / 2], colour);
     tris += 12;
   };
-  // tread i (0 at the top, level with the terrace) runs from G.z0 - i*tread outwards
-  for (let i = 0; i < n; i++) {
-    // the flight starts T.lead out from the slope's top, so every tread stands clear above the grass
-    // slope (the slope falls one riser per tread too); the top tread reaches back into the terrace
-    const y1 = G.y - i * riser, za = G.z0 + 0.3 - i * T.tread, zb = G.z0 - T.lead - (i + 1) * T.tread;
+  // tread 0 at the top, level with the terrace (stepTreads)
+  for (const { y: y1, za, zb } of treads) {
     topY = Math.max(topY, y1);
     block(xc, (x1 - x0) / 2, y1, za, zb, FRONT_PAINT.steps);
     // the tread's lip: a little proud of the riser, a shade darker, so each step reads
@@ -309,12 +368,11 @@ function buildSteps(w, top, zIn) {
     tris += 12;
     // the side walls, stepping down with the treads, each capped with a coping that overhangs it
     for (const cx of [x0 - T.cheek / 2, x1 + T.cheek / 2]) {
-      block(cx, T.cheek / 2, y1 + 0.25, za, zb, FRONT_PAINT.stepCheek);
-      w.box('paint', [cx, y1 + 0.25 + T.cap / 2, (za + zb) / 2], [T.cheek / 2 + T.cap, 0, 0], [0, T.cap / 2, 0], [0, 0, Math.abs(za - zb) / 2 + 0.001], FRONT_PAINT.kerb);
+      block(cx, T.cheek / 2, y1 + CHEEK_RISE, za, zb, FRONT_PAINT.stepCheek);
+      w.box('paint', [cx, y1 + CHEEK_RISE + T.cap / 2, (za + zb) / 2], [T.cheek / 2 + T.cap, 0, 0], [0, T.cap / 2, 0], [0, 0, Math.abs(za - zb) / 2 + 0.001], FRONT_PAINT.kerb);
       tris += 12;
     }
   }
-  const zFoot = G.z0 - T.lead - n * T.tread;
   tris += paveQuad(w, [x0, top + 0.01, zIn], [x0, top + 0.01, zFoot], [x1, top + 0.01, zFoot], [x1, top + 0.01, zIn]);
   return { tris, topY, riser };
 }

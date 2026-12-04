@@ -300,7 +300,8 @@ function hang(vine, sl) {
 }
 
 /**
- * The garden of a layout, trimmed. Returns { group, stats, dispose };
+ * The garden of a layout, trimmed. Returns { group, stats, casters, dispose } (casters: the
+ * blend's shadow casters, scene/blend.js);
  * the beds go into the house's builder (buildBeds).
  */
 export function buildGarden({ layout, noVines = false }) {
@@ -311,8 +312,11 @@ export function buildGarden({ layout, noVines = false }) {
   const stats = { layout: layout.label, slots: slots.length, kept: {} };
   const coreMaterial = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }); // seen by the AO only (bushCore)
   disposables.push(coreMaterial);
+  const casters = []; // the blend's painted shadows (scene/blend.js): the hedges as boxes, the bushes as crowns
   for (const [n, sl] of slots.entries()) {
     if (noVines && VINE_LAYERS.has(sl.layer)) continue;
+    if (sl.shape === 'box') casters.push({ kind: 'box', at: [sl.at[0], baseOf(sl), sl.at[1]], hx: sl.w / 2, hz: sl.d / 2, h0: 0, h1: sl.h });
+    else if (sl.shape !== 'hang' && !VINE_LAYERS.has(sl.layer)) casters.push({ kind: 'plant', id: 'mound', at: [sl.at[0], baseOf(sl), sl.at[1]], height: sl.h, radius: Math.max(sl.rx ?? 0.5, sl.rz ?? 0.5) });
     const kind = PLANTS[LAYERS[sl.layer].plant];
     if (sl.shape === 'box') {
       // A box hedge is its leaves alone, on a body only the AO sees: no shrub inside to trim.
@@ -365,7 +369,7 @@ export function buildGarden({ layout, noVines = false }) {
     group.add(plant);
     if (kind === bougainvillea) group.add(...bushParts(sl, n, coreMaterial, disposables, stats));
   }
-  return { group, stats, dispose: () => disposables.forEach((d) => d.dispose()) };
+  return { group, stats, casters, dispose: () => disposables.forEach((d) => d.dispose()) };
 }
 
 /** A bougainvillea slot's leaves (cards on clumps over its outside) and its AO body. */
