@@ -15,7 +15,7 @@ export const LOOK = {
   bounce: { label: 'Bounce light', note: 'Green from the grass below, sky blue from above.' },
   tones: { label: 'In-between tones', note: 'Lighter tops on trees and bushes (tones.js).' },
   wind: { label: 'Wind', note: 'Trees, bushes, grass and curtains move in the breeze (wind.js).' },
-  sine: { label: 'Sine breeze', note: 'The wind comes and goes by itself every 6 s. Off: the slider sets it.', off: true },
+  sine: { label: 'Sine breeze', note: 'Comes and goes by itself every 6 s.', off: true },
 };
 /** The wind slider (0 calm .. 1 a full push): where it starts. */
 export const WIND_START = 0.5;

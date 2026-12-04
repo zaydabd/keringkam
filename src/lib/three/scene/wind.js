@@ -139,13 +139,16 @@ float windKept(int i) {
 }
 float windAt(vec2 xz, float lag) {
   float along = dot(xz, normalize(uWind));
+  float w; // one return: the D3D compiler warned of an unset value with two
   if (windSine < 0.5) {
     float p = max((clamp((along - windFrom) / ${f(W.speed)}, 0.0, ${f(W.slider.upTo)}) + lag) * ${f(W.slider.rate)} - windHistFrac, 0.0);
     int i = int(p);
-    return mix(windKept(i), windKept(i + 1), fract(p));
+    w = mix(windKept(i), windKept(i + 1), fract(p));
+  } else {
+    float t = windClock - along / ${f(W.speed)} - lag;
+    w = ${f(W.breeze.base)} + ${f(1 - W.breeze.base)} * (0.5 + 0.5 * sin(${f(TAU)} * t / ${f(W.breeze.period)}));
   }
-  float t = windClock - along / ${f(W.speed)} - lag;
-  return ${f(W.breeze.base)} + ${f(1 - W.breeze.base)} * (0.5 + 0.5 * sin(${f(TAU)} * t / ${f(W.breeze.period)}));
+  return w;
 }
 // How much the leaves shake at a wind strength: none in the calm part, full at a strong push.
 float windShake(float w) { return smoothstep(${f(W.shake[0])}, ${f(W.shake[1])}, w); }

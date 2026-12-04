@@ -25,7 +25,7 @@
         <label class="slider" class:off={!look.wind || look.sine}>
           <span>
             Wind strength
-            <small>Calm to a full push. Drag up and the plants lean over; lower it and they ease back.</small>
+            <small>Up pushes, down eases back.</small>
           </span>
           <input
             type="range"
@@ -41,7 +41,7 @@
         <label class="slider" class:off={!look.wind}>
           <span>
             Lean
-            <small>How far the plants lean in a full push: {look.lean.toFixed(1)} times the first lean.</small>
+            <small>{look.lean.toFixed(1)} times the first lean.</small>
           </span>
           <input
             type="range"
