@@ -51,6 +51,7 @@ import { V } from '../../utils/three.js';
 import { floraMode } from '../vegetation/stylised.js';
 import { setFoliageSun } from '../vegetation/celFoliage.js';
 import { applyMix } from './mix.js';
+import { applyBlend, loadLook } from './blend.js';
 import { sceneOptions } from '../../utils/urlOptions.js';
 import { createLights } from './stage/lights.js';
 import { NO_INK_LAYER, MIRROR_LAYER } from './layers.js';
@@ -174,12 +175,30 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
   landscape.setWaterView({ 'water-normal': 1, 'water-fresnel': 2, 'water-filter': 3, 'water-reflection': 4, 'water-body': 5, 'water-crest': 6, 'water-lost': 7, 'water-foam': 8, 'water-wind': 9 }[debug] ?? 0);
   // The plants outside (the riverside's and the garden's) share the scene's sun; ?plantsun=old
   // keeps their own light (FOLIAGE_SUN, behind the viewer), to compare. The room's plants keep it.
+  const toSun = sun.position.clone().sub(sun.target.position);
   if (params.get('plantsun') !== 'old') {
-    const toSun = sun.position.clone().sub(sun.target.position);
     for (const root of [landscape.group, house.outsidePlants]) if (root) setFoliageSun(root, toSun);
   }
-  // The mix (mix.js): one light and one palette over the outside; ?mix=off skips it.
-  if (!clay && !debug) console.info('[mix]', JSON.stringify(applyMix({ roots: [landscape.group, house.outsidePlants], ground: house.outsideGround })));
+  // The Look panel's switches (blend.js loadLook): the mix, and the blend's shadows and bounce.
+  const looks = loadLook();
+  // The mix (mix.js): one light and one palette over the outside; off in the Look panel or ?mix=off.
+  if (!clay && !debug && looks.mix) console.info('[mix]', JSON.stringify(applyMix({ roots: [landscape.group, house.outsidePlants], ground: house.outsideGround })));
+  // The blend (blend.js): painted shadows under things outside, and the outside's own bounce light.
+  // Both switch at once (setLook); not in the clay theme or the debug views.
+  const blend = clay || debug ? null : own(applyBlend({
+    casters: [...landscape.casters, ...house.outsideCasters],
+    ground: {
+      toonUp: [...landscape.ground.toonUp, ...house.outsideShadowed],
+      toon: landscape.ground.toon,
+      cel: landscape.ground.cel,
+    },
+    roots: [landscape.group, house.outsidePlants],
+    materials: house.outsideMaterials,
+    lawn: house.outsideGround?.color,
+    toSun,
+    look: looks,
+  }));
+  if (blend) console.info('[blend]', JSON.stringify(blend.stats));
   scene.traverse((o) => o.isLight && o.layers.enable(MIRROR_LAYER)); // the river's mirror is lit like the view itself
   landscape.group.userData.noAO = true; // the view outside is too far for AO, and it moves
   scene.add(landscape.group);
@@ -461,6 +480,8 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
     getShot: () => shot,
     /** Turns walking with WASD and the arrow keys on or off; off stops any held key. */
     setWalk: (on) => controls.setWalk(on),
+    /** The Look panel's switches (blend.js LOOK): the shadows and bounce change at once; the mix needs a reload. */
+    setLook: (next) => blend?.set(next),
     /**
      * Changes the graphics settings while the page runs (quality.js). Returns whether the page must
      * reload for them: the texture detail is made at load.

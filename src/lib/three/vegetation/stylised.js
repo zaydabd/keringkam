@@ -105,7 +105,8 @@ function copiesOf(entries, eye) {
 /**
  * The plants for `entries`, plus a plain box for each planter entry (except the rubber plant's
  * pot: that plant was cancelled). `eye` picks each copy's level (null: all near). `layer` is
- * enabled on every mesh (the river's mirror). Returns { group, stats, dispose }.
+ * enabled on every mesh (the river's mirror). Returns { group, stats, placed, dispose }; `placed`
+ * lists each copy as { kind: 'plant', id, at, height, radius } (m; the radius is its widest half).
  */
 export function buildFloraStylised(entries, { eye = null, layer, potColour = 'white' } = {}) {
   const root = new THREE.Group();
@@ -120,13 +121,22 @@ export function buildFloraStylised(entries, { eye = null, layer, potColour = 'wh
       const result = c.plant.create({ seed, lod, leaves: c.leaves }); // `leaves`: a factor on the leaf clumps' size, where the plant takes one
       result.group.updateMatrixWorld(true);
       const box = new THREE.Box3().setFromObject(result.group);
-      models.set(key, { result, top: box.max.y, list: [] });
+      models.set(key, { result, top: box.max.y, spread: Math.max(box.max.x - box.min.x, box.max.z - box.min.z) / 2, list: [] });
     }
     models.get(key).list.push(c);
   }
 
   const disposables = [];
   const stats = { copies: {}, triangles: 0, meshes: 0 };
+  // Where each copy stands and how big it is (the blend's shadows, scene/blend.js).
+  const placed = [];
+  for (const [key, { top, spread, list }] of models) {
+    const id = key.split('|')[0];
+    for (const c of list) {
+      const s = NATURAL_SIZE.has(id) ? 1 : c.height / top;
+      placed.push({ kind: 'plant', id, at: [...c.at], height: top * s, radius: spread * s * c.squash });
+    }
+  }
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), rot = new THREE.Matrix3();
   for (const [key, { result, top, list }] of models) {
     const [id, , lod] = key.split('|');
@@ -172,5 +182,5 @@ export function buildFloraStylised(entries, { eye = null, layer, potColour = 'wh
     disposables.push(geo, mat);
     stats.meshes++;
   }
-  return { group: root, stats, dispose: () => disposables.forEach((d) => d.dispose()) };
+  return { group: root, stats, placed, dispose: () => disposables.forEach((d) => d.dispose()) };
 }

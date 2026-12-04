@@ -1,7 +1,7 @@
 // The mix: the pass that makes the outside read as one painting (2026-12-03, the user's ask after
 // all the layers landed). Every mix setting lives here; the layers keep their own colours and this
 // pass adjusts what they built, once, after the scene is made (scene/index.js calls applyMix).
-// ?mix=off skips it, to compare (the page's Mix button sets it).
+// Off in the Look panel (blend.js LOOK) or with ?mix=off, to compare.
 //
 // The user's rules for it (2026-12-03):
 //   - no haze for now;
@@ -20,10 +20,10 @@
 // All values are design choices, tuned in the window and street shots.
 
 import * as THREE from 'three';
-import { sceneOptions } from '../../utils/urlOptions.js';
+import { loadLook } from './blend.js';
 
 export const MIX = {
-  on: sceneOptions().get('mix') !== 'off',
+  on: loadLook().mix, // the Look panel's Colour mix switch (blend.js), or ?mix=off
   // 1. One light: linear RGB multipliers on the plants' ramp (1 = as built)
   light: {
     shadow: [0.94, 0.98, 1.08], // the sky's cool light in the shadows

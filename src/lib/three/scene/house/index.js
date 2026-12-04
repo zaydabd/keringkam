@@ -196,6 +196,12 @@ export function createHouse({ renderer, scene, camera, theme: THEME, params, deb
     outsidePlants: garden?.group ?? null,
     /** The grass round the house (outside only): the scene's mix adjusts it (scene/mix.js). */
     outsideGround: clay ? null : materials.ground,
+    /** The house's outside paint (house/exterior.js; nothing in the room uses it): the blend's bounce (scene/blend.js). */
+    outsideMaterials: clay ? [] : ['clad', 'zinc', 'trim', 'post', 'concrete', 'ground', 'earth'].map((k) => materials[k]),
+    /** The house's ground outside (the lawn, the bank's earth, the concrete): it takes the blend's shadows. */
+    outsideShadowed: clay ? [] : [materials.ground, materials.earth, materials.concrete],
+    /** The garden's shadow casters (garden.js), for the blend (scene/blend.js). */
+    outsideCasters: garden?.casters ?? [],
     stats,
     update() {}, // nothing in the house moves yet
     dispose() {

@@ -5,7 +5,8 @@
   import { loadQuality, saveQuality, loadShowFps, saveShowFps, loadWalk, saveWalk } from '../three/scene/quality.js';
   import GraphicsPanel from './interior/GraphicsPanel.svelte';
   import ViewMenus from './interior/ViewMenus.svelte';
-  import { MIX } from '../three/scene/mix.js';
+  import LookPanel from './interior/LookPanel.svelte';
+  import { LOOK, loadLook, saveLook } from '../three/scene/blend.js';
   import { reloadWithOption } from '../utils/urlOptions.js';
 
   let canvas;
@@ -32,6 +33,16 @@
     saveWalk(walking);
     scene?.setWalk(walking);
   }
+  // The Look panel (scene/blend.js): the outside's colour mix, shadows and bounce, kept in this
+  // browser. The mix changes colours once, at load, so it reloads (dropping any ?mix= in the address).
+  let look = $state(loadLook());
+  let lookOpen = $state(false);
+  function applyLook(next, key) {
+    look = next;
+    saveLook(next);
+    if (LOOK[key]?.reload) reloadWithOption('mix', null);
+    else scene?.setLook(next);
+  }
   function applyQuality(next) {
     const reload = next.textures !== quality.textures;
     quality = next;
@@ -54,7 +65,7 @@
   });
 </script>
 
-<svelte:window onkeydown={(e) => e.key === 'Escape' && (settingsOpen = false)} />
+<svelte:window onkeydown={(e) => e.key === 'Escape' && ((settingsOpen = false), (lookOpen = false))} />
 
 <div class="interior">
   <canvas bind:this={canvas}></canvas>
@@ -68,14 +79,16 @@
       <button class="settings-toggle walk" type="button" aria-pressed={walking} title="Move with W A S D or the arrow keys; Shift is faster" onclick={toggleWalk}>
         Walk: {walking ? 'on' : 'off'}
       </button>
-      <button class="settings-toggle" type="button" aria-pressed={MIX.on} title="The colour mix outside (scene/mix.js); switching reloads the page" onclick={() => reloadWithOption('mix', MIX.on ? 'off' : null)}>
-        Mix: {MIX.on ? 'on' : 'off'}
+      <button class="settings-toggle" type="button" aria-expanded={lookOpen} aria-controls="look" onclick={() => ((lookOpen = !lookOpen), (settingsOpen = false))}>
+        Look
       </button>
-      <button class="settings-toggle" type="button" aria-expanded={settingsOpen} aria-controls="graphics" onclick={() => (settingsOpen = !settingsOpen)}>
+      <button class="settings-toggle" type="button" aria-expanded={settingsOpen} aria-controls="graphics" onclick={() => ((settingsOpen = !settingsOpen), (lookOpen = false))}>
         Graphics
       </button>
     </div>
   </header>
+
+  <LookPanel open={lookOpen} {look} onchange={applyLook} />
 
   <GraphicsPanel open={settingsOpen} {quality} {drawn} {showFps} onapply={applyQuality} ontogglefps={toggleFps} />
 

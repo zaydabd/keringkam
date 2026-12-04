@@ -43,6 +43,7 @@ import { buildLayoutPlaceholders } from './landscapePlan.js';
 import { farBankPlanEntries, farBankPlanFlora, plannedOut } from './farBankPlan.js';
 import { buildFloraStylised } from '../../vegetation/stylised.js';
 import { buildNearWaterfront } from './waterfront.js';
+import { NEAR_LAYOUT, benchXs } from './nearLayout.js';
 import { planAssembly, compileAssembly } from './assembly.js';
 import { PENAMBANG, planBoat, compileBoat } from './boats.js';
 import { checkBoats } from './placement.js';
@@ -353,12 +354,13 @@ export function createRiverside({ gradientMap, seed = 0, fog, haze = OUTSIDE_THE
   // ?flora=stylised: the far bank covered in grass like fur (fur.js), over its dark-green ground
   // (grass.js FAR_GRASS_GROUND). One instanced draw, after the budget like the plants. Layer 1: the
   // ink pass would outline every blade.
+  let furMaterial = null;
   if (flora === 'stylised' && want('farbank')) {
     // The blades in the trees' cel shading (FAR_FUR.cel), strong by default (the user's OK, 3 Dec
     // 2026); ?grass=soft for the softer one, ?grass=off for the plain toon blades.
     const pick = grass ?? FAR_FUR.cel.default;
     const cel = !mode && FAR_FUR.cel.strengths[pick] ? pick : null;
-    const furMaterial = cel ? createGrassBladeMaterial(cel) : toon({ side: THREE.DoubleSide });
+    furMaterial = cel ? createGrassBladeMaterial(cel) : toon({ side: THREE.DoubleSide });
     if (cel) disposables.push(furMaterial);
     const fur = buildFarFur(reports.farbank, { seed, material: furMaterial, cel });
     fur.mesh.layers.set(NO_INK_LAYER);
@@ -368,10 +370,27 @@ export function createRiverside({ gradientMap, seed = 0, fog, haze = OUTSIDE_THE
     reports.farFur = { stats: fur.stats };
   }
 
+  // What casts the blend's painted shadows (scene/blend.js): the plants, and the benches (a box
+  // from under the seat to the top of the back), and the paint that takes them.
+  const casters = [...(stylised?.placed ?? [])];
+  if (want('waterfront')) {
+    const B = NEAR_LAYOUT.bench;
+    for (const x of benchXs()) casters.push({ kind: 'box', at: [x, 0, B.z], hx: B.length / 2, hz: B.seat.depth / 2, h0: B.seat.height - 0.05, h1: B.seat.height + B.back.height });
+  }
+  const ground = mode ? { toon: [], toonUp: [], cel: [] } : {
+    toonUp: [materials.paint, materials.paving].filter(Boolean),
+    toon: [materials.blade, ...(furMaterial && !furMaterial.isShaderMaterial ? [furMaterial] : [])],
+    cel: furMaterial?.isShaderMaterial ? [furMaterial] : [],
+  };
+
   return {
     group,
     reports,
     stats,
+    /** The blend's shadow casters ({ kind, at, ... }, scene/blend.js shadowShapes). */
+    casters,
+    /** The materials that take the blend's shadows: { toon, toonUp, cel }. */
+    ground,
     /** True while the bridge's model is still loading. */
     get pending() {
       return bridgePending;
