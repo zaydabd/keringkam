@@ -38,6 +38,7 @@ export const LOOK = {
   mix: { label: 'Colour mix', note: 'One light and stronger colours outside (mix.js).', reload: true },
   shadows: { label: 'Shadows under things', note: 'Shadows under trees, bushes, hedges, benches and the railing.' },
   bounce: { label: 'Bounce light', note: 'Green from the grass below, sky blue from above.' },
+  tones: { label: 'In-between tones', note: 'Lighter tops on trees and bushes (tones.js).' },
 };
 const STORE = 'keringkam.look';
 const KEYS = Object.keys(LOOK);
@@ -154,9 +155,30 @@ function swept(cx, cz, hx, hz, o0, o1, dark, edge) {
 }
 
 /**
+ * A soft band beside the edge a-b ([x, z]) on its `side` (unit [x, z]): darkest at the edge, fading
+ * over `width` m, as the traced edges (edgesShadow) but painted.
+ */
+function band(a, b, side, width, dark) {
+  const len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, u = [(b[0] - a[0]) / len, (b[1] - a[1]) / len];
+  const xs = [a[0], b[0], a[0] + side[0] * width, b[0] + side[0] * width], zs = [a[1], b[1], a[1] + side[1] * width, b[1] + side[1] * width];
+  return {
+    cx: (a[0] + b[0]) / 2, cz: (a[1] + b[1]) / 2,
+    box: [Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs)],
+    at(x, z) {
+      const dx = x - a[0], dz = z - a[1];
+      const t = dx * u[0] + dz * u[1], n = dx * side[0] + dz * side[1];
+      if (t < -0.02 || t > len + 0.02 || n < 0 || n > width) return 0; // the ends overlap a little: no seams at the bends
+      const k = 1 - n / width;
+      return dark * k * k;
+    },
+  };
+}
+
+/**
  * The shadow shapes of `casters` under the sun `toSun` (world, towards the sun). A caster is
  *   { kind: 'plant', id, at: [x, y, z], height, radius }  a tree or bush (its crown), or
  *   { kind: 'box', at: [x, y, z], hx, hz, h0, h1 }        a footprint between heights h0 and h1 (a bench, a hedge).
+ *   { kind: 'band', name, a, b, side }                    a soft band beside an edge (BLEND.shadows.edges[name]).
  *   { kind: 'railing' | 'steps' | 'edge', ... }           not painted: traced (tracedShadows).
  * The shapes lean away from the sun: a point h m up falls h·(−sx, −sz)/sy away on flat ground.
  */
@@ -169,6 +191,11 @@ export function shadowShapes(casters, toSun) {
   const sinEl = L.y, cosEl = Math.sqrt(Math.max(0, 1 - L.y * L.y));
   const shapes = [];
   for (const c of casters) {
+    if (c.kind === 'band') {
+      const E = S.edges[c.name];
+      if (E) shapes.push(band(c.a, c.b, c.side, E.width, E.dark));
+      continue;
+    }
     if (c.kind !== 'plant' && c.kind !== 'box') continue; // traced in the ground's shader (tracedShadows)
     const [x, , z] = c.at;
     if (c.kind === 'box') {

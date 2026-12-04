@@ -109,6 +109,27 @@ export const FAR_RELIEF = {
 export const FAR_FRONT = { reach: 330, pierClear: 16, drawn: 0.14 }; // pierClear: round a tower pier's centre (the model's piers are about 26 m long) // drawn: the far posts and top rail are drawn this thick (real about 0.06-0.08 m), about 1 px at 120-150 m (a stylisation, e11 gate)
 
 /**
+ * The far street's edges for the blend's soft edge shadows (scene/blend.js, painted into its far
+ * map: the far waterline bends, and its bands are a pixel or two wide): the paving at the kerb's
+ * step and at the worn path, out to FAR_FRONT.reach from the house as the railing. Each
+ * { kind: 'band', name, a, b ([x, z] ends), side (unit [x, z] towards the shaded side) }. The
+ * railing casts none there: the sun stands behind the far bank, so its shadow falls on the water.
+ */
+export function farEdges(stations) {
+  const K = WATERFRONT.kerb, F = SITE.far, out = [];
+  const reach = (s) => Math.hypot(s.x, s.z + 5);
+  const at = (st, o) => [st.x + st.nx * o, st.z + st.nz * o];
+  for (let i = 0; i < stations.length - 1; i++) {
+    const a = stations[i], b = stations[i + 1];
+    if (reach(a) > FAR_FRONT.reach && reach(b) > FAR_FRONT.reach) continue;
+    const n = [(a.nx + b.nx) / 2, (a.nz + b.nz) / 2], l = Math.hypot(n[0], n[1]) || 1;
+    out.push({ kind: 'band', name: 'kerb', a: at(a, K.width), b: at(b, K.width), side: [n[0] / l, n[1] / l] });
+    out.push({ kind: 'band', name: 'verge', a: at(a, F.rough), b: at(b, F.rough), side: [-n[0] / l, -n[1] / l] });
+  }
+  return out;
+}
+
+/**
  * The far bank: the waterfront street at the water (edge face, kerb, paving, railing), a worn
  * path, then on the right the mown embankment the Assembly's grounds end in, with a pale
  * retaining wall on its terrace; on the left a natural bank rolling up to a meadow. Writes slots

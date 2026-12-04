@@ -52,6 +52,7 @@ import { floraMode } from '../vegetation/stylised.js';
 import { setFoliageSun } from '../vegetation/celFoliage.js';
 import { applyMix } from './mix.js';
 import { applyBlend, loadLook } from './blend.js';
+import { applyTones } from './tones.js';
 import { sceneOptions } from '../../utils/urlOptions.js';
 import { createLights } from './stage/lights.js';
 import { NO_INK_LAYER, MIRROR_LAYER } from './layers.js';
@@ -199,6 +200,9 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
     look: looks,
   }));
   if (blend) console.info('[blend]', JSON.stringify(blend.stats));
+  // The in-between tones (tones.js): lighter tops on the outside's crowns. Not in clay or debug.
+  const tones = clay || debug ? null : own(applyTones({ roots: [landscape.group, house.outsidePlants], on: looks.tones }));
+  if (tones) console.info('[tones]', JSON.stringify(tones.stats));
   scene.traverse((o) => o.isLight && o.layers.enable(MIRROR_LAYER)); // the river's mirror is lit like the view itself
   landscape.group.userData.noAO = true; // the view outside is too far for AO, and it moves
   scene.add(landscape.group);
@@ -480,8 +484,11 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
     getShot: () => shot,
     /** Turns walking with WASD and the arrow keys on or off; off stops any held key. */
     setWalk: (on) => controls.setWalk(on),
-    /** The Look panel's switches (blend.js LOOK): the shadows and bounce change at once; the mix needs a reload. */
-    setLook: (next) => blend?.set(next),
+    /** The Look panel's switches (blend.js LOOK): the shadows, bounce and tones change at once; the mix needs a reload. */
+    setLook: (next) => {
+      blend?.set(next);
+      tones?.set(next.tones);
+    },
     /**
      * Changes the graphics settings while the page runs (quality.js). Returns whether the page must
      * reload for them: the texture detail is made at load.
