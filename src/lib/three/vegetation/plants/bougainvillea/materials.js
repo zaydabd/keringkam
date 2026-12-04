@@ -142,8 +142,15 @@ export function createCardMaterial(map, leafTones, bractTones, { crown = 0.25, w
       varying float vKind;
       void main() {
         vec4 mv = modelViewMatrix * vec4(position, 1.0);
+        // The card's depth is its distance from the eye, not its depth along the view. Cards face
+        // the screen, so two that overlap at nearly the same distance swapped front and back as the
+        // view turned: a flower popped out in front of a leaf, or vanished behind it (the user:
+        // "the flowers appear and dissapear"). The distance does not change when the view turns.
+        float range = length(mv.xyz);
         mv.xy += corner;
         gl_Position = projectionMatrix * mv;
+        vec4 atRange = projectionMatrix * vec4(0.0, 0.0, -range, 1.0);
+        gl_Position.z = atRange.z / atRange.w * gl_Position.w;
         vec3 c = (modelViewMatrix * vec4(centre, 1.0)).xyz;
         vNormal = normalize(normalize(mv.xyz - c) * (1.0 - crown) + normalize(normalMatrix * normal) * crown);
         vUv = vec2((uv.x + kind) / ${CELLS}.0, uv.y);
