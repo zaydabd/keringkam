@@ -124,8 +124,10 @@ export function createAtlas(size = 128) {
  * bands fall over the whole hedge, not over each small clump.
  */
 export function createCardMaterial(map, leafTones, bractTones, { crown = 0.25, wrap = 0.3 } = {}) {
-  return new THREE.ShaderMaterial({
-    uniforms: { map: { value: map }, crown: { value: crown }, wrap: { value: wrap }, ...uniforms(leafTones, bractTones) },
+  const shared = { map: { value: map }, crown: { value: crown }, wrap: { value: wrap }, ...uniforms(leafTones, bractTones) };
+  const make = (edge) => new THREE.ShaderMaterial({
+    uniforms: shared, // one set for both passes: a change to the tones or the sun reaches both
+    defines: edge ? { EDGE: '' } : {},
     vertexShader: /* glsl */ `
       attribute vec2 corner;
       attribute vec3 centre;
@@ -162,17 +164,52 @@ export function createCardMaterial(map, leafTones, bractTones, { crown = 0.25, w
       varying float vKind;
       void main() {
         vec4 tex = texture2D(map, vUv);
-        if (tex.a < 0.5) discard;
+        // Soft cut-out edges (the user: "the leaves should not flicker at all"). A hard cut at
+        // alpha 0.5 made each edge pixel all leaf or all gap, so small leaves twinkled as the view
+        // moved. The alpha is sharpened by its own change across the screen, so every edge is about
+        // one screen pixel soft at any size: an edge pixel shows its share of leaf. The solid pass
+        // draws the inside (and writes depth); the EDGE pass blends that soft rim on top.
+        vec2 texel = vUv * vec2(textureSize(map, 0));
+        float level = max(0.0, 0.5 * log2(max(dot(dFdx(texel), dFdx(texel)), dot(dFdy(texel), dFdy(texel)))));
+        float a = clamp((tex.a - 0.5) / max(fwidth(tex.a), 1e-4) + 0.5, 0.0, 1.0);
+        #ifdef EDGE
+          if (a < 0.004 || a >= 0.996) discard;
+        #else
+          if (a < 0.996) discard;
+          a = 1.0;
+        #endif
         vec3 L = normalize((viewMatrix * vec4(sunDir, 0.0)).xyz);
         // Wrapped light: leaves and bracts turned from the sun still get some, so a backlit bush
         // keeps its greens and magentas instead of going black (design choice). wrap 0 is the
         // trees' plain N.L, for hard light, mid and dark bands.
         float shade = clamp((dot(normalize(vNormal), L) + wrap) / (1.0 + wrap), 0.0, 1.0) * vAo;
         vec3 col = (mod(vKind + 0.5, 2.0) > 1.0 ? bractRamp(shade) : celRamp(shade)) * vTint * tex.r;
-        if (tex.g > 0.5) col = ${FLOWER} * (0.6 + 0.4 * shade);
-        gl_FragColor = vec4(col, 1.0);
+        // The small white flowers: a soft edge too, and blended into the bract round them once a
+        // flower gets as small as a couple of pixels (mip levels 1.5 to 3 of the 128 px cell; at 3 it
+        // is one pixel), where it could only blink. Up close they stay as they were.
+        float flower = clamp((tex.g - 0.5) / max(fwidth(tex.g), 1e-4) + 0.5, 0.0, 1.0) * (1.0 - smoothstep(1.5, 3.0, level));
+        col = mix(col, ${FLOWER} * (0.6 + 0.4 * shade), flower);
+        gl_FragColor = vec4(col, a);
         #include <colorspace_fragment>
       }`,
     side: THREE.DoubleSide,
+    // The edge pass blends and writes no depth: it lies over the cards behind (drawn by the solid
+    // pass just before) and under the cards in front (hidden by their depth).
+    transparent: edge,
+    depthWrite: !edge,
   });
+  const solid = make(false);
+  const edgeMaterial = make(true);
+  // The edge pass runs straight after a mesh's solid pass, for every mesh drawn with this material
+  // (the stylised plants copy meshes, so the hook is set from the material, on first draw). Not in
+  // renders that swap every material (scene.overrideMaterial: the ink's masks, the AO's normals).
+  function drawEdges(renderer, scene, camera, geometry) {
+    if (this.material === solid && !scene.overrideMaterial) renderer.renderBufferDirect(camera, scene, geometry, edgeMaterial, this, null);
+  }
+  solid.onBeforeRender = (renderer, scene, camera, geometry, object) => {
+    if (object.onAfterRender !== drawEdges) object.onAfterRender = drawEdges;
+  };
+  const dispose = solid.dispose.bind(solid);
+  solid.dispose = () => (dispose(), edgeMaterial.dispose());
+  return solid;
 }
