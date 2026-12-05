@@ -339,6 +339,7 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
   sunLit(looks);
   post.far?.setSpacing(looks.raySpacing); // the Look panel's Ray spacing
   post.cloudRays?.setSpacing(looks.raySpacing);
+  post.cloudRays?.setHour(looks.hour); // fainter at noon
   const meter = own(createMeter(renderer));
   let metered = false;
   let meterToken = 0;
@@ -626,6 +627,7 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
       if (time && next.hour !== hour) {
         hour = next.hour;
         time.set(hour); // the colours below follow it through their setAmount
+        post.cloudRays?.setHour(hour);
         metered = false; // metered again
       }
       post.far?.setStyle(next.farStyle);

@@ -56,10 +56,11 @@ export function createPost(renderer, scene, camera, { theme, outsideGrade = null
   // ?farview shows the rays alone, ?farlit the lit share of the air before the contrast step.
   const far = sun && sky?.material?.map && !clay && !stage && !off.has('farrays') ? createFarRays(composer, camera, sun, sky, params.has('farlit') ? 'lit' : params.has('farview') ? 'rays' : null) : null;
   if (far) composer.addPass(far.march);
-  // The god rays through the cloud cards (cloudRays.js), for the sky as layers (riverside/cloudLayers.js);
-  // ?cloudview shows them alone. Not in the clay theme, the stage or ?off=farrays.
-  const cloudRays = sun && clouds && !clay && !stage && !off.has('farrays') ? createCloudRays(composer, scene, camera, sun, clouds, ['smear', 'mask', 'rayview'].includes(params.get('cloudview')) ? params.get('cloudview') : params.has('cloudview')) : null;
-  if (cloudRays) composer.addPass(cloudRays.mask);
+  // The god rays between the cloud cards (cloudRays.js), for the sky as layers (riverside/cloudLayers.js):
+  // the far air marched against the clouds' shadows. ?cloudview shows them alone (=lit the lit share,
+  // =shadow the shadow map). Not in the clay theme, the stage or ?off=farrays.
+  const cloudRays = sun && clouds && !clay && !stage && !off.has('farrays') ? createCloudRays(composer, scene, camera, sun, clouds, ['lit', 'shadow'].includes(params.get('cloudview')) ? params.get('cloudview') : params.has('cloudview')) : null;
+  if (cloudRays) composer.addPass(cloudRays.march);
   // Ambient occlusion (ao.js): darkens under the furniture and in the corners; before the ink.
   // The AO setting (quality.js AO): full is at most one AO pixel a CSS pixel, half is half that a
   // side, auto is half while the view moves and full when it holds still, off skips the pass.
@@ -72,7 +73,6 @@ export function createPost(renderer, scene, camera, { theme, outsideGrade = null
   const inkPass = !off.has('ink') && !clay;
   if (inkPass) composer.addPass(new ShaderPass(outline.material));
   if (far) composer.addPass(far.add);
-  if (cloudRays) composer.addPass(cloudRays.add);
   // Watercolour (watercolour.js): pigment in linear light, then the finish pass.
   const pigment = new ShaderPass(PIGMENT_SHADER);
   const finish = new ShaderPass(FINISH_SHADER);
@@ -97,6 +97,7 @@ export function createPost(renderer, scene, camera, { theme, outsideGrade = null
   // The room's sun rays join after the pigment (the user: the beams "still look brown"; the
   // pigment's warm wash tinted them), before the glow and the tone map.
   if (rays) composer.addPass(rays.add);
+  if (cloudRays) composer.addPass(cloudRays.add); // the god rays outside, likewise
   // Glow on the bright parts (bloom.js), in linear light before the tone map. Not in the clay
   // theme, the stage or ?off=bloom.
   const bloom = clay || stage || off.has('bloom') ? null : createBloom();
