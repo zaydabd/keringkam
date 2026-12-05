@@ -11,9 +11,17 @@
 //   sunlight the lowest card on it sits (only air beyond a card, away from the sun, is in its shadow).
 //   Each card is drawn twice: as it stands, and laid flat at its base, its footprint (a cumulus is
 //   about as deep as it is wide; from a high sun a card alone is a thin sliver, so its shadow was
-//   too). The gaps between the clumps of a broken cloud are the gaps between the rays, and a
-//   cloud's edges are ragged (its thin edges torn into small gaps, by a noise: real cumulus edges
-//   are broken at every scale), so many thin rays start at a cloud's edge.
+//   too). The gaps between the clumps of a broken cloud are the gaps between the rays.
+// - Only the clouds seen from the room draw shafts in the air (the user, 2026-12-06: from the
+//   window "we wouldn't be able to see those clouds at the top"; the first try's thin torn edges
+//   looked "like a shower"): each bit of a cloud asks the scene's depth whether it is seen where
+//   it falls on screen (the sky there, not the room or the window's frame), and the map keeps two
+//   channels, every cloud (red) and the seen ones (green).
+// - Every cloud, seen or not (the ones above the house too), shades the land and the river where
+//   its shadow falls (the user: "the shadow and reflections on the river and clouds above the
+//   house" matter): the far surfaces lose the sun's share of their light under a cloud, and gain
+//   it in the sun while the house is under one (the scene's sun is dimmed by the cloud over the
+//   house, index.js Cloud shade), by the Cloud shade slider.
 // - The air: each outside pixel's line of sight is marched through the far air (from the garden's
 //   end to what it sees, or the far edge of the sky), and each bit of air asks the map "am I in a
 //   cloud's shadow?"; the air thins with height. Lit air beyond the average adds the sun's light,
@@ -34,22 +42,23 @@ import { sunTint, sunHeight } from '../timeOfDay.js';
 export const CLOUD_RAYS = {
   shadow: { size: 1024, reach: 1500 }, // the clouds' shadow map: px a side, m round the house it covers
   deep: 0.6, // a cloud's footprint: its depth away from the house, of its width
-  ragged: { scale: [26, 10], keep: 0.35, from: [0.25, 0.75] }, // the torn edges: the noise's cells across and deep a card; the share kept at the very edge; the thickness over which it goes from that to whole
   fade: { low: 0.3, to: 300 }, // the rays fade going down: their share at the ground, and m up to which they come in
   scale: 0.5, // the march's buffer, times the drawing buffer a side
   steps: 40, // samples along each line of sight
   air: [25, 1300], // m: the march starts past the garden and stops at the sky's far edge
   thin: 900, // m: the air's thickness halves every this much higher (dust and moisture sit low)
-  soft: 10, // m: the shadows' least softness (they soften further from the cloud: the sun is half a degree across)
+  soft: 60, // m: the shafts' least softness (wide and soft, no thin streaks: the user, 2026-12-06) (they soften further from the cloud: the sun is half a degree across)
   average: 6, // the mip the average lit share is read at
   phase: { g: 0.6, ref: 0.69 }, // forward throw; cos(angle to the sun) the strength is set at (the window view)
   light: 0.003, // the light a metre of lit air above the average adds, times the sun's (at the slider's middle)
   dark: 0.0006, // the share a metre of shaded air below the average takes away
   darkMost: 0.12, // the most a shadow band takes away
   open: 0.45, // over the bright open sky, the rays' share (they barely show against it)
-  noon: 0.6, // at noon, the rays' share of their strength early and late (the sun high: less air, shorter shadows)
+  noon: 0.25, // at noon, the rays' share of their strength early and late (the sun high: less air, shorter shadows)
   colour: '#fff4e6', // the scattered sun: white (Mie scattering), as the room's beams
   cover: [0.08, 0.35], // the share of clouds showing over which the rays come in (none in a clear sky)
+  ground: 0.6, // the far land and river: the share of their light that is the sun's (its Cloud shade share lost under a cloud's shadow)
+  house: [0, 6, 0], // m: where the house's own cloud cover is read (the scene's sun follows it)
 };
 
 const VERT = /* glsl */ `
@@ -59,48 +68,49 @@ const VERT = /* glsl */ `
     gl_Position = vec4(position.xy, 0.0, 1.0);
   }`;
 
-// The clouds' shadow map: rgb, the light kept past the cards (each card multiplies it by 1 - its
-// coverage); alpha, the lowest card along the sunlight (MIN blending), as 0.5 + metres toward the
+// The clouds' shadow map: red, the light kept past the cards (each card multiplies it by 1 - its
+// coverage); green, the same for the parts of them seen from the room; alpha, the lowest card along the sunlight (MIN blending), as 0.5 + metres toward the
 // sun / 10000 (1, the clear value, for none).
 const SHADOW = {
   vertexShader: /* glsl */ `
     uniform vec3 toSun;
     varying vec2 vUv;
     varying float vAlong;
+    varying vec3 vWorld;
     void main() {
       vUv = uv;
       vec4 w = modelMatrix * vec4(position, 1.0);
+      vWorld = w.xyz;
       vAlong = dot(w.xyz, toSun);
       gl_Position = projectionMatrix * viewMatrix * w;
     }`,
   fragmentShader: /* glsl */ `
     uniform sampler2D map;
-    uniform sampler2D tThick;
+    uniform sampler2D tSceneDepth;
+    uniform mat4 viewProjection; // the room's camera
     uniform float opacity;
-    uniform float seed;
-    uniform vec2 cells;
-    uniform vec3 ragged; // kept at the edge, from, to
     varying vec2 vUv;
     varying float vAlong;
-    float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-    float noise(vec2 p) {
-      vec2 i = floor(p), f = fract(p);
-      f = f * f * (3.0 - 2.0 * f);
-      return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + 1.0), f.x), f.y);
-    }
+    varying vec3 vWorld;
     void main() {
       float a = texture2D(map, vUv).a * opacity;
-      // the thin edges torn into small gaps
-      float n = 0.65 * noise(vUv * cells + seed) + 0.35 * noise(vUv * cells * 2.3 + seed * 1.7);
-      float thick = texture2D(tThick, vUv).a;
       #ifdef FOOTPRINT
       // the footprint rounded (the card's flat base is no edge of a cloud seen from above)
-      thick *= 1.0 - smoothstep(0.55, 1.0, length((vUv - 0.5) * 2.0));
+      a *= 1.0 - smoothstep(0.55, 1.0, length((vUv - 0.5) * 2.0));
       #endif
-      float keep = mix(ragged.x, 1.0, smoothstep(ragged.y, ragged.z, thick));
-      a *= step(n, keep);
       if (a < 0.02) discard;
-      gl_FragColor = vec4(vec3(a), 0.5 + vAlong / 10000.0);
+      // seen from the room: on screen, and nothing nearer there (the sky behind it, not the room,
+      // the window's frame or the bridge)
+      vec4 c = viewProjection * vec4(vWorld, 1.0);
+      float seen = 0.0;
+      #ifndef OVERHEAD // the clouds overhead are never seen
+      if (c.w > 0.0) {
+        vec3 n = c.xyz / c.w;
+        vec2 s = n.xy * 0.5 + 0.5;
+        if (all(greaterThan(s, vec2(0.0))) && all(lessThan(s, vec2(1.0)))) seen = step(n.z * 0.5 + 0.5, texture2D(tSceneDepth, s).x + 1e-6);
+      }
+      #endif
+      gl_FragColor = vec4(a, a * seen, 0.0, 0.5 + vAlong / 10000.0);
     }`,
 };
 
@@ -121,23 +131,25 @@ const MARCH = /* glsl */ `
   uniform float soft;
   uniform float reach;
   uniform vec2 phase; // g, the phase at the reference angle
+  uniform vec3 house;
   varying vec2 vUv;
-  // How much of the sun the air at p sees past the clouds (1 all .. 0 none), softened by a few taps.
-  float sunSeen(vec3 p) {
+  // How much of the sun p sees past the clouds (1 all .. 0 none), softened by a few taps: past the
+  // seen ones (seen) or all of them.
+  float sunSeen(vec3 p, bool seen) {
     vec4 q = shadowMatrix * vec4(p, 1.0);
     vec2 uv = q.xy * 0.5 + 0.5;
     if (any(lessThan(uv, vec2(0.0))) || any(greaterThan(uv, vec2(1.0)))) return 1.0;
     float along = 0.5 + dot(p, toSun) / 10000.0;
     float low = textureLod(tShadow, uv, 0.0).a; // no mips: lod 0, in a loop
-    float spread = soft + clamp((low - along) * 10000.0 * 0.0087, 0.0, 40.0); // m: half a degree, from the cloud
-    vec2 o = vec2(spread / (2.0 * reach), 0.0);
+    float spread = soft + clamp((low - along) * 10000.0 * 0.0087, 0.0, soft * 2.0); // m: half a degree, from the cloud
+    float r = spread / (2.0 * reach);
     float k = 0.0;
-    for (int i = 0; i < 4; i++) {
-      vec2 d = i == 0 ? o : i == 1 ? -o : i == 2 ? o.yx : -o.yx;
-      vec4 t = textureLod(tShadow, uv + d, 0.0);
-      k += t.a > along ? t.r : 1.0; // only air beyond a card, away from the sun, is in its shadow
+    for (int i = 0; i < 8; i++) {
+      float a = float(i) * 0.785398 + 0.39; // a ring of 8, as a disc's blur (no doubled edges)
+      vec4 t = textureLod(tShadow, uv + r * vec2(cos(a), sin(a)), 0.0);
+      k += t.a > along ? (seen ? t.g : t.r) : 1.0; // only what is beyond a card, away from the sun, is in its shadow
     }
-    return k * 0.25;
+    return k * 0.125;
   }
   void main() {
     float d = texture2D(tDepth, vUv).x;
@@ -147,7 +159,10 @@ const MARCH = /* glsl */ `
     vec3 p = (cameraWorld * vec4(e, 1.0)).xyz;
     bool room = d < 0.99999 && all(greaterThan(p, roomMin)) && all(lessThan(p, roomMax));
     float end = d >= 0.99999 ? air.y : min(length(e), air.y);
-    if (room || end <= air.x) { gl_FragColor = vec4(0.0); return; }
+    if (room || end <= air.x) { gl_FragColor = vec4(0.0); return; } // the room, and the garden (it follows the house's sun)
+    // the far land and river: the sun it gets past every cloud, against the house's
+    float home = sunSeen(house, false);
+    float ground = d < 0.99999 ? sunSeen(p, false) - home : 0.0;
     vec3 dir = normalize(p - eye);
     float g = phase.x;
     float ph = (1.0 - g * g) / pow(1.0 + g * g - 2.0 * g * dot(dir, toSun), 1.5) / phase.y;
@@ -157,10 +172,10 @@ const MARCH = /* glsl */ `
     for (int i = 0; i < ${CLOUD_RAYS.steps}; i++) {
       vec3 s = eye + dir * (air.x + (float(i) + j) * dt);
       float dense = exp2(-max(s.y, 0.0) / thin) * mix(fade.x, 1.0, smoothstep(0.0, fade.y, s.y)); // strongest under the clouds, fading going down
-      lit += sunSeen(s) * dense;
+      lit += sunSeen(s, true) * dense;
       total += dense;
     }
-    gl_FragColor = vec4(lit * dt * ph, total * dt * ph, 0.0, 1.0);
+    gl_FragColor = vec4(lit * dt * ph, total * dt * ph, ground, home);
   }`;
 
 const ADD = {
@@ -179,14 +194,19 @@ const ADD = {
     uniform float dark; // the share a metre of shaded air below it takes away
     uniform float darkMost;
     uniform float open;
+    uniform vec2 ground; // the sun's share of the far land's light, the Cloud shade (the share of the sun a cloud takes)
     varying vec2 vUv;
     void main() {
       vec4 c = texture2D(tDiffuse, vUv);
       #if CLOUD_VIEW == 4
       gl_FragColor = vec4(texture2D(tShadow, vUv).rgb, 1.0); return;
       #endif
-      vec2 r = textureLod(tAir, vUv, 1.0).rg; // m of lit air, m of air (a mip up: the march's jitter smoothed)
+      vec4 r = textureLod(tAir, vUv, 1.0); // m of lit air, m of air (a mip up: the march's jitter smoothed); the far land's sun against the house's
       if (r.y <= 0.0) { gl_FragColor = c; return; } // the room's own, and the garden right outside
+      // the clouds' shadows on the far land and river, and the sun on them while the house is shaded:
+      // it was lit by the house's sun (dimmed by the cloud over the house, index.js), it should be by its own
+      float home = 1.0 - ground.y * (1.0 - r.w);
+      c.rgb *= 1.0 + ground.x * ground.y * r.z / max(1.0 - ground.x + ground.x * home, 0.05);
       vec2 m = textureLod(tAir, vUv, average).rg;
       float share = m.y > 1e-4 ? m.x / m.y : 1.0; // the lit share of the air round about
       float beyond = r.x - share * r.y; // m: + a lit gap's light, - a cloud's shadow
@@ -196,6 +216,8 @@ const ADD = {
       gl_FragColor = vec4(vec3(0.5 + beyond * 0.004 * f), 1.0); return;
       #elif CLOUD_VIEW == 2
       gl_FragColor = vec4(vec3(r.x / max(r.y, 1e-4)), 1.0); return;
+      #elif CLOUD_VIEW == 3
+      gl_FragColor = vec4(vec3(0.5 + 0.5 * r.z), 1.0); return;
       #endif
       vec3 lit = colour * max(beyond, 0.0) * f;
       float shade = min(max(-beyond, 0.0) * dark * f, darkMost);
@@ -209,8 +231,9 @@ const ADD = {
  * lighter the lit gaps, darker the shadows); 'lit' the lit share of the air; 'shadow' the
  * clouds' shadow map. Gives the composer's buffers a depth texture if they have none. Returns
  * { march (right after the scene pass), add (after the watercolour's pigment), setAmount(a)
- * (0..1, 0.5 the designed look; 0 skips both), setHour(h), setSpacing() (none: the clouds space
- * them), setOn(on), hold(on), update(), dispose() }.
+ * (0..1, 0.5 the designed look), setShade(a) (the Cloud shade slider, 0..1: the clouds' shadows on
+ * the far land; both 0 skips both passes), setHour(h), setSpacing() (none: the clouds space them),
+ * setOn(on), hold(on), update(), dispose() }.
  */
 export function createCloudRays(composer, scene, camera, sun, clouds, view = false) {
   const C = CLOUD_RAYS;
@@ -235,11 +258,13 @@ export function createCloudRays(composer, scene, camera, sun, clouds, view = fal
   const right = new THREE.Vector3();
   const centre = new THREE.Vector3();
   const size = new THREE.Vector3();
-  const casts = clouds.cards.map((c, i) => ({
+  // what the room's camera sees, for the clouds seen from it
+  const seen = { tSceneDepth: { value: null }, viewProjection: { value: new THREE.Matrix4() } };
+  const casts = clouds.cards.map((c) => ({
     card: c,
     material: new THREE.ShaderMaterial({
       ...SHADOW,
-      uniforms: { map: { value: c.material.map }, tThick: { value: c.painted.thick }, opacity: { value: 0 }, toSun: { value: toSun }, seed: { value: (i * 7.31) % 100 }, cells: { value: new THREE.Vector2(...C.ragged.scale) }, ragged: { value: new THREE.Vector3(C.ragged.keep, ...C.ragged.from) } },
+      uniforms: { map: { value: c.material.map }, opacity: { value: 0 }, toSun: { value: toSun }, ...seen },
       side: THREE.DoubleSide,
       transparent: true,
       depthTest: false,
@@ -265,8 +290,24 @@ export function createCloudRays(composer, scene, camera, sun, clouds, view = fal
       shadowScene.add(m);
     }
   }
+  // The clouds overhead (cloudLayers.js): their footprints only, never seen.
+  const overhead = (clouds.overhead ?? []).map((o) => {
+    const material = casts[0].material.clone();
+    material.uniforms = { ...casts[0].material.uniforms, map: { value: o.texture }, opacity: { value: 0 } };
+    material.defines = { OVERHEAD: 1 };
+    const mesh = new THREE.Mesh(flat, material);
+    mesh.matrixAutoUpdate = false;
+    mesh.frustumCulled = false;
+    shadowScene.add(mesh);
+    return { o, mesh, material };
+  });
   /** The casts in place: the card's own matrix, and its footprint flat at its base, behind it. */
   const placeCasts = () => {
+    for (const { o, mesh, material } of overhead) {
+      mesh.visible = o.shown > 0.002;
+      material.uniforms.opacity.value = o.shown;
+      mesh.matrix.makeScale(o.w, 1, o.d).setPosition(o.x, o.y, o.z);
+    }
     for (const cast of casts) {
       const c = cast.card;
       const show = c.shown > 0.002;
@@ -303,6 +344,7 @@ export function createCloudRays(composer, scene, camera, sun, clouds, view = fal
       soft: { value: C.soft },
       reach: { value: C.shadow.reach },
       phase: { value: new THREE.Vector2(C.phase.g, hg(C.phase.ref, C.phase.g)) },
+      house: { value: new THREE.Vector3(...C.house) },
     },
     depthTest: false,
     depthWrite: false,
@@ -327,6 +369,8 @@ export function createCloudRays(composer, scene, camera, sun, clouds, view = fal
       renderer.setClearColor(0xffffff, 1);
       renderer.clear();
       renderer.autoClear = false;
+      seen.tSceneDepth.value = readBuffer.depthTexture;
+      seen.viewProjection.value.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
       placeCasts();
       renderer.render(shadowScene, sunCam);
       renderer.autoClear = autoClear;
@@ -351,8 +395,9 @@ export function createCloudRays(composer, scene, camera, sun, clouds, view = fal
         dark: { value: C.dark },
         darkMost: { value: C.darkMost },
         open: { value: C.open },
+        ground: { value: new THREE.Vector2() },
       };
-      this.material = new THREE.ShaderMaterial({ ...ADD, uniforms: this.uniforms, depthTest: false, depthWrite: false, defines: { CLOUD_VIEW: { lit: 2, shadow: 4 }[view] ?? (view ? 1 : 0) } });
+      this.material = new THREE.ShaderMaterial({ ...ADD, uniforms: this.uniforms, depthTest: false, depthWrite: false, defines: { CLOUD_VIEW: { lit: 2, ground: 3, shadow: 4 }[view] ?? (view ? 1 : 0) } });
       this.quad = new FullScreenQuad(this.material);
     }
     render(renderer, writeBuffer, readBuffer) {
@@ -366,13 +411,16 @@ export function createCloudRays(composer, scene, camera, sun, clouds, view = fal
   let hourK = 1;
   let on = true;
   let held = false;
+  let shade = 0;
   const apply = () => {
     // The time of day (timeOfDay.js): the colour follows the sun's; the clouds showing bring the rays in.
     const cover = THREE.MathUtils.smoothstep(clouds.amount(), C.cover[0], C.cover[1]);
     const s = k * cover * hourK;
     add.uniforms.colour.value.set(C.colour).multiply(sunTint(sun)).multiplyScalar(sun.intensity * C.light * s);
     add.uniforms.dark.value = C.dark * s;
-    march.enabled = add.enabled = on && !held && s > 0;
+    const g = clouds.amount() > 0 ? shade : 0; // the clouds' shadows on the far land
+    add.uniforms.ground.value.set(C.ground, g);
+    march.enabled = add.enabled = on && !held && (s > 0 || g > 0);
   };
   return {
     march,
@@ -385,6 +433,11 @@ export function createCloudRays(composer, scene, camera, sun, clouds, view = fal
     /** The time of day: fainter at noon (the sun high), stronger early and late. */
     setHour(h) {
       hourK = THREE.MathUtils.lerp(1, C.noon, THREE.MathUtils.smoothstep(sunHeight(h), 0.3, 1));
+      apply();
+    },
+    /** The Cloud shade slider (0..1): the clouds' shadows on the far land and river. */
+    setShade(a) {
+      shade = THREE.MathUtils.clamp(a, 0, 1);
       apply();
     },
     /** The Ray spacing slider: none here (the clouds space the rays). */
@@ -410,6 +463,9 @@ export function createCloudRays(composer, scene, camera, sun, clouds, view = fal
       for (const c of casts) {
         c.material.dispose();
         c.foot.dispose();
+      }
+      for (const o of overhead) {
+        o.material.dispose();
       }
       flat.dispose();
       add.material.dispose();

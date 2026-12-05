@@ -28,7 +28,9 @@ import { sunTint } from '../timeOfDay.js';
 export const SUN_RAYS = {
   scale: 0.5, // the march's buffer, times the drawing buffer a side
   steps: 40, // samples along each ray through the room
-  strength: 0.18, // light a metre of lit air gives, times the sun's (at the slider's middle), seen at the reference angle
+  // light a metre of lit air gives, times the sun's (at the slider's middle), seen at the reference
+  // angle; 0.18 until the user asked for subtler beams (2026-12-06)
+  strength: 0.11,
   // The thin beams pale cream, the cores white (the user, 2026-12-05: the beams "still look brown"):
   // the colour of sunlight scattered by dust is the sun's own (Mie scattering is white); the gold
   // they had read as brown over the dark wood. They are added after the watercolour's pigment, so

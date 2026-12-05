@@ -314,6 +314,7 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
     bounce?.setAmount(l.sunBounce);
     post.far?.setAmount(layered ? 0 : l.farRays);
     post.cloudRays?.setAmount(layered ? l.farRays : 0);
+    post.cloudRays?.setShade(layered ? l.cloudShade : 0); // the clouds' shadows on the far land
   };
   if (layers) {
     const moving = !debug && !off.has('clouds');

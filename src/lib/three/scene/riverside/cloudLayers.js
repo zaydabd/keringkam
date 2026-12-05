@@ -13,6 +13,11 @@
 //   thick grey cloud covers, the bright white edges barely).
 // - Seen toward the sun, a cloud is lit from behind: its thick body greyer, its thin edges and
 //   wisps bright (the silver lining), by how close it is to the sun (each card's thickness map).
+// - Overhead: clouds above the house, out of sight from the window (the user, 2026-12-06: "the
+//   shadow and reflections on the river and clouds above the house affecting the god rays at the
+//   house"). Never drawn; only their shadows: they drift with the wind across the river, the far
+//   bank, the bridge and the Assembly (post/cloudRays.js), and over the house they dim its sun (the
+//   cover). The far cards sit too far out for their shadows to reach the land in view.
 // Every number is a design choice.
 
 import * as THREE from 'three';
@@ -45,7 +50,38 @@ export const CLOUD_LAYERS = {
   // Seen toward the sun (the angle from it: full at near, none past far, degrees): the thick body
   // times grey, the thin edges brighter by rim.
   back: { near: 8, far: 55, grey: 0.72, rim: 0.7 },
+  // The clouds overhead (shadows only): how many, m wide, m high (a fair-weather cumulus's base),
+  // the m-wide square they repeat in, and how much a thick middle covers the sun.
+  overhead: { count: 28, width: [300, 650], height: [700, 1000], tile: 3000, thick: 0.85 },
 };
+
+/** A cumulus seen from below as a footprint: lumpy, soft at the edge. Returns { texture, alpha {w, h, data} }. */
+function paintFootprint(r) {
+  const N = 96;
+  const c = document.createElement('canvas');
+  c.width = c.height = N;
+  const g = c.getContext('2d', { willReadFrequently: true });
+  const lumps = 4 + Math.floor(r() * 4);
+  for (let i = 0; i < lumps; i++) {
+    const a = r() * Math.PI * 2;
+    const d = i === 0 ? 0 : (0.12 + r() * 0.18) * N;
+    const x = N / 2 + Math.cos(a) * d;
+    const y = N / 2 + Math.sin(a) * d;
+    const rad = (i === 0 ? 0.3 : 0.14 + r() * 0.12) * N;
+    const k = g.createRadialGradient(x, y, 0, x, y, rad);
+    k.addColorStop(0, 'rgba(255,255,255,1)');
+    k.addColorStop(0.55, 'rgba(255,255,255,0.85)');
+    k.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = k;
+    g.fillRect(0, 0, N, N);
+  }
+  const img = g.getImageData(0, 0, N, N).data;
+  const data = new Float32Array(N * N);
+  for (let i = 0; i < N * N; i++) data[i] = img[i * 4 + 3] / 255;
+  const texture = new THREE.CanvasTexture(c);
+  texture.colorSpace = THREE.NoColorSpace;
+  return { texture, alpha: { w: N, h: N, data } };
+}
 
 // Each card's material: the painted card, lit from behind by how close it is to the sun.
 const BACKLIT = {
@@ -60,8 +96,9 @@ const BACKLIT = {
 
 /**
  * The cloud cards for the sky (OUTSIDE_THEME.sky's colours and pattern `style`), each drawn at
- * `colour` (the dome's keyed brightness). Returns { group, cards, setCover(c), update(t, dt,
- * { wind, camera }), cover(toSun) (0 clear .. 1 behind a thick cloud, eased in update), dispose }.
+ * `colour` (the dome's keyed brightness). Returns { group, cards, overhead (the clouds above the
+ * house, shadows only: each { texture, x, z, w, y, shown }), setCover(c), update(t, dt,
+ * { wind, camera, toSun }), cover() (0 clear .. 1 behind a thick cloud, eased in update), dispose }.
  */
 export function createCloudLayers({ seed, style, colour, sun = null }) {
   const L = CLOUD_LAYERS;
@@ -117,6 +154,43 @@ export function createCloudLayers({ seed, style, colour, sun = null }) {
       cards.push({ mesh, material, painted, distance, w, h, base, azimuth, rank, back, shown: 0, want: 0 });
     }
   }
+  // The clouds overhead: scattered over a square that repeats, its middle above the house along the
+  // sunlight (so their shadows always fall round the house), shown in an order as the cards.
+  const O = L.overhead;
+  const looks = [0, 1, 2, 3].map(() => paintFootprint(r));
+  const overhead = [];
+  for (let i = 0; i < O.count; i++) {
+    const w = THREE.MathUtils.lerp(O.width[0], O.width[1], r());
+    overhead.push({ ...looks[i % looks.length], u: r() * O.tile, v: r() * O.tile, x: 0, z: 0, w, d: w * (0.7 + r() * 0.5), y: THREE.MathUtils.lerp(O.height[0], O.height[1], r()), rank: (i + r() * 0.5) / O.count, shown: 0, want: 0 });
+  }
+  const drift = new THREE.Vector2(); // m the overhead clouds have moved, x z
+  const local2 = new THREE.Vector2();
+  const wrap = (a, mid) => mid + THREE.MathUtils.euclideanModulo(a - mid + O.tile / 2, O.tile) - O.tile / 2;
+  /** The overhead clouds in place over the house along `sunWay`. */
+  const placeOverhead = (sunWay) => {
+    const lift = 1 / Math.max(sunWay.y, 0.15);
+    for (const o of overhead) {
+      o.x = wrap(o.u + drift.x, sunWay.x * o.y * lift);
+      o.z = wrap(o.v + drift.y, sunWay.z * o.y * lift);
+    }
+  };
+  /** How much the overhead clouds cover the sun seen from the house (0..1). */
+  const overheadCover = (sunWay) => {
+    if (sunWay.y <= 0.05) return 0;
+    let most = 0;
+    for (const o of overhead) {
+      if (o.shown <= 0) continue;
+      const t = o.y / sunWay.y;
+      const u = (sunWay.x * t - o.x) / o.w + 0.5;
+      const v = (sunWay.z * t - o.z) / o.d + 0.5;
+      if (u < 0 || u > 1 || v < 0 || v > 1) continue;
+      const A = o.alpha;
+      most = Math.max(most, A.data[Math.min(A.h - 1, Math.floor(v * A.h)) * A.w + Math.min(A.w - 1, Math.floor(u * A.w))] * O.thick * o.shown);
+    }
+    return most;
+  };
+  placeOverhead(toSun);
+
   const cosNear = Math.cos(THREE.MathUtils.degToRad(L.back.near));
   const cosFar = Math.cos(THREE.MathUtils.degToRad(L.back.far));
   /** How close the card is to the sun, seen from the house (0 far .. 1 near): its light from behind. */
@@ -160,10 +234,13 @@ export function createCloudLayers({ seed, style, colour, sun = null }) {
   return {
     group,
     cards,
+    overhead,
     /** The Clouds slider: 0 a clear sky .. 1 all the cards. */
     setCover(k) {
       const n = THREE.MathUtils.clamp(k, 0, 1) * count;
       order.forEach((c, i) => (c.want = THREE.MathUtils.clamp(n - i, 0, 1)));
+      const m = THREE.MathUtils.clamp(k, 0, 1) * O.count;
+      overhead.forEach((o, i) => (o.want = THREE.MathUtils.clamp(m - i, 0, 1)));
     },
     /** The share of the sky's clouds now showing (0..1). */
     amount: () => cards.reduce((s, c) => s + c.shown, 0) / count,
@@ -173,7 +250,11 @@ export function createCloudLayers({ seed, style, colour, sun = null }) {
           c.material.opacity = c.shown = c.want;
           c.back.value = backOf(c);
         }
-        if (toSun) cover = Math.max(0, ...cards.map((c) => coverOf(c, toSun)));
+        for (const o of overhead) o.shown = o.want;
+        if (toSun) {
+          placeOverhead(toSun);
+          cover = Math.max(overheadCover(toSun), ...cards.map((c) => coverOf(c, toSun)));
+        }
         return;
       }
       dt = Math.min(dt, 0.1);
@@ -195,8 +276,15 @@ export function createCloudLayers({ seed, style, colour, sun = null }) {
         place(c);
         c.back.value = backOf(c);
       }
+      // The clouds overhead go the wind's own way (world x z), at the same speed.
+      const way = wind?.way();
+      const wl = way ? Math.hypot(way.x, way.y) : 0;
+      if (wl > 1e-6) drift.addScaledVector(local2.set(way.x, way.y), (Math.abs(speed) * dt) / wl);
+      else drift.x += Math.abs(speed) * dt;
+      for (const o of overhead) o.shown += THREE.MathUtils.clamp(o.want - o.shown, -dt / L.fade, dt / L.fade);
       if (toSun) {
-        const now = Math.max(0, ...cards.map((c) => coverOf(c, toSun)));
+        placeOverhead(toSun);
+        const now = Math.max(overheadCover(toSun), ...cards.map((c) => coverOf(c, toSun)));
         cover += (now - cover) * (1 - Math.exp(-dt / L.coverFollow));
       }
     },
@@ -209,6 +297,7 @@ export function createCloudLayers({ seed, style, colour, sun = null }) {
         c.painted.texture.dispose();
         c.painted.thick.dispose();
       }
+      for (const o of looks) o.texture.dispose();
     },
   };
 }
