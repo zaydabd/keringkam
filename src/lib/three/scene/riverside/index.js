@@ -302,7 +302,7 @@ export function createRiverside({ gradientMap, seed = 0, fog, haze = OUTSIDE_THE
     disposables.push(skyMat);
     group.add(sky);
     if (mode !== 'silhouette' && mode !== 'clay') {
-      clouds = createCloudLayers({ seed: 91 + skySeed, style: OUTSIDE_THEME.sky[OUTSIDE_THEME.sky.style], colour: skyMat.color });
+      clouds = createCloudLayers({ seed: 91 + skySeed, style: OUTSIDE_THEME.sky[OUTSIDE_THEME.sky.style], colour: skyMat.color, sun });
       clouds.group.visible = false; // the scene picks the sky (scene/index.js)
       group.add(clouds.group);
       disposables.push(clouds);
