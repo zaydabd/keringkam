@@ -37,13 +37,15 @@ export const LEAF_BITS_START = 0.5;
 export const SUN_RAYS_START = 0.5;
 /** The Curtain glow slider: the sun through the curtains and valances (curtainGlow.js), 0 none .. 1; 0.5 is the designed look. */
 export const CURTAIN_GLOW_START = 0.5;
+/** The Sun bounce slider: the sun patches' light thrown back into the room (sunBounce.js), 0 none .. 1; 0.5 is the designed look. */
+export const SUN_BOUNCE_START = 0.5;
 const STORE = 'keringkam.look';
 const KEYS = Object.keys(LOOK);
 
 /**
  * The switches: all on but the sine (the wind slider sets the wind), as saved in this browser, and
  * the slider's `windStrength`. For captures,
- * ?mix=off, ?sway=off (the wind), ?breeze=sine | slider, ?gust=0..1 (the slider), ?lean=1..4, ?pickup=0..1, ?curtains=0..2, ?bits=0..1, ?rays=0..1, ?glow=0..1 and ?blend=none | on | shadows,bounce (the blend switches named are
+ * ?mix=off, ?sway=off (the wind), ?breeze=sine | slider, ?gust=0..1 (the slider), ?lean=1..4, ?pickup=0..1, ?curtains=0..2, ?bits=0..1, ?rays=0..1, ?glow=0..1, ?sunbounce=0..1 and ?blend=none | on | shadows,bounce (the blend switches named are
  * on, the rest off)
  * win over the saved ones without saving.
  */
@@ -56,6 +58,7 @@ export function loadLook() {
   look.leafBits = LEAF_BITS_START;
   look.rays = SUN_RAYS_START;
   look.curtainGlow = CURTAIN_GLOW_START;
+  look.sunBounce = SUN_BOUNCE_START;
   try {
     const saved = JSON.parse(localStorage.getItem(STORE) ?? '{}');
     for (const k of KEYS) if (typeof saved[k] === 'boolean') look[k] = saved[k];
@@ -65,6 +68,7 @@ export function loadLook() {
     if (typeof saved.leafBits === 'number') look.leafBits = Math.min(1, Math.max(0, saved.leafBits));
     if (typeof saved.rays === 'number') look.rays = Math.min(1, Math.max(0, saved.rays));
     if (typeof saved.curtainGlow === 'number') look.curtainGlow = Math.min(1, Math.max(0, saved.curtainGlow));
+    if (typeof saved.sunBounce === 'number') look.sunBounce = Math.min(1, Math.max(0, saved.sunBounce));
     if (typeof saved.curtains === 'number') look.curtains = Math.min(CURTAINS.max, Math.max(CURTAINS.min, saved.curtains));
   } catch {
     // storage blocked or not there (tools under Node): the defaults
@@ -79,6 +83,7 @@ export function loadLook() {
   if (p.has('bits')) look.leafBits = Math.min(1, Math.max(0, Number(p.get('bits')) || 0)); // ?bits=0..1 (off: none made)
   if (p.has('rays')) look.rays = Math.min(1, Math.max(0, Number(p.get('rays')) || 0)); // ?rays=0..1 (?off=rays: not made)
   if (p.has('glow')) look.curtainGlow = Math.min(1, Math.max(0, Number(p.get('glow')) || 0)); // ?glow=0..1 (?off=glow: not made)
+  if (p.has('sunbounce')) look.sunBounce = Math.min(1, Math.max(0, Number(p.get('sunbounce')) || 0)); // ?sunbounce=0..1 (?off=sunbounce: not made)
   if (p.has('gust')) look.windStrength = Math.min(1, Math.max(0, Number(p.get('gust')) || 0)); // ?gust=0..1: the slider
   const blend = p.get('blend');
   if (blend != null) {
@@ -90,7 +95,7 @@ export function loadLook() {
 
 export function saveLook(look) {
   try {
-    localStorage.setItem(STORE, JSON.stringify({ ...Object.fromEntries(KEYS.map((k) => [k, !!look[k]])), windStrength: look.windStrength, lean: look.lean, pickup: look.pickup, curtains: look.curtains, leafBits: look.leafBits, rays: look.rays, curtainGlow: look.curtainGlow }));
+    localStorage.setItem(STORE, JSON.stringify({ ...Object.fromEntries(KEYS.map((k) => [k, !!look[k]])), windStrength: look.windStrength, lean: look.lean, pickup: look.pickup, curtains: look.curtains, leafBits: look.leafBits, rays: look.rays, curtainGlow: look.curtainGlow, sunBounce: look.sunBounce }));
   } catch {
     // storage blocked: the switches last until the page closes
   }

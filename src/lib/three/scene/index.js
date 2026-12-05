@@ -57,6 +57,7 @@ import { applyTones } from './tones.js';
 import { applyWind } from './wind.js';
 import { createLeafBits } from './leafBits.js';
 import { applyCurtainGlow } from './curtainGlow.js';
+import { createSunBounce } from './sunBounce.js';
 import { createSunDust } from './sunDust.js';
 import { sceneOptions } from '../../utils/urlOptions.js';
 import { createLights } from './stage/lights.js';
@@ -158,6 +159,7 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
     // The wind stirs the fabrics where they hang free (wind.js addCloth). They are draped in
     // Workers, so this comes after the scene is made and the wind is set up below.
     onFabricsMade(meshes) {
+      for (const m of meshes ?? []) bounce?.add(m); // lit by the sun patches too (sunBounce.js)
       const most = wind?.addCloth(meshes);
       if (most) console.info('[cloth]', JSON.stringify(most)); // m each moves at most
     },
@@ -267,6 +269,14 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
   // clay or debug, or with ?off=glow.
   const glow = clay || debug || off.has('glow') ? null : applyCurtainGlow({ materials: [roomMesh('sheer')?.material, roomMesh('valance')?.material], sun, amount: looks.curtainGlow });
   if (glow) items.push(glow);
+  // The sun patches on the floor light the room around them (sunBounce.js): the room, its plants,
+  // and its fabrics once draped (onFabricsMade). Not in clay or debug, or with ?off=sunbounce.
+  const bounce = clay || debug || off.has('sunbounce') ? null : own(createSunBounce({ renderer, sun, amount: looks.sunBounce }));
+  if (bounce) {
+    bounce.add(house.group.getObjectByName('room'));
+    bounce.add(house.roomPlants);
+    items.push(bounce);
+  }
   const meter = own(createMeter(renderer));
   let metered = false;
   let meterToken = 0;
@@ -386,8 +396,15 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
     poseOf(name, poseCam);
     poseCam.updateMatrixWorld();
     const token = ++meterToken; // only the latest reading counts
-    meter
-      .measure(scene, poseCam)
+    // The sun's light passed on (the curtains' glow, the patches' bounce) is left out of the
+    // reading, so it brightens the room instead of the exposure taking it back (the user, round 2
+    // of the god rays: "it should make things really white/bright").
+    glow?.hold(true);
+    bounce?.hold(true);
+    const reading = meter.measure(scene, poseCam); // draws now, reads back later
+    glow?.hold(false);
+    bounce?.hold(false);
+    reading
       .then((average) => {
         if (token !== meterToken || destroyed) return;
         exposureTarget = exposureParam ?? meter.exposureFor(average, L.exposureEV + SHOTS[name].ev);
@@ -542,6 +559,7 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
       post.rays?.setAmount(next.rays);
       dust?.setAmount(next.rays);
       glow?.setAmount(next.curtainGlow);
+      bounce?.setAmount(next.sunBounce);
     },
     /**
      * Changes the graphics settings while the page runs (quality.js). Returns whether the page must

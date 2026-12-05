@@ -134,6 +134,21 @@
         oninput={(e) => onchange({ ...look, curtainGlow: Number(e.currentTarget.value) }, 'curtainGlow')}
       />
     </label>
+    <!-- The sun patches' light thrown back into the room (sunBounce.js): how much, 0 none. -->
+    <label class="slider">
+      <span>
+        Sun bounce
+        <small>{look.sunBounce > 0 ? `${Math.round(look.sunBounce * 100)}%, the sun patches light the room.` : 'None.'}</small>
+      </span>
+      <input
+        type="range"
+        min="0"
+        max="1"
+        step="0.05"
+        value={look.sunBounce}
+        oninput={(e) => onchange({ ...look, sunBounce: Number(e.currentTarget.value) }, 'sunBounce')}
+      />
+    </label>
     <p class="note">Colour mix reloads the page; the rest change at once.</p>
   </section>
 {/if}
