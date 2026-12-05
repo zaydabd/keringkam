@@ -156,7 +156,7 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
   const looks = lookSwitches ?? loadLook();
   // The time of day (timeOfDay.js): the sun's and the sky's colours, from the Look panel's slider.
   // Set before anything that reads the sun's colour is made. Not in the clay theme (grey lights).
-  const time = clay ? null : createTimeOfDay({ sun, sky, side });
+  const time = clay ? null : createTimeOfDay({ sun, sky, side, move: params.get('sunpath') !== 'fixed' });
   let hour = looks.hour;
   time?.set(hour);
   if (clay) scene.background = new THREE.Color(CLAY_LOOK.colour).multiplyScalar(LIGHT);
@@ -190,7 +190,7 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
   // Outside: the Sarawak River at Kuching (riverside/index.js). ?off=outside hides it (the windows
   // then show plain daylight). ?debug=flat and ?debug=silhouette also apply to it.
   const outsideAt = performance.now();
-  const landscape = own(createRiverside({ gradientMap, seed, fog: scene.fog, haze: AIR.daylight, light: LIGHT, key: AIR.key, sun: sun.position.clone().sub(sun.target.position), mode: clay ? 'clay' : debug === 'flat' || debug === 'silhouette' ? debug : undefined, stage, flora, layout: params.get('layout'), grass: params.get('grass') }));
+  const landscape = own(createRiverside({ gradientMap, seed, fog: scene.fog, haze: AIR.daylight, light: LIGHT, key: AIR.key, sun: sun.userData.toSun, mode: clay ? 'clay' : debug === 'flat' || debug === 'silhouette' ? debug : undefined, stage, flora, layout: params.get('layout'), grass: params.get('grass') }));
   const outsideMs = performance.now() - outsideAt;
   if (clay) scene.fog = null; // no haze
   landscape.group.visible = !off.has('outside');
@@ -198,7 +198,7 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
   landscape.setWaterView({ 'water-normal': 1, 'water-fresnel': 2, 'water-filter': 3, 'water-reflection': 4, 'water-body': 5, 'water-crest': 6, 'water-lost': 7, 'water-foam': 8, 'water-wind': 9 }[debug] ?? 0);
   // The plants outside (the riverside's and the garden's) share the scene's sun; ?plantsun=old
   // keeps their own light (FOLIAGE_SUN, behind the viewer), to compare. The room's plants keep it.
-  const toSun = sun.position.clone().sub(sun.target.position);
+  const toSun = sun.userData.toSun; // follows the sun through the day (timeOfDay.js)
   if (params.get('plantsun') !== 'old') {
     for (const root of [landscape.group, house.outsidePlants]) if (root) setFoliageSun(root, toSun);
   }
@@ -216,7 +216,7 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
     roots: [landscape.group, house.outsidePlants],
     materials: house.outsideMaterials,
     lawn: house.outsideGround?.color,
-    toSun,
+    toSun: sun.userData.design, // painted once, for the sun as designed
     look: looks,
   }));
   if (blend) console.info('[blend]', JSON.stringify(blend.stats));
@@ -295,7 +295,7 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
   // through each one's setAmount (sunLit below).
   let current = looks; // the Look panel as last set
   const skyDome = landscape.group.getObjectByName('sky');
-  const sunWay = sun.position.clone().sub(sun.target.position).normalize();
+  const sunWay = sun.userData.toSun;
   const layers = landscape.clouds && skyDome?.material?.map ? landscape.clouds : null;
   let layered = false;
   const setSky = (style) => {
@@ -321,6 +321,7 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
     items.push({
       update(t, dt) {
         layers.update(t, moving ? dt : 0, { wind, camera, toSun: sunWay });
+        layers.setSunColour?.(sun.color); // its disc
         landscape.skyMaps.clear.offset.x = landscape.skyMaps.full.offset.x; // the far scraps turn with the dome's
         if (layered) post.cloudRays?.update(); // the rays follow the clouds showing
       },

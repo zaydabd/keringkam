@@ -55,11 +55,11 @@ function trace(m, pts, cx, cy, rx, ry) {
 /**
  * Paints one cumulus `width` px wide at the sky's scale `scale` and `k` times the paint detail, lit
  * from `light` (a unit 2D direction on the card toward the sun, y down), `broken` (0 whole .. 1 in
- * clumps with gaps), `tall` (its height, times the usual). Returns { texture, thick (its thickness map), aspect (height / width), base
+ * clumps with gaps), `tall` (its height, times the usual), `gap` (the gaps between its clumps, of its width: from .. to). Returns { texture, thick (its thickness map), aspect (height / width), base
  * (the share of the height from the top where its flat base is), alpha (a small copy of its
  * coverage and brightness for the cover over the sun: { w, h, data }, 2 values a texel, 0..1) }.
  */
-export function paintCumulusCard(seed, colours, { width, scale, k = 2, light = [-0.35, -0.94], broken = 0, tall = 1 }) {
+export function paintCumulusCard(seed, colours, { width, scale, k = 2, light = [-0.35, -0.94], broken = 0, tall = 1, gap = [0.05, 0.12] }) {
   const P = CUMULUS;
   const C = { lit: css(colours.lit), body: css(colours.body), shade: css(colours.shade), pool: css(colours.pool) };
   const r = rng(seed);
@@ -81,13 +81,13 @@ export function paintCumulusCard(seed, colours, { width, scale, k = 2, light = [
   else {
     const shares = Array.from({ length: n }, () => 0.5 + r());
     const sum = shares.reduce((a, b) => a + b, 0);
-    const gap = w * (0.05 + 0.07 * r());
-    const span = w - gap * (n - 1);
+    const space = w * (gap[0] + (gap[1] - gap[0]) * r());
+    const span = w - space * (n - 1);
     let at = x - w / 2;
     for (const sh of shares) {
       const cw = (span * sh) / sum;
       clumps.push({ cx: at + cw / 2, w: cw, top: cw * tallness * (0.8 + 0.5 * r()) });
-      at += cw + gap;
+      at += cw + space;
     }
   }
 

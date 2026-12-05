@@ -133,6 +133,10 @@ const f = (n) => n.toFixed(5);
  * The water material and its mirror. `level` is the water's height; `layer` is the layer the
  * mirrored camera draws (everything outside except the water itself).
  */
+// The glare path: the sun's height (sine) it is full under and gone above, the lobe's tightness
+// (across: a power, side to side; along: up and down, a sine), its strength (times the sky's pale light).
+const GLARE = { low: 0.35, high: 0.7, across: 250, along: 0.5, strength: 7 };
+
 export function createWater({ level, layer = 2, paint = OUTSIDE_THEME.water.paint, foam = OUTSIDE_THEME.water.foam, shallow = OUTSIDE_THEME.water.shallow, caustic = OUTSIDE_THEME.water.caustic, shapes = OUTSIDE_THEME.water.shapes, bankFoam = OUTSIDE_THEME.water.bankFoam, pierFoam = OUTSIDE_THEME.water.pierFoam, body = OUTSIDE_THEME.water.body, film = OUTSIDE_THEME.water.film, silt = OUTSIDE_THEME.water.silt, filmAmount = OUTSIDE_THEME.water.filmAmount, bodyLight = OUTSIDE_THEME.water.bodyLight, pale = OUTSIDE_THEME.air.daylight, sun = new THREE.Vector3(0, 1, 0), light = 1, key = 1, fog, gain = OUTSIDE_THEME.water.gain, chop = OUTSIDE_THEME.water.chop, streak = OUTSIDE_THEME.water.streak, glint = OUTSIDE_THEME.water.glint, shade = 0.8, reach = 14 }) {
   const target = new THREE.WebGLRenderTarget(2, 2, { type: THREE.HalfFloatType });
   const textureMatrix = new THREE.Matrix4();
@@ -145,7 +149,7 @@ export function createWater({ level, layer = 2, paint = OUTSIDE_THEME.water.pain
       uEta: { value: N_AIR / N_WATER },
       uBody: { value: new THREE.Color(body).multiplyScalar(key) },
       uPale: { value: new THREE.Color(pale).multiplyScalar(light) },
-      uSun: { value: sun.clone().normalize() },
+      uSun: { value: Math.abs(sun.lengthSq() - 1) < 1e-6 ? sun : sun.clone().normalize() }, // a unit one kept: it follows the sun
       uFilm: { value: new THREE.Color(film) },
       uSilt: { value: silt }, // how much of its own hue the reflection loses
       uFilmAmount: { value: filmAmount }, // how much the film tints it
@@ -362,6 +366,15 @@ ${WAVES.map((w) => `        keep = band(p, dpx, dpy, vec2(${f(w.dir[0])}, ${f(w.
         // resolved ripples and broken into dabs by noise.
         float g = pow(max(dot(reflect(-uSun, n * side), V), 0.0), 220.0) * step(0.55, wN(p * 1.7));
         col += uPale * vec3(1.0, 0.93, 0.78) * g * uGlint * strokes;
+        // The glare path under a low sun (early and late it is in the window view, timeOfDay.js): the
+        // ripples turn its light into the eye over a wide lobe, a column of glitter down the river
+        // under it, broken into short dabs across the current that drift with it. None at noon.
+        float low = smoothstep(${f(GLARE.high)}, ${f(GLARE.low)}, uSun.y);
+        vec3 Rs = reflect(-uSun, n * side);
+        float across = max(dot(normalize(Rs.xz + 1e-5), normalize(V.xz + 1e-5)), 0.0); // narrow side to side,
+        float path = pow(across, ${f(GLARE.across)}) * exp(-pow((Rs.y - V.y) / ${f(GLARE.along)}, 2.0)); // long up and down the water
+        float dabs = smoothstep(0.45, 0.75, wN(vec2((p.x - uTime * FS) * 0.5, p.y * 2.6)));
+        col += uPale * vec3(1.0, 0.95, 0.86) * path * dabs * low * ${f(GLARE.strength)};
         // Wind Waker's white: sparse outlined shapes drifting with the current (a thresholded,
         // distorted noise; its edge anti-aliased, faded where the outline is under a pixel), the
         // foam along both banks, and the foam round the piers.

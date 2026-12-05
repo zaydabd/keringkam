@@ -14,7 +14,7 @@ export const FOLIAGE_SUN = new THREE.Vector3(1.5, 3, 2.5).normalize();
  * FOLIAGE_SUN. The scene calls it so the plants outside share the scene's sun.
  */
 export function setFoliageSun(root, dir) {
-  const d = dir.clone().normalize();
+  const d = Math.abs(dir.lengthSq() - 1) < 1e-6 ? dir : dir.clone().normalize(); // a unit one kept: it may follow the sun
   root.traverse((o) => {
     for (const m of [o.material].flat()) if (m?.uniforms?.sunDir) m.uniforms.sunDir.value = d;
   });

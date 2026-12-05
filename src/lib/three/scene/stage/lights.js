@@ -65,5 +65,10 @@ export function createLights(scene, { L, level, size, off, clay }) {
   for (const [name, light] of Object.entries(lights)) if (off.has(name)) light.intensity = 0;
   if (clay) for (const c of [sun.color, sky.color, side.color, hemi.color, hemi.groundColor]) neutral(c);
   sun.userData.reference = sun.color.clone(); // the theme's own sun colour (timeOfDay.js sunTint)
+  // The direction to the sun (unit): shared by everything that follows it as it moves through the
+  // day (timeOfDay.js, changed in place); and where it stands as designed (noon), for what is
+  // painted once (the painted shadows under things outside, blend.js).
+  sun.userData.toSun = sun.position.clone().sub(sun.target.position).normalize();
+  sun.userData.design = sun.userData.toSun.clone();
   return lights;
 }

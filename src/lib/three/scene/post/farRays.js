@@ -203,7 +203,7 @@ export function createFarRays(composer, camera, sun, sky, view = null) {
   const P = F.phase;
   const R = PLAN.room;
   const depths = [composer.renderTarget1, composer.renderTarget2].filter((rt) => !rt.depthTexture).map((rt) => (rt.depthTexture = new THREE.DepthTexture(1, 1)));
-  const toSun = sun.position.clone().sub(sun.target.position).normalize();
+  const toSun = sun.userData.toSun ?? sun.position.clone().sub(sun.target.position).normalize(); // follows the sun (timeOfDay.js)
   const map = sky.material.map;
   sky.updateMatrixWorld();
   const skyInverse = new THREE.Matrix3().setFromMatrix4(sky.matrixWorld).invert();

@@ -38,7 +38,7 @@ export const SUN_RAYS = {
   colour: '#ffe8d0', // thin beams' pale cream, times the sun's strength
   white: '#fff4e6', // the deep cores' white (a touch warm: the tone map rolls off the warm wood under it, so plain white reads cool)
   whiteFrom: [0.15, 0.8], // m of lit air (after the phase): cream below the first, white above the second
-  phase: { g: 0.55, iso: 0.2, ref: 0.66, max: 4 }, // forward throw; the share thrown evenly; cos(angle to the sun) the strength is set at (the seat looking ahead); the most it multiplies by
+  phase: { g: 0.55, iso: 0.2, ref: 0.66, max: 1.6 }, // forward throw; the share thrown evenly; cos(angle to the sun) the strength is set at (the seat looking ahead); the most it multiplies by (low: with the sun in the window view early and late, more turned the room air between the eye and the window into a haze)
   fade: 3, // m along the light: the beams fade as they come in from the window wall
   start: 0.4, // m: no beam this close to the eye (fades in to 1 m)
   inset: 0.03, // m inside the walls, floor and ceiling
@@ -194,7 +194,7 @@ export function createSunRays(composer, camera, sun) {
   const depths = [composer.renderTarget1, composer.renderTarget2].map((rt) => (rt.depthTexture = new THREE.DepthTexture(1, 1)));
   const shadow = sunShadowUniforms(sun);
   const R = PLAN.room;
-  const toSun = sun.position.clone().sub(sun.target.position).normalize();
+  const toSun = sun.userData.toSun ?? sun.position.clone().sub(sun.target.position).normalize(); // follows the sun (timeOfDay.js)
   const acrossU = new THREE.Vector3(0, 1, 0).cross(toSun).normalize();
   const acrossV = toSun.clone().cross(acrossU).normalize();
   const S = SUN_RAYS;

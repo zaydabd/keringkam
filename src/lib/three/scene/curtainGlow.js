@@ -34,7 +34,7 @@ export const CURTAIN_GLOW = {
 export function applyCurtainGlow({ materials, sun, amount = 0.5 }) {
   const shadow = sunShadowUniforms(sun);
   const G = CURTAIN_GLOW;
-  const toSun = sun.position.clone().sub(sun.target.position).normalize();
+  const toSun = sun.userData.toSun ?? sun.position.clone().sub(sun.target.position).normalize(); // follows the sun (timeOfDay.js)
   const uniforms = {
     ...shadow.uniforms,
     glowSun: { value: toSun },

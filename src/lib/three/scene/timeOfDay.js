@@ -8,8 +8,12 @@
 // sun about 5,500 K), tuned by eye.
 // The sky's light through the windows is the same, a little cooler (the sky is bluer than the
 // sun). The sun is a little dimmer low down; the exposure meter takes care of the rest.
-// Only the colours and the sun's strength change: the sun stays where it is (the patches on the
-// floor are placed by design), and so does the painted sky.
+// The sun moves too (the user, 2026-12-06: the rays "through the gaps" as in the photos, where the
+// sun is low and in view): early and late it sinks into the window view, to the upper right in the
+// morning and the upper left in the late afternoon, and it stands high above the window's frame
+// at noon (where it was placed by design: the patches on the floor then are as they were). Its
+// way is a few points (path) joined by straight lines; the room's patches of sun follow it.
+// ?sunpath=fixed keeps it where it stands at noon.
 // Everything the sun lights reads its colour from the light (the beams, the dust, the curtains'
 // glow, the floor's bounce, the far rays); sunTint() gives the change from the theme's own sun
 // colour, for those whose colours were designed against it. Every number is a design choice.
@@ -26,7 +30,36 @@ export const TIME_OF_DAY = {
   warm: [0.05, 0.8], // the sun's height (sine) over which it goes from the first to the second
   sky: 900, // K: how much cooler the sky's light is than the sun's
   dim: 0.7, // the sun's strength at the horizon, times its own (1 high up)
+  // The sun's way: [hour, degrees to the right of straight out of the back windows (-z), degrees
+  // above the horizon]. Noon: the room's designed sun (stage/lights.js). Early and late it is in
+  // the window view (which looks a little left of straight out): its upper right at 7:30, its
+  // upper left at 5 pm.
+  path: [
+    [7, 18, 11],
+    [7.5, 14, 18],
+    [9, 6, 32],
+    [10.5, -6, 42],
+    [12, -16.7, 46.5],
+    [13.5, -15, 42],
+    [15, -12, 33],
+    [17, -10, 21],
+    [18, -9, 12],
+  ],
 };
+
+/** The direction to the sun (world, unit) at `hour`, into `out`. */
+export function sunAt(hour, out = new THREE.Vector3()) {
+  const P = TIME_OF_DAY.path;
+  const h = THREE.MathUtils.clamp(hour, P[0][0], P[P.length - 1][0]);
+  let i = 0;
+  while (i < P.length - 2 && h > P[i + 1][0]) i++;
+  const [h0, a0, e0] = P[i];
+  const [h1, a1, e1] = P[i + 1];
+  const t = (h - h0) / (h1 - h0);
+  const a = THREE.MathUtils.degToRad(THREE.MathUtils.lerp(a0, a1, t));
+  const e = THREE.MathUtils.degToRad(THREE.MathUtils.lerp(e0, e1, t));
+  return out.set(Math.sin(a) * Math.cos(e), Math.sin(e), -Math.cos(a) * Math.cos(e));
+}
 
 /** The colour of a blackbody at `k` kelvin (Tanner Helland's fit), brightest channel 1, into `out`. */
 export function kelvinColour(k, out = new THREE.Color()) {
@@ -65,18 +98,25 @@ export function sunTint(sun, out = new THREE.Color()) {
 }
 
 /**
- * The time of day for the room's lights (stage/lights.js: the sun and the sky's two lights).
- * Returns { set(hour), setShade(s), shade() }.
+ * The time of day for the room's lights (stage/lights.js: the sun and the sky's two lights). The
+ * sun moves along its way (sunAt) unless `move` is false; everything that follows it reads
+ * sun.userData.toSun (the direction to it, unit, changed in place). Returns { set(hour),
+ * setShade(s), shade() }.
  */
-export function createTimeOfDay({ sun, sky, side }) {
+export function createTimeOfDay({ sun, sky, side, move = true }) {
   const T = TIME_OF_DAY;
   const base = { sun: sun.intensity };
+  const reach = sun.position.distanceTo(sun.target.position);
   let level = 1;
   let shade = 1;
   const apply = () => (sun.intensity = base.sun * level * shade);
   return {
     set(hour) {
       const k = sunKelvin(hour);
+      if (move) {
+        sunAt(hour, sun.userData.toSun);
+        sun.position.copy(sun.target.position).addScaledVector(sun.userData.toSun, reach);
+      }
       kelvinColour(k, sun.color);
       level = THREE.MathUtils.lerp(T.dim, 1, THREE.MathUtils.smoothstep(sunHeight(hour), 0.1, 0.6));
       for (const l of [sky, side]) kelvinColour(k + T.sky, l.color);
