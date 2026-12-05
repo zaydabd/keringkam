@@ -149,6 +149,21 @@
         oninput={(e) => onchange({ ...look, sunBounce: Number(e.currentTarget.value) }, 'sunBounce')}
       />
     </label>
+    <!-- The glow on the bright parts (post/bloom.js): how much, 0 none. -->
+    <label class="slider">
+      <span>
+        Glow
+        <small>{look.bloom > 0 ? `${Math.round(look.bloom * 100)}%, the brightest parts shine.` : 'None.'}</small>
+      </span>
+      <input
+        type="range"
+        min="0"
+        max="1"
+        step="0.05"
+        value={look.bloom}
+        oninput={(e) => onchange({ ...look, bloom: Number(e.currentTarget.value) }, 'bloom')}
+      />
+    </label>
     <p class="note">Colour mix reloads the page; the rest change at once.</p>
   </section>
 {/if}

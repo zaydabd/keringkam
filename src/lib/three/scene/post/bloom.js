@@ -1,0 +1,181 @@
+// Glow on the bright parts only (the user, round 2 of the god rays: bright white beams that "make
+// things really white/bright"). After .claude/skills/threejs-bloom: bloom is the eye's and the
+// lens's answer to very bright light, so it works on the scene's linear light before the tone map,
+// with its threshold judged on exposed values (what will show as near white), and adds back before
+// the tone map, so a glow over a bright part rolls off to white with it instead of greying.
+// Only what is brighter than the threshold glows: the beams' white cores, the sun patches, the
+// curtains with the sun behind them. The view outside (its pixels carry scene/mix.js's mark) is
+// left out unless `outside` says otherwise: the sky is bright everywhere and would haze the
+// window (the user's "no haze").
+// The blur is the usual pyramid (the Call of Duty way, Jimenez 2014): the bright parts at half
+// size, halved again and again with a 4-tap box, then built back up with a 3 x 3 tent, each level
+// adding the one below; the number of levels follows the screen height, so the glow's size on
+// screen does not change with resolution. The alpha marks (the outside, the fabrics) pass through.
+// The Look panel's "Glow" slider sets its strength (0: the pass is skipped). Every number is a
+// design choice.
+
+import * as THREE from 'three';
+import { Pass, FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
+import { OUTSIDE_ALPHA } from '../mix.js';
+
+export const BLOOM = {
+  threshold: 0.6, // exposed linear light, luminance: brighter than this glows (the sun patches and the beams; lit walls stay under it)
+  knee: 0.5, // the soft start, a share of the threshold
+  strength: 0.6, // the glow added (at the slider's middle)
+  spread: 0.85, // how much each wider level adds: higher, a wider glow
+  smallest: 14, // px: the smallest level's height, which sets how many levels
+  outside: 0, // the view outside's share (0: none)
+};
+
+const VERTEX = /* glsl */ `
+  varying vec2 vUv;
+  void main() {
+    vUv = uv;
+    gl_Position = vec4(position.xy, 0.0, 1.0);
+  }`;
+
+const EXTRACT = /* glsl */ `
+  uniform sampler2D tDiffuse;
+  uniform vec2 texel; // the source's
+  uniform float threshold, knee, exposure, outsideAlpha, outside;
+  varying vec2 vUv;
+  vec3 bright(vec2 uv) {
+    vec4 c = texture2D(tDiffuse, uv);
+    float out_ = 1.0 - smoothstep(0.004, 0.008, abs(c.a - outsideAlpha)); // 1 on the view outside
+    float l = dot(c.rgb, vec3(0.2126, 0.7152, 0.0722)) * exposure;
+    float k = threshold * knee;
+    float s = clamp(l - threshold + k, 0.0, 2.0 * k);
+    s = s * s / (4.0 * k + 1e-5);
+    return c.rgb * (max(s, l - threshold) / max(l, 1e-5)) * mix(1.0, outside, out_);
+  }
+  void main() {
+    // Four taps over the 2 x 2 it halves (no single bright pixel flickers in and out).
+    vec2 h = texel * 0.5;
+    gl_FragColor = vec4(0.25 * (bright(vUv + vec2(-h.x, -h.y)) + bright(vUv + vec2(h.x, -h.y)) + bright(vUv + vec2(-h.x, h.y)) + bright(vUv + h)), 1.0);
+  }`;
+
+const DOWN = /* glsl */ `
+  uniform sampler2D tDiffuse;
+  uniform vec2 texel; // the source's
+  varying vec2 vUv;
+  void main() {
+    vec2 h = texel;
+    gl_FragColor = vec4(0.25 * (texture2D(tDiffuse, vUv + vec2(-h.x, -h.y)).rgb + texture2D(tDiffuse, vUv + vec2(h.x, -h.y)).rgb
+      + texture2D(tDiffuse, vUv + vec2(-h.x, h.y)).rgb + texture2D(tDiffuse, vUv + h).rgb), 1.0);
+  }`;
+
+const UP = /* glsl */ `
+  uniform sampler2D tDiffuse; // the level below, built up
+  uniform sampler2D tLevel; // this level, down
+  uniform vec2 texel; // the level below's
+  uniform float spread;
+  varying vec2 vUv;
+  void main() {
+    vec2 h = texel;
+    vec3 t = 4.0 * texture2D(tDiffuse, vUv).rgb
+      + 2.0 * (texture2D(tDiffuse, vUv + vec2(h.x, 0.0)).rgb + texture2D(tDiffuse, vUv - vec2(h.x, 0.0)).rgb
+             + texture2D(tDiffuse, vUv + vec2(0.0, h.y)).rgb + texture2D(tDiffuse, vUv - vec2(0.0, h.y)).rgb)
+      + texture2D(tDiffuse, vUv + h).rgb + texture2D(tDiffuse, vUv - h).rgb
+      + texture2D(tDiffuse, vUv + vec2(h.x, -h.y)).rgb + texture2D(tDiffuse, vUv + vec2(-h.x, h.y)).rgb;
+    gl_FragColor = vec4(texture2D(tLevel, vUv).rgb + spread * t / 16.0, 1.0);
+  }`;
+
+const ADD = /* glsl */ `
+  uniform sampler2D tDiffuse;
+  uniform sampler2D tBloom;
+  uniform float strength;
+  varying vec2 vUv;
+  void main() {
+    vec4 c = texture2D(tDiffuse, vUv);
+    gl_FragColor = vec4(c.rgb + strength * texture2D(tBloom, vUv).rgb, c.a); // the marks kept
+  }`;
+
+/** The glow pass (see the top). setAmount(a) is the slider (0..1, 0.5 the designed look; 0 skips it); setExposure(e). */
+export function createBloom() {
+  const B = BLOOM;
+  const shader = (fragmentShader, uniforms) => new THREE.ShaderMaterial({ vertexShader: VERTEX, fragmentShader, uniforms, depthTest: false, depthWrite: false });
+  const extract = shader(EXTRACT, {
+    tDiffuse: { value: null },
+    texel: { value: new THREE.Vector2() },
+    threshold: { value: B.threshold },
+    knee: { value: B.knee },
+    exposure: { value: 1 },
+    outsideAlpha: { value: OUTSIDE_ALPHA },
+    outside: { value: B.outside },
+  });
+  const down = shader(DOWN, { tDiffuse: { value: null }, texel: { value: new THREE.Vector2() } });
+  const up = shader(UP, { tDiffuse: { value: null }, tLevel: { value: null }, texel: { value: new THREE.Vector2() }, spread: { value: B.spread } });
+  const add = shader(ADD, { tDiffuse: { value: null }, tBloom: { value: null }, strength: { value: 0 } });
+  const quad = new FullScreenQuad(extract);
+  const target = () => new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: false });
+  let downs = [];
+  let ups = [];
+  let strength = 0;
+  // The levels add up to about 1 + spread + spread^2 ...: divided out, so the strength is the
+  // glow's own share whatever the number of levels.
+  const norm = () => (1 - B.spread) / (1 - B.spread ** Math.max(1, downs.length));
+
+  const draw = (renderer, material, out) => {
+    quad.material = material;
+    renderer.setRenderTarget(out);
+    quad.render(renderer);
+  };
+
+  const pass = new (class extends Pass {
+    setSize(w, h) {
+      for (const t of [...downs, ...ups]) t.dispose();
+      const levels = Math.max(1, Math.floor(Math.log2(h / 2 / B.smallest)) + 1);
+      downs = [];
+      for (let i = 0; i < levels; i++) {
+        const t = target();
+        t.setSize(Math.max(1, Math.round(w / 2 ** (i + 1))), Math.max(1, Math.round(h / 2 ** (i + 1))));
+        t.texture.name = `glow ${i}`;
+        downs.push(t);
+      }
+      ups = downs.slice(0, -1).map((d) => {
+        const t = target();
+        t.setSize(d.width, d.height);
+        return t;
+      });
+    }
+    render(renderer, writeBuffer, readBuffer) {
+      const src = readBuffer.texture;
+      extract.uniforms.tDiffuse.value = src;
+      extract.uniforms.texel.value.set(1 / readBuffer.width, 1 / readBuffer.height);
+      draw(renderer, extract, downs[0]);
+      for (let i = 1; i < downs.length; i++) {
+        down.uniforms.tDiffuse.value = downs[i - 1].texture;
+        down.uniforms.texel.value.set(0.5 / downs[i - 1].width, 0.5 / downs[i - 1].height);
+        draw(renderer, down, downs[i]);
+      }
+      let below = downs.at(-1);
+      for (let i = downs.length - 2; i >= 0; i--) {
+        up.uniforms.tDiffuse.value = below.texture;
+        up.uniforms.tLevel.value = downs[i].texture;
+        up.uniforms.texel.value.set(1 / below.width, 1 / below.height);
+        draw(renderer, up, ups[i]);
+        below = ups[i];
+      }
+      add.uniforms.tDiffuse.value = src;
+      add.uniforms.tBloom.value = below.texture;
+      add.uniforms.strength.value = strength * norm();
+      draw(renderer, add, this.renderToScreen ? null : writeBuffer);
+    }
+    dispose() {
+      for (const t of [...downs, ...ups]) t.dispose();
+      for (const m of [extract, down, up, add]) m.dispose();
+      quad.dispose();
+    }
+  })();
+
+  return {
+    pass,
+    setAmount(a) {
+      strength = B.strength * THREE.MathUtils.clamp(a, 0, 1) * 2;
+      pass.enabled = strength > 0;
+    },
+    setExposure(e) {
+      extract.uniforms.exposure.value = e;
+    },
+  };
+}

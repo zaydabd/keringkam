@@ -16,6 +16,7 @@ import { INK_MASK_LAYER, CARD_MASK_LAYER, SOFT_INK_LAYER } from '../layers.js';
 import { createAtlas, CELLS } from '../../vegetation/plants/bougainvillea/materials.js';
 import { OUTSIDE_ALPHA } from '../mix.js';
 import { createSunRays } from './sunRays.js';
+import { createBloom } from './bloom.js';
 
 /** Sets a pass's uniforms from a theme section: colours take a hex, vectors an array, the rest a number. */
 function setUniforms(uniforms, values) {
@@ -81,6 +82,10 @@ export function createPost(renderer, scene, camera, { theme, outsideGrade = null
   const pigmentField = createPigmentField(renderer, pigment.uniforms, { detail: paintDetail });
   pigmentField.update(seed);
   if (!off.has('pigment') && !clay) composer.addPass(pigment);
+  // Glow on the bright parts (bloom.js), in linear light before the tone map. Not in the clay
+  // theme, the stage or ?off=bloom.
+  const bloom = clay || stage || off.has('bloom') ? null : createBloom();
+  if (bloom) composer.addPass(bloom.pass);
   // No grade over the screen for now (the user, 2026-12-03: "i dont want a blanket grade on the
   // entire screen"): tone map and encode only. ?grade=on brings back the room's grade and the
   // outside's own (themes/outside.js grade).
@@ -127,7 +132,7 @@ export function createPost(renderer, scene, camera, { theme, outsideGrade = null
   applyQuality();
 
   return {
-    composer, outline, ao, inkPass, rays,
+    composer, outline, ao, inkPass, rays, bloom,
     applyQuality,
     setPixelRatio: (ratio) => composer.setPixelRatio(ratio),
     /** Sizes every pass for a canvas of w x h CSS pixels at the renderer's pixel ratio. */
@@ -146,6 +151,7 @@ export function createPost(renderer, scene, camera, { theme, outsideGrade = null
       finish.uniforms.toneMappingExposure.value = value;
       outline.material.uniforms.exposure.value = value / REFERENCE_EXPOSURE; // its thresholds were tuned at that exposure
       pigment.uniforms.exposure.value = value;
+      bloom?.setExposure(value);
       renderer.toneMappingExposure = value;
     },
     /** The ink's hand and the wash stay on the room when the view turns (toon.js VIEW_FIELD). */
@@ -158,10 +164,11 @@ export function createPost(renderer, scene, camera, { theme, outsideGrade = null
       composer.render(dt);
     },
     /** A pass's name for the ?perf timings. */
-    passName: (pass) => (pass === pigment ? 'pigment' : pass === finish ? 'finish' : pass === smaa ? 'aa' : pass === ao ? 'ao' : pass === rays?.march ? 'rays' : pass === rays?.add ? 'rays-add' : pass instanceof RenderPass ? 'scene' : 'ink'),
+    passName: (pass) => (pass === pigment ? 'pigment' : pass === finish ? 'finish' : pass === smaa ? 'aa' : pass === ao ? 'ao' : pass === rays?.march ? 'rays' : pass === rays?.add ? 'rays-add' : pass === bloom?.pass ? 'glow' : pass instanceof RenderPass ? 'scene' : 'ink'),
     dispose() {
       ao?.dispose(); // GTAOPass's own targets and materials
       rays?.dispose();
+      bloom?.pass.dispose();
       outline.dispose();
       cardAtlas.dispose();
       solid.dispose();

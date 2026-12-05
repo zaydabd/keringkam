@@ -267,6 +267,7 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
   }
   // The curtains and valances glow where the sun shines on their far side (curtainGlow.js). Not in
   // clay or debug, or with ?off=glow.
+  post.bloom?.setAmount(looks.bloom); // the Look panel's Glow slider (post/bloom.js)
   const glow = clay || debug || off.has('glow') ? null : applyCurtainGlow({ materials: [roomMesh('sheer')?.material, roomMesh('valance')?.material], sun, amount: looks.curtainGlow });
   if (glow) items.push(glow);
   // The sun patches on the floor light the room around them (sunBounce.js): the room, its plants,
@@ -560,6 +561,7 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
       dust?.setAmount(next.rays);
       glow?.setAmount(next.curtainGlow);
       bounce?.setAmount(next.sunBounce);
+      post.bloom?.setAmount(next.bloom);
     },
     /**
      * Changes the graphics settings while the page runs (quality.js). Returns whether the page must
