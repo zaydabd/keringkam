@@ -13,7 +13,12 @@
 // plane across the beam), and the beams fade as they come into the room.
 // Drawn at half size, added in linear light before the watercolour, so the beams take the paper
 // like the rest. The Look panel's "Sun rays" slider sets their strength (0: both passes skipped).
-// Every number is a design choice.
+// White-hot beams (the user, round 2: "i want to have bright white kind of beams", "it should make
+// things really white/bright"; they bleach by light, not by a grade): air throws sunlight mostly
+// forward (the Henyey-Greenstein phase, as in Heckel's "On Shaping Light"), so beams grow much
+// brighter as you look toward the sun; and the light's colour runs from the warm gold of thin air to
+// near white where the lit air is deep, so the cores burn white and the tone map's roll-off does
+// the rest. Every number is a design choice.
 
 import * as THREE from 'three';
 import { Pass, FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
@@ -22,8 +27,11 @@ import { PLAN } from '../world/plan.js';
 export const SUN_RAYS = {
   scale: 0.5, // the march's buffer, times the drawing buffer a side
   steps: 40, // samples along each ray through the room
-  strength: 0.075, // light a metre of lit air gives, times the sun's (at the slider's middle)
-  colour: '#ffbe73', // the beams' own warm gold, times the sun's strength (the sun's pale cream read as grey haze)
+  strength: 0.18, // light a metre of lit air gives, times the sun's (at the slider's middle), seen at the reference angle
+  colour: '#ffbe73', // thin beams' warm gold, times the sun's strength (the sun's pale cream read as grey haze)
+  white: '#fff3df', // the deep cores' near white
+  whiteFrom: [0.35, 1.6], // m of lit air (after the phase): gold below the first, white above the second
+  phase: { g: 0.55, iso: 0.2, ref: 0.66, max: 4 }, // forward throw; the share thrown evenly; cos(angle to the sun) the strength is set at (the seat looking ahead); the most it multiplies by
   fade: 3, // m along the light: the beams fade as they come in from the window wall
   start: 0.4, // m: no beam this close to the eye (fades in to 1 m)
   inset: 0.03, // m inside the walls, floor and ceiling
@@ -84,7 +92,8 @@ const MARCH = {
     uniform mat4 cameraWorld;
     uniform vec3 roomMin;
     uniform vec3 roomMax;
-    uniform vec3 colour;
+    uniform vec3 toSun;
+    uniform vec4 phase; // g, iso share, 1 / the phase at the reference angle, max
     uniform float wallZ;
     uniform float intoRoom; // 1 / the light's travel along z a metre
     uniform float fade;
@@ -109,6 +118,9 @@ const MARCH = {
       return 1.0 - streaks.x + streaks.x * smoothstep(0.35, 0.75, n) * 1.8;
     }
 
+    // Henyey-Greenstein (unnormalised; the 1/4pi cancels in the ratio), with an even share.
+    float hg(float c, float g) { return (1.0 - g * g) / pow(1.0 + g * g - 2.0 * g * c, 1.5); }
+
     void main() {
       float d = texture2D(tDepth, vUv).x;
       vec4 v = projectionInverse * vec4(vUv * 2.0 - 1.0, d * 2.0 - 1.0, 1.0);
@@ -124,6 +136,7 @@ const MARCH = {
       float a = max(max(max(lo.x, lo.y), lo.z), start);
       float b = min(min(min(hi.x, hi.y), hi.z), far);
       if (b <= a) { gl_FragColor = vec4(0.0); return; }
+      float ph = min(mix(hg(dot(rd, toSun), phase.x), 1.0, phase.y) * phase.z, phase.w);
       float dt = (b - a) / float(STEPS);
       float j = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
       float sum = 0.0;
@@ -135,7 +148,7 @@ const MARCH = {
         float into = max(p.z - wallZ, 0.0) * intoRoom; // m the light has come into the room
         sum += lit * exp(-into / fade) * streak(p) * smoothstep(start, start + 0.6, t);
       }
-      gl_FragColor = vec4(colour * sum * dt, 1.0);
+      gl_FragColor = vec4(sum * dt * ph, 0.0, 0.0, 1.0); // m of lit air, times the phase
     }`,
 };
 
@@ -150,13 +163,17 @@ const ADD = {
     uniform sampler2D tDiffuse;
     uniform sampler2D tRays;
     uniform vec2 texel; // the blur's step in uv
+    uniform vec3 gold;
+    uniform vec3 white;
+    uniform vec2 whiteFrom;
     varying vec2 vUv;
     void main() {
       vec4 c = texture2D(tDiffuse, vUv);
-      vec3 r = 0.36 * texture2D(tRays, vUv).rgb
-        + 0.16 * (texture2D(tRays, vUv + vec2(texel.x, texel.y)).rgb + texture2D(tRays, vUv + vec2(-texel.x, texel.y)).rgb
-                + texture2D(tRays, vUv + vec2(texel.x, -texel.y)).rgb + texture2D(tRays, vUv - texel).rgb);
-      gl_FragColor = vec4(c.rgb + r, c.a); // alpha marks the outside and the fabrics for later passes: kept
+      float r = 0.36 * texture2D(tRays, vUv).r
+        + 0.16 * (texture2D(tRays, vUv + vec2(texel.x, texel.y)).r + texture2D(tRays, vUv + vec2(-texel.x, texel.y)).r
+                + texture2D(tRays, vUv + vec2(texel.x, -texel.y)).r + texture2D(tRays, vUv - texel).r);
+      vec3 tint = mix(gold, white, smoothstep(whiteFrom.x, whiteFrom.y, r)); // thin air gold, deep cores white
+      gl_FragColor = vec4(c.rgb + tint * r, c.a); // alpha marks the outside and the fabrics for later passes: kept
     }`,
 };
 
@@ -173,8 +190,9 @@ export function createSunRays(composer, camera, sun) {
   const toSun = sun.position.clone().sub(sun.target.position).normalize();
   const acrossU = new THREE.Vector3(0, 1, 0).cross(toSun).normalize();
   const acrossV = toSun.clone().cross(acrossU).normalize();
-  const colour = new THREE.Color();
   const S = SUN_RAYS;
+  const P = S.phase;
+  const hg = (c, g) => (1 - g * g) / Math.pow(1 + g * g - 2 * g * c, 1.5);
   const uniforms = {
     ...shadow.uniforms,
     tDepth: { value: null },
@@ -182,7 +200,8 @@ export function createSunRays(composer, camera, sun) {
     cameraWorld: { value: camera.matrixWorld },
     roomMin: { value: new THREE.Vector3(R.x0 + S.inset, S.inset, R.z0 + S.inset) },
     roomMax: { value: new THREE.Vector3(R.x1 - S.inset, R.top - S.inset, R.z1 - S.inset) },
-    colour: { value: colour },
+    toSun: { value: toSun },
+    phase: { value: new THREE.Vector4(P.g, P.iso, 1 / THREE.MathUtils.lerp(hg(P.ref, P.g), 1, P.iso), P.max) },
     wallZ: { value: R.z0 },
     intoRoom: { value: 1 / Math.max(Math.abs(toSun.z), 0.1) },
     fade: { value: S.fade },
@@ -218,7 +237,14 @@ export function createSunRays(composer, camera, sun) {
   const add = new (class extends Pass {
     constructor() {
       super();
-      this.uniforms = { tDiffuse: { value: null }, tRays: { value: target.texture }, texel: { value: new THREE.Vector2() } };
+      this.uniforms = {
+        tDiffuse: { value: null },
+        tRays: { value: target.texture },
+        texel: { value: new THREE.Vector2() },
+        gold: { value: new THREE.Color() },
+        white: { value: new THREE.Color() },
+        whiteFrom: { value: new THREE.Vector2(...S.whiteFrom) },
+      };
       this.material = new THREE.ShaderMaterial({ ...ADD, uniforms: this.uniforms, depthTest: false, depthWrite: false });
       this.quad = new FullScreenQuad(this.material);
     }
@@ -233,7 +259,9 @@ export function createSunRays(composer, camera, sun) {
   /** The slider (0..1, the designed look at 0.5). */
   function setAmount(a) {
     amount = THREE.MathUtils.clamp(a, 0, 1);
-    colour.set(S.colour).multiplyScalar(sun.intensity * S.strength * amount * 2);
+    const k = sun.intensity * S.strength * amount * 2;
+    add.uniforms.gold.value.set(S.colour).multiplyScalar(k);
+    add.uniforms.white.value.set(S.white).multiplyScalar(k);
     march.enabled = add.enabled = amount > 0;
   }
   setAmount(0.5);

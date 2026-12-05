@@ -17,7 +17,7 @@ export const SUN_DUST = {
   float: 0.025, // m/s each one wanders in still air
   wind: 0.22, // m/s they drift at a full push (the room's air, behind the walls)
   swirl: [0.02, 0.06], // m/s of swirl, calm .. a full push
-  glow: 20, // their light, times the beams' colour at the same slider
+  glow: 9, // their light, times the beams' near white at the same slider (specks in the sun glint white)
   edge: 0.25, // m: they fade out this near the edges of their box (they wrap round)
 };
 const D = SUN_DUST;
@@ -105,7 +105,7 @@ export function createSunDust({ sun, wind = null, amount = 0.5 }) {
 
   function setAmount(a) {
     amount = THREE.MathUtils.clamp(a, 0, 1);
-    colour.set(SUN_RAYS.colour).multiplyScalar(sun.intensity * SUN_RAYS.strength * D.glow * amount * 2);
+    colour.set(SUN_RAYS.white).multiplyScalar(sun.intensity * SUN_RAYS.strength * D.glow * amount * 2);
     points.visible = amount > 0;
   }
   setAmount(amount);
