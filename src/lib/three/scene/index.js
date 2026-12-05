@@ -255,7 +255,7 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
   camera.layers.enable(NO_INK_LAYER);
 
   // Post-processing (post/post.js).
-  const post = own(createPost(renderer, scene, camera, { theme: THEME, outsideGrade: looks.mix ? OUTSIDE_THEME.grade : null, quality: Q, params, off, debug, clay, stage, seed, inkMask: house.inkMask, sun }));
+  const post = own(createPost(renderer, scene, camera, { theme: THEME, outsideGrade: looks.mix ? OUTSIDE_THEME.grade : null, quality: Q, params, off, debug, clay, stage, seed, inkMask: house.inkMask, sun, sky: landscape.group.getObjectByName('sky') }));
   wind?.patchOverrides(post.outline.overrides); // the ink's lines move with what they outline
   // Dust that glints where it crosses a beam, stirred by the wind (sunDust.js); with the rays.
   const dust = post.rays ? own(createSunDust({ sun, wind, amount: looks.rays })) : null;
@@ -268,6 +268,7 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
   // The curtains and valances glow where the sun shines on their far side (curtainGlow.js). Not in
   // clay or debug, or with ?off=glow.
   post.bloom?.setAmount(looks.bloom); // the Look panel's Glow slider (post/bloom.js)
+  post.far?.setAmount(looks.farRays); // the Look panel's Far rays slider (post/farRays.js)
   const glow = clay || debug || off.has('glow') ? null : applyCurtainGlow({ materials: [roomMesh('sheer')?.material, roomMesh('valance')?.material], sun, amount: looks.curtainGlow });
   if (glow) items.push(glow);
   // The sun patches on the floor light the room around them (sunBounce.js): the room, its plants,
@@ -397,14 +398,16 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
     poseOf(name, poseCam);
     poseCam.updateMatrixWorld();
     const token = ++meterToken; // only the latest reading counts
-    // The sun's light passed on (the curtains' glow, the patches' bounce) is left out of the
+    // The sun's light passed on (the curtains' glow, the patches' bounce, the clouds' lit edges) is left out of the
     // reading, so it brightens the room instead of the exposure taking it back (the user, round 2
     // of the god rays: "it should make things really white/bright").
     glow?.hold(true);
     bounce?.hold(true);
+    post.far?.hold(true);
     const reading = meter.measure(scene, poseCam); // draws now, reads back later
     glow?.hold(false);
     bounce?.hold(false);
+    post.far?.hold(false);
     reading
       .then((average) => {
         if (token !== meterToken || destroyed) return;
@@ -562,6 +565,7 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
       glow?.setAmount(next.curtainGlow);
       bounce?.setAmount(next.sunBounce);
       post.bloom?.setAmount(next.bloom);
+      post.far?.setAmount(next.farRays);
     },
     /**
      * Changes the graphics settings while the page runs (quality.js). Returns whether the page must

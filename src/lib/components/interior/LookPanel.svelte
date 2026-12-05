@@ -164,6 +164,21 @@
         oninput={(e) => onchange({ ...look, bloom: Number(e.currentTarget.value) }, 'bloom')}
       />
     </label>
+    <!-- Shafts in the far air outside, and the clouds' lit edges (post/farRays.js): how much, 0 none. -->
+    <label class="slider">
+      <span>
+        Far rays
+        <small>{look.farRays > 0 ? `${Math.round(look.farRays * 100)}%, sun through the clouds outside.` : 'None.'}</small>
+      </span>
+      <input
+        type="range"
+        min="0"
+        max="1"
+        step="0.05"
+        value={look.farRays}
+        oninput={(e) => onchange({ ...look, farRays: Number(e.currentTarget.value) }, 'farRays')}
+      />
+    </label>
     <p class="note">Colour mix reloads the page; the rest change at once.</p>
   </section>
 {/if}

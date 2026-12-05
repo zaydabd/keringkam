@@ -17,6 +17,7 @@ import { createAtlas, CELLS } from '../../vegetation/plants/bougainvillea/materi
 import { OUTSIDE_ALPHA } from '../mix.js';
 import { createSunRays } from './sunRays.js';
 import { createBloom } from './bloom.js';
+import { createFarRays } from './farRays.js';
 
 /** Sets a pass's uniforms from a theme section: colours take a hex, vectors an array, the rest a number. */
 function setUniforms(uniforms, values) {
@@ -31,7 +32,7 @@ function setUniforms(uniforms, values) {
  * Builds the pass chain. `quality` is the live settings object (quality.js; setQuality changes it
  * in place); `inkMask` is the lattice texture that masks the ink of the view behind it.
  */
-export function createPost(renderer, scene, camera, { theme, outsideGrade = null, quality: Q, params, off, debug, clay, stage, seed, inkMask, sun = null }) {
+export function createPost(renderer, scene, camera, { theme, outsideGrade = null, quality: Q, params, off, debug, clay, stage, seed, inkMask, sun = null, sky = null }) {
   const num = (k) => (params.has(k) ? Number(params.get(k)) || 0 : null);
 
   const { color: ink, lineWidth, ...inkLook } = theme.ink;
@@ -49,6 +50,11 @@ export function createPost(renderer, scene, camera, { theme, outsideGrade = null
   // after it is drawn, added in after the ink. Not in the clay theme, the stage or ?off=rays.
   const rays = sun && !clay && !stage && !off.has('rays') ? createSunRays(composer, camera, sun) : null;
   if (rays) composer.addPass(rays.march);
+  // The far rays (farRays.js): shafts in the far air outside, through the painted clouds' gaps; also
+  // from the scene's depth. Not in the clay theme, the stage or ?off=farrays; only with the painted sky.
+  // ?farview shows the rays alone, ?farlit the lit share of the air before the contrast step.
+  const far = sun && sky?.material?.map && !clay && !stage && !off.has('farrays') ? createFarRays(composer, camera, sun, sky, params.has('farlit') ? 'lit' : params.has('farview') ? 'rays' : null) : null;
+  if (far) composer.addPass(far.march);
   // Ambient occlusion (ao.js): darkens under the furniture and in the corners; before the ink.
   // The AO setting (quality.js AO): full is at most one AO pixel a CSS pixel, half is half that a
   // side, auto is half while the view moves and full when it holds still, off skips the pass.
@@ -61,6 +67,7 @@ export function createPost(renderer, scene, camera, { theme, outsideGrade = null
   const inkPass = !off.has('ink') && !clay;
   if (inkPass) composer.addPass(new ShaderPass(outline.material));
   if (rays) composer.addPass(rays.add);
+  if (far) composer.addPass(far.add);
   // Watercolour (watercolour.js): pigment in linear light, then the finish pass.
   const pigment = new ShaderPass(PIGMENT_SHADER);
   const finish = new ShaderPass(FINISH_SHADER);
@@ -132,7 +139,7 @@ export function createPost(renderer, scene, camera, { theme, outsideGrade = null
   applyQuality();
 
   return {
-    composer, outline, ao, inkPass, rays, bloom,
+    composer, outline, ao, inkPass, rays, bloom, far,
     applyQuality,
     setPixelRatio: (ratio) => composer.setPixelRatio(ratio),
     /** Sizes every pass for a canvas of w x h CSS pixels at the renderer's pixel ratio. */
@@ -164,11 +171,12 @@ export function createPost(renderer, scene, camera, { theme, outsideGrade = null
       composer.render(dt);
     },
     /** A pass's name for the ?perf timings. */
-    passName: (pass) => (pass === pigment ? 'pigment' : pass === finish ? 'finish' : pass === smaa ? 'aa' : pass === ao ? 'ao' : pass === rays?.march ? 'rays' : pass === rays?.add ? 'rays-add' : pass === bloom?.pass ? 'glow' : pass instanceof RenderPass ? 'scene' : 'ink'),
+    passName: (pass) => (pass === pigment ? 'pigment' : pass === finish ? 'finish' : pass === smaa ? 'aa' : pass === ao ? 'ao' : pass === rays?.march ? 'rays' : pass === rays?.add ? 'rays-add' : pass === bloom?.pass ? 'glow' : pass === far?.march ? 'far-rays' : pass === far?.add ? 'far-rays-add' : pass instanceof RenderPass ? 'scene' : 'ink'),
     dispose() {
       ao?.dispose(); // GTAOPass's own targets and materials
       rays?.dispose();
       bloom?.pass.dispose();
+      far?.dispose();
       outline.dispose();
       cardAtlas.dispose();
       solid.dispose();
