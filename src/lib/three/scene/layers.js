@@ -17,3 +17,5 @@ export const CARD_MASK_LAYER = 6;
 // Drawn with no ink of its own, and hides the ink of what is behind it (a solid mask): the
 // bridge's truss and cables, so the deck reads as one clean curve (riverside/bridge.js).
 export const SOFT_INK_LAYER = 7;
+// The sky's cloud cards (riverside/cloudLayers.js), drawn again on their own as the god rays' blockers (post/cloudRays.js).
+export const CLOUD_LAYER = 8;

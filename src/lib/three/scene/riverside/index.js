@@ -27,6 +27,7 @@
 import * as THREE from 'three';
 import { paintPaving, paintAssembly, paintStylized, styleGain } from './paint.js';
 import { paintSoftSky } from './sky.js';
+import { createCloudLayers } from './cloudLayers.js';
 import { SlotWriter, createContract } from './contract.js';
 import { SITE, WINDOW_EYE } from '../world/site.js';
 import { mulberry32 } from '../../../utils/rng.js';
@@ -63,6 +64,9 @@ export const OBJECTS = ['farbank', 'forecourt', 'waterfront', 'river', 'assembly
 // The sky is keyed down like the rest of the outdoors, so its blue survives an exposure set for
 // the shaded room (themes/outside.js air.skyKey).
 const SKY_KEY = OUTSIDE_THEME.air.skyKey;
+// The sky as layers: the dome keeps its rows of cloud up to this many px above the horizon (about
+// 8 degrees; the far scraps), the cloud cards are the rest.
+const SKY_LAYERS_UP_TO = 45;
 
 /**
  * Builds the outside. `fog` is the scene's fog (the daylight haze: the sky's horizon and the
@@ -202,9 +206,13 @@ export function createRiverside({ gradientMap, seed = 0, fog, haze = OUTSIDE_THE
   };
   const hazeStyle = new THREE.Color(haze).getStyle().slice(4, -1);
   const skySeed = (OUTSIDE_THEME.sky.seed ?? 0) + seed; // the sky's own seed (themes/outside.js sky.seed)
+  const skyStyle = { ...OUTSIDE_THEME.sky[OUTSIDE_THEME.sky.style], haze: hazeStyle };
   const textures = {
-    sky: paintSoftSky(25 + skySeed, { ...OUTSIDE_THEME.sky[OUTSIDE_THEME.sky.style], haze: hazeStyle }),
+    sky: paintSoftSky(25 + skySeed, skyStyle),
+    // The sky as layers (cloudLayers.js): the same dome with only its far, low rows of cloud.
+    skyClear: paintSoftSky(25 + skySeed, skyStyle, { upTo: SKY_LAYERS_UP_TO }),
   };
+  textures.skyClear.name = 'sky (layers)';
   if (w.slots.has('paving')) textures.paving = paintPaving(61, OUTSIDE_THEME.textures.paving); // the waterfront's street (pass e11)
   const asmStyle = OUTSIDE_THEME.textures.assemblyStyle;
   if (w.slots.has('assembly')) textures.assembly = paintAssembly(71, OUTSIDE_THEME.textures.assembly, ASSEMBLY_STYLE, asmStyle); // the Assembly's glass and concrete (pass e15)
@@ -280,6 +288,8 @@ export function createRiverside({ gradientMap, seed = 0, fog, haze = OUTSIDE_THE
   }
 
   // --- Sky: a painted dome; its horizon is the haze colour (layer 1: no ink) -------------------
+  // and the cloud cards (cloudLayers.js) for the sky as layers.
+  let clouds = null;
   if (want('sky')) {
     const skyMat = new THREE.MeshBasicMaterial({ map: mode === 'silhouette' || mode === 'clay' ? null : textures.sky, color: '#ffffff', side: THREE.BackSide, fog: false, depthWrite: false });
     skyMat.color.setScalar(mode === 'silhouette' ? light * 2 : light * SKY_KEY * (OUTSIDE_THEME.sky.gain ?? 1));
@@ -291,12 +301,19 @@ export function createRiverside({ gradientMap, seed = 0, fog, haze = OUTSIDE_THE
     sky.layers.enable(MIRROR_LAYER);
     disposables.push(skyMat);
     group.add(sky);
+    if (mode !== 'silhouette' && mode !== 'clay') {
+      clouds = createCloudLayers({ seed: 91 + skySeed, style: OUTSIDE_THEME.sky[OUTSIDE_THEME.sky.style], colour: skyMat.color });
+      clouds.group.visible = false; // the scene picks the sky (scene/index.js)
+      group.add(clouds.group);
+      disposables.push(clouds);
+    }
   }
 
   // What was built: triangles per mesh, against the budget.
   const triangles = {};
   let total = 0;
   for (const m of group.children) {
+    if (!m.geometry) continue; // the cloud cards (a group of planes)
     const n = (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3;
     triangles[m.name] = n;
     total += n;
@@ -305,9 +322,9 @@ export function createRiverside({ gradientMap, seed = 0, fog, haze = OUTSIDE_THE
   // 155,196 built (pass e11, both waterfronts). The user set no limit; the history of this number
   // (95,000 to 240,000 and back) is in research/INTERIOR-NOTES.md, pass by pass.
   budget.max('triangles', total, 160000);
-  budget.max('meshes (draw calls)', group.children.length, 9); // 6 since pass e5 (the mud and turf meshes went with the near bank); 7 since e11 (the paving); 8 since e15 (the Assembly's painted concrete and glass); 9 since the wind (the flags, 2026-12-04)
+  budget.max('meshes (draw calls)', group.children.filter((m) => m.geometry).length, 9); // 6 since pass e5 (the mud and turf meshes went with the near bank); 7 since e11 (the paving); 8 since e15 (the Assembly's painted concrete and glass); 9 since the wind (the flags, 2026-12-04); the cloud cards are their own group (cloudLayers.js, up to 16 small draws)
   reports.budget = { contract: budget.assert() };
-  const stats = { triangles: total, meshes: group.children.length, perMesh: triangles };
+  const stats = { triangles: total, meshes: group.children.filter((m) => m.geometry).length, perMesh: triangles };
 
   // The bridge (bridge.js): the user's model, its own mesh with its painted albedo. Loaded from its
   // file, so it is added after the budget (about 52,000 triangles; stats.bridge once loaded).
@@ -398,6 +415,9 @@ export function createRiverside({ gradientMap, seed = 0, fog, haze = OUTSIDE_THE
     get pending() {
       return bridgePending;
     },
+    /** The cloud cards (cloudLayers.js), or null; and the dome's two maps: { full, clear }. */
+    clouds,
+    skyMaps: { full: textures.sky, clear: textures.skyClear },
     /** ?flora=stylised: { copies, triangles, meshes } of the plants, or null. */
     floraStats: stylised?.stats ?? null,
     /** Moves the water and what floats on it. t in seconds (dt unused). */

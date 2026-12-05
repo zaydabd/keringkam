@@ -2,14 +2,16 @@
 // masses on its horizon.
 
 import * as THREE from 'three';
-import { rng, canvas, texture, css, vary, wrapX, blot, detail } from '../paint/core.js';
+import { rng, canvas, texture, css, vary, wrapX, blot, detail, setPaintDetail } from '../paint/core.js';
 
 /**
  * A soft watercolour sky for the window view (R2): pale blue wash fading to the haze colour at
  * the horizon, with a few soft cumulus (white tops, faint lilac bases). Equirectangular: the
- * upper half of the canvas is the sky, the lower half takes the haze colour.
+ * upper half of the canvas is the sky, the lower half takes the haze colour. `upTo` (px above the
+ * horizon): only the rows of masses up to it are painted (the cloud layers, cloudLayers.js, are
+ * the rest).
  */
-export function paintSoftSky(seed = 25, { colours: C, pattern: P, haze }) {
+export function paintSoftSky(seed = 25, { colours: C, pattern: P, haze }, { upTo = Infinity } = {}) {
   const r = rng(seed);
   const W = 2048;
   const H = 1024;
@@ -37,7 +39,7 @@ export function paintSoftSky(seed = 25, { colours: C, pattern: P, haze }) {
     });
   };
   if (P.rows) {
-    paintWatercolourClouds(g, r, W, H, C, P);
+    paintWatercolourClouds(g, r, W, H, C, P, upTo);
   } else {
     const { clouds: Cl, base: Ba, lit: Lt } = P;
     const count = Cl.count;
@@ -67,7 +69,7 @@ export function paintSoftSky(seed = 25, { colours: C, pattern: P, haze }) {
  * a little left), grey pooled in places with a darker dried rim, and broken dry-brush strokes off
  * some ends. Thin flat streaks lie low down; paper grain over everything; no ink.
  */
-function paintWatercolourClouds(g, r, W, H, C, P) {
+function paintWatercolourClouds(g, r, W, H, C, P, upTo = Infinity) {
   const { wash: Wa, rows: Rw, mass: Ms, shade: Sd, lit: Lt, pool: Pl, dry: Dr, streaks: St, grain: Gr } = P;
   const horizon = H / 2;
   // 1. the wash: broad flat strokes of a paler and a deeper blue, and a few blooms (a pale middle
@@ -93,6 +95,7 @@ function paintWatercolourClouds(g, r, W, H, C, P) {
   const tanRef = Math.tan((Rw.ref * deg * Math.PI) / 180);
   for (let i = 0; i < Rw.count; i++) {
     const e = Rw.from + (Rw.to - Rw.from) * (i / (Rw.count - 1)) ** Rw.bias; // px above the horizon
+    if (e > upTo) break; // the rows are low to high
     const s = Math.max(Rw.scaleMin, Math.tan((e * deg * Math.PI) / 180) / tanRef); // perspective
     const keep = Math.min(1, Rw.keep[0] + Rw.keep[1] * s); // far rows are sparser: scraps, not a frieze
     const sw = Math.min(s, Rw.widthMax); // near masses are capped in width, so every row has several round the sky
@@ -178,6 +181,63 @@ function massCanvas(w, h) {
   m.clearRect(0, 0, cw + 2, ch + 2);
   m.scale(detail, detail);
   return [c, m];
+}
+
+/**
+ * One cloud of the cloud layers (cloudLayers.js) on its own canvas: a mass painted as the sky's
+ * (paintMass), `width` px wide at the sky's scale `scale`, at `k` times the paint detail (it is
+ * seen larger than the dome's). Returns { texture, aspect (height / width), base (the share of
+ * the height from the top where its flat base is), alpha (a small copy of its coverage and
+ * brightness for the cover over the sun: { w, h, data } with 2 values a texel, 0..1) }.
+ */
+export function paintCloudCard(seed, { colours: C, pattern: P }, { width, scale, k = 2 }) {
+  const r = rng(seed);
+  const was = setPaintDetail(detail * k);
+  const { mass: Ms, shade: Sd, lit: Lt, pool: Pl, dry: Dr, grain: Gr } = P;
+  const W = Math.ceil(width * 1.6);
+  const H = Math.ceil(width * 0.9);
+  const [c, g] = canvas(W, H);
+  const base = H * 0.86;
+  paintMass(g, r, 1e7, W / 2, base, width, scale, C, Ms, Sd, Lt, Pl, Dr, Gr);
+  setPaintDetail(was);
+  // Crop to what was painted.
+  const img = g.getImageData(0, 0, c.width, c.height).data;
+  let x0 = c.width, x1 = 0, y0 = c.height, y1 = 0;
+  for (let y = 0; y < c.height; y++)
+    for (let x = 0; x < c.width; x++)
+      if (img[(y * c.width + x) * 4 + 3] > 8) {
+        if (x < x0) x0 = x;
+        if (x > x1) x1 = x;
+        if (y < y0) y0 = y;
+        if (y > y1) y1 = y;
+      }
+  const pad = 4;
+  x0 = Math.max(0, x0 - pad);
+  y0 = Math.max(0, y0 - pad);
+  x1 = Math.min(c.width - 1, x1 + pad);
+  y1 = Math.min(c.height - 1, y1 + pad);
+  const cw = x1 - x0 + 1, ch = y1 - y0 + 1;
+  const out = document.createElement('canvas');
+  out.width = cw;
+  out.height = ch;
+  const o = out.getContext('2d', { willReadFrequently: true });
+  o.drawImage(c, x0, y0, cw, ch, 0, 0, cw, ch);
+  // The small copy: coverage (alpha) and brightness (linear), 64 texels across.
+  const sw = 64, sh = Math.max(4, Math.round((64 * ch) / cw));
+  const sc = document.createElement('canvas');
+  sc.width = sw;
+  sc.height = sh;
+  const sg = sc.getContext('2d', { willReadFrequently: true });
+  sg.drawImage(out, 0, 0, sw, sh);
+  const sp = sg.getImageData(0, 0, sw, sh).data;
+  const lin = (v) => ((v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+  const data = new Float32Array(sw * sh * 2);
+  for (let i = 0; i < sw * sh; i++) {
+    data[i * 2] = sp[i * 4 + 3] / 255;
+    data[i * 2 + 1] = 0.2126 * lin(sp[i * 4]) + 0.7152 * lin(sp[i * 4 + 1]) + 0.0722 * lin(sp[i * 4 + 2]);
+  }
+  const t = texture(out, [1, 1], false);
+  return { texture: t, aspect: ch / cw, base: (base * (c.height / H) - y0) / ch, alpha: { w: sw, h: sh, data } };
 }
 
 /** One cumulus mass of the watercolour sky, centred at x over its flat base at y, w px wide. */

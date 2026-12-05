@@ -56,17 +56,18 @@
           {/if}
           {#if g.id === 'sun'}
             <!-- Each one 0 for none: post/sunRays.js, curtainGlow.js, sunBounce.js, post/bloom.js, post/farRays.js. -->
+            {@render slider('clouds', 'Clouds', look.clouds > 0 ? `${Math.round(look.clouds * 100)}% of the sky's clouds; fewer, fewer rays.` : 'A clear sky.', { off: look.farStyle !== 'clouds' })}
             {@render slider('rays', 'Sun rays', pct(look.rays, 'beams from the windows.'))}
             {@render slider('curtainGlow', 'Curtain glow', pct(look.curtainGlow, 'the sun through the cloth.'))}
             {@render slider('sunBounce', 'Sun bounce', pct(look.sunBounce, 'the sun patches light the room.'))}
             {@render slider('bloom', 'Glow', pct(look.bloom, 'the brightest parts shine.'))}
             {@render slider('cloudShade', 'Cloud shade', pct(look.cloudShade, 'a cloud over the sun dims it.'))}
             {@render slider('farRays', 'Far rays', pct(look.farRays, 'sun through the clouds outside.'))}
-            {@render slider('raySpacing', 'Ray spacing', look.raySpacing < 0.34 ? 'Close together.' : look.raySpacing < 0.67 ? 'Apart.' : 'Far apart.', { off: look.farRays === 0 || look.farStyle !== 'soft' })}
+            {@render slider('raySpacing', 'Ray spacing', look.raySpacing < 0.34 ? 'Close together.' : look.raySpacing < 0.67 ? 'Apart.' : 'Far apart.', { off: look.farRays === 0 || look.farStyle === 'heavenly' })}
             <label class:off={look.farRays === 0}>
               <span>
                 Far rays style
-                <small>{look.farStyle === 'soft' ? 'Fewer, further apart, white.' : 'Many, close, warm.'}</small>
+                <small>{{ clouds: 'Through the gaps between the clouds.', soft: 'Painted sky: fewer, further apart, white.', heavenly: 'Painted sky: many, close, warm.' }[look.farStyle]}</small>
               </span>
               <select value={look.farStyle} onchange={(e) => set('farStyle', e.currentTarget.value)}>
                 {#each Object.entries(FAR_STYLES) as [value, name] (value)}

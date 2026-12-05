@@ -261,7 +261,7 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
   camera.layers.enable(NO_INK_LAYER);
 
   // Post-processing (post/post.js).
-  const post = own(createPost(renderer, scene, camera, { theme: THEME, outsideGrade: looks.mix ? OUTSIDE_THEME.grade : null, quality: Q, params, off, debug, clay, stage, seed, inkMask: house.inkMask, sun, sky: landscape.group.getObjectByName('sky') }));
+  const post = own(createPost(renderer, scene, camera, { theme: THEME, outsideGrade: looks.mix ? OUTSIDE_THEME.grade : null, quality: Q, params, off, debug, clay, stage, seed, inkMask: house.inkMask, sun, sky: landscape.group.getObjectByName('sky'), clouds: landscape.clouds }));
   wind?.patchOverrides(post.outline.overrides); // the ink's lines move with what they outline
   // Dust that glints where it crosses a beam, stirred by the wind (sunDust.js); with the rays.
   const dust = post.rays ? own(createSunDust({ sun, wind, amount: looks.rays })) : null;
@@ -286,31 +286,59 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
     bounce.add(house.roomPlants);
     items.push(bounce);
   }
-  // The clouds drift with the wind, and a cloud over the sun dims it (cloudDrift.js; the Look
-  // panel's Cloud shade). Only with the painted sky; not in clay or debug. The sun's light passed
-  // on follows through each one's setAmount (sunLit below).
+  // The sky (the Look panel's Far rays style): 'clouds', the sky as layers (riverside/cloudLayers.js:
+  // the dome keeps only its far, low clouds; the big ones are cards; the god rays come through the
+  // gaps between them, post/cloudRays.js), or the painted dome with its clouds ('soft', 'heavenly':
+  // post/farRays.js). The clouds drift with the wind and a cloud over the sun dims it (the Look
+  // panel's Cloud shade): the cards' own drift, or the dome's map turning (cloudDrift.js, which
+  // also turns the layers' far scraps). Not in clay or debug. The sun's light passed on follows
+  // through each one's setAmount (sunLit below).
   let current = looks; // the Look panel as last set
   const skyDome = landscape.group.getObjectByName('sky');
-  const clouds = time && skyDome?.material?.map && !debug && !off.has('clouds') ? createCloudDrift({ sky: skyDome, wind, camera, toSun: sun.position.clone().sub(sun.target.position).normalize() }) : null;
+  const sunWay = sun.position.clone().sub(sun.target.position).normalize();
+  const layers = landscape.clouds && skyDome?.material?.map ? landscape.clouds : null;
+  let layered = false;
+  const setSky = (style) => {
+    layered = !!layers && style === 'clouds';
+    if (!layers) return;
+    skyDome.material.map = layered ? landscape.skyMaps.clear : landscape.skyMaps.full;
+    layers.group.visible = layered;
+  };
+  setSky(looks.farStyle);
+  layers?.setCover(looks.clouds);
+  const drift = time && skyDome?.material?.map && !debug && !off.has('clouds') ? createCloudDrift({ sky: skyDome, wind, camera, toSun: sunWay }) : null;
   const sunLit = (l) => {
     post.rays?.setAmount(l.rays);
     dust?.setAmount(l.rays);
     glow?.setAmount(l.curtainGlow);
     bounce?.setAmount(l.sunBounce);
-    post.far?.setAmount(l.farRays);
+    post.far?.setAmount(layered ? 0 : l.farRays);
+    post.cloudRays?.setAmount(layered ? l.farRays : 0);
   };
-  if (clouds) {
-    items.push(clouds);
+  if (layers) {
+    const moving = !debug && !off.has('clouds');
+    items.push({
+      update(t, dt) {
+        layers.update(t, moving ? dt : 0, { wind, camera, toSun: sunWay });
+        landscape.skyMaps.clear.offset.x = landscape.skyMaps.full.offset.x; // the far scraps turn with the dome's
+        if (layered) post.cloudRays?.update(); // the rays follow the clouds showing
+      },
+    });
+  }
+  if (drift) {
+    items.push(drift);
     items.push({
       update() {
-        const s = 1 - current.cloudShade * clouds.cover();
+        const s = 1 - current.cloudShade * (layered ? layers.cover() : drift.cover());
         if (Math.abs(s - time.shade()) < 0.003) return;
         time.setShade(s);
         sunLit(current);
       },
     });
   }
+  sunLit(looks);
   post.far?.setSpacing(looks.raySpacing); // the Look panel's Ray spacing
+  post.cloudRays?.setSpacing(looks.raySpacing);
   const meter = own(createMeter(renderer));
   let metered = false;
   let meterToken = 0;
@@ -439,10 +467,12 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
     glow?.hold(true);
     bounce?.hold(true);
     post.far?.hold(true);
+    post.cloudRays?.hold(true);
     const reading = meter.measure(scene, poseCam); // draws now, reads back later
     glow?.hold(false);
     bounce?.hold(false);
     post.far?.hold(false);
+    post.cloudRays?.hold(false);
     time?.setShade(shade);
     reading
       .then((average) => {
@@ -542,7 +572,7 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
       window.__interiorMetrics = metrics; // inspection scripts wait on .frames and .done
       metrics.frames++;
       metrics.eye = camera.position.toArray().map((v) => +v.toFixed(3));
-      if (clouds) metrics.clouds = { cover: +clouds.cover().toFixed(3), shade: +time.shade().toFixed(3), turn: +skyDome.material.map.offset.x.toFixed(4) }; // cloudDrift.js
+      if (drift) metrics.clouds = { layered, cover: +(layered ? layers.cover() : drift.cover()).toFixed(3), shade: +time.shade().toFixed(3), turn: +skyDome.material.map.offset.x.toFixed(4), showing: layers ? +layers.amount().toFixed(3) : null }; // cloudLayers.js, cloudDrift.js
       if (metrics.frames > 15 && metrics.frames <= 45) {
         metrics.cpuMs += (performance.now() - t0) / 30;
         metrics.frameMs += (timer.getDelta() * 1000) / 30;
@@ -600,6 +630,9 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
       }
       post.far?.setStyle(next.farStyle);
       post.far?.setSpacing(next.raySpacing);
+      post.cloudRays?.setSpacing(next.raySpacing);
+      setSky(next.farStyle);
+      layers?.setCover(next.clouds);
       blend?.set(next);
       tones?.set(next.tones);
       wind?.set(next.wind);

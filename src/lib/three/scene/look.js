@@ -48,15 +48,24 @@ export const FAR_RAYS_START = 0.5;
 export const CLOUD_SHADE_START = 0.5;
 /** The Ray spacing slider: the soft far rays from close together (0) to far apart (1) (post/farRays.js). */
 export const RAY_SPACING_START = 0.6;
-/** The Far rays style: 'soft' (fewer, further apart, white) or 'heavenly' (the first look) (post/farRays.js FAR_RAYS.styles). */
-export const FAR_STYLES = { soft: 'Soft', heavenly: 'Heavenly' };
+/**
+ * The Far rays style: 'clouds', the sky as layers with rays through the gaps between its clouds
+ * (riverside/cloudLayers.js, post/cloudRays.js; the default since 2026-12-05), or the painted dome
+ * with 'soft' (fewer, further apart, white) or 'heavenly' (the first look) (post/farRays.js FAR_RAYS.styles).
+ */
+export const FAR_STYLES = { clouds: 'Cloud layers', soft: 'Soft', heavenly: 'Heavenly' };
+/** The Clouds slider: the share of the sky's clouds showing (riverside/cloudLayers.js), 0 clear .. 1; a bright day to start. */
+export const CLOUDS_START = 0.6;
+// The saved Look's version: the sky as layers and noon came in at 2; older saves keep their
+// switches and sliders but not their sky style or hour.
+const VERSION = 2;
 const STORE = 'keringkam.look';
 const KEYS = Object.keys(LOOK);
 
 /**
  * The switches: all on but the sine (the wind slider sets the wind), as saved in this browser, and
  * the slider's `windStrength`. For captures,
- * ?mix=off, ?sway=off (the wind), ?breeze=sine | slider, ?gust=0..1 (the slider), ?lean=1..4, ?pickup=0..1, ?curtains=0..2, ?bits=0..1, ?rays=0..1, ?glow=0..1, ?sunbounce=0..1, ?bloom=0..1, ?far=0..1, ?farstyle=soft | heavenly, ?hour=7..18, ?shade=0..1, ?spacing=0..1 and ?blend=none | on | shadows,bounce (the blend switches named are
+ * ?mix=off, ?sway=off (the wind), ?breeze=sine | slider, ?gust=0..1 (the slider), ?lean=1..4, ?pickup=0..1, ?curtains=0..2, ?bits=0..1, ?rays=0..1, ?glow=0..1, ?sunbounce=0..1, ?bloom=0..1, ?far=0..1, ?farstyle=clouds | soft | heavenly, ?clouds=0..1, ?hour=7..18, ?shade=0..1, ?spacing=0..1 and ?blend=none | on | shadows,bounce (the blend switches named are
  * on, the rest off)
  * win over the saved ones without saving.
  */
@@ -72,7 +81,8 @@ export function loadLook() {
   look.sunBounce = SUN_BOUNCE_START;
   look.bloom = GLOW_START;
   look.farRays = FAR_RAYS_START;
-  look.farStyle = 'soft';
+  look.farStyle = 'clouds';
+  look.clouds = CLOUDS_START;
   look.cloudShade = CLOUD_SHADE_START;
   look.raySpacing = RAY_SPACING_START;
   look.hour = TIME_OF_DAY.start;
@@ -89,10 +99,12 @@ export function loadLook() {
     if (typeof saved.sunBounce === 'number') look.sunBounce = Math.min(1, Math.max(0, saved.sunBounce));
     if (typeof saved.bloom === 'number') look.bloom = Math.min(1, Math.max(0, saved.bloom));
     if (typeof saved.farRays === 'number') look.farRays = Math.min(1, Math.max(0, saved.farRays));
-    if (typeof saved.farStyle === 'string' && FAR_STYLES[saved.farStyle]) look.farStyle = saved.farStyle;
+    const current = saved.v === VERSION;
+    if (current && typeof saved.farStyle === 'string' && FAR_STYLES[saved.farStyle]) look.farStyle = saved.farStyle;
+    if (typeof saved.clouds === 'number') look.clouds = Math.min(1, Math.max(0, saved.clouds));
     if (typeof saved.cloudShade === 'number') look.cloudShade = Math.min(1, Math.max(0, saved.cloudShade));
     if (typeof saved.raySpacing === 'number') look.raySpacing = Math.min(1, Math.max(0, saved.raySpacing));
-    if (typeof saved.hour === 'number') look.hour = hourIn(saved.hour);
+    if (current && typeof saved.hour === 'number') look.hour = hourIn(saved.hour);
     if (typeof saved.curtains === 'number') look.curtains = Math.min(CURTAINS.max, Math.max(CURTAINS.min, saved.curtains));
   } catch {
     // storage blocked or not there (tools under Node): the defaults
@@ -110,7 +122,8 @@ export function loadLook() {
   if (p.has('sunbounce')) look.sunBounce = Math.min(1, Math.max(0, Number(p.get('sunbounce')) || 0)); // ?sunbounce=0..1 (?off=sunbounce: not made)
   if (p.has('bloom')) look.bloom = Math.min(1, Math.max(0, Number(p.get('bloom')) || 0)); // ?bloom=0..1 (?off=bloom: not made)
   if (p.has('far')) look.farRays = Math.min(1, Math.max(0, Number(p.get('far')) || 0)); // ?far=0..1 (?off=farrays: not made)
-  if (FAR_STYLES[p.get('farstyle')]) look.farStyle = p.get('farstyle'); // ?farstyle=soft | heavenly
+  if (FAR_STYLES[p.get('farstyle')]) look.farStyle = p.get('farstyle'); // ?farstyle=clouds | soft | heavenly
+  if (p.has('clouds')) look.clouds = Math.min(1, Math.max(0, Number(p.get('clouds')) || 0)); // ?clouds=0..1
   if (p.has('shade')) look.cloudShade = Math.min(1, Math.max(0, Number(p.get('shade')) || 0)); // ?shade=0..1
   if (p.has('spacing')) look.raySpacing = Math.min(1, Math.max(0, Number(p.get('spacing')) || 0)); // ?spacing=0..1
   if (p.has('hour')) look.hour = hourIn(Number(p.get('hour')) || TIME_OF_DAY.start); // ?hour=7..18
@@ -125,7 +138,7 @@ export function loadLook() {
 
 export function saveLook(look) {
   try {
-    localStorage.setItem(STORE, JSON.stringify({ ...Object.fromEntries(KEYS.map((k) => [k, !!look[k]])), windStrength: look.windStrength, lean: look.lean, pickup: look.pickup, curtains: look.curtains, leafBits: look.leafBits, rays: look.rays, curtainGlow: look.curtainGlow, sunBounce: look.sunBounce, bloom: look.bloom, farRays: look.farRays, farStyle: look.farStyle, hour: look.hour, cloudShade: look.cloudShade, raySpacing: look.raySpacing }));
+    localStorage.setItem(STORE, JSON.stringify({ ...Object.fromEntries(KEYS.map((k) => [k, !!look[k]])), windStrength: look.windStrength, lean: look.lean, pickup: look.pickup, curtains: look.curtains, leafBits: look.leafBits, rays: look.rays, curtainGlow: look.curtainGlow, sunBounce: look.sunBounce, bloom: look.bloom, farRays: look.farRays, farStyle: look.farStyle, hour: look.hour, clouds: look.clouds, v: VERSION, cloudShade: look.cloudShade, raySpacing: look.raySpacing }));
   } catch {
     // storage blocked: the switches last until the page closes
   }

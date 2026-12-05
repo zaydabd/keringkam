@@ -19,7 +19,7 @@ import * as THREE from 'three';
 export const TIME_OF_DAY = {
   from: 7, // h: the slider's ends
   to: 18,
-  start: 13, // h: where it starts (clear midday)
+  start: 12, // h: where it starts (noon: the user, 2026-12-05: "we consider this to be around 12 o'clock noon")
   rise: 6.25, // h: sunrise and sunset (Kuching, near the equator: about 6:15 and 18:45 all year)
   set: 18.75,
   kelvin: [2900, 5800], // the sun at the horizon .. high

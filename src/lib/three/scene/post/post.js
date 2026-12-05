@@ -18,6 +18,7 @@ import { OUTSIDE_ALPHA } from '../mix.js';
 import { createSunRays } from './sunRays.js';
 import { createBloom } from './bloom.js';
 import { createFarRays } from './farRays.js';
+import { createCloudRays } from './cloudRays.js';
 
 /** Sets a pass's uniforms from a theme section: colours take a hex, vectors an array, the rest a number. */
 function setUniforms(uniforms, values) {
@@ -32,7 +33,7 @@ function setUniforms(uniforms, values) {
  * Builds the pass chain. `quality` is the live settings object (quality.js; setQuality changes it
  * in place); `inkMask` is the lattice texture that masks the ink of the view behind it.
  */
-export function createPost(renderer, scene, camera, { theme, outsideGrade = null, quality: Q, params, off, debug, clay, stage, seed, inkMask, sun = null, sky = null }) {
+export function createPost(renderer, scene, camera, { theme, outsideGrade = null, quality: Q, params, off, debug, clay, stage, seed, inkMask, sun = null, sky = null, clouds = null }) {
   const num = (k) => (params.has(k) ? Number(params.get(k)) || 0 : null);
 
   const { color: ink, lineWidth, ...inkLook } = theme.ink;
@@ -55,6 +56,10 @@ export function createPost(renderer, scene, camera, { theme, outsideGrade = null
   // ?farview shows the rays alone, ?farlit the lit share of the air before the contrast step.
   const far = sun && sky?.material?.map && !clay && !stage && !off.has('farrays') ? createFarRays(composer, camera, sun, sky, params.has('farlit') ? 'lit' : params.has('farview') ? 'rays' : null) : null;
   if (far) composer.addPass(far.march);
+  // The god rays through the cloud cards (cloudRays.js), for the sky as layers (riverside/cloudLayers.js);
+  // ?cloudview shows them alone. Not in the clay theme, the stage or ?off=farrays.
+  const cloudRays = sun && clouds && !clay && !stage && !off.has('farrays') ? createCloudRays(composer, scene, camera, sun, clouds, ['smear', 'mask', 'rayview'].includes(params.get('cloudview')) ? params.get('cloudview') : params.has('cloudview')) : null;
+  if (cloudRays) composer.addPass(cloudRays.mask);
   // Ambient occlusion (ao.js): darkens under the furniture and in the corners; before the ink.
   // The AO setting (quality.js AO): full is at most one AO pixel a CSS pixel, half is half that a
   // side, auto is half while the view moves and full when it holds still, off skips the pass.
@@ -68,6 +73,7 @@ export function createPost(renderer, scene, camera, { theme, outsideGrade = null
   if (inkPass) composer.addPass(new ShaderPass(outline.material));
   if (rays) composer.addPass(rays.add);
   if (far) composer.addPass(far.add);
+  if (cloudRays) composer.addPass(cloudRays.add);
   // Watercolour (watercolour.js): pigment in linear light, then the finish pass.
   const pigment = new ShaderPass(PIGMENT_SHADER);
   const finish = new ShaderPass(FINISH_SHADER);
@@ -139,7 +145,7 @@ export function createPost(renderer, scene, camera, { theme, outsideGrade = null
   applyQuality();
 
   return {
-    composer, outline, ao, inkPass, rays, bloom, far,
+    composer, outline, ao, inkPass, rays, bloom, far, cloudRays,
     applyQuality,
     setPixelRatio: (ratio) => composer.setPixelRatio(ratio),
     /** Sizes every pass for a canvas of w x h CSS pixels at the renderer's pixel ratio. */
@@ -177,6 +183,7 @@ export function createPost(renderer, scene, camera, { theme, outsideGrade = null
       rays?.dispose();
       bloom?.pass.dispose();
       far?.dispose();
+      cloudRays?.dispose();
       outline.dispose();
       cardAtlas.dispose();
       solid.dispose();
