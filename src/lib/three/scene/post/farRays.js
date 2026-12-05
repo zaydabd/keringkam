@@ -44,8 +44,17 @@ export const FAR_RAYS = {
   //     fewer rays, further apart), its share, its cut (higher: fewer), the finer noise's share;
   //   strength: the rays' light, times the sun's (at the slider's middle); colour: before the sun's.
   styles: {
-    soft: { contrast: [0.03, 0.13], streaks: { size: 42, share: 1, from: 0.55, to: 0.66, detail: 0.25 }, strength: 0.11, colour: '#ffffff' },
-    heavenly: { contrast: [0.05, 0.22], streaks: { size: 16, share: 1, from: 0.42, to: 0.6, detail: 1 }, strength: 0.14, colour: '#fff0d6' },
+    //   inView: only gaps the camera can see light the air (the rays come out of the clouds in
+    //     view, not from clouds above the frame; margin: how far above the frame a gap still counts,
+    //     in screen heights); overCloud: how much less they show over a cloud
+    //     (they hang below the clouds, not in front of them);
+    //   spread (soft only): the Look panel's "Ray spacing" slider sets the streaks between `close`
+    //     and `far` (cell size and cut).
+    soft: {
+      contrast: [0.02, 0.1], streaks: { size: 42, share: 1, from: 0.4, to: 0.55, detail: 0.2 }, strength: 0.11, colour: '#ffffff', inView: 1, margin: 1, overCloud: 0.85,
+      spread: { close: { size: 30, from: 0.3 }, far: { size: 110, from: 0.5 }, width: 0.15 },
+    },
+    heavenly: { contrast: [0.05, 0.22], streaks: { size: 16, share: 1, from: 0.42, to: 0.6, detail: 1 }, strength: 0.14, colour: '#fff0d6', inView: 0, overCloud: 0 },
   },
   style: 'soft',
   phase: { g: 0.5, iso: 0.25, ref: 0.6, max: 2 }, // as the room's beams (sunRays.js)
@@ -87,6 +96,8 @@ const MARCH = {
     uniform mat4 projectionInverse;
     uniform mat4 cameraWorld;
     uniform vec3 toSun;
+    uniform mat4 viewProjection;
+    uniform vec3 inView; // only gaps in view (0 / 1), less over a cloud, how far above the frame a gap still counts
     uniform vec3 roomMin;
     uniform vec3 roomMax;
     uniform vec3 shape; // the clouds' height, the furthest air, m of air for a full ray
@@ -136,9 +147,13 @@ const MARCH = {
         vec3 qd = normalize(q - ro);
         float open = 1.0 - cloudAt(qd, gap.x);
         float around = smoothstep(gap.z, gap.w, cloudAt(qd, gap.y));
-        lit += open * around * streakAt(q.xz);
+        // Seen from the eye, is that gap in view? (Above the frame: the rays would come from nowhere.)
+        vec4 c = viewProjection * vec4(ro + qd, 1.0);
+        float seen = c.w > 0.0 ? 1.0 - smoothstep(1.0, 1.0 + inView.z, c.y / c.w * 0.5 + 0.5) : 0.0;
+        lit += open * around * streakAt(q.xz) * mix(1.0, seen, inView.x);
       }
       float rays = smoothstep(contrast.x, contrast.y, lit / float(STEPS)) * (1.0 - exp(-end / shape.z));
+      if (sky) rays *= 1.0 - inView.y * cloudAt(dir, 1.0); // below the clouds, not over them
       #ifdef FAR_LIT
       gl_FragColor = vec4(lit / float(STEPS), 0.0, 0.0, 1.0); return;
       #endif
@@ -205,6 +220,8 @@ export function createFarRays(composer, camera, sun, sky, view = null) {
     tDepth: { value: null },
     projectionInverse: { value: camera.projectionMatrixInverse },
     cameraWorld: { value: camera.matrixWorld },
+    viewProjection: { value: new THREE.Matrix4() },
+    inView: { value: new THREE.Vector3() },
     toSun: { value: toSun },
     roomMin: { value: new THREE.Vector3(R.x0, -0.05, R.z0) },
     roomMax: { value: new THREE.Vector3(R.x1, R.top, R.z1) },
@@ -230,6 +247,7 @@ export function createFarRays(composer, camera, sun, sky, view = null) {
       add.uniforms.texel.value.set(F.blur / target.width, F.blur / target.height);
     }
     render(renderer, writeBuffer, readBuffer) {
+      uniforms.viewProjection.value.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
       uniforms.tDepth.value = readBuffer.depthTexture;
       renderer.setRenderTarget(target);
       renderer.clear();
@@ -288,9 +306,17 @@ ${CLOUD_GLSL}`,
   let k = 1;
   let held = false;
   let look = F.styles[F.style];
+  let spacing = 0.6;
   const apply = () => {
-    const st = look.streaks;
+    const st = { ...look.streaks };
+    const sp = look.spread;
+    if (sp) {
+      st.size = THREE.MathUtils.lerp(sp.close.size, sp.far.size, spacing);
+      st.from = THREE.MathUtils.lerp(sp.close.from, sp.far.from, spacing);
+      st.to = st.from + sp.width;
+    }
     uniforms.contrast.value.set(...look.contrast);
+    uniforms.inView.value.set(look.inView, look.overCloud, look.margin ?? 0);
     uniforms.streaks.value.set(1 / st.size, st.share, st.from, st.to);
     uniforms.streakDetail.value = st.detail;
     // The time of day (timeOfDay.js): the colour follows the sun's.
@@ -311,6 +337,11 @@ ${CLOUD_GLSL}`,
     /** The look: 'soft' or 'heavenly' (FAR_RAYS.styles). */
     setStyle(name) {
       look = F.styles[name] ?? F.styles[F.style];
+      apply();
+    },
+    /** The Ray spacing slider (0 close .. 1 far apart; the soft look only). */
+    setSpacing(s) {
+      spacing = THREE.MathUtils.clamp(s, 0, 1);
       apply();
     },
     /** The rims off while `on` (the exposure meter's reading leaves them out, so they brighten). */

@@ -62,6 +62,7 @@ import { createSunDust } from './sunDust.js';
 import { sceneOptions } from '../../utils/urlOptions.js';
 import { createLights } from './stage/lights.js';
 import { createTimeOfDay } from './timeOfDay.js';
+import { createCloudDrift } from './cloudDrift.js';
 import { NO_INK_LAYER, MIRROR_LAYER } from './layers.js';
 import { SHOTS, SHOT_MOVE_SECONDS } from './stage/shots.js';
 import { createControls } from './stage/controls.js';
@@ -285,6 +286,31 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
     bounce.add(house.roomPlants);
     items.push(bounce);
   }
+  // The clouds drift with the wind, and a cloud over the sun dims it (cloudDrift.js; the Look
+  // panel's Cloud shade). Only with the painted sky; not in clay or debug. The sun's light passed
+  // on follows through each one's setAmount (sunLit below).
+  let current = looks; // the Look panel as last set
+  const skyDome = landscape.group.getObjectByName('sky');
+  const clouds = time && skyDome?.material?.map && !debug && !off.has('clouds') ? createCloudDrift({ sky: skyDome, wind, camera, toSun: sun.position.clone().sub(sun.target.position).normalize() }) : null;
+  const sunLit = (l) => {
+    post.rays?.setAmount(l.rays);
+    dust?.setAmount(l.rays);
+    glow?.setAmount(l.curtainGlow);
+    bounce?.setAmount(l.sunBounce);
+    post.far?.setAmount(l.farRays);
+  };
+  if (clouds) {
+    items.push(clouds);
+    items.push({
+      update() {
+        const s = 1 - current.cloudShade * clouds.cover();
+        if (Math.abs(s - time.shade()) < 0.003) return;
+        time.setShade(s);
+        sunLit(current);
+      },
+    });
+  }
+  post.far?.setSpacing(looks.raySpacing); // the Look panel's Ray spacing
   const meter = own(createMeter(renderer));
   let metered = false;
   let meterToken = 0;
@@ -407,6 +433,9 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
     // The sun's light passed on (the curtains' glow, the patches' bounce, the clouds' lit edges) is left out of the
     // reading, so it brightens the room instead of the exposure taking it back (the user, round 2
     // of the god rays: "it should make things really white/bright").
+    // A passing cloud too: the exposure is set for the clear sun, so the cloud's shade shows.
+    const shade = time?.shade() ?? 1;
+    time?.setShade(1);
     glow?.hold(true);
     bounce?.hold(true);
     post.far?.hold(true);
@@ -414,6 +443,7 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
     glow?.hold(false);
     bounce?.hold(false);
     post.far?.hold(false);
+    time?.setShade(shade);
     reading
       .then((average) => {
         if (token !== meterToken || destroyed) return;
@@ -512,6 +542,7 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
       window.__interiorMetrics = metrics; // inspection scripts wait on .frames and .done
       metrics.frames++;
       metrics.eye = camera.position.toArray().map((v) => +v.toFixed(3));
+      if (clouds) metrics.clouds = { cover: +clouds.cover().toFixed(3), shade: +time.shade().toFixed(3), turn: +skyDome.material.map.offset.x.toFixed(4) }; // cloudDrift.js
       if (metrics.frames > 15 && metrics.frames <= 45) {
         metrics.cpuMs += (performance.now() - t0) / 30;
         metrics.frameMs += (timer.getDelta() * 1000) / 30;
@@ -561,23 +592,21 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
     setWalk: (on) => controls.setWalk(on),
     /** The Look panel's switches (look.js LOOK): the shadows, bounce and tones change at once; the mix needs a reload. */
     setLook: (next) => {
+      current = next;
       if (time && next.hour !== hour) {
         hour = next.hour;
         time.set(hour); // the colours below follow it through their setAmount
         metered = false; // metered again
       }
       post.far?.setStyle(next.farStyle);
+      post.far?.setSpacing(next.raySpacing);
       blend?.set(next);
       tones?.set(next.tones);
       wind?.set(next.wind);
       wind?.setControl({ sine: next.sine, strength: next.windStrength, lean: next.lean, pickup: next.pickup, curtains: next.curtains });
       leafBits?.setAmount(next.wind ? next.leafBits : 0);
-      post.rays?.setAmount(next.rays);
-      dust?.setAmount(next.rays);
-      glow?.setAmount(next.curtainGlow);
-      bounce?.setAmount(next.sunBounce);
+      sunLit(next);
       post.bloom?.setAmount(next.bloom);
-      post.far?.setAmount(next.farRays);
     },
     /**
      * Changes the graphics settings while the page runs (quality.js). Returns whether the page must

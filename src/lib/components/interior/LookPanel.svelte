@@ -60,7 +60,9 @@
             {@render slider('curtainGlow', 'Curtain glow', pct(look.curtainGlow, 'the sun through the cloth.'))}
             {@render slider('sunBounce', 'Sun bounce', pct(look.sunBounce, 'the sun patches light the room.'))}
             {@render slider('bloom', 'Glow', pct(look.bloom, 'the brightest parts shine.'))}
+            {@render slider('cloudShade', 'Cloud shade', pct(look.cloudShade, 'a cloud over the sun dims it.'))}
             {@render slider('farRays', 'Far rays', pct(look.farRays, 'sun through the clouds outside.'))}
+            {@render slider('raySpacing', 'Ray spacing', look.raySpacing < 0.34 ? 'Close together.' : look.raySpacing < 0.67 ? 'Apart.' : 'Far apart.', { off: look.farRays === 0 || look.farStyle !== 'soft' })}
             <label class:off={look.farRays === 0}>
               <span>
                 Far rays style

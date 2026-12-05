@@ -66,17 +66,27 @@ export function sunTint(sun, out = new THREE.Color()) {
 
 /**
  * The time of day for the room's lights (stage/lights.js: the sun and the sky's two lights).
- * Returns { set(hour) }.
+ * Returns { set(hour), setShade(s), shade() }.
  */
 export function createTimeOfDay({ sun, sky, side }) {
   const T = TIME_OF_DAY;
   const base = { sun: sun.intensity };
+  let level = 1;
+  let shade = 1;
+  const apply = () => (sun.intensity = base.sun * level * shade);
   return {
     set(hour) {
       const k = sunKelvin(hour);
       kelvinColour(k, sun.color);
-      sun.intensity = base.sun * THREE.MathUtils.lerp(T.dim, 1, THREE.MathUtils.smoothstep(sunHeight(hour), 0.1, 0.6));
+      level = THREE.MathUtils.lerp(T.dim, 1, THREE.MathUtils.smoothstep(sunHeight(hour), 0.1, 0.6));
       for (const l of [sky, side]) kelvinColour(k + T.sky, l.color);
+      apply();
     },
+    /** A cloud over the sun (cloudDrift.js): the share of its light left (1 clear). */
+    setShade(s) {
+      shade = s;
+      apply();
+    },
+    shade: () => shade,
   };
 }
