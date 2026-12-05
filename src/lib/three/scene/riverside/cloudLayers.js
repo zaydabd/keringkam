@@ -198,6 +198,9 @@ export function createCloudLayers({ seed, style, colour, sun = null }) {
   const count = cards.length;
   // The slider shows the cards in a fixed order (by rank), so more clouds adds to the same sky.
   const order = [...cards].sort((a, b) => a.rank - b.rank);
+  // Drawn far to near, in a fixed order (after the sky, before everything else): left to three.js,
+  // overlapping cards swap as the view turns (its sort is by depth along the view), a flicker.
+  [...cards].sort((a, b) => b.distance - a.distance).forEach((c, i) => (c.mesh.renderOrder = -0.9 + i * 1e-3));
   let speed = 0;
   let cover = 0;
   const side = new THREE.Vector3();
