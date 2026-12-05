@@ -16,7 +16,7 @@
 // White-hot beams (the user, round 2: "i want to have bright white kind of beams", "it should make
 // things really white/bright"; they bleach by light, not by a grade): air throws sunlight mostly
 // forward (the Henyey-Greenstein phase, as in Heckel's "On Shaping Light"), so beams grow much
-// brighter as you look toward the sun; and the light's colour runs from the warm gold of thin air to
+// brighter as you look toward the sun; and the light's colour runs from pale cream in thin air to
 // near white where the lit air is deep, so the cores burn white and the tone map's roll-off does
 // the rest. Every number is a design choice.
 
@@ -29,9 +29,13 @@ export const SUN_RAYS = {
   scale: 0.5, // the march's buffer, times the drawing buffer a side
   steps: 40, // samples along each ray through the room
   strength: 0.18, // light a metre of lit air gives, times the sun's (at the slider's middle), seen at the reference angle
-  colour: '#ffbe73', // thin beams' warm gold, times the sun's strength (the sun's pale cream read as grey haze)
-  white: '#fff3df', // the deep cores' near white
-  whiteFrom: [0.35, 1.6], // m of lit air (after the phase): gold below the first, white above the second
+  // The thin beams pale cream, the cores white (the user, 2026-12-05: the beams "still look brown"):
+  // the colour of sunlight scattered by dust is the sun's own (Mie scattering is white); the gold
+  // they had read as brown over the dark wood. They are added after the watercolour's pigment, so
+  // its warm wash no longer tints them either (post/post.js).
+  colour: '#ffe8d0', // thin beams' pale cream, times the sun's strength
+  white: '#fff4e6', // the deep cores' white (a touch warm: the tone map rolls off the warm wood under it, so plain white reads cool)
+  whiteFrom: [0.15, 0.8], // m of lit air (after the phase): cream below the first, white above the second
   phase: { g: 0.55, iso: 0.2, ref: 0.66, max: 4 }, // forward throw; the share thrown evenly; cos(angle to the sun) the strength is set at (the seat looking ahead); the most it multiplies by
   fade: 3, // m along the light: the beams fade as they come in from the window wall
   start: 0.4, // m: no beam this close to the eye (fades in to 1 m)
@@ -173,7 +177,7 @@ const ADD = {
       float r = 0.36 * texture2D(tRays, vUv).r
         + 0.16 * (texture2D(tRays, vUv + vec2(texel.x, texel.y)).r + texture2D(tRays, vUv + vec2(-texel.x, texel.y)).r
                 + texture2D(tRays, vUv + vec2(texel.x, -texel.y)).r + texture2D(tRays, vUv - texel).r);
-      vec3 tint = mix(gold, white, smoothstep(whiteFrom.x, whiteFrom.y, r)); // thin air gold, deep cores white
+      vec3 tint = mix(gold, white, smoothstep(whiteFrom.x, whiteFrom.y, r)); // thin air cream, deep cores white
       gl_FragColor = vec4(c.rgb + tint * r, c.a); // alpha marks the outside and the fabrics for later passes: kept
     }`,
 };

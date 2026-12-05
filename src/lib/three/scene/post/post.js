@@ -48,7 +48,7 @@ export function createPost(renderer, scene, camera, { theme, outsideGrade = null
   const composer = new EffectComposer(renderer);
   composer.addPass(new RenderPass(scene, camera));
   // The sun rays (sunRays.js): beams in the room's air, worked out from the scene's depth right
-  // after it is drawn, added in after the ink. Not in the clay theme, the stage or ?off=rays.
+  // after it is drawn, added in after the watercolour's pigment. Not in the clay theme, the stage or ?off=rays.
   const rays = sun && !clay && !stage && !off.has('rays') ? createSunRays(composer, camera, sun) : null;
   if (rays) composer.addPass(rays.march);
   // The far rays (farRays.js): shafts in the far air outside, through the painted clouds' gaps; also
@@ -71,7 +71,6 @@ export function createPost(renderer, scene, camera, { theme, outsideGrade = null
   if (ao) composer.addPass(ao);
   const inkPass = !off.has('ink') && !clay;
   if (inkPass) composer.addPass(new ShaderPass(outline.material));
-  if (rays) composer.addPass(rays.add);
   if (far) composer.addPass(far.add);
   if (cloudRays) composer.addPass(cloudRays.add);
   // Watercolour (watercolour.js): pigment in linear light, then the finish pass.
@@ -95,6 +94,9 @@ export function createPost(renderer, scene, camera, { theme, outsideGrade = null
   const pigmentField = createPigmentField(renderer, pigment.uniforms, { detail: paintDetail });
   pigmentField.update(seed);
   if (!off.has('pigment') && !clay) composer.addPass(pigment);
+  // The room's sun rays join after the pigment (the user: the beams "still look brown"; the
+  // pigment's warm wash tinted them), before the glow and the tone map.
+  if (rays) composer.addPass(rays.add);
   // Glow on the bright parts (bloom.js), in linear light before the tone map. Not in the clay
   // theme, the stage or ?off=bloom.
   const bloom = clay || stage || off.has('bloom') ? null : createBloom();
