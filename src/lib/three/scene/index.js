@@ -56,6 +56,7 @@ import { loadLook } from './look.js';
 import { applyTones } from './tones.js';
 import { applyWind } from './wind.js';
 import { createLeafBits } from './leafBits.js';
+import { applyCurtainGlow } from './curtainGlow.js';
 import { createSunDust } from './sunDust.js';
 import { sceneOptions } from '../../utils/urlOptions.js';
 import { createLights } from './stage/lights.js';
@@ -262,6 +263,10 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
     scene.add(dust.group);
     items.push(dust);
   }
+  // The curtains and valances glow where the sun shines on their far side (curtainGlow.js). Not in
+  // clay or debug, or with ?off=glow.
+  const glow = clay || debug || off.has('glow') ? null : applyCurtainGlow({ materials: [roomMesh('sheer')?.material, roomMesh('valance')?.material], sun, amount: looks.curtainGlow });
+  if (glow) items.push(glow);
   const meter = own(createMeter(renderer));
   let metered = false;
   let meterToken = 0;
@@ -536,6 +541,7 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
       leafBits?.setAmount(next.wind ? next.leafBits : 0);
       post.rays?.setAmount(next.rays);
       dust?.setAmount(next.rays);
+      glow?.setAmount(next.curtainGlow);
     },
     /**
      * Changes the graphics settings while the page runs (quality.js). Returns whether the page must

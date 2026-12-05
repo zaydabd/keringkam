@@ -119,6 +119,21 @@
         oninput={(e) => onchange({ ...look, rays: Number(e.currentTarget.value) }, 'rays')}
       />
     </label>
+    <!-- The sun through the curtains and valances (curtainGlow.js): how much, 0 none. -->
+    <label class="slider">
+      <span>
+        Curtain glow
+        <small>{look.curtainGlow > 0 ? `${Math.round(look.curtainGlow * 100)}%, the sun through the cloth.` : 'None.'}</small>
+      </span>
+      <input
+        type="range"
+        min="0"
+        max="1"
+        step="0.05"
+        value={look.curtainGlow}
+        oninput={(e) => onchange({ ...look, curtainGlow: Number(e.currentTarget.value) }, 'curtainGlow')}
+      />
+    </label>
     <p class="note">Colour mix reloads the page; the rest change at once.</p>
   </section>
 {/if}
