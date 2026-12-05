@@ -23,6 +23,7 @@
 import * as THREE from 'three';
 import { Pass, FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 import { PLAN } from '../world/plan.js';
+import { sunTint } from '../timeOfDay.js';
 
 export const SUN_RAYS = {
   scale: 0.5, // the march's buffer, times the drawing buffer a side
@@ -260,8 +261,9 @@ export function createSunRays(composer, camera, sun) {
   function setAmount(a) {
     amount = THREE.MathUtils.clamp(a, 0, 1);
     const k = sun.intensity * S.strength * amount * 2;
-    add.uniforms.gold.value.set(S.colour).multiplyScalar(k);
-    add.uniforms.white.value.set(S.white).multiplyScalar(k);
+    const tint = sunTint(sun); // the time of day (timeOfDay.js): the colours follow the sun's
+    add.uniforms.gold.value.set(S.colour).multiply(tint).multiplyScalar(k);
+    add.uniforms.white.value.set(S.white).multiply(tint).multiplyScalar(k);
     march.enabled = add.enabled = amount > 0;
   }
   setAmount(0.5);

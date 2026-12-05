@@ -26,6 +26,7 @@ import * as THREE from 'three';
 import { Pass, FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 import { PLAN } from '../world/plan.js';
 import { chainCompile } from '../shaderPatch.js';
+import { sunTint } from '../timeOfDay.js';
 
 export const FAR_RAYS = {
   scale: 0.5, // the march's buffer, times the drawing buffer a side
@@ -33,12 +34,20 @@ export const FAR_RAYS = {
   base: 450, // m: the clouds' undersides (the painted clouds are taken to sit this high)
   reach: 1300, // m: the furthest air marched (the sky dome)
   depth: 260, // m of air for most of a full ray (1 - e^(-m/depth))
-  contrast: [0.05, 0.22], // the share of the air in front that is lit: no ray below, a full one above (thin rays with clear sky between, not a wash: no haze)
   cloud: [0.3, 0.6], // the painted sky's whiteness (darkest / brightest channel, linear) that counts as cloud, from none to full
   gap: { fine: 2, wide: 6, from: 0.2, to: 0.55 }, // a gap: clear at the fine mip, cloudy around it at the wide one (from .. to: how cloudy)
-  streaks: { size: 16, share: 1, from: 0.42, to: 0.6 }, // the gaps broken into rays: a noise on the clouds' underside (m a cell), its share, its cut
-  strength: 0.14, // the rays' light, times the sun's (at the slider's middle)
-  colour: '#fff0d6', // warm white
+  // The two looks (the Look panel's "Far rays style"; the user, 2026-12-05: "spread apart", "whiter",
+  // "keep all these god ray as options"):
+  //   contrast: the share of the air in front that is lit: no ray below, a full one above (rays
+  //     with clear sky between, not a wash: no haze);
+  //   streaks: the gaps broken into rays, a noise on the clouds' underside: m a cell (bigger:
+  //     fewer rays, further apart), its share, its cut (higher: fewer), the finer noise's share;
+  //   strength: the rays' light, times the sun's (at the slider's middle); colour: before the sun's.
+  styles: {
+    soft: { contrast: [0.03, 0.13], streaks: { size: 42, share: 1, from: 0.55, to: 0.66, detail: 0.25 }, strength: 0.11, colour: '#ffffff' },
+    heavenly: { contrast: [0.05, 0.22], streaks: { size: 16, share: 1, from: 0.42, to: 0.6, detail: 1 }, strength: 0.14, colour: '#fff0d6' },
+  },
+  style: 'soft',
   phase: { g: 0.5, iso: 0.25, ref: 0.6, max: 2 }, // as the room's beams (sunRays.js)
   blur: 1, // the added rays' blur: the tent's step, in march texels (1: the jitter's 3 x 3 pattern averages out)
   rim: { strength: 1.4, step: 0.018, power: 3 }, // the clouds' lit edges: brightness (times the sky's own), the step toward the sun (radians), how tightly it keeps to the sun's side of the sky
@@ -84,6 +93,7 @@ const MARCH = {
     uniform vec2 contrast;
     uniform vec4 gap; // fine mip, wide mip, how cloudy around (from, to)
     uniform vec4 streaks; // 1 / m a cell, share, cut from, to
+    uniform float streakDetail; // the finer noise's share
     uniform vec4 phase; // g, iso share, 1 / the phase at the reference angle, max
     varying vec2 vUv;
     ${CLOUD_GLSL}
@@ -98,7 +108,7 @@ const MARCH = {
     // the rays it makes fan out from the sun.
     float streakAt(vec2 at) {
       vec2 p = at * streaks.x;
-      float n = 0.6 * noise(p) + 0.3 * noise(p * 2.3 + 17.0) + 0.1 * noise(p * 5.1 + 31.0);
+      float n = mix(noise(p), 0.6 * noise(p) + 0.3 * noise(p * 2.3 + 17.0) + 0.1 * noise(p * 5.1 + 31.0), streakDetail);
       return mix(1.0, smoothstep(streaks.z, streaks.w, n), streaks.y);
     }
     vec3 worldAt(vec2 uv, float d) {
@@ -171,7 +181,7 @@ const ADD = {
  * edges). `view` 'rays' shows the rays alone, 'lit' the lit share of the air (to tune them). Gives
  * the composer's buffers a depth texture if they have none. Returns { march, add } (march right
  * after the scene pass, add after the room's rays), setAmount(a) (0..1, 0.5 the designed look; 0
- * skips both and the rims), hold(on), dispose().
+ * skips both and the rims), setStyle(name), hold(on), dispose().
  */
 export function createFarRays(composer, camera, sun, sky, view = null) {
   const F = FAR_RAYS;
@@ -199,9 +209,10 @@ export function createFarRays(composer, camera, sun, sky, view = null) {
     roomMin: { value: new THREE.Vector3(R.x0, -0.05, R.z0) },
     roomMax: { value: new THREE.Vector3(R.x1, R.top, R.z1) },
     shape: { value: new THREE.Vector3(F.base, F.reach, F.depth) },
-    contrast: { value: new THREE.Vector2(...F.contrast) },
+    contrast: { value: new THREE.Vector2() },
     gap: { value: new THREE.Vector4(F.gap.fine, F.gap.wide, F.gap.from, F.gap.to) },
-    streaks: { value: new THREE.Vector4(1 / F.streaks.size, F.streaks.share, F.streaks.from, F.streaks.to) },
+    streaks: { value: new THREE.Vector4() },
+    streakDetail: { value: 1 },
     phase: { value: new THREE.Vector4(P.g, P.iso, 1 / THREE.MathUtils.lerp(hg(P.ref, P.g), 1, P.iso), P.max) },
   };
   const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: false });
@@ -276,8 +287,14 @@ ${CLOUD_GLSL}`,
 
   let k = 1;
   let held = false;
+  let look = F.styles[F.style];
   const apply = () => {
-    add.uniforms.colour.value.set(F.colour).multiplyScalar(sun.intensity * F.strength * k);
+    const st = look.streaks;
+    uniforms.contrast.value.set(...look.contrast);
+    uniforms.streaks.value.set(1 / st.size, st.share, st.from, st.to);
+    uniforms.streakDetail.value = st.detail;
+    // The time of day (timeOfDay.js): the colour follows the sun's.
+    add.uniforms.colour.value.set(look.colour).multiply(sunTint(sun)).multiplyScalar(sun.intensity * look.strength * k);
     rim.rimShape.value.z = held ? 0 : F.rim.strength * k;
     march.enabled = add.enabled = k > 0;
   };
@@ -291,6 +308,11 @@ ${CLOUD_GLSL}`,
     march,
     add,
     setAmount,
+    /** The look: 'soft' or 'heavenly' (FAR_RAYS.styles). */
+    setStyle(name) {
+      look = F.styles[name] ?? F.styles[F.style];
+      apply();
+    },
     /** The rims off while `on` (the exposure meter's reading leaves them out, so they brighten). */
     hold(on) {
       held = on;

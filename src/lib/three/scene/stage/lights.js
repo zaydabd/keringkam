@@ -64,5 +64,6 @@ export function createLights(scene, { L, level, size, off, clay }) {
   // One alone: the others off, to see what each one does.
   for (const [name, light] of Object.entries(lights)) if (off.has(name)) light.intensity = 0;
   if (clay) for (const c of [sun.color, sky.color, side.color, hemi.color, hemi.groundColor]) neutral(c);
+  sun.userData.reference = sun.color.clone(); // the theme's own sun colour (timeOfDay.js sunTint)
   return lights;
 }

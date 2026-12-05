@@ -4,6 +4,7 @@
 // scene (scene/index.js createScene's `lookSwitches`).
 
 import { sceneOptions } from '../../utils/urlOptions.js';
+import { TIME_OF_DAY } from './timeOfDay.js';
 
 /**
  * Each switch: its label, a line on what it does and whether changing it reloads the page (the
@@ -43,13 +44,15 @@ export const SUN_BOUNCE_START = 0.5;
 export const GLOW_START = 0.5;
 /** The Far rays slider: shafts in the far air outside and the clouds' lit edges (post/farRays.js), 0 none .. 1; 0.5 is the designed look. */
 export const FAR_RAYS_START = 0.5;
+/** The Far rays style: 'soft' (fewer, further apart, white) or 'heavenly' (the first look) (post/farRays.js FAR_RAYS.styles). */
+export const FAR_STYLES = { soft: 'Soft', heavenly: 'Heavenly' };
 const STORE = 'keringkam.look';
 const KEYS = Object.keys(LOOK);
 
 /**
  * The switches: all on but the sine (the wind slider sets the wind), as saved in this browser, and
  * the slider's `windStrength`. For captures,
- * ?mix=off, ?sway=off (the wind), ?breeze=sine | slider, ?gust=0..1 (the slider), ?lean=1..4, ?pickup=0..1, ?curtains=0..2, ?bits=0..1, ?rays=0..1, ?glow=0..1, ?sunbounce=0..1, ?bloom=0..1, ?far=0..1 and ?blend=none | on | shadows,bounce (the blend switches named are
+ * ?mix=off, ?sway=off (the wind), ?breeze=sine | slider, ?gust=0..1 (the slider), ?lean=1..4, ?pickup=0..1, ?curtains=0..2, ?bits=0..1, ?rays=0..1, ?glow=0..1, ?sunbounce=0..1, ?bloom=0..1, ?far=0..1, ?farstyle=soft | heavenly, ?hour=7..18 and ?blend=none | on | shadows,bounce (the blend switches named are
  * on, the rest off)
  * win over the saved ones without saving.
  */
@@ -65,6 +68,9 @@ export function loadLook() {
   look.sunBounce = SUN_BOUNCE_START;
   look.bloom = GLOW_START;
   look.farRays = FAR_RAYS_START;
+  look.farStyle = 'soft';
+  look.hour = TIME_OF_DAY.start;
+  const hourIn = (h) => Math.min(TIME_OF_DAY.to, Math.max(TIME_OF_DAY.from, h));
   try {
     const saved = JSON.parse(localStorage.getItem(STORE) ?? '{}');
     for (const k of KEYS) if (typeof saved[k] === 'boolean') look[k] = saved[k];
@@ -77,6 +83,8 @@ export function loadLook() {
     if (typeof saved.sunBounce === 'number') look.sunBounce = Math.min(1, Math.max(0, saved.sunBounce));
     if (typeof saved.bloom === 'number') look.bloom = Math.min(1, Math.max(0, saved.bloom));
     if (typeof saved.farRays === 'number') look.farRays = Math.min(1, Math.max(0, saved.farRays));
+    if (typeof saved.farStyle === 'string' && FAR_STYLES[saved.farStyle]) look.farStyle = saved.farStyle;
+    if (typeof saved.hour === 'number') look.hour = hourIn(saved.hour);
     if (typeof saved.curtains === 'number') look.curtains = Math.min(CURTAINS.max, Math.max(CURTAINS.min, saved.curtains));
   } catch {
     // storage blocked or not there (tools under Node): the defaults
@@ -94,6 +102,8 @@ export function loadLook() {
   if (p.has('sunbounce')) look.sunBounce = Math.min(1, Math.max(0, Number(p.get('sunbounce')) || 0)); // ?sunbounce=0..1 (?off=sunbounce: not made)
   if (p.has('bloom')) look.bloom = Math.min(1, Math.max(0, Number(p.get('bloom')) || 0)); // ?bloom=0..1 (?off=bloom: not made)
   if (p.has('far')) look.farRays = Math.min(1, Math.max(0, Number(p.get('far')) || 0)); // ?far=0..1 (?off=farrays: not made)
+  if (FAR_STYLES[p.get('farstyle')]) look.farStyle = p.get('farstyle'); // ?farstyle=soft | heavenly
+  if (p.has('hour')) look.hour = hourIn(Number(p.get('hour')) || TIME_OF_DAY.start); // ?hour=7..18
   if (p.has('gust')) look.windStrength = Math.min(1, Math.max(0, Number(p.get('gust')) || 0)); // ?gust=0..1: the slider
   const blend = p.get('blend');
   if (blend != null) {
@@ -105,7 +115,7 @@ export function loadLook() {
 
 export function saveLook(look) {
   try {
-    localStorage.setItem(STORE, JSON.stringify({ ...Object.fromEntries(KEYS.map((k) => [k, !!look[k]])), windStrength: look.windStrength, lean: look.lean, pickup: look.pickup, curtains: look.curtains, leafBits: look.leafBits, rays: look.rays, curtainGlow: look.curtainGlow, sunBounce: look.sunBounce, bloom: look.bloom, farRays: look.farRays }));
+    localStorage.setItem(STORE, JSON.stringify({ ...Object.fromEntries(KEYS.map((k) => [k, !!look[k]])), windStrength: look.windStrength, lean: look.lean, pickup: look.pickup, curtains: look.curtains, leafBits: look.leafBits, rays: look.rays, curtainGlow: look.curtainGlow, sunBounce: look.sunBounce, bloom: look.bloom, farRays: look.farRays, farStyle: look.farStyle, hour: look.hour }));
   } catch {
     // storage blocked: the switches last until the page closes
   }

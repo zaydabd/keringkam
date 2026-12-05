@@ -61,6 +61,7 @@ import { createSunBounce } from './sunBounce.js';
 import { createSunDust } from './sunDust.js';
 import { sceneOptions } from '../../utils/urlOptions.js';
 import { createLights } from './stage/lights.js';
+import { createTimeOfDay } from './timeOfDay.js';
 import { NO_INK_LAYER, MIRROR_LAYER } from './layers.js';
 import { SHOTS, SHOT_MOVE_SECONDS } from './stage/shots.js';
 import { createControls } from './stage/controls.js';
@@ -150,6 +151,13 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
   // The lights (stage/lights.js).
   const shadowSize = () => SHADOWS[Q.shadows]; // quality.js
   const { sun, sky, side } = createLights(scene, { L, level: LIGHT, size: shadowSize(), off, clay });
+  // The Look panel's switches and sliders (look.js). Passed in by the page; read here only when it gave none.
+  const looks = lookSwitches ?? loadLook();
+  // The time of day (timeOfDay.js): the sun's and the sky's colours, from the Look panel's slider.
+  // Set before anything that reads the sun's colour is made. Not in the clay theme (grey lights).
+  const time = clay ? null : createTimeOfDay({ sun, sky, side });
+  let hour = looks.hour;
+  time?.set(hour);
   if (clay) scene.background = new THREE.Color(CLAY_LOOK.colour).multiplyScalar(LIGHT);
 
   const gradientMap = own(toonGradient(THEME.shading.bands, { smooth: THEME.shading.smooth }));
@@ -193,9 +201,6 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
   if (params.get('plantsun') !== 'old') {
     for (const root of [landscape.group, house.outsidePlants]) if (root) setFoliageSun(root, toSun);
   }
-  // The Look panel's switches (look.js): the mix, the blend's shadows and bounce, and the tones.
-  // Passed in by the page; read here only when it gave none.
-  const looks = lookSwitches ?? loadLook();
   // The mix (mix.js): one light and one palette over the outside; off in the Look panel or ?mix=off.
   if (!clay && !debug && looks.mix) console.info('[mix]', JSON.stringify(applyMix({ roots: [landscape.group, house.outsidePlants], ground: house.outsideGround })));
   // The blend (blend.js): painted shadows under things outside, and the outside's own bounce light.
@@ -268,6 +273,7 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
   // The curtains and valances glow where the sun shines on their far side (curtainGlow.js). Not in
   // clay or debug, or with ?off=glow.
   post.bloom?.setAmount(looks.bloom); // the Look panel's Glow slider (post/bloom.js)
+  post.far?.setStyle(looks.farStyle); // the Look panel's Far rays style
   post.far?.setAmount(looks.farRays); // the Look panel's Far rays slider (post/farRays.js)
   const glow = clay || debug || off.has('glow') ? null : applyCurtainGlow({ materials: [roomMesh('sheer')?.material, roomMesh('valance')?.material], sun, amount: looks.curtainGlow });
   if (glow) items.push(glow);
@@ -555,6 +561,12 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
     setWalk: (on) => controls.setWalk(on),
     /** The Look panel's switches (look.js LOOK): the shadows, bounce and tones change at once; the mix needs a reload. */
     setLook: (next) => {
+      if (time && next.hour !== hour) {
+        hour = next.hour;
+        time.set(hour); // the colours below follow it through their setAmount
+        metered = false; // metered again
+      }
+      post.far?.setStyle(next.farStyle);
       blend?.set(next);
       tones?.set(next.tones);
       wind?.set(next.wind);

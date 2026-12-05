@@ -1,184 +1,81 @@
 <script>
-  // The Look panel (scene/look.js LOOK): the switches that tie the outside into one painting.
+  // The Look panel (scene/look.js LOOK): the switches and sliders, in groups that fold (the user,
+  // 2026-12-05: "make the settings grouped, right now everything is in one line").
   import { fade } from 'svelte/transition';
-  import { LOOK, LEAN, CURTAINS } from '../../three/scene/look.js';
+  import { LOOK, LEAN, CURTAINS, FAR_STYLES } from '../../three/scene/look.js';
   import { windRise } from '../../three/scene/wind.js';
+  import { TIME_OF_DAY, clock } from '../../three/scene/timeOfDay.js';
 
   let { open, look, onchange } = $props();
+  const GROUPS = [
+    { id: 'light', title: 'Time & light', keys: ['mix', 'shadows', 'bounce', 'tones'] },
+    { id: 'wind', title: 'Wind', keys: ['wind', 'sine'] },
+    { id: 'sun', title: 'Sun & god rays', keys: [] },
+  ];
+  let shown = $state({ light: true, wind: false, sun: false });
+  const pct = (v, what) => (v > 0 ? `${Math.round(v * 100)}%, ${what}` : 'None.');
+  const set = (key, value) => onchange({ ...look, [key]: value }, key);
 </script>
+
+{#snippet slider(key, label, note, { min = 0, max = 1, step = 0.05, off = false } = {})}
+  <label class="slider" class:off>
+    <span>
+      {label}
+      <small>{note}</small>
+    </span>
+    <input type="range" {min} {max} {step} value={look[key]} disabled={off} oninput={(e) => set(key, Number(e.currentTarget.value))} />
+  </label>
+{/snippet}
 
 {#if open}
   <section id="look" class="settings" aria-label="Look settings" transition:fade={{ duration: 150 }}>
-    {#each Object.entries(LOOK) as [key, o] (key)}
-      <label>
-        <span>
-          {o.label}
-          <small>{o.note}</small>
-        </span>
-        <input
-          type="checkbox"
-          checked={look[key]}
-          onchange={(e) => onchange({ ...look, [key]: e.currentTarget.checked }, key)}
-        />
-      </label>
-      {#if key === 'wind'}
-        <!-- The wind slider (wind.js WIND_LOOK.slider): the wind's strength, unless the sine sets it. -->
-        <label class="slider" class:off={!look.wind || look.sine}>
-          <span>
-            Wind strength
-            <small>Up pushes, down eases back.</small>
-          </span>
-          <input
-            type="range"
-            min="0"
-            max="1"
-            step="0.01"
-            value={look.windStrength}
-            disabled={!look.wind || look.sine}
-            oninput={(e) => onchange({ ...look, windStrength: Number(e.currentTarget.value) }, 'windStrength')}
-          />
-        </label>
-        <!-- How far the plants lean in a full push (wind.js windLean), with the sine or the slider. -->
-        <label class="slider" class:off={!look.wind}>
-          <span>
-            Lean
-            <small>{look.lean.toFixed(1)} times the first lean.</small>
-          </span>
-          <input
-            type="range"
-            min={LEAN.min}
-            max={LEAN.max}
-            step="0.1"
-            value={look.lean}
-            disabled={!look.wind}
-            oninput={(e) => onchange({ ...look, lean: Number(e.currentTarget.value) }, 'lean')}
-          />
-        </label>
-        <!-- How quickly the push builds up (wind.js WIND_LOOK.pickup), with the sine or the slider. -->
-        <label class="slider" class:off={!look.wind}>
-          <span>
-            Pick-up
-            <small>The push builds in {windRise(look.pickup).toFixed(1)} s.</small>
-          </span>
-          <input
-            type="range"
-            min="0"
-            max="1"
-            step="0.05"
-            value={look.pickup}
-            disabled={!look.wind}
-            oninput={(e) => onchange({ ...look, pickup: Number(e.currentTarget.value) }, 'pickup')}
-          />
-        </label>
-        <!-- How much the curtains and the room's fabrics move (wind.js windCurtains). -->
-        <label class="slider" class:off={!look.wind}>
-          <span>
-            Curtains
-            <small>{look.curtains.toFixed(1)} times; the fabrics follow.</small>
-          </span>
-          <input
-            type="range"
-            min={CURTAINS.min}
-            max={CURTAINS.max}
-            step="0.1"
-            value={look.curtains}
-            disabled={!look.wind}
-            oninput={(e) => onchange({ ...look, curtains: Number(e.currentTarget.value) }, 'curtains')}
-          />
-        </label>
-        <!-- How many leaf bits come off the plants in a strong push (leafBits.js). -->
-        <label class="slider" class:off={!look.wind}>
-          <span>
-            Leaf bits
-            <small>{look.leafBits > 0 ? `${Math.round(look.leafBits * 100)}%, in strong pushes.` : 'None.'}</small>
-          </span>
-          <input
-            type="range"
-            min="0"
-            max="1"
-            step="0.05"
-            value={look.leafBits}
-            disabled={!look.wind}
-            oninput={(e) => onchange({ ...look, leafBits: Number(e.currentTarget.value) }, 'leafBits')}
-          />
-        </label>
-      {/if}
+    {#each GROUPS as g (g.id)}
+      <details class="group" open={shown[g.id]} ontoggle={(e) => (shown[g.id] = e.currentTarget.open)}>
+        <summary>{g.title}</summary>
+        <div class="rows">
+          {#if g.id === 'light'}
+            <!-- The time of day (timeOfDay.js): the sun's colour, orange early and late, white at midday. -->
+            {@render slider('hour', 'Time of day', `${clock(look.hour)}: the sun's colour.`, { min: TIME_OF_DAY.from, max: TIME_OF_DAY.to, step: 0.25 })}
+          {/if}
+          {#each g.keys as key (key)}
+            <label>
+              <span>
+                {LOOK[key].label}
+                <small>{LOOK[key].note}</small>
+              </span>
+              <input type="checkbox" checked={look[key]} onchange={(e) => set(key, e.currentTarget.checked)} />
+            </label>
+          {/each}
+          {#if g.id === 'wind'}
+            <!-- wind.js: the strength (unless the sine sets it), the lean, the pick-up, the curtains, the leaf bits. -->
+            {@render slider('windStrength', 'Wind strength', 'Up pushes, down eases back.', { step: 0.01, off: !look.wind || look.sine })}
+            {@render slider('lean', 'Lean', `${look.lean.toFixed(1)} times the first lean.`, { min: LEAN.min, max: LEAN.max, step: 0.1, off: !look.wind })}
+            {@render slider('pickup', 'Pick-up', `The push builds in ${windRise(look.pickup).toFixed(1)} s.`, { off: !look.wind })}
+            {@render slider('curtains', 'Curtains', `${look.curtains.toFixed(1)} times; the fabrics follow.`, { min: CURTAINS.min, max: CURTAINS.max, step: 0.1, off: !look.wind })}
+            {@render slider('leafBits', 'Leaf bits', look.leafBits > 0 ? `${Math.round(look.leafBits * 100)}%, in strong pushes.` : 'None.', { off: !look.wind })}
+          {/if}
+          {#if g.id === 'sun'}
+            <!-- Each one 0 for none: post/sunRays.js, curtainGlow.js, sunBounce.js, post/bloom.js, post/farRays.js. -->
+            {@render slider('rays', 'Sun rays', pct(look.rays, 'beams from the windows.'))}
+            {@render slider('curtainGlow', 'Curtain glow', pct(look.curtainGlow, 'the sun through the cloth.'))}
+            {@render slider('sunBounce', 'Sun bounce', pct(look.sunBounce, 'the sun patches light the room.'))}
+            {@render slider('bloom', 'Glow', pct(look.bloom, 'the brightest parts shine.'))}
+            {@render slider('farRays', 'Far rays', pct(look.farRays, 'sun through the clouds outside.'))}
+            <label class:off={look.farRays === 0}>
+              <span>
+                Far rays style
+                <small>{look.farStyle === 'soft' ? 'Fewer, further apart, white.' : 'Many, close, warm.'}</small>
+              </span>
+              <select value={look.farStyle} onchange={(e) => set('farStyle', e.currentTarget.value)}>
+                {#each Object.entries(FAR_STYLES) as [value, name] (value)}
+                  <option {value}>{name}</option>
+                {/each}
+              </select>
+            </label>
+          {/if}
+        </div>
+      </details>
     {/each}
-    <!-- The sun's beams in the room's air (post/sunRays.js): their strength, 0 none. -->
-    <label class="slider">
-      <span>
-        Sun rays
-        <small>{look.rays > 0 ? `${Math.round(look.rays * 100)}%, beams from the windows.` : 'None.'}</small>
-      </span>
-      <input
-        type="range"
-        min="0"
-        max="1"
-        step="0.05"
-        value={look.rays}
-        oninput={(e) => onchange({ ...look, rays: Number(e.currentTarget.value) }, 'rays')}
-      />
-    </label>
-    <!-- The sun through the curtains and valances (curtainGlow.js): how much, 0 none. -->
-    <label class="slider">
-      <span>
-        Curtain glow
-        <small>{look.curtainGlow > 0 ? `${Math.round(look.curtainGlow * 100)}%, the sun through the cloth.` : 'None.'}</small>
-      </span>
-      <input
-        type="range"
-        min="0"
-        max="1"
-        step="0.05"
-        value={look.curtainGlow}
-        oninput={(e) => onchange({ ...look, curtainGlow: Number(e.currentTarget.value) }, 'curtainGlow')}
-      />
-    </label>
-    <!-- The sun patches' light thrown back into the room (sunBounce.js): how much, 0 none. -->
-    <label class="slider">
-      <span>
-        Sun bounce
-        <small>{look.sunBounce > 0 ? `${Math.round(look.sunBounce * 100)}%, the sun patches light the room.` : 'None.'}</small>
-      </span>
-      <input
-        type="range"
-        min="0"
-        max="1"
-        step="0.05"
-        value={look.sunBounce}
-        oninput={(e) => onchange({ ...look, sunBounce: Number(e.currentTarget.value) }, 'sunBounce')}
-      />
-    </label>
-    <!-- The glow on the bright parts (post/bloom.js): how much, 0 none. -->
-    <label class="slider">
-      <span>
-        Glow
-        <small>{look.bloom > 0 ? `${Math.round(look.bloom * 100)}%, the brightest parts shine.` : 'None.'}</small>
-      </span>
-      <input
-        type="range"
-        min="0"
-        max="1"
-        step="0.05"
-        value={look.bloom}
-        oninput={(e) => onchange({ ...look, bloom: Number(e.currentTarget.value) }, 'bloom')}
-      />
-    </label>
-    <!-- Shafts in the far air outside, and the clouds' lit edges (post/farRays.js): how much, 0 none. -->
-    <label class="slider">
-      <span>
-        Far rays
-        <small>{look.farRays > 0 ? `${Math.round(look.farRays * 100)}%, sun through the clouds outside.` : 'None.'}</small>
-      </span>
-      <input
-        type="range"
-        min="0"
-        max="1"
-        step="0.05"
-        value={look.farRays}
-        oninput={(e) => onchange({ ...look, farRays: Number(e.currentTarget.value) }, 'farRays')}
-      />
-    </label>
     <p class="note">Colour mix reloads the page; the rest change at once.</p>
   </section>
 {/if}
@@ -197,6 +94,39 @@
     cursor: pointer;
   }
   .slider.off {
+    opacity: 0.5;
+  }
+  #look {
+    max-height: calc(100vh - 140px);
+    overflow-y: auto;
+  }
+  .group summary {
+    cursor: pointer;
+    font-weight: 600;
+    padding: 2px 0;
+  }
+  .group .rows {
+    display: grid;
+    gap: 10px;
+    padding: 8px 0 4px;
+  }
+  .group + .group {
+    border-top: 1px solid rgba(var(--cream-rgb), 0.25);
+    padding-top: 8px;
+  }
+  select {
+    flex: none;
+    width: 96px;
+    background: transparent;
+    color: var(--cream);
+    border: 1px solid rgba(var(--cream-rgb), 0.5);
+    border-radius: 6px;
+    font: inherit;
+  }
+  select option {
+    color: initial;
+  }
+  label.off {
     opacity: 0.5;
   }
   .settings small {

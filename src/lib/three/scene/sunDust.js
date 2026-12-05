@@ -9,6 +9,7 @@ import * as THREE from 'three';
 import { PLAN } from './world/plan.js';
 import { NO_INK_LAYER } from './layers.js';
 import { SUN_LIT_GLSL, sunShadowUniforms, SUN_RAYS } from './post/sunRays.js';
+import { sunTint } from './timeOfDay.js';
 
 export const SUN_DUST = {
   count: 1500,
@@ -105,7 +106,7 @@ export function createSunDust({ sun, wind = null, amount = 0.5 }) {
 
   function setAmount(a) {
     amount = THREE.MathUtils.clamp(a, 0, 1);
-    colour.set(SUN_RAYS.white).multiplyScalar(sun.intensity * SUN_RAYS.strength * D.glow * amount * 2);
+    colour.set(SUN_RAYS.white).multiply(sunTint(sun)).multiplyScalar(sun.intensity * SUN_RAYS.strength * D.glow * amount * 2);
     points.visible = amount > 0;
   }
   setAmount(amount);
