@@ -104,6 +104,21 @@
         </label>
       {/if}
     {/each}
+    <!-- The sun's beams in the room's air (post/sunRays.js): their strength, 0 none. -->
+    <label class="slider">
+      <span>
+        Sun rays
+        <small>{look.rays > 0 ? `${Math.round(look.rays * 100)}%, beams from the windows.` : 'None.'}</small>
+      </span>
+      <input
+        type="range"
+        min="0"
+        max="1"
+        step="0.05"
+        value={look.rays}
+        oninput={(e) => onchange({ ...look, rays: Number(e.currentTarget.value) }, 'rays')}
+      />
+    </label>
     <p class="note">Colour mix reloads the page; the rest change at once.</p>
   </section>
 {/if}

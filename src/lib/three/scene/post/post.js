@@ -1,5 +1,6 @@
-// The interior's post-processing (scene/index.js): the scene, ambient occlusion, the ink, the
-// watercolour pigment, the finish (tone map and grade) and anti-aliasing, in that order.
+// The interior's post-processing (scene/index.js): the scene, the sun rays' march, ambient
+// occlusion, the ink, the sun rays added in, the watercolour pigment, the finish (tone map and
+// grade) and anti-aliasing, in that order.
 
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
@@ -14,6 +15,7 @@ import * as THREE from 'three';
 import { INK_MASK_LAYER, CARD_MASK_LAYER, SOFT_INK_LAYER } from '../layers.js';
 import { createAtlas, CELLS } from '../../vegetation/plants/bougainvillea/materials.js';
 import { OUTSIDE_ALPHA } from '../mix.js';
+import { createSunRays } from './sunRays.js';
 
 /** Sets a pass's uniforms from a theme section: colours take a hex, vectors an array, the rest a number. */
 function setUniforms(uniforms, values) {
@@ -28,7 +30,7 @@ function setUniforms(uniforms, values) {
  * Builds the pass chain. `quality` is the live settings object (quality.js; setQuality changes it
  * in place); `inkMask` is the lattice texture that masks the ink of the view behind it.
  */
-export function createPost(renderer, scene, camera, { theme, outsideGrade = null, quality: Q, params, off, debug, clay, stage, seed, inkMask }) {
+export function createPost(renderer, scene, camera, { theme, outsideGrade = null, quality: Q, params, off, debug, clay, stage, seed, inkMask, sun = null }) {
   const num = (k) => (params.has(k) ? Number(params.get(k)) || 0 : null);
 
   const { color: ink, lineWidth, ...inkLook } = theme.ink;
@@ -42,6 +44,10 @@ export function createPost(renderer, scene, camera, { theme, outsideGrade = null
   const inkBase = Object.fromEntries(Object.keys(OUTLINES.full).map((k) => [k, outline.material.uniforms[k].value]));
   const composer = new EffectComposer(renderer);
   composer.addPass(new RenderPass(scene, camera));
+  // The sun rays (sunRays.js): beams in the room's air, worked out from the scene's depth right
+  // after it is drawn, added in after the ink. Not in the clay theme, the stage or ?off=rays.
+  const rays = sun && !clay && !stage && !off.has('rays') ? createSunRays(composer, camera, sun) : null;
+  if (rays) composer.addPass(rays.march);
   // Ambient occlusion (ao.js): darkens under the furniture and in the corners; before the ink.
   // The AO setting (quality.js AO): full is at most one AO pixel a CSS pixel, half is half that a
   // side, auto is half while the view moves and full when it holds still, off skips the pass.
@@ -53,6 +59,7 @@ export function createPost(renderer, scene, camera, { theme, outsideGrade = null
   if (ao) composer.addPass(ao);
   const inkPass = !off.has('ink') && !clay;
   if (inkPass) composer.addPass(new ShaderPass(outline.material));
+  if (rays) composer.addPass(rays.add);
   // Watercolour (watercolour.js): pigment in linear light, then the finish pass.
   const pigment = new ShaderPass(PIGMENT_SHADER);
   const finish = new ShaderPass(FINISH_SHADER);
@@ -120,7 +127,7 @@ export function createPost(renderer, scene, camera, { theme, outsideGrade = null
   applyQuality();
 
   return {
-    composer, outline, ao, inkPass,
+    composer, outline, ao, inkPass, rays,
     applyQuality,
     setPixelRatio: (ratio) => composer.setPixelRatio(ratio),
     /** Sizes every pass for a canvas of w x h CSS pixels at the renderer's pixel ratio. */
@@ -151,9 +158,10 @@ export function createPost(renderer, scene, camera, { theme, outsideGrade = null
       composer.render(dt);
     },
     /** A pass's name for the ?perf timings. */
-    passName: (pass) => (pass === pigment ? 'pigment' : pass === finish ? 'finish' : pass === smaa ? 'aa' : pass === ao ? 'ao' : pass instanceof RenderPass ? 'scene' : 'ink'),
+    passName: (pass) => (pass === pigment ? 'pigment' : pass === finish ? 'finish' : pass === smaa ? 'aa' : pass === ao ? 'ao' : pass === rays?.march ? 'rays' : pass === rays?.add ? 'rays-add' : pass instanceof RenderPass ? 'scene' : 'ink'),
     dispose() {
       ao?.dispose(); // GTAOPass's own targets and materials
+      rays?.dispose();
       outline.dispose();
       cardAtlas.dispose();
       solid.dispose();

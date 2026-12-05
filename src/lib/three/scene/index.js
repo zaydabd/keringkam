@@ -56,6 +56,7 @@ import { loadLook } from './look.js';
 import { applyTones } from './tones.js';
 import { applyWind } from './wind.js';
 import { createLeafBits } from './leafBits.js';
+import { createSunDust } from './sunDust.js';
 import { sceneOptions } from '../../utils/urlOptions.js';
 import { createLights } from './stage/lights.js';
 import { NO_INK_LAYER, MIRROR_LAYER } from './layers.js';
@@ -251,8 +252,16 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
   camera.layers.enable(NO_INK_LAYER);
 
   // Post-processing (post/post.js).
-  const post = own(createPost(renderer, scene, camera, { theme: THEME, outsideGrade: looks.mix ? OUTSIDE_THEME.grade : null, quality: Q, params, off, debug, clay, stage, seed, inkMask: house.inkMask }));
+  const post = own(createPost(renderer, scene, camera, { theme: THEME, outsideGrade: looks.mix ? OUTSIDE_THEME.grade : null, quality: Q, params, off, debug, clay, stage, seed, inkMask: house.inkMask, sun }));
   wind?.patchOverrides(post.outline.overrides); // the ink's lines move with what they outline
+  // Dust that glints where it crosses a beam, stirred by the wind (sunDust.js); with the rays.
+  const dust = post.rays ? own(createSunDust({ sun, wind, amount: looks.rays })) : null;
+  if (post.rays) {
+    post.rays.setAmount(looks.rays); // the Look panel's Sun rays slider
+    items.push(post.rays); // the rays' streaks slide slowly (post/sunRays.js)
+    scene.add(dust.group);
+    items.push(dust);
+  }
   const meter = own(createMeter(renderer));
   let metered = false;
   let meterToken = 0;
@@ -446,6 +455,7 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
     }
     if (exposure !== null) post.setExposure(exposure);
     camera.updateMatrixWorld();
+    dust?.setView(height * renderer.getPixelRatio(), camera.fov);
     paceResolution(now);
     frames.count(now);
     post.setView();
@@ -524,6 +534,8 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
       wind?.set(next.wind);
       wind?.setControl({ sine: next.sine, strength: next.windStrength, lean: next.lean, pickup: next.pickup, curtains: next.curtains });
       leafBits?.setAmount(next.wind ? next.leafBits : 0);
+      post.rays?.setAmount(next.rays);
+      dust?.setAmount(next.rays);
     },
     /**
      * Changes the graphics settings while the page runs (quality.js). Returns whether the page must
