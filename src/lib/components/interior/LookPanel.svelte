@@ -2,7 +2,7 @@
   // The Look panel (scene/look.js LOOK): the switches and sliders, in groups that fold (the user,
   // 2026-12-05: "make the settings grouped, right now everything is in one line").
   import { fade } from 'svelte/transition';
-  import { LOOK, LEAN, CURTAINS, FAR_STYLES } from '../../three/scene/look.js';
+  import { LOOK, LEAN, CURTAINS } from '../../three/scene/look.js';
   import { windRise } from '../../three/scene/wind.js';
   import { TIME_OF_DAY, clock } from '../../three/scene/timeOfDay.js';
 
@@ -55,26 +55,13 @@
             {@render slider('leafBits', 'Leaf bits', look.leafBits > 0 ? `${Math.round(look.leafBits * 100)}%, in strong pushes.` : 'None.', { off: !look.wind })}
           {/if}
           {#if g.id === 'sun'}
-            <!-- Each one 0 for none: post/sunRays.js, curtainGlow.js, sunBounce.js, post/bloom.js, post/farRays.js. -->
-            {@render slider('clouds', 'Clouds', look.clouds > 0 ? `${Math.round(look.clouds * 100)}% of the sky's clouds; fewer, fewer rays.` : 'A clear sky.', { off: look.farStyle !== 'clouds' })}
+            <!-- Each one 0 for none: post/takramClouds.js, post/sunRays.js, curtainGlow.js, sunBounce.js, post/bloom.js. -->
+            {@render slider('clouds', 'Clouds', look.clouds > 0 ? `${Math.round(look.clouds * 100)}% cloud cover; fewer, fewer rays.` : 'A clear sky.')}
             {@render slider('rays', 'Sun rays', pct(look.rays, 'beams from the windows.'))}
             {@render slider('curtainGlow', 'Curtain glow', pct(look.curtainGlow, 'the sun through the cloth.'))}
             {@render slider('sunBounce', 'Sun bounce', pct(look.sunBounce, 'the sun patches light the room.'))}
             {@render slider('bloom', 'Glow', pct(look.bloom, 'the brightest parts shine.'))}
             {@render slider('cloudShade', 'Cloud shade', pct(look.cloudShade, 'a cloud over the sun dims it.'))}
-            {@render slider('farRays', 'Far rays', pct(look.farRays, 'sun through the clouds outside.'))}
-            {@render slider('raySpacing', 'Ray spacing', look.raySpacing < 0.34 ? 'Close together.' : look.raySpacing < 0.67 ? 'Apart.' : 'Far apart.', { off: look.farRays === 0 || look.farStyle !== 'soft' })}
-            <label class:off={look.farRays === 0}>
-              <span>
-                Far rays style
-                <small>{{ clouds: 'Sun and shadow between the clouds, in the far air.', soft: 'Painted sky: fewer, further apart, white.', heavenly: 'Painted sky: many, close, warm.' }[look.farStyle]}</small>
-              </span>
-              <select value={look.farStyle} onchange={(e) => set('farStyle', e.currentTarget.value)}>
-                {#each Object.entries(FAR_STYLES) as [value, name] (value)}
-                  <option {value}>{name}</option>
-                {/each}
-              </select>
-            </label>
           {/if}
         </div>
       </details>
@@ -116,18 +103,6 @@
   .group + .group {
     border-top: 1px solid rgba(var(--cream-rgb), 0.25);
     padding-top: 8px;
-  }
-  select {
-    flex: none;
-    width: 96px;
-    background: transparent;
-    color: var(--cream);
-    border: 1px solid rgba(var(--cream-rgb), 0.5);
-    border-radius: 6px;
-    font: inherit;
-  }
-  select option {
-    color: initial;
   }
   label.off {
     opacity: 0.5;

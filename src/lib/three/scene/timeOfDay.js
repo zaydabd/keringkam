@@ -15,7 +15,7 @@
 // way is a few points (path) joined by straight lines; the room's patches of sun follow it.
 // ?sunpath=fixed keeps it where it stands at noon.
 // Everything the sun lights reads its colour from the light (the beams, the dust, the curtains'
-// glow, the floor's bounce, the far rays); sunTint() gives the change from the theme's own sun
+// glow, the floor's bounce, the sun's disc and takram's clouds); sunTint() gives the change from the theme's own sun
 // colour, for those whose colours were designed against it. Every number is a design choice.
 
 import * as THREE from 'three';
@@ -122,7 +122,7 @@ export function createTimeOfDay({ sun, sky, side, move = true }) {
       for (const l of [sky, side]) kelvinColour(k + T.sky, l.color);
       apply();
     },
-    /** A cloud over the sun (cloudDrift.js): the share of its light left (1 clear). */
+    /** A cloud over the sun (post/takramClouds.js cover, scene/index.js): the share of its light left (1 clear). */
     setShade(s) {
       shade = s;
       apply();

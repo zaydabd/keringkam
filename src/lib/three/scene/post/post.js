@@ -1,6 +1,6 @@
-// The interior's post-processing (scene/index.js): the scene, the sun rays' march, ambient
-// occlusion, the ink, the sun rays added in, the watercolour pigment, the finish (tone map and
-// grade) and anti-aliasing, in that order.
+// The interior's post-processing (scene/index.js): the scene, the sun rays' march, takram's clouds,
+// ambient occlusion, the ink, the watercolour pigment, the sun rays added in, the glow, the finish
+// (tone map and grade) and anti-aliasing, in that order.
 
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
@@ -17,8 +17,6 @@ import { createAtlas, CELLS } from '../../vegetation/plants/bougainvillea/materi
 import { OUTSIDE_ALPHA } from '../mix.js';
 import { createSunRays } from './sunRays.js';
 import { createBloom } from './bloom.js';
-import { createFarRays } from './farRays.js';
-import { createCloudRays } from './cloudRays.js';
 import { createTakramClouds } from './takramClouds.js';
 
 /** Sets a pass's uniforms from a theme section: colours take a hex, vectors an array, the rest a number. */
@@ -34,7 +32,7 @@ function setUniforms(uniforms, values) {
  * Builds the pass chain. `quality` is the live settings object (quality.js; setQuality changes it
  * in place); `inkMask` is the lattice texture that masks the ink of the view behind it.
  */
-export function createPost(renderer, scene, camera, { theme, outsideGrade = null, quality: Q, params, off, debug, clay, stage, seed, inkMask, sun = null, sky = null, clouds = null }) {
+export function createPost(renderer, scene, camera, { theme, outsideGrade = null, quality: Q, params, off, debug, clay, stage, seed, inkMask, sun = null, sky = null }) {
   const num = (k) => (params.has(k) ? Number(params.get(k)) || 0 : null);
 
   const { color: ink, lineWidth, ...inkLook } = theme.ink;
@@ -52,20 +50,11 @@ export function createPost(renderer, scene, camera, { theme, outsideGrade = null
   // after it is drawn, added in after the watercolour's pigment. Not in the clay theme, the stage or ?off=rays.
   const rays = sun && !clay && !stage && !off.has('rays') ? createSunRays(composer, camera, sun) : null;
   if (rays) composer.addPass(rays.march);
-  // The far rays (farRays.js): shafts in the far air outside, through the painted clouds' gaps; also
-  // from the scene's depth. Not in the clay theme, the stage or ?off=farrays; only with the painted sky.
-  // ?farview shows the rays alone, ?farlit the lit share of the air before the contrast step.
-  const far = sun && sky?.material?.map && !clay && !stage && !off.has('farrays') ? createFarRays(composer, camera, sun, sky, params.has('farlit') ? 'lit' : params.has('farview') ? 'rays' : null) : null;
-  if (far) composer.addPass(far.march);
-  // The cloud cards' shadows on the land and the beams under the clouds in view (cloudRays.js), for the
-  // sky as layers (riverside/cloudLayers.js). ?cloudview shows the beams alone (=ground the clouds'
-  // shadows on the far land, =shadow the shadow map). Not in the clay theme, the stage or ?off=farrays.
-  // Takram's clouds and rays (takramClouds.js), in place of the cards' rays: ?takram=a (its
-  // atmosphere and haze) or ?takram (=b: no haze).
-  const takram = sun && clouds && !clay && !stage && params.has('takram') ? createTakramClouds(renderer, composer, camera, sun, params.get('takram') === 'a' ? 'a' : 'b', params.get('takramview')) : null;
+  // Takram's clouds and their rays (takramClouds.js), over the painted sky (`sky`, the dome). Not in
+  // the clay theme, the stage, without the painted sky or with ?off=clouds. ?takramview=rays shows
+  // the rays alone, ?takramview the clouds' shadow length.
+  const takram = sun && sky?.material?.map && !clay && !stage && !off.has('clouds') ? createTakramClouds(renderer, composer, camera, sun, params.get('takramview')) : null;
   if (takram) composer.addPass(takram.pass);
-  const cloudRays = !takram && sun && clouds && !clay && !stage && !off.has('farrays') ? createCloudRays(composer, scene, camera, sun, clouds, ['ground', 'shadow'].includes(params.get('cloudview')) ? params.get('cloudview') : params.has('cloudview')) : null;
-  if (cloudRays) composer.addPass(cloudRays.march);
   // Ambient occlusion (ao.js): darkens under the furniture and in the corners; before the ink.
   // The AO setting (quality.js AO): full is at most one AO pixel a CSS pixel, half is half that a
   // side, auto is half while the view moves and full when it holds still, off skips the pass.
@@ -77,7 +66,6 @@ export function createPost(renderer, scene, camera, { theme, outsideGrade = null
   if (ao) composer.addPass(ao);
   const inkPass = !off.has('ink') && !clay;
   if (inkPass) composer.addPass(new ShaderPass(outline.material));
-  if (far) composer.addPass(far.add);
   // Watercolour (watercolour.js): pigment in linear light, then the finish pass.
   const pigment = new ShaderPass(PIGMENT_SHADER);
   const finish = new ShaderPass(FINISH_SHADER);
@@ -102,7 +90,6 @@ export function createPost(renderer, scene, camera, { theme, outsideGrade = null
   // The room's sun rays join after the pigment (the user: the beams "still look brown"; the
   // pigment's warm wash tinted them), before the glow and the tone map.
   if (rays) composer.addPass(rays.add);
-  if (cloudRays) composer.addPass(cloudRays.add); // the god rays outside, likewise
   // Glow on the bright parts (bloom.js), in linear light before the tone map. Not in the clay
   // theme, the stage or ?off=bloom.
   const bloom = clay || stage || off.has('bloom') ? null : createBloom();
@@ -153,7 +140,7 @@ export function createPost(renderer, scene, camera, { theme, outsideGrade = null
   applyQuality();
 
   return {
-    composer, outline, ao, inkPass, rays, bloom, far, cloudRays, takram,
+    composer, outline, ao, inkPass, rays, bloom, takram,
     applyQuality,
     setPixelRatio: (ratio) => composer.setPixelRatio(ratio),
     /** Sizes every pass for a canvas of w x h CSS pixels at the renderer's pixel ratio. */
@@ -185,13 +172,11 @@ export function createPost(renderer, scene, camera, { theme, outsideGrade = null
       composer.render(dt);
     },
     /** A pass's name for the ?perf timings. */
-    passName: (pass) => (pass === pigment ? 'pigment' : pass === finish ? 'finish' : pass === smaa ? 'aa' : pass === ao ? 'ao' : pass === rays?.march ? 'rays' : pass === rays?.add ? 'rays-add' : pass === bloom?.pass ? 'glow' : pass === far?.march ? 'far-rays' : pass === takram?.pass ? 'takram' : pass === cloudRays?.march ? 'cloud-rays' : pass === far?.add ? 'far-rays-add' : pass instanceof RenderPass ? 'scene' : 'ink'),
+    passName: (pass) => (pass === pigment ? 'pigment' : pass === finish ? 'finish' : pass === smaa ? 'aa' : pass === ao ? 'ao' : pass === rays?.march ? 'rays' : pass === rays?.add ? 'rays-add' : pass === bloom?.pass ? 'glow' : pass === takram?.pass ? 'takram' : pass instanceof RenderPass ? 'scene' : 'ink'),
     dispose() {
       ao?.dispose(); // GTAOPass's own targets and materials
       rays?.dispose();
       bloom?.pass.dispose();
-      far?.dispose();
-      cloudRays?.dispose();
       takram?.dispose();
       outline.dispose();
       cardAtlas.dispose();

@@ -62,7 +62,6 @@ import { createSunDust } from './sunDust.js';
 import { sceneOptions } from '../../utils/urlOptions.js';
 import { createLights } from './stage/lights.js';
 import { createTimeOfDay } from './timeOfDay.js';
-import { createCloudDrift } from './cloudDrift.js';
 import { NO_INK_LAYER, MIRROR_LAYER } from './layers.js';
 import { SHOTS, SHOT_MOVE_SECONDS } from './stage/shots.js';
 import { createControls } from './stage/controls.js';
@@ -261,7 +260,7 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
   camera.layers.enable(NO_INK_LAYER);
 
   // Post-processing (post/post.js).
-  const post = own(createPost(renderer, scene, camera, { theme: THEME, outsideGrade: looks.mix ? OUTSIDE_THEME.grade : null, quality: Q, params, off, debug, clay, stage, seed, inkMask: house.inkMask, sun, sky: landscape.group.getObjectByName('sky'), clouds: landscape.clouds }));
+  const post = own(createPost(renderer, scene, camera, { theme: THEME, outsideGrade: looks.mix ? OUTSIDE_THEME.grade : null, quality: Q, params, off, debug, clay, stage, seed, inkMask: house.inkMask, sun, sky: landscape.group.getObjectByName('sky') }));
   wind?.patchOverrides(post.outline.overrides); // the ink's lines move with what they outline
   // Dust that glints where it crosses a beam, stirred by the wind (sunDust.js); with the rays.
   const dust = post.rays ? own(createSunDust({ sun, wind, amount: looks.rays })) : null;
@@ -274,8 +273,6 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
   // The curtains and valances glow where the sun shines on their far side (curtainGlow.js). Not in
   // clay or debug, or with ?off=glow.
   post.bloom?.setAmount(looks.bloom); // the Look panel's Glow slider (post/bloom.js)
-  post.far?.setStyle(looks.farStyle); // the Look panel's Far rays style
-  post.far?.setAmount(looks.farRays); // the Look panel's Far rays slider (post/farRays.js)
   const glow = clay || debug || off.has('glow') ? null : applyCurtainGlow({ materials: [roomMesh('sheer')?.material, roomMesh('valance')?.material], sun, amount: looks.curtainGlow });
   if (glow) items.push(glow);
   // The sun patches on the floor light the room around them (sunBounce.js): the room, its plants,
@@ -286,62 +283,22 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
     bounce.add(house.roomPlants);
     items.push(bounce);
   }
-  // The sky (the Look panel's Far rays style): 'clouds', the sky as layers (riverside/cloudLayers.js:
-  // the dome keeps only its far, low clouds; the big ones are cards; the god rays come through the
-  // gaps between them, post/cloudRays.js), or the painted dome with its clouds ('soft', 'heavenly':
-  // post/farRays.js). The clouds drift with the wind and a cloud over the sun dims it (the Look
-  // panel's Cloud shade): the cards' own drift, or the dome's map turning (cloudDrift.js, which
-  // also turns the layers' far scraps). Not in clay or debug. The sun's light passed on follows
-  // through each one's setAmount (sunLit below).
+  // The sky: the painted dome, the sun's disc (riverside/sunDisc.js) and takram's clouds over them
+  // (post/takramClouds.js; the Look panel's Clouds). A cloud over the sun dims it (the Look panel's
+  // Cloud shade). The sun's light passed on follows through each one's setAmount (sunLit below).
   let current = looks; // the Look panel as last set
-  const skyDome = landscape.group.getObjectByName('sky');
-  const sunWay = sun.userData.toSun;
-  const layers = landscape.clouds && skyDome?.material?.map ? landscape.clouds : null;
-  let layered = false;
-  const setSky = (style) => {
-    layered = !!layers && style === 'clouds';
-    if (!layers) return;
-    skyDome.material.map = layered ? landscape.skyMaps.clear : landscape.skyMaps.full;
-    layers.group.visible = layered;
-    post.takram?.setOn(layered);
-    // takram's own sky in A: the painted dome and the sun's disc off
-    if (post.takram?.mode === 'a') {
-      skyDome.visible = !layered;
-      const disc = layers.group.getObjectByName('sun');
-      if (disc) disc.layers.disable(NO_INK_LAYER);
-    }
-  };
-  // Takram's clouds (?takram, post/takramClouds.js): the cards only in the river's mirror.
-  if (post.takram && layers) for (const c of layers.cards) c.mesh.layers.disable(NO_INK_LAYER);
-  setSky(looks.farStyle);
-  layers?.setCover(looks.clouds);
-post.takram?.setCover(looks.clouds);
-  const drift = time && skyDome?.material?.map && !debug && !off.has('clouds') ? createCloudDrift({ sky: skyDome, wind, camera, toSun: sunWay }) : null;
+  post.takram?.setCover(looks.clouds);
   const sunLit = (l) => {
     post.rays?.setAmount(l.rays);
     dust?.setAmount(l.rays);
     glow?.setAmount(l.curtainGlow);
     bounce?.setAmount(l.sunBounce);
-    post.far?.setAmount(layered ? 0 : l.farRays);
-    post.cloudRays?.setAmount(layered ? l.farRays : 0);
-    post.cloudRays?.setShade(layered ? l.cloudShade : 0); // the clouds' shadows on the far land
   };
-  if (layers) {
-    const moving = !debug && !off.has('clouds');
-    items.push({
-      update(t, dt) {
-        layers.update(t, moving ? dt : 0, { wind, camera, toSun: sunWay });
-        layers.setSunColour?.(sun.color); // its disc
-        landscape.skyMaps.clear.offset.x = landscape.skyMaps.full.offset.x; // the far scraps turn with the dome's
-        if (layered) post.cloudRays?.update(); // the rays follow the clouds showing
-      },
-    });
-  }
-  if (drift) {
-    items.push(drift);
+  if (landscape.sunDisc) items.push({ update: () => landscape.sunDisc.update(sun.color) });
+  if (post.takram && time && !debug) {
     items.push({
       update() {
-        const s = 1 - current.cloudShade * (layered ? (post.takram ? post.takram.cover() : layers.cover()) : drift.cover());
+        const s = 1 - current.cloudShade * post.takram.cover();
         if (Math.abs(s - time.shade()) < 0.003) return;
         time.setShade(s);
         sunLit(current);
@@ -349,9 +306,6 @@ post.takram?.setCover(looks.clouds);
     });
   }
   sunLit(looks);
-  post.far?.setSpacing(looks.raySpacing); // the Look panel's Ray spacing
-  post.cloudRays?.setSpacing(looks.raySpacing);
-  post.cloudRays?.setHour(looks.hour); // fainter at noon
   const meter = own(createMeter(renderer));
   let metered = false;
   let meterToken = 0;
@@ -471,7 +425,7 @@ post.takram?.setCover(looks.clouds);
     poseOf(name, poseCam);
     poseCam.updateMatrixWorld();
     const token = ++meterToken; // only the latest reading counts
-    // The sun's light passed on (the curtains' glow, the patches' bounce, the clouds' lit edges) is left out of the
+    // The sun's light passed on (the curtains' glow, the patches' bounce) is left out of the
     // reading, so it brightens the room instead of the exposure taking it back (the user, round 2
     // of the god rays: "it should make things really white/bright").
     // A passing cloud too: the exposure is set for the clear sun, so the cloud's shade shows.
@@ -479,13 +433,9 @@ post.takram?.setCover(looks.clouds);
     time?.setShade(1);
     glow?.hold(true);
     bounce?.hold(true);
-    post.far?.hold(true);
-    post.cloudRays?.hold(true);
     const reading = meter.measure(scene, poseCam); // draws now, reads back later
     glow?.hold(false);
     bounce?.hold(false);
-    post.far?.hold(false);
-    post.cloudRays?.hold(false);
     time?.setShade(shade);
     reading
       .then((average) => {
@@ -585,7 +535,7 @@ post.takram?.setCover(looks.clouds);
       window.__interiorMetrics = metrics; // inspection scripts wait on .frames and .done
       metrics.frames++;
       metrics.eye = camera.position.toArray().map((v) => +v.toFixed(3));
-      if (drift) metrics.clouds = { layered, cover: +(layered ? layers.cover() : drift.cover()).toFixed(3), shade: +time.shade().toFixed(3), turn: +skyDome.material.map.offset.x.toFixed(4), showing: layers ? +layers.amount().toFixed(3) : null }; // cloudLayers.js, cloudDrift.js
+      if (post.takram) metrics.clouds = { cover: +post.takram.cover().toFixed(3), shade: +(time?.shade() ?? 1).toFixed(3) }; // post/takramClouds.js
       if (metrics.frames > 15 && metrics.frames <= 45) {
         metrics.cpuMs += (performance.now() - t0) / 30;
         metrics.frameMs += (timer.getDelta() * 1000) / 30;
@@ -639,14 +589,8 @@ post.takram?.setCover(looks.clouds);
       if (time && next.hour !== hour) {
         hour = next.hour;
         time.set(hour); // the colours below follow it through their setAmount
-        post.cloudRays?.setHour(hour);
         metered = false; // metered again
       }
-      post.far?.setStyle(next.farStyle);
-      post.far?.setSpacing(next.raySpacing);
-      post.cloudRays?.setSpacing(next.raySpacing);
-      setSky(next.farStyle);
-      layers?.setCover(next.clouds);
       post.takram?.setCover(next.clouds);
       blend?.set(next);
       tones?.set(next.tones);

@@ -1,25 +1,20 @@
-// Takram's clouds (the user, 2026-12-06: "lets just go with takram fully", then "both" for the rays):
+// Takram's clouds, the sky's only clouds (the user, 2026-12-06: "lets just go with takram fully";
+// then "looks great" on this, and the other cloud and god ray attempts went):
 // @takram/three-clouds (MIT) draws volumetric clouds in layers over the earth, with its own sun
 // shadow map (a Beer shadow map in cascades), a quarter-size march with a temporal upscale, and the
-// "shadow length" (how many metres of each line of sight are in a cloud's shadow) for the god rays.
+// "shadow length" (how many km of each line of sight are in a cloud's shadow) for the god rays.
 // It works in earth coordinates, so the house is put on the globe at Kuching (east +x, north -z,
 // up +y) and the sun our time of day sets (timeOfDay.js) is turned into earth coordinates for it.
-// Its light is in physical units: it is brought to the scene's by `scale` (the scene divided by
-// it before, and multiplied after).
-// Two ways for the rays (?takram=a or ?takram=b):
-// - A: takram's own atmosphere (@takram/three-atmosphere's aerial perspective): its sky in place of
-//   the painted dome, the far air's light (haze), and the clouds' shadow taken out of the air along
-//   each line of sight: the rays are what is left. Takram exactly; breaks the no-haze rule.
-// - B: no haze over the scene: the painted dome kept, the clouds laid over it (with takram's own
-//   haze round the clouds, as in the first test), and the sun's glow round it cut by the clouds'
-//   shadow along each line of sight (OVER below).
-// Every number is a design choice.
+// Its light is in physical units: it is brought to the scene's by `scale`.
+// No haze over the scene: the painted dome is kept, the clouds are laid over it (with takram's own
+// haze round the clouds), and the rays are the sun's glow round it cut by the clouds' shadow along
+// each line of sight (OVER below). (Takram's own atmosphere over everything, its haze too, was
+// tried and taken out.) Every number is a design choice.
 
 import * as THREE from 'three';
 import { Pass, FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
-import { EffectPass } from 'postprocessing';
 import { CloudsEffect, CLOUD_SHAPE_TEXTURE_SIZE, CLOUD_SHAPE_DETAIL_TEXTURE_SIZE } from '@takram/three-clouds';
-import { AerialPerspectiveEffect, PrecomputedTexturesGenerator } from '@takram/three-atmosphere';
+import { PrecomputedTexturesGenerator } from '@takram/three-atmosphere';
 import { createTakramWeather } from './takramWeather.js';
 import { Ellipsoid, Geodetic, DataTextureLoader, parseUint8Array, STBNLoader, radians } from '@takram/three-geospatial';
 
@@ -30,38 +25,28 @@ export const TAKRAM_CLOUDS = {
   // test) and its size (sharper than takram's 512, for the shafts)
   shadow: { maxFar: null, mapSize: 1024 },
   coverage: [0.2, 0.55], // takram's coverage at the Clouds slider's 0 .. 1 (its own map, with a strip to the sun: takramWeather.js)
-  scale: { a: 4, b: 11 }, // the scene's light per unit of takram's (physical) light: A (its sky too), B
-  // B's rays: per km of shade (takram's shadow length is in km), the most darkening, the most glow
+  scale: 11, // the scene's light per unit of takram's (physical) light
+  // the rays: per km of shade (takram's shadow length is in km), the most darkening, the most glow
   // (times the sun's colour); the glow's lobes toward the sun: tight g, wide g, the wide one's
   // share; m: no rays on things nearer than x, all of them past y
-  b: { perKm: 0.6, dark: 0.35, glow: 0.8, lobes: [0.85, 0.5, 0.35], far: [300, 2000] },
+  rays: { perKm: 0.6, dark: 0.35, glow: 0.8, lobes: [0.85, 0.5, 0.35], far: [300, 2000] },
 };
 
 const BASE = import.meta.env?.BASE_URL ?? '/';
 
-const COPY = {
-  vertexShader: /* glsl */ `
-    varying vec2 vUv;
-    void main() {
-      vUv = uv;
-      gl_Position = vec4(position.xy, 0.0, 1.0);
-    }`,
-  fragmentShader: /* glsl */ `
-    uniform sampler2D tDiffuse;
-    uniform float k;
-    varying vec2 vUv;
-    void main() {
-      vec4 c = texture2D(tDiffuse, vUv);
-      gl_FragColor = vec4(c.rgb * k, c.a);
-    }`,
-};
+const QUAD = /* glsl */ `
+  varying vec2 vUv;
+  void main() {
+    vUv = uv;
+    gl_Position = vec4(position.xy, 0.0, 1.0);
+  }`;
 
-// B: the clouds over the scene, then the rays: the sun's glow in the air round it (the strong
+// The clouds over the scene, then the rays: the sun's glow in the air round it (the strong
 // forward scatter of the air's dust, only toward the sun: no haze over the rest of the view), cut
 // by the clouds' shadow along each line of sight, so lit lines of sight carry the glow and shaded
 // ones are darker. Not on near things (the room, the garden). Blended: dst * a + rgb.
 const OVER = {
-  vertexShader: COPY.vertexShader,
+  vertexShader: QUAD,
   fragmentShader: /* glsl */ `
     uniform sampler2D tClouds;
     uniform sampler2D tShadowLength;
@@ -105,9 +90,9 @@ const OVER = {
     }`,
 };
 
-// B: how far out the line of sight goes: 0 in the room or near (no rays there) .. 1 outside.
+// How far out the line of sight goes: 0 in the room or near (no rays there) .. 1 outside.
 const OUT = {
-  vertexShader: COPY.vertexShader,
+  vertexShader: QUAD,
   fragmentShader: /* glsl */ `
     #include <packing>
     uniform sampler2D tDepth;
@@ -122,13 +107,13 @@ const OUT = {
 
 /**
  * Takram's clouds for `camera`, under `sun` (its direction followed), drawn into the composer's
- * scene buffer right after the scene pass. `mode` 'a' (takram's atmosphere and rays) or 'b' (no
- * haze). Returns { pass, mode, setCover(k), dispose() }.
+ * scene buffer right after the scene pass. `view`: 'rays' (the rays alone) or any other string (the
+ * shadow length), for checks. Returns { pass, clouds, setCover(k), cover(), dispose() }.
  */
-export function createTakramClouds(renderer, composer, camera, sun, mode = 'b', view = null) {
+export function createTakramClouds(renderer, composer, camera, sun, view = null) {
   const T = TAKRAM_CLOUDS;
   const toSun = sun.userData.toSun ?? sun.position.clone().sub(sun.target.position).normalize();
-  // Both composer buffers keep the scene's depth (as cloudRays.js does).
+  // Both composer buffers keep the scene's depth.
   const depths = [composer.renderTarget1, composer.renderTarget2].filter((rt) => !rt.depthTexture).map((rt) => (rt.depthTexture = new THREE.DepthTexture(1, 1)));
 
   // The house on the globe: world (east x, up y, south z) to earth (ECEF, m).
@@ -186,32 +171,17 @@ export function createTakramClouds(renderer, composer, camera, sun, mode = 'b', 
   weather.ready.then((t) => {
     if (t) clouds.localWeatherTexture = t;
   });
-  const scale = T.scale[mode];
   clouds.initialize(renderer, false, THREE.HalfFloatType);
 
-  // A: takram's atmosphere over the scene (its sky, the far air, the clouds, the rays).
-  let ap = null;
-  let apPass = null;
-  const buffers = [];
-  if (mode === 'a') {
-    ap = new AerialPerspectiveEffect(camera, { sky: true, sun: true, moon: false, sunLight: false, skyLight: false, transmittance: true, inscatter: true });
-    Object.assign(ap, tables);
-    ap.stbnTexture = textures.stbnTexture;
-    ap.worldToECEFMatrix.copy(worldToECEF);
-    apPass = new EffectPass(camera, ap);
-    apPass.initialize(renderer, false, THREE.HalfFloatType);
-    for (let i = 0; i < 2; i++) buffers.push(new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: false }));
-  }
-  const copy = new FullScreenQuad(new THREE.ShaderMaterial({ ...COPY, uniforms: { tDiffuse: { value: null }, k: { value: 1 } }, depthTest: false, depthWrite: false }));
   const overMaterial = new THREE.ShaderMaterial({
     ...OVER,
     uniforms: {
       tClouds: { value: null },
       tShadowLength: { value: null },
       hasShadowLength: { value: false },
-      scale: { value: scale },
-      air: { value: new THREE.Vector4(T.b.perKm, T.b.dark, T.b.glow, 0) },
-      lobes: { value: new THREE.Vector4(...T.b.lobes, 0) },
+      scale: { value: T.scale },
+      air: { value: new THREE.Vector4(T.rays.perKm, T.rays.dark, T.rays.glow, 0) },
+      lobes: { value: new THREE.Vector4(...T.rays.lobes, 0) },
       sunColor: { value: sun.color },
       tOut: { value: null },
       toSun: { value: toSun },
@@ -232,7 +202,7 @@ export function createTakramClouds(renderer, composer, camera, sun, mode = 'b', 
   const over = new FullScreenQuad(overMaterial);
   const outMaterial = new THREE.ShaderMaterial({
     ...OUT,
-    uniforms: { tDepth: { value: null }, nearFar: { value: new THREE.Vector2() }, far: { value: new THREE.Vector2(...T.b.far) } },
+    uniforms: { tDepth: { value: null }, nearFar: { value: new THREE.Vector2() }, far: { value: new THREE.Vector2(...T.rays.far) } },
     depthTest: false,
     depthWrite: false,
   });
@@ -250,17 +220,12 @@ export function createTakramClouds(renderer, composer, camera, sun, mode = 'b', 
     setSize(w, h) {
       clouds.setSize(w, h);
       outTarget.setSize(Math.max(1, w >> 1), Math.max(1, h >> 1));
-      if (apPass) {
-        apPass.setSize(w, h);
-        for (const b of buffers) b.setSize(w, h);
-      }
     }
     render(renderer, writeBuffer, readBuffer, deltaTime = 0) {
       if (!on) return;
       if (depthSet !== readBuffer.depthTexture) {
         depthSet = readBuffer.depthTexture;
         clouds.setDepthTexture(depthSet, THREE.BasicDepthPacking);
-        apPass?.setDepthTexture(depthSet, THREE.BasicDepthPacking);
       }
       sunECEF.copy(toSun).applyMatrix3(rotation).normalize();
       clouds.sunDirection.copy(sunECEF);
@@ -268,37 +233,20 @@ export function createTakramClouds(renderer, composer, camera, sun, mode = 'b', 
       const autoClear = renderer.autoClear;
       renderer.autoClear = false;
       clouds.update(renderer, readBuffer, deltaTime);
-      if (ap) {
-        ap.sunDirection.copy(sunECEF);
-        ap.overlay = clouds.atmosphereOverlay;
-        ap.shadow = clouds.atmosphereShadow;
-        ap.shadowLength = clouds.atmosphereShadowLength;
-        // the scene into takram's units, through its atmosphere, and back
-        copy.material.uniforms.tDiffuse.value = readBuffer.texture;
-        copy.material.uniforms.k.value = 1 / scale;
-        renderer.setRenderTarget(buffers[0]);
-        copy.render(renderer);
-        apPass.render(renderer, buffers[0], buffers[1], deltaTime, false);
-        copy.material.uniforms.tDiffuse.value = buffers[1].texture;
-        copy.material.uniforms.k.value = scale;
+      const u = overMaterial.uniforms;
+      u.tClouds.value = clouds.atmosphereOverlay?.map ?? null;
+      u.tShadowLength.value = clouds.atmosphereShadowLength?.map ?? null;
+      u.hasShadowLength.value = !!u.tShadowLength.value;
+      // how far out each line of sight goes, at half size (the depth is read here, not while
+      // drawing into the buffer it belongs to)
+      outMaterial.uniforms.tDepth.value = readBuffer.depthTexture;
+      outMaterial.uniforms.nearFar.value.set(camera.near, camera.far);
+      renderer.setRenderTarget(outTarget);
+      outQuad.render(renderer);
+      u.tOut.value = outTarget.texture;
+      if (u.tClouds.value) {
         renderer.setRenderTarget(readBuffer);
-        copy.render(renderer);
-      } else {
-        const u = overMaterial.uniforms;
-        u.tClouds.value = clouds.atmosphereOverlay?.map ?? null;
-        u.tShadowLength.value = clouds.atmosphereShadowLength?.map ?? null;
-        u.hasShadowLength.value = !!u.tShadowLength.value;
-        // how far out each line of sight goes, at half size (the depth is read here, not while
-        // drawing into the buffer it belongs to)
-        outMaterial.uniforms.tDepth.value = readBuffer.depthTexture;
-        outMaterial.uniforms.nearFar.value.set(camera.near, camera.far);
-        renderer.setRenderTarget(outTarget);
-        outQuad.render(renderer);
-        u.tOut.value = outTarget.texture;
-        if (u.tClouds.value) {
-          renderer.setRenderTarget(readBuffer);
-          over.render(renderer);
-        }
+        over.render(renderer);
       }
       renderer.autoClear = autoClear;
     }
@@ -307,30 +255,21 @@ export function createTakramClouds(renderer, composer, camera, sun, mode = 'b', 
 
   return {
     pass,
-    mode,
     clouds,
     /** The Clouds slider (0 clear .. 1). */
     setCover(k) {
       const c = THREE.MathUtils.clamp(k, 0, 1);
       clouds.coverage = THREE.MathUtils.lerp(T.coverage[0], T.coverage[1], c);
-      on = c > 0.01 || mode === 'a';
+      on = c > 0.01;
     },
     /** The clouds over the sun from the house (0..1): the scene's sun dims by it. */
     cover() {
       return on ? weather.coverAt(clouds.coverage) : 0;
     },
-    setOn(v) {
-      on = v;
-    },
     dispose() {
       for (const d of depths) d.dispose();
       clouds.dispose();
-      ap?.dispose();
-      apPass?.dispose();
-      for (const b of buffers) b.dispose();
       generator.dispose();
-      copy.material.dispose();
-      copy.dispose();
       overMaterial.dispose();
       over.dispose();
       outMaterial.dispose();
