@@ -392,17 +392,20 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
   if (eyeGiven) eye.set(...eyeParam);
   if (fixedLook) pointer.set(fixedLook[0] || 0, fixedLook[1] || 0);
   const target = new THREE.Vector3();
-  // Where a shot puts the camera, with the pointer's turn added inside that shot's limits.
+  // Where a shot puts the camera, with the pointer's turn added inside that shot's limits (`sway`
+  // false: without it, the shot's own framing, for the meter).
   const poseCam = new THREE.PerspectiveCamera();
-  function poseOf(name, into) {
+  function poseOf(name, into, sway = true) {
     const sh = SHOTS[name];
     const seat = name === 'seat';
     const free = seat || !!stage; // the inspection camera's parameters apply
     const at = seat || (stage && eyeGiven) ? eye : V(...sh.eye);
     // A shot aims either by its pitch (and faces -z) or at a point (`at`).
     const aim = sh.at ? [Math.atan2(sh.at[0] - at.x, at.z - sh.at[2]), Math.atan2(sh.at[1] - at.y, Math.hypot(sh.at[0] - at.x, sh.at[2] - at.z))] : [0, THREE.MathUtils.degToRad(seat ? C.pitch : sh.pitch)];
-    const yaw = aim[0] + (free ? yawParam : 0) - look.x * sh.look[0] + turn.x;
-    const pitch = THREE.MathUtils.clamp(aim[1] + (free ? pitchParam : 0) - look.y * sh.look[1] + turn.y, -1.4, 1.4);
+    const lx = sway ? look.x : 0;
+    const ly = sway ? look.y : 0;
+    const yaw = aim[0] + (free ? yawParam : 0) - lx * sh.look[0] + turn.x;
+    const pitch = THREE.MathUtils.clamp(aim[1] + (free ? pitchParam : 0) - ly * sh.look[1] + turn.y, -1.4, 1.4);
     // Walking stays inside the room (PLAN.room, WALK_MARGIN from the walls), when the shot's eye is
     // inside it; the stage and an eye placed outside (?eye=) walk freely.
     const R = PLAN.room;
@@ -422,18 +425,29 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
     poseCam.far = camera.far;
     poseCam.layers.mask = camera.layers.mask;
     poseCam.updateProjectionMatrix();
-    poseOf(name, poseCam);
+    // The shot's own framing, not where the pointer happens to have turned it at that moment (the
+    // window view turns about 20 degrees with the pointer: its exposure went from 0.7 to 1.85
+    // between loads, 2026-12-06).
+    poseOf(name, poseCam, false);
     poseCam.updateMatrixWorld();
     const token = ++meterToken; // only the latest reading counts
     // The sun's light passed on (the curtains' glow, the patches' bounce) is left out of the
     // reading, so it brightens the room instead of the exposure taking it back (the user, round 2
     // of the god rays: "it should make things really white/bright").
     // A passing cloud too: the exposure is set for the clear sun, so the cloud's shade shows.
+    // And what moves: the curtains and plants are read at rest, and the dust and leaf bits are left
+    // out (a speck near the eye is a big bright blob in the meter's 64 x 36 picture: the window
+    // view's reading went from 0.39 to 0.93 between loads by where the specks happened to be).
     const shade = time?.shade() ?? 1;
     time?.setShade(1);
     glow?.hold(true);
     bounce?.hold(true);
+    wind?.set(false);
+    const moving = [dust?.group, leafBits?.group].filter((g) => g?.visible);
+    for (const g of moving) g.visible = false;
     const reading = meter.measure(scene, poseCam); // draws now, reads back later
+    for (const g of moving) g.visible = true;
+    wind?.set(current.wind);
     glow?.hold(false);
     bounce?.hold(false);
     time?.setShade(shade);
