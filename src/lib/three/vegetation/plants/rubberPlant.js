@@ -26,7 +26,7 @@ import * as THREE from 'three';
 import { mulberry32, range } from '../../../utils/rng.js';
 import { addTube, createMeshWriter } from '../tube.js';
 import { UP } from '../grow.js';
-import { fbm, vnoise, sstep, mix3, hex, paintTextures, arcShares, toRegion } from './pottedKit.js';
+import { fbm, vnoise, sstep, mix3, hex, paintTextures, arcShares, toRegion, leafMatrix, addPotAndSoil } from './pottedKit.js';
 
 const GOLDEN = Math.PI * (3 - Math.sqrt(5));
 const LEAF = { length: [0.22, 0.32], width: 0.5, petiole: [0.04, 0.06], thick: 0.012 };
@@ -95,6 +95,7 @@ const BARK = hex('#e6e0d2');
 
 // Pot texture rows follow the profile: v along the profile arc (0 bottom centre → 1 soil line).
 const potArc = arcShares(POT_PROFILE);
+const POT = { profile: POT_PROFILE, arc: potArc, soilY: SOIL_Y, soilR: SOIL_R, dome: 0.008, potRegion: ATLAS.pot, soilRegion: ATLAS.soil }; // dome: m the soil rises in the middle (guess)
 const LIP_START = potArc[6];
 const INSIDE_START = potArc[12];
 
@@ -216,22 +217,6 @@ function layout(seed) {
 // ---------------------------------------------------------------- leaves
 
 const _p = new THREE.Vector3();
-const _m = new THREE.Matrix4();
-const _q = new THREE.Quaternion();
-const _r = new THREE.Quaternion();
-const _x = new THREE.Vector3();
-const _y = new THREE.Vector3();
-const _z = new THREE.Vector3();
-const _s = new THREE.Vector3();
-
-function leafMatrix(l, scale) {
-  _y.copy(l.fwd);
-  _x.crossVectors(_y, UP).normalize();
-  _z.crossVectors(_x, _y).normalize();
-  _m.makeBasis(_x, _y, _z);
-  _q.setFromRotationMatrix(_m).multiply(_r.setFromAxisAngle(UP, l.roll));
-  return _m.compose(l.blade, _q, _s.set(scale, scale, scale));
-}
 
 /** Leaf half-width at t (relative to length 1). Round base, broad middle, short point. */
 function leafWidth(t) {
@@ -316,60 +301,6 @@ function addFarLeaf(w, l) {
 
 // ---------------------------------------------------------------- pot
 
-function addPot(w, radial) {
-  const lathe = new THREE.LatheGeometry(POT_PROFILE.map(([r, y]) => new THREE.Vector2(r, y)), radial);
-  const off = w.vertexCount;
-  const pos = lathe.attributes.position;
-  const nrm = lathe.attributes.normal;
-  const uv = lathe.attributes.uv;
-  // Lathe v runs by point index; re-space it by arc length so the texture rows match.
-  const nPts = POT_PROFILE.length;
-  for (let i = 0; i < pos.count; i++) {
-    w.positions.push(pos.getX(i), pos.getY(i), pos.getZ(i));
-    w.normals.push(nrm.getX(i), nrm.getY(i), nrm.getZ(i));
-    const j = Math.round(uv.getY(i) * (nPts - 1));
-    w.uvs.push(uv.getX(i), potArc[j]);
-    w.colors.push(1, 1, 1);
-  }
-  const idx = lathe.index.array;
-  for (let i = 0; i < idx.length; i++) w.indices.push(idx[i] + off);
-  toRegion(w, off, w.vertexCount, ATLAS.pot);
-  lathe.dispose();
-  let tris = idx.length / 3;
-
-  // Soil: a slightly domed disc.
-  const soilOff = w.vertexCount;
-  const rings = radial > 12 ? 4 : 1;
-  w.positions.push(0, SOIL_Y + 0.008, 0);
-  w.normals.push(0, 1, 0);
-  w.uvs.push(0.5, 0.5);
-  w.colors.push(1, 1, 1);
-  for (let r = 1; r <= rings; r++) {
-    const rr = (r / rings) * SOIL_R;
-    for (let k = 0; k <= radial; k++) {
-      const a = (k / radial) * Math.PI * 2;
-      w.positions.push(Math.cos(a) * rr, SOIL_Y + 0.008 * (1 - (r / rings) ** 2), Math.sin(a) * rr);
-      w.normals.push(0, 1, 0);
-      w.uvs.push(0.5 + 0.5 * Math.cos(a) * (r / rings), 0.5 + 0.5 * Math.sin(a) * (r / rings));
-      w.colors.push(1, 1, 1);
-    }
-  }
-  const ring = radial + 1;
-  for (let k = 0; k < radial; k++) {
-    w.indices.push(soilOff, soilOff + 1 + k + 1, soilOff + 1 + k);
-    tris++;
-  }
-  for (let r = 1; r < rings; r++) {
-    for (let k = 0; k < radial; k++) {
-      const a = soilOff + 1 + (r - 1) * ring + k;
-      const b = a + ring;
-      w.indices.push(a, a + 1, b, a + 1, b + 1, b);
-      tris += 2;
-    }
-  }
-  toRegion(w, soilOff, w.vertexCount, ATLAS.soil);
-  return tris;
-}
 
 // ---------------------------------------------------------------- plant
 
@@ -386,7 +317,7 @@ function createRubberPlant({ seed = 1, lod = 'near' } = {}) {
 
   // Stems, pot and soil: one mesh, one atlas.
   const sw = createMeshWriter();
-  let stemTris = addPot(sw, near ? 40 : 10);
+  let stemTris = addPotAndSoil(sw, near ? 40 : 10, POT);
   for (const s of stems) {
     const from = sw.vertexCount;
     if (near) {

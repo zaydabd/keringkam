@@ -8,7 +8,6 @@ import { latticeFbm } from '../../utils/noise.js';
 import { createCelGrassMaterial } from './celFoliage.js';
 import { RAIN_LEAVES } from './plants/treeStudies.js';
 
-const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
 export const GRASS_BLADE = {
   blade: { width: 0.34, lean: 0.35 }, // tuftGeometry: per unit of footprint; lean outward per unit of height
@@ -107,7 +106,7 @@ export function createGrassBladeMaterial(strength = 'soft') {
 }
 
 // latticeFbm is about -0.5..0.5 (5th to 95th percentile); this maps it to about 0..1.
-export const noise01 = (x, z, s) => clamp(0.5 + latticeFbm(x, z, s), 0, 1);
+export const noise01 = (x, z, s) => THREE.MathUtils.clamp(0.5 + latticeFbm(x, z, s), 0, 1);
 
 /**
  * A blade's light normal (GRASS_BLADE.cel): the ground's normal `ground` (unit Vector3) tipped by a

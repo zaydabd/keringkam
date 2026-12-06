@@ -12,8 +12,10 @@ frees everything on `destroy()`.
   - **riverside/** (`createRiverside`): from where the garden ends to the far bank. That covers
     the waterfront, forecourt, river, boats, bridge, the Assembly building, the banks and the far
     bank's grass and plants, plus its own paint and sky.
-- **post/**: the passes on the finished image. AO, ink, watercolour pigment, the exposure meter,
-  the finish and anti-aliasing.
+- **post/**: the passes on the finished image (`post.js`, in order): the sun rays' march
+  (`sunRays.js`), takram's clouds (`takramClouds.js`, `takramWeather.js`), AO (`ao.js`), the ink,
+  the watercolour pigment (`watercolour.js`), the sun rays added in, the glow (`bloom.js`), the
+  finish (exposure from `meter.js`, tone map, grade) and anti-aliasing.
 - **The look outside.** Passes run once, after the items are made, over the outside's
   materials (the room is never touched). Each returns its stats, and blend and tones also
   `set()` and `dispose()`:
@@ -22,6 +24,13 @@ frees everything on `destroy()`.
   - `tones.js` (`applyTones`): lighter tops on the crowns.
   - `look.js`: the Look panel's switches for all three, kept in the browser.
   - `shaderPatch.js`: the shared way they patch a material's shader.
+- **Effects.** Things that move or glow, added after the items are made:
+  - `wind.js` (`applyWind`): the wind on the plants, branches, curtains, fabrics and flags.
+  - `leafBits.js`: small leaf bits blown off the plants in a strong push.
+  - `sunDust.js`: dust specks that show only in the sun's beams.
+  - `sunBounce.js`: the sun patches on the floor lighting the room around them.
+  - `curtainGlow.js`: curtains glowing with the sun behind them.
+  - `timeOfDay.js`: the sun's colour and place by the time of day (the Look panel's slider).
 
 Shared by all of them:
 - `themes/`: colours and looks
@@ -32,5 +41,6 @@ Shared by all of them:
 - `perf.js`: the performance run (`?perf`)
 - `debugMaterials.js`
 - `paint/core.js`: the brush tools
+- `../common.js` and `../textures.js`: the fabric photos and their texture store
 - `../vegetation/`: the plants, and `stylised.js`, the plant builder both items use
 - `../../utils/`: random, noise and URL options

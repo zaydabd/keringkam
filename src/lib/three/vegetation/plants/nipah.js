@@ -20,6 +20,7 @@
 
 import * as THREE from 'three';
 import { addTube, createMeshWriter } from '../tube.js';
+import { UP } from '../grow.js';
 import { FOLIAGE_SUN, toneUniforms } from '../celFoliage.js';
 import { mulberry32, range } from '../../../utils/rng.js';
 import { HASH3_GLSL } from '../../../utils/noise.js';
@@ -42,7 +43,6 @@ const NIPAH = {
   outline: '#12302e', // painted leaflet outline (guess)
 };
 
-const UP = new THREE.Vector3(0, 1, 0);
 
 /**
  * Cel material for plain (non-instanced) leaf geometry. Techniques taken from the stylised-foliage

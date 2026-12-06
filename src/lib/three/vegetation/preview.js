@@ -8,6 +8,11 @@ import { createVineCurtain } from './vineCurtain.js';
 import { createHangingVine } from './hangingVine.js';
 import { createTree } from './tree.js';
 import { makeLOD } from './lod.js';
+import { INTERIOR_THEME, OUTSIDE_THEME } from '../scene/themes/index.js';
+
+// The sharpest the preview draws, in device pixels per CSS pixel (a design choice; the scene has
+// its own limit, MAX_PIXEL_RATIO in scene/quality.js).
+const MAX_PREVIEW_PIXEL_RATIO = 2;
 
 // Plants added one file each under ./plants (see plants/README.md).
 const added = Object.values(import.meta.glob('./plants/*.js', { eager: true }))
@@ -27,16 +32,18 @@ export const PLANTS = {
 // lod: 'near' | 'far' builds one level; 'auto' builds both behind a THREE.LOD at def.switchAt.
 // leaves: the leaf-clump factor, for plants that take one (kuchingTree); undefined → the plant's own.
 // variant: a named design variant, for plants that have them (kuchingTree, treeStudy).
+// themes: the scene's looks, for plants that take their colours from them (grassPatch, bushRow).
+const THEMES = { interior: INTERIOR_THEME, outside: OUTSIDE_THEME };
 function build(def, seed, lod, leaves, variant) {
   if (lod === 'auto' && def.switchAt) {
-    return makeLOD(def.create({ seed, lod: 'near', leaves, variant }), def.create({ seed, lod: 'far', variant }), def.switchAt);
+    return makeLOD(def.create({ seed, lod: 'near', leaves, variant, themes: THEMES }), def.create({ seed, lod: 'far', variant, themes: THEMES }), def.switchAt);
   }
-  return def.create({ seed, lod: lod === 'far' ? 'far' : 'near', leaves, variant });
+  return def.create({ seed, lod: lod === 'far' ? 'far' : 'near', leaves, variant, themes: THEMES });
 }
 
 export function init(canvas, { plant = 'vine', seed = 1, lod = 'near', leaves, bare = false, variant, azimuth = 0, elevation = 4, onStats } = {}) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, MAX_PREVIEW_PIXEL_RATIO));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
 
   const def = PLANTS[plant] ?? PLANTS.vine;

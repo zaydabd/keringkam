@@ -14,8 +14,6 @@ import { underForecourt } from './forecourt.js';
 import { OUTSIDE_THEME } from '../themes/index.js';
 import { GRASS_BLADE, bladeGeometry, grassProxy, noise01 } from '../../vegetation/grassBlades.js';
 
-const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
-
 export const FAR_FUR = {
   bands: [SITE.far.rough, 11, SITE.far.foot, 20, SITE.far.crest, 40, 60, 85, SITE.far.back, 135, 160], // offsets inland (m); spacing is set per band
   reach: 460, // m from the window's eye
@@ -54,7 +52,7 @@ export function buildFarFur(bank, { seed = 0, material, density = 1, cel = null 
       const mx = (a.x + b.x) / 2 + a.nx * (o0 + o1) / 2, mz = (a.z + b.z) / 2 + a.nz * (o0 + o1) / 2;
       const mid = Math.hypot(mx - ex, mz - ez);
       if (mid > F.reach + 40) continue;
-      const sp = clamp(mid * F.spacing.rate, F.spacing.min, F.spacing.max) / Math.sqrt(density);
+      const sp = THREE.MathUtils.clamp(mid * F.spacing.rate, F.spacing.min, F.spacing.max) / Math.sqrt(density);
       // A jittered grid: `perCell` blades per cell, so the cover has no clumps and no holes.
       const nu = Math.max(1, Math.round(len / sp)), nv = Math.max(1, Math.round((o1 - o0) / sp));
       for (let u = 0; u < nu; u++) {
@@ -68,13 +66,13 @@ export function buildFarFur(bank, { seed = 0, material, density = 1, cel = null 
           if (Math.hypot(p[0] - F.clear.centre[0], p[2] - F.clear.centre[1]) < F.clear.radius) continue;
           // Brush strokes (FAR_FUR.stroke): combed by a slow noise, lighter in broad swaths.
           const S = F.stroke;
-          const cell = clamp(dist * F.spacing.rate, F.spacing.min, F.spacing.max); // smooth with distance, unlike sp (per band)
+          const cell = THREE.MathUtils.clamp(dist * F.spacing.rate, F.spacing.min, F.spacing.max); // smooth with distance, unlike sp (per band)
           const flowSize = Math.max(S.flowMin, cell * S.flow), lightSize = Math.max(S.lightMin, cell * S.light);
           const flow = (noise01(p[0] / flowSize, p[2] / flowSize, 523 + seed) - 0.5) * 1.6;
           const n = noise01(p[0] / lightSize, p[2] / lightSize, 529 + seed);
           const isTall = n > 0.45; // the light swaths (counted as `tall` in the stats)
           const c = short[Math.floor(rand() * short.length)].clone().lerp(tall[1], Math.max(0, n - 0.45) * 1.2);
-          const grow = clamp(dist / F.height.from, 1, F.height.max);
+          const grow = THREE.MathUtils.clamp(dist / F.height.from, 1, F.height.max);
           const foot = sp / S.spacing; // the test patch's blade, scaled to this cell
           if (cel) {
             // The ground's normal from two nearby points on the bank, then tipped by the noise.

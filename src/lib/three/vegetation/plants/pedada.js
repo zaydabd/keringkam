@@ -29,6 +29,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createTree } from '../tree.js';
 import { addTube, createMeshWriter } from '../tube.js';
 import { mulberry32, range } from '../../../utils/rng.js';
+import { boundsOf } from '../../../utils/three.js';
 import { sinHash } from '../../../utils/noise.js';
 
 const TONES = ['#163a2a', '#2f6a3c', '#8fbf6a']; // deep green ramp (colour sourced, values guess)
@@ -112,10 +113,6 @@ function mergeRootsInto(mesh, rootWriter) {
 
 function trisOf(geometry) {
   return (geometry.index ? geometry.index.count : geometry.attributes.position.count) / 3;
-}
-
-function boundsOf(group) {
-  return new THREE.Box3().setFromObject(group).getSize(new THREE.Vector3()).toArray().map((v) => +v.toFixed(2));
 }
 
 function createNear(seed) {

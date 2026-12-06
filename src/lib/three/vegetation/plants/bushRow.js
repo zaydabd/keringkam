@@ -20,7 +20,6 @@ import { createTree } from '../tree.js';
 import { HEDGE, hedgeLumps, createHedgeFoliage } from './bougainvilleaHedge.js';
 import { valueFbm } from '../../../utils/noise.js';
 import { plant as kuchingTree } from './kuchingTree.js';
-import { OUTSIDE_THEME } from '../../scene/themes/index.js';
 
 const ROW = {
   trees: [[-7, -2.5], [7, -2.5]], // x, z (m)
@@ -153,7 +152,8 @@ function placeRow(rand, seed, add) {
 
 }
 
-export function createBushRow({ seed = 1, variant = 'natural' } = {}) {
+/** lawn: the ground's colour (themes/outside.js fur.ground.lawn), handed in by the preview. */
+export function createBushRow({ seed = 1, variant = 'natural', lawn }) {
   const rand = mulberry32(907 + seed);
   const group = new THREE.Group();
   const parts = [];
@@ -166,7 +166,7 @@ export function createBushRow({ seed = 1, variant = 'natural' } = {}) {
   };
   const ground = new THREE.Mesh(
     new THREE.CircleGeometry(24, 64).rotateX(-Math.PI / 2),
-    new THREE.MeshLambertMaterial({ color: new THREE.Color(OUTSIDE_THEME.fur.ground.lawn) }),
+    new THREE.MeshLambertMaterial({ color: new THREE.Color(lawn) }),
   );
   group.add(ground);
 
@@ -190,7 +190,7 @@ export function createBushRow({ seed = 1, variant = 'natural' } = {}) {
 export const plant = {
   id: 'bushRow',
   label: 'Bush mix round trees (test)',
-  create: ({ seed = 1, variant } = {}) => createBushRow({ seed, variant }),
+  create: ({ seed = 1, variant, themes }) => createBushRow({ seed, variant, lawn: themes.outside.fur.ground.lawn }),
   target: [0, 2.5, -1],
   distance: 30,
   background: '#b9d2e2',

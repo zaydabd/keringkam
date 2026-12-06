@@ -1,5 +1,6 @@
 // Shared by the potted plants (schismatoglottis.js, rubberPlant.js): value noise, the colour
-// helpers, painting a texture from a function, and laying UVs into an atlas region.
+// helpers, painting a texture from a function, laying UVs into an atlas region, the leaf
+// placement and the pot with its soil.
 
 import * as THREE from 'three';
 
@@ -68,4 +69,86 @@ export function toRegion(w, from, to, region, fn = (u, v) => [u, v]) {
     w.uvs[i * 2] = u0 + (u1 - u0) * THREE.MathUtils.clamp(u, 0, 1);
     w.uvs[i * 2 + 1] = v0 + (v1 - v0) * THREE.MathUtils.clamp(v, 0, 1);
   }
+}
+
+// The pot, the soil and the leaf placement both potted plants build the same way.
+const _m = new THREE.Matrix4();
+const _q = new THREE.Quaternion();
+const _r = new THREE.Quaternion();
+const _x = new THREE.Vector3();
+const _y = new THREE.Vector3();
+const _z = new THREE.Vector3();
+const _s = new THREE.Vector3();
+const UP = new THREE.Vector3(0, 1, 0);
+
+/**
+ * A leaf's placement: its blade base `l.blade`, pointing along `l.fwd`, turned by `l.roll` round
+ * the up axis, at `scale`. Returns a shared matrix: use it before the next call.
+ */
+export function leafMatrix(l, scale) {
+  _y.copy(l.fwd);
+  _x.crossVectors(_y, UP).normalize();
+  _z.crossVectors(_x, _y).normalize();
+  _m.makeBasis(_x, _y, _z);
+  _q.setFromRotationMatrix(_m).multiply(_r.setFromAxisAngle(UP, l.roll));
+  return _m.compose(l.blade, _q, _s.set(scale, scale, scale));
+}
+
+/**
+ * Writes a lathed pot and a slightly domed soil disc into mesh writer `w`, with `radial` sides.
+ * pot: { profile: [[r, y], ...], arc: arcShares(profile), soilY, soilR, dome (m the soil rises in
+ * the middle), potRegion, soilRegion (atlas regions) }. Returns the triangle count.
+ */
+export function addPotAndSoil(w, radial, { profile, arc, soilY, soilR, dome, potRegion, soilRegion }) {
+  const lathe = new THREE.LatheGeometry(profile.map(([r, y]) => new THREE.Vector2(r, y)), radial);
+  const off = w.vertexCount;
+  const pos = lathe.attributes.position;
+  const nrm = lathe.attributes.normal;
+  const uv = lathe.attributes.uv;
+  // Lathe v runs by point index; re-space it by arc length so the texture rows match.
+  const nPts = profile.length;
+  for (let i = 0; i < pos.count; i++) {
+    w.positions.push(pos.getX(i), pos.getY(i), pos.getZ(i));
+    w.normals.push(nrm.getX(i), nrm.getY(i), nrm.getZ(i));
+    w.uvs.push(uv.getX(i), arc[Math.round(uv.getY(i) * (nPts - 1))]);
+    w.colors.push(1, 1, 1);
+  }
+  const idx = lathe.index.array;
+  for (let i = 0; i < idx.length; i++) w.indices.push(idx[i] + off);
+  toRegion(w, off, w.vertexCount, potRegion);
+  lathe.dispose();
+  let tris = idx.length / 3;
+
+  // Soil: a slightly domed disc.
+  const soilOff = w.vertexCount;
+  const rings = radial > 12 ? 4 : 1;
+  w.positions.push(0, soilY + dome, 0);
+  w.normals.push(0, 1, 0);
+  w.uvs.push(0.5, 0.5);
+  w.colors.push(1, 1, 1);
+  for (let r = 1; r <= rings; r++) {
+    const f = r / rings;
+    for (let k = 0; k <= radial; k++) {
+      const a = (k / radial) * Math.PI * 2;
+      w.positions.push(Math.cos(a) * f * soilR, soilY + dome * (1 - f * f), Math.sin(a) * f * soilR);
+      w.normals.push(0, 1, 0);
+      w.uvs.push(0.5 + 0.5 * Math.cos(a) * f, 0.5 + 0.5 * Math.sin(a) * f);
+      w.colors.push(1, 1, 1);
+    }
+  }
+  const ring = radial + 1;
+  for (let k = 0; k < radial; k++) {
+    w.indices.push(soilOff, soilOff + 2 + k, soilOff + 1 + k);
+    tris++;
+  }
+  for (let r = 1; r < rings; r++) {
+    for (let k = 0; k < radial; k++) {
+      const a = soilOff + 1 + (r - 1) * ring + k;
+      const b = a + ring;
+      w.indices.push(a, a + 1, b, a + 1, b + 1, b);
+      tris += 2;
+    }
+  }
+  toRegion(w, soilOff, w.vertexCount, soilRegion);
+  return tris;
 }

@@ -14,19 +14,15 @@
 //   - The trees' anime-foliage guide (research/CREDITS.md, celFoliage.js): a 3-tone ramp lit from
 //     the mass's smooth normal, not the leaf's. Here the ground is the mass. (celSoft, celStrong:
 //     the strokes, shaded that way; the user, 3 Dec 2026: "stylze the grass bit like the trees")
-// Colours come from the far bank's theme (themes/outside.js fur). Every size and count here is a
+// Colours come from the far bank's theme (themes/outside.js fur), handed in by the preview. Every size and count here is a
 // design choice for the test, not a measurement.
 
 import * as THREE from 'three';
 import { mulberry32, range } from '../../../utils/rng.js';
-import { latticeFbm } from '../../../utils/noise.js';
-import { tuftGeometry, bladeGeometry, GRASS_BLADE, createGrassBladeMaterial, grassProxy } from '../grassBlades.js';
+import { tuftGeometry, bladeGeometry, GRASS_BLADE, createGrassBladeMaterial, grassProxy, noise01 } from '../grassBlades.js';
 import { toonGradient } from '../../scene/toon.js';
-import { INTERIOR_THEME, OUTSIDE_THEME } from '../../scene/themes/index.js';
 
-const PATCH = { size: 14, ground: OUTSIDE_THEME.fur.ground.lawn };
-const SHORT = OUTSIDE_THEME.fur.short;
-const TALL = OUTSIDE_THEME.fur.tall;
+const PATCH = { size: 14 };
 
 export const GRASS_VARIANTS = {
   // A: today's far-bank fur (fur.js): three crossed triangles per tuft, packed edge to edge.
@@ -44,8 +40,6 @@ export const GRASS_VARIANTS = {
 };
 
 const col = (hex) => new THREE.Color(hex);
-// latticeFbm is about -0.5..0.5 (5th to 95th percentile); this maps it to about 0..1.
-const noise01 = (x, z, s) => Math.min(1, Math.max(0, 0.5 + latticeFbm(x, z, s)));
 
 /** A small flower: one flat 5-point star, light up. */
 function flowerGeometry() {
@@ -83,8 +77,8 @@ function instanced(geometry, material, list, name) {
 const _q = new THREE.Quaternion(), _v = new THREE.Vector3(), _s = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
 const place = (x, z, yaw, w, h) => new THREE.Matrix4().compose(_v.set(x, 0.01, z), _q.setFromAxisAngle(UP, yaw), _s.set(w, h, w));
 
-function furItems(rand, V) {
-  const short = SHORT.map(col);
+function furItems(rand, V, seed, fur) {
+  const short = fur.short.map(col);
   const items = [];
   scatter(rand, V.spacing, (x, z) => {
     const foot = V.spacing * 1.5 * range(rand, 0.8, 1.2);
@@ -94,9 +88,9 @@ function furItems(rand, V) {
   return [{ geometry: tuftGeometry(), items, name: 'grass' }];
 }
 
-function clumpItems(rand, V, seed) {
+function clumpItems(rand, V, seed, fur) {
   // Clumps: a jittered grid of centres; each blade belongs to the nearest one (a Voronoi cell).
-  const greens = [...SHORT, ...TALL].map(col);
+  const greens = [...fur.short, ...fur.tall].map(col);
   const R = PATCH.size / 2 + V.clump;
   const centres = [];
   for (let x = -R; x < R; x += V.clump) {
@@ -106,7 +100,7 @@ function clumpItems(rand, V, seed) {
       centres.push({
         x: cx, z: cz,
         h: V.height[0] + (V.height[1] - V.height[0]) * Math.min(1, Math.max(0, big * 0.9 + rand() * 0.35)),
-        c: greens[Math.floor(rand() * greens.length)].clone().lerp(col(TALL[0]), big * 0.4),
+        c: greens[Math.floor(rand() * greens.length)].clone().lerp(col(fur.tall[0]), big * 0.4),
       });
     }
   }
@@ -129,9 +123,9 @@ function clumpItems(rand, V, seed) {
   return [{ geometry: bladeGeometry({ width: 0.05, bend: V.bend, tipLight: 1.1 }), items, name: 'grass' }];
 }
 
-function strokeItems(rand, V, seed) {
-  const greens = SHORT.map(col);
-  const light = col(TALL[1]);
+function strokeItems(rand, V, seed, fur) {
+  const greens = fur.short.map(col);
+  const light = col(fur.tall[1]);
   const items = [];
   scatter(rand, V.spacing, (x, z) => {
     // All combed one way (+x, turned by a slow noise), like brush marks in one hand.
@@ -149,8 +143,8 @@ function strokeItems(rand, V, seed) {
   return [{ geometry: bladeGeometry({ seg: V.seg, width: V.width, bend: V.comb, tipLight: V.tip }), items, name: 'grass' }];
 }
 
-function meadowItems(rand, V, seed) {
-  const short = SHORT.map(col), tall = TALL.map(col);
+function meadowItems(rand, V, seed, fur) {
+  const short = fur.short.map(col), tall = fur.tall.map(col);
   const flowerCols = ['#f4efd8', '#f2d65c', '#e9a7c4'].map(col);
   const under = [], tallBlades = [], flowers = [];
   scatter(rand, V.spacing, (x, z) => {
@@ -176,17 +170,18 @@ function meadowItems(rand, V, seed) {
 
 const BUILD = { fur: furItems, clumps: clumpItems, strokes: strokeItems, meadow: meadowItems, celSoft: strokeItems, celStrong: strokeItems };
 
-export function createGrassPatch({ seed = 1, variant = 'fur' } = {}) {
+/** fur: the bank's grass colours (themes/outside.js fur); shading: the toon ramp (themes' shading). */
+export function createGrassPatch({ seed = 1, variant = 'fur', fur, shading }) {
   const name = BUILD[variant] ? variant : 'fur';
   const rand = mulberry32(4211 + seed);
-  const gradientMap = toonGradient(INTERIOR_THEME.shading.bands, { smooth: INTERIOR_THEME.shading.smooth });
+  const gradientMap = toonGradient(shading.bands, { smooth: shading.smooth });
   const cel = GRASS_VARIANTS[name].cel;
   const material = cel ? createGrassBladeMaterial(cel) : new THREE.MeshToonMaterial({ gradientMap, vertexColors: true, side: THREE.DoubleSide });
-  const groundMat = new THREE.MeshToonMaterial({ gradientMap, color: col(PATCH.ground).multiplyScalar(0.55) });
+  const groundMat = new THREE.MeshToonMaterial({ gradientMap, color: col(fur.ground.lawn).multiplyScalar(0.55) });
   const group = new THREE.Group();
   const ground = new THREE.Mesh(new THREE.CircleGeometry(PATCH.size / 2 + 1.5, 64).rotateX(-Math.PI / 2), groundMat);
   group.add(ground);
-  const parts = BUILD[name](rand, GRASS_VARIANTS[name], seed);
+  const parts = BUILD[name](rand, GRASS_VARIANTS[name], seed, fur);
   let triangles = 0, blades = 0;
   for (const p of parts) {
     if (!p.items.length) continue;
@@ -211,7 +206,7 @@ export function createGrassPatch({ seed = 1, variant = 'fur' } = {}) {
 export const plant = {
   id: 'grassPatch',
   label: 'Grass test patch',
-  create: ({ seed = 1, variant } = {}) => createGrassPatch({ seed, variant }),
+  create: ({ seed = 1, variant, themes }) => createGrassPatch({ seed, variant, fur: themes.outside.fur, shading: themes.interior.shading }),
   target: [0, 0.2, 0],
   distance: 9,
   background: '#b9d2e2',

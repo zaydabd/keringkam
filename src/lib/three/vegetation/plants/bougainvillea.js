@@ -26,6 +26,7 @@
 
 import * as THREE from 'three';
 import { mulberry32, range } from '../../../utils/rng.js';
+import { boundsOf } from '../../../utils/three.js';
 import { addTube, createMeshWriter } from '../tube.js';
 import { FOLIAGE_SUN } from '../celFoliage.js';
 import { growSkeleton } from './bougainvillea/skeleton.js';
@@ -45,10 +46,6 @@ const barkColor = (() => {
 
 /** Bract share of a foliage anchor: bracts sit on the outer ends of the canes (guess). */
 const bractShare = (tip) => (tip.level === 2 ? 0.3 + 0.5 * tip.t : 0.85 * THREE.MathUtils.smoothstep(tip.t, 0.5, 1));
-
-function boundsOf(group) {
-  return new THREE.Box3().setFromObject(group).getSize(new THREE.Vector3()).toArray().map((v) => +v.toFixed(2));
-}
 
 /**
  * Merges close anchors into clumps; each keeps the mean bract share of its members, and swings in

@@ -1,4 +1,4 @@
-// Small three.js helpers shared across the scene (house/, stage/, scene/index.js).
+// Small three.js helpers shared across the scene (house/, stage/, scene/index.js) and the plants.
 
 import * as THREE from 'three';
 
@@ -15,4 +15,9 @@ export const luminance = (color) => LUMA[0] * color.r + LUMA[1] * color.g + LUMA
 export function neutral(color) {
   const y = luminance(color);
   return color.setRGB(y, y, y);
+}
+
+/** An object's size [x, y, z] in m, rounded to cm (for a plant's stats). */
+export function boundsOf(object) {
+  return new THREE.Box3().setFromObject(object).getSize(new THREE.Vector3()).toArray().map((v) => +v.toFixed(2));
 }
