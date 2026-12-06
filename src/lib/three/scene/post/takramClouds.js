@@ -10,8 +10,9 @@
 // - A: takram's own atmosphere (@takram/three-atmosphere's aerial perspective): its sky in place of
 //   the painted dome, the far air's light (haze), and the clouds' shadow taken out of the air along
 //   each line of sight: the rays are what is left. Takram exactly; breaks the no-haze rule.
-// - B: no haze: the painted dome kept, the clouds laid over the scene (takram's haze off), and the
-//   sun's glow round it cut by the clouds' shadow along each line of sight (OVER below).
+// - B: no haze over the scene: the painted dome kept, the clouds laid over it (with takram's own
+//   haze round the clouds, as in the first test), and the sun's glow round it cut by the clouds'
+//   shadow along each line of sight (OVER below).
 // Every number is a design choice.
 
 import * as THREE from 'three';
@@ -25,16 +26,15 @@ import { Ellipsoid, Geodetic, DataTextureLoader, parseUint8Array, STBNLoader, ra
 export const TAKRAM_CLOUDS = {
   place: { lat: 1.558, lon: 110.344, height: 5 }, // Kuching, by the Darul Hana bridge (m above the ellipsoid)
   quality: 'high', // takram's preset: light shafts on
-  // its clouds' shadow map: the cascades only over the near sky (m), and sharper, so the shafts
-  // from the clouds near the window have edges
-  shadow: { maxFar: 20000, mapSize: 1024 },
-  coverage: [0.15, 0.45], // takram's coverage at the Clouds slider's 0 .. 1 (the weather map round the house, takramWeather.js)
-  width: 0.35, // the heaped layer's coverage filter width (narrower: the clear sky between stays clear)
+  // its clouds' shadow map: how far its cascades reach (m; null: takram's own, as in the first
+  // test) and its size (sharper than takram's 512, for the shafts)
+  shadow: { maxFar: null, mapSize: 1024 },
+  coverage: [0.2, 0.55], // takram's coverage at the Clouds slider's 0 .. 1 (its own map, with a strip to the sun: takramWeather.js)
   scale: { a: 4, b: 11 }, // the scene's light per unit of takram's (physical) light: A (its sky too), B
   // B's rays: per km of shade (takram's shadow length is in km), the most darkening, the most glow
   // (times the sun's colour); the glow's lobes toward the sun: tight g, wide g, the wide one's
   // share; m: no rays on things nearer than x, all of them past y
-  b: { perKm: 0.6, dark: 0.35, glow: 1.4, lobes: [0.85, 0.5, 0.35], far: [300, 2000] },
+  b: { perKm: 0.6, dark: 0.35, glow: 0.8, lobes: [0.85, 0.5, 0.35], far: [300, 2000] },
 };
 
 const BASE = import.meta.env?.BASE_URL ?? '/';
@@ -168,7 +168,7 @@ export function createTakramClouds(renderer, composer, camera, sun, mode = 'b', 
       colorSpace: THREE.NoColorSpace,
     }).load(`${BASE}takram/${name}`);
   const textures = {
-    localWeatherTexture: null, // the map round the house (below)
+    localWeatherTexture: tex2D('local_weather.png'), // takram's map, until the copy with the strip to the sun is ready (below)
     shapeTexture: tex3D('shape.bin', CLOUD_SHAPE_TEXTURE_SIZE),
     shapeDetailTexture: tex3D('shape_detail.bin', CLOUD_SHAPE_DETAIL_TEXTURE_SIZE),
     turbulenceTexture: tex2D('turbulence.png'),
@@ -178,19 +178,14 @@ export function createTakramClouds(renderer, composer, camera, sun, mode = 'b', 
   const clouds = new CloudsEffect(camera);
   Object.assign(clouds, textures, tables);
   clouds.qualityPreset = T.quality;
-  clouds.shadow.maxFar = T.shadow.maxFar;
+  if (T.shadow.maxFar) clouds.shadow.maxFar = T.shadow.maxFar;
   clouds.shadow.mapSize.setScalar(T.shadow.mapSize);
   clouds.worldToECEFMatrix.copy(worldToECEF);
-  // The clouds by design round the house (takramWeather.js): one heaped layer, the others off.
-  const weather = createTakramWeather(enuToEcef, toSun);
-  clouds.localWeatherTexture = weather.texture;
-  clouds.localWeatherRepeat.copy(weather.repeat);
-  clouds.localWeatherOffset.copy(weather.offset);
-  clouds.localWeatherVelocity.set(0, 0);
-  clouds.cloudLayers[0].set({ altitude: weather.layer.altitude, height: weather.layer.height, coverageFilterWidth: T.width, shadow: true });
-  clouds.cloudLayers[1].set({ densityScale: 0, shadow: false });
-  clouds.cloudLayers[2].set({ densityScale: 0, shadow: false });
-  if (mode === 'b') clouds.haze = false; // B: no haze
+  // Takram's own map and layers, with a clear strip from the house to the sun (takramWeather.js).
+  const weather = createTakramWeather(enuToEcef, toSun, clouds.cloudLayers);
+  weather.ready.then((t) => {
+    if (t) clouds.localWeatherTexture = t;
+  });
   const scale = T.scale[mode];
   clouds.initialize(renderer, false, THREE.HalfFloatType);
 
@@ -322,7 +317,7 @@ export function createTakramClouds(renderer, composer, camera, sun, mode = 'b', 
     },
     /** The clouds over the sun from the house (0..1): the scene's sun dims by it. */
     cover() {
-      return on ? weather.coverAt(clouds.coverage, T.width) : 0;
+      return on ? weather.coverAt(clouds.coverage) : 0;
     },
     setOn(v) {
       on = v;

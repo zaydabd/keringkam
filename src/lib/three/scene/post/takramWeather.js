@@ -1,37 +1,29 @@
-// The weather map for takram's clouds (post/takramClouds.js), drawn here round the house instead of
-// takram's own (the user, 2026-12-06: "okay go" on making the rays show): takram's clouds are where
-// its weather map says, read over the globe (a cube-sphere's uv, repeated). This draws one tile of
-// it in metres round the house, so the clouds can be placed by design:
-// - Broken heaped cumulus: separate clumps with clear sky between them (crepuscular rays come
-//   through the gaps of broken cumulus toward a low sun: Met Office; Atmospheric Optics), more of
-//   them in the window's part of the sky, round the sun's way.
-// - A clear lane along the line from the house to the sun through the cloud layer: the sun stays
-//   in sight and the room keeps its sunlight (its own beams).
-// - A big cumulus either side of that lane: the sun in the gap between them, so the rays come off
-//   their rims and their shadows lie either side of the sunlit air.
-// Drawn again when the sun moves (the hour). Also: how much the clouds cover the sun from the
-// house (the scene's sun dims by it, index.js). Every number is a design choice.
+// The weather map for takram's clouds (post/takramClouds.js): takram's own map (public/takram/
+// local_weather.png: its natural, ragged clouds at many sizes, one cloud layer per channel), copied,
+// with two changes round the house (the user, 2026-12-06: the first takram test "was so much
+// better" than clouds drawn as round blobs; "go" on keeping takram's map and changing only this):
+// - A clear strip along the line from the house to the sun, through each low layer it crosses:
+//   the sun stays in sight from the window and the room keeps its sunlight (its own beams).
+// - The clouds thinner in the sky round the sun's way, for gaps (crepuscular rays come through the
+//   gaps of broken cumulus toward a low sun): OFF, at 0.8 the clouds there went pale and lost
+//   their dark grey bodies; takram's map has gaps enough.
+// Placed as takram places its map (its own repeat, no offset), so away from the house the sky is
+// takram's. Drawn again when the sun moves (the hour). Also: how much the clouds cover the sun
+// from the house (the scene's sun dims by it, index.js). Every number is a design choice.
 
 import * as THREE from 'three';
-import { rng } from '../paint/core.js';
 
 export const TAKRAM_WEATHER = {
-  size: 512, // px a side
-  tile: 16000, // m a side (it repeats)
-  layer: { altitude: 800, height: 700 }, // m: the heaped layer (red channel); fair-weather cumulus are wider than tall
-  // the scattered clumps: how many, their discs' radius (m), discs in a clump, the least m between
-  // two clumps' middles (clear sky between them)
-  clumps: { count: 30, radius: [350, 800], discs: [3, 6], gap: 2600 },
-  // more clumps in the window's sky: degrees either side of the sun's way, m out, how many
-  front: { spread: 50, out: [2500, 12000], count: 10 },
-  lane: { width: 260, out: [1200, 6000] }, // m: the clear lane to the sun
-  // the big cumulus either side of the lane (the sun in the gap between them): m; its middle, times
-  // the lane's middle distance
-  heroes: [
-    { radius: 900, discs: 6, side: 1, out: 1.05 },
-    { radius: 650, discs: 5, side: -1, out: 0.9 },
-  ],
+  repeat: 100, // takram's own (one copy of the map per 1/100 of a cube face, about 100 km)
+  channels: [0, 1], // the layers (r, g) that get the strip and the thinning; b is the high thin veil
+  // the clear strip: m across, m of soft edge, m beyond the layer on both ends
+  strip: { width: 500, soft: 300, margin: 400 },
+  // thinner round the sun's way: the weather times `by` (1: off), within `spread` degrees (soft
+  // `soft`), m out
+  thin: { by: 1, spread: 35, soft: 15, out: [600, 15000] },
 };
+
+const BASE = import.meta.env?.BASE_URL ?? '/';
 
 /** takram's cube-sphere uv of an earth point (clouds.glsl getCubeSphereUv). */
 function cubeSphereUv(p, out = new THREE.Vector2()) {
@@ -51,151 +43,116 @@ function cubeSphereUv(p, out = new THREE.Vector2()) {
 }
 
 /**
- * The weather map round the house: `enuToEcef` (the house's east-north-up frame on the globe) and
- * `toSun` (world, unit; read when update() is called). Returns { texture, repeat (Vector2),
- * offset (Vector2), update() (draws it again if the sun moved), coverAt(coverage) (the clouds over
- * the sun from the house, 0..1) }.
+ * The weather map round the house: `enuToEcef` (the house's east-north-up frame on the globe),
+ * `toSun` (world, unit; read when update() is called) and `layers` (takram's cloudLayers: altitude,
+ * height, coverage filter width, density per layer). Returns { texture (null until takram's map is
+ * loaded), ready (a promise of it), update() (draws it again if the sun moved), coverAt(coverage)
+ * (the clouds over the sun from the house, 0..1), dispose() }.
  */
-export function createTakramWeather(enuToEcef, toSun, seed = 11) {
+export function createTakramWeather(enuToEcef, toSun, layers) {
   const W = TAKRAM_WEATHER;
-  const N = W.size;
+  const R = W.repeat;
   // The uv's change per metre east and north at the house (the map is near enough flat here).
   const at = (e, n) => cubeSphereUv(new THREE.Vector3(e, n, 0).applyMatrix4(enuToEcef));
   const uv0 = at(0, 0);
   const d = 1000;
   const ue = at(d, 0).sub(uv0).divideScalar(d);
   const un = at(0, d).sub(uv0).divideScalar(d);
-  // repeat: one tile is W.tile m (along east); offset: the house at the tile's middle
-  const perMetre = ue.length();
-  const r = 1 / (perMetre * W.tile);
-  const repeat = new THREE.Vector2(r, r);
-  const offset = new THREE.Vector2(0.5 - THREE.MathUtils.euclideanModulo(uv0.x * r, 1), 0.5 - THREE.MathUtils.euclideanModulo(uv0.y * r, 1));
-  // tile coordinates (0..1 across the tile, the house at 0.5) to metres east and north
-  const det = ue.x * un.y - un.x * ue.y;
+  // the house in the map (0..1 across one copy)
+  const s0 = THREE.MathUtils.euclideanModulo(uv0.x * R, 1);
+  const t0 = THREE.MathUtils.euclideanModulo(uv0.y * R, 1);
+  const det = (ue.x * un.y - un.x * ue.y) * R;
+  // map coordinates (0..1) to metres east and north of the house (the nearest copy)
+  const wrap = (x) => x - Math.round(x);
   const toMetres = (s, t, out) => {
-    const du = (s - 0.5) / r;
-    const dv = (t - 0.5) / r;
+    const du = wrap(s - s0);
+    const dv = wrap(t - t0);
     out[0] = (du * un.y - dv * un.x) / det;
     out[1] = (dv * ue.x - du * ue.y) / det;
     return out;
   };
-  // ... and back: metres to texel coordinates (fractions of the tile)
-  const toTile = (e, n) => [0.5 + (ue.x * e + un.x * n) * r, 0.5 + (ue.y * e + un.y * n) * r];
+  // ... and metres to map coordinates
+  const toMap = (e, n) => [s0 + (ue.x * e + un.x * n) * R, t0 + (ue.y * e + un.y * n) * R];
 
-  const data = new Uint8Array(N * N * 4);
-  const field = new Float32Array(N * N);
-  const texture = new THREE.DataTexture(data, N, N, THREE.RGBAFormat, THREE.UnsignedByteType);
-  texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
-  texture.minFilter = THREE.LinearMipmapLinearFilter;
-  texture.magFilter = THREE.LinearFilter;
-  texture.generateMipmaps = true;
-  texture.colorSpace = THREE.NoColorSpace;
-  texture.name = 'takram weather (round the house)';
-
-  /** Adds a soft disc at metres (e, n), radius rad, into the field (the most of each). */
-  const metres = [0, 0];
-  const disc = (e, n, rad) => {
-    const [s, t] = toTile(e, n);
-    const px = (rad * perMetre * r) * N * 1.2; // its radius in texels (a little over: the map is not quite square)
-    const cx = s * N, cy = t * N;
-    for (let y = Math.floor(cy - px); y <= Math.ceil(cy + px); y++)
-      for (let x = Math.floor(cx - px); x <= Math.ceil(cx + px); x++) {
-        const xi = ((x % N) + N) % N, yi = ((y % N) + N) % N;
-        toMetres((x + 0.5) / N, (y + 0.5) / N, metres);
-        const q = ((metres[0] - e) ** 2 + (metres[1] - n) ** 2) / (rad * rad);
-        if (q >= 1) continue;
-        const v = 1 - q;
-        const i = yi * N + xi;
-        if (v > field[i]) field[i] = v;
-      }
-  };
-  const clump = (rand, e, n, rad, discs) => {
-    disc(e, n, rad);
-    for (let k = 1; k < discs; k++) {
-      const a = rand() * Math.PI * 2;
-      const o = rad * (0.5 + rand() * 0.5);
-      disc(e + Math.cos(a) * o, n + Math.sin(a) * o, rad * (0.5 + rand() * 0.4));
-    }
-  };
-
-  // Clump middles placed so far (m east, north): a new one is kept only if it is W.clumps.gap from
-  // all of them (and from the lane), so the clumps stay apart.
-  const placed = [];
-  const free = (e, n, gap, along0, laneHalf) => {
-    for (const [pe, pn] of placed) if ((pe - e) ** 2 + (pn - n) ** 2 < gap * gap) return false;
-    const along = e * sunEN[0] + n * sunEN[1];
-    const across = Math.abs(e * sunEN[1] - n * sunEN[0]);
-    return !(along > along0 && across < laneHalf);
-  };
-
+  let N = 0;
+  let base = null; // takram's map, rows from v = 0 up
+  let data = null;
+  let texture = null;
+  let metresOf = null; // per texel: m east, m north of the house
   const drawnFor = new THREE.Vector3(0, -2, 0);
-  const sunEN = [0, 1]; // the sun's way: east, north (unit)
+  const smooth = THREE.MathUtils.smoothstep;
   const draw = () => {
-    const rand = rng(seed);
-    field.fill(0);
-    const C = W.clumps;
-    const lerp = THREE.MathUtils.lerp;
-    // the sun's way over the ground (world: east x, north -z)
+    if (!base) return;
+    data.set(base);
     const h = Math.hypot(toSun.x, toSun.z) || 1;
-    sunEN[0] = toSun.x / h;
-    sunEN[1] = -toSun.z / h;
-    const sunAz = Math.atan2(sunEN[0], sunEN[1]);
-    placed.length = 0;
-    // the big cumulus either side of the lane: where the sun's line crosses the layer's middle
-    const tanEl = toSun.y / h;
-    const mid = (W.layer.altitude + W.layer.height * 0.5) / Math.max(tanEl, 0.05);
-    for (const H of W.heroes) {
-      const side = [sunEN[1] * H.side, -sunEN[0] * H.side]; // right of the sun's way (side 1)
-      const he = sunEN[0] * mid * H.out + side[0] * (H.radius + W.lane.width * 0.5);
-      const hn = sunEN[1] * mid * H.out + side[1] * (H.radius + W.lane.width * 0.5);
-      clump(rand, he, hn, H.radius, H.discs);
-      placed.push([he, hn]);
-    }
-    const discs = () => C.discs[0] + Math.floor(rand() * (C.discs[1] - C.discs[0] + 1));
-    const laneHalf = W.lane.width * 0.5 + C.radius[1];
-    // more in the window's sky, round the sun's way (kept apart, and off the lane)
-    const F = W.front;
-    for (let i = 0, tries = 0; i < F.count && tries < F.count * 40; tries++) {
-      const a = sunAz + THREE.MathUtils.degToRad((rand() * 2 - 1) * F.spread);
-      const o = lerp(F.out[0], F.out[1], rand());
-      const e = Math.sin(a) * o, n = Math.cos(a) * o;
-      if (!free(e, n, C.gap, 0, laneHalf)) continue;
-      clump(rand, e, n, lerp(C.radius[0], C.radius[1], rand() ** 1.5), discs());
-      placed.push([e, n]);
-      i++;
-    }
-    // scattered clumps over the rest of the tile
-    for (let i = 0, tries = 0; i < C.count && tries < C.count * 40; tries++) {
-      const e = (rand() - 0.5) * W.tile, n = (rand() - 0.5) * W.tile;
-      if (!free(e, n, C.gap, 0, laneHalf)) continue;
-      clump(rand, e, n, lerp(C.radius[0], C.radius[1], rand() ** 1.5), discs());
-      placed.push([e, n]);
-      i++;
-    }
-    // the clear lane to the sun (the house's line through the layer, a little wider each side)
-    const L = W.lane;
-    for (let y = 0; y < N; y++)
-      for (let x = 0; x < N; x++) {
-        toMetres((x + 0.5) / N, (y + 0.5) / N, metres);
-        const along = metres[0] * sunEN[0] + metres[1] * sunEN[1];
-        if (along < L.out[0] - 400 || along > L.out[1] + 400) continue;
-        const across = Math.abs(metres[0] * sunEN[1] - metres[1] * sunEN[0]);
-        const inAlong = THREE.MathUtils.smoothstep(along, L.out[0] - 400, L.out[0]) * (1 - THREE.MathUtils.smoothstep(along, L.out[1], L.out[1] + 400));
-        const inAcross = 1 - THREE.MathUtils.smoothstep(across, L.width * 0.5, L.width * 0.5 + 250);
-        field[y * N + x] *= 1 - inAlong * inAcross;
-      }
+    const se = toSun.x / h; // the sun's way: east, north (unit)
+    const sn = -toSun.z / h;
+    const tanEl = Math.max(toSun.y / h, 0.03);
+    const S = W.strip;
+    const T = W.thin;
+    const spread = THREE.MathUtils.degToRad(T.spread);
+    const soft = THREE.MathUtils.degToRad(T.soft);
+    // where the sun's line crosses each layer (m along the sun's way)
+    const spans = W.channels.map((c) => [layers[c].altitude / tanEl - S.margin, (layers[c].altitude + layers[c].height) / tanEl + S.margin]);
     for (let i = 0; i < N * N; i++) {
-      data[i * 4] = Math.round(Math.min(field[i], 1) * 255); // red: the heaped layer
-      data[i * 4 + 1] = 0; // green, blue: the other layers, none
-      data[i * 4 + 2] = 0;
-      data[i * 4 + 3] = 255;
+      const e = metresOf[i * 2];
+      const n = metresOf[i * 2 + 1];
+      const along = e * se + n * sn;
+      if (along < 0) continue;
+      const across = e * sn - n * se;
+      const dist = Math.hypot(e, n);
+      // thinner round the sun's way
+      const ang = Math.abs(Math.atan2(across, along));
+      const near = (1 - smooth(ang, spread, spread + soft)) * smooth(dist, T.out[0] * 0.5, T.out[0]) * (1 - smooth(dist, T.out[1], T.out[1] * 1.3));
+      const thin = 1 - (1 - T.by) * near;
+      const inAcross = 1 - smooth(Math.abs(across), S.width * 0.5, S.width * 0.5 + S.soft);
+      for (let k = 0; k < W.channels.length; k++) {
+        const [a, b] = spans[k];
+        const inAlong = smooth(along, a - S.soft, a) * (1 - smooth(along, b, b + S.soft));
+        const j = i * 4 + W.channels[k];
+        data[j] = Math.round(data[j] * thin * (1 - inAlong * inAcross));
+      }
     }
     texture.needsUpdate = true;
     drawnFor.copy(toSun);
   };
-  draw();
 
-  /** The heaped layer's density at height fraction f for weather w (clouds.glsl sampleWeather). */
+  const ready = new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      N = img.width;
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = N;
+      const g = canvas.getContext('2d', { willReadFrequently: true });
+      g.drawImage(img, 0, 0);
+      const px = g.getImageData(0, 0, N, N).data;
+      // takram loads it as an image (flipped on upload): the top row is v = 1
+      base = new Uint8Array(N * N * 4);
+      for (let y = 0; y < N; y++) base.set(px.subarray((N - 1 - y) * N * 4, (N - y) * N * 4), y * N * 4);
+      data = base.slice();
+      metresOf = new Float32Array(N * N * 2);
+      const m = [0, 0];
+      for (let y = 0; y < N; y++)
+        for (let x = 0; x < N; x++) {
+          toMetres((x + 0.5) / N, (y + 0.5) / N, m);
+          metresOf[(y * N + x) * 2] = m[0];
+          metresOf[(y * N + x) * 2 + 1] = m[1];
+        }
+      texture = new THREE.DataTexture(data, N, N, THREE.RGBAFormat, THREE.UnsignedByteType);
+      texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+      texture.minFilter = THREE.LinearMipmapLinearFilter;
+      texture.magFilter = THREE.LinearFilter;
+      texture.generateMipmaps = true;
+      texture.colorSpace = THREE.NoColorSpace;
+      texture.name = 'takram weather (a clear strip to the sun)';
+      draw();
+      resolve(texture);
+    };
+    img.onerror = () => resolve(null);
+    img.src = `${BASE}takram/local_weather.png`;
+  });
+
+  /** A layer's density at height fraction f for weather w (clouds.glsl sampleWeather). */
   const density = (w, f, coverage, width) => {
     const x = THREE.MathUtils.clamp(Math.pow(Math.max(f, 1e-4), 0.35) * 2 - 1, -1, 1);
     const factor = 1 - coverage * (1 - x * x);
@@ -203,29 +160,34 @@ export function createTakramWeather(enuToEcef, toSun, seed = 11) {
   };
 
   return {
-    texture,
-    repeat,
-    offset,
-    layer: W.layer,
+    get texture() {
+      return texture;
+    },
+    ready,
     /** Draws it again if the sun moved (more than about half a degree). */
     update() {
-      if (toSun.dot(drawnFor) < 0.99996) draw();
+      if (texture && toSun.dot(drawnFor) < 0.99996) draw();
     },
-    /** How much the heaped layer covers the sun seen from the house (0..1), at takram's coverage. */
-    coverAt(coverage, width) {
-      if (toSun.y <= 0.02) return 0;
+    /** How much the low layers cover the sun seen from the house (0..1), at takram's coverage. */
+    coverAt(coverage) {
+      if (!base || toSun.y <= 0.02) return 0;
       let od = 0;
       const step = 50;
-      for (let a = W.layer.altitude + step / 2; a < W.layer.altitude + W.layer.height; a += step) {
-        const t = a / toSun.y;
-        const [s, tt] = toTile(toSun.x * t, -toSun.z * t);
-        const x = Math.floor(THREE.MathUtils.euclideanModulo(s, 1) * N), y = Math.floor(THREE.MathUtils.euclideanModulo(tt, 1) * N);
-        od += density(field[y * N + x], (a - W.layer.altitude) / W.layer.height, coverage, width) * (step / toSun.y) * 0.004;
+      for (const c of W.channels) {
+        const L = layers[c];
+        for (let a = L.altitude + step / 2; a < L.altitude + L.height; a += step) {
+          const t = a / toSun.y;
+          const [s, tt] = toMap(toSun.x * t, -toSun.z * t);
+          const x = Math.floor(THREE.MathUtils.euclideanModulo(s, 1) * N);
+          const y = Math.floor(THREE.MathUtils.euclideanModulo(tt, 1) * N);
+          const w = data[(y * N + x) * 4 + c] / 255;
+          od += density(w, (a - L.altitude) / L.height, coverage, L.coverageFilterWidth) * L.densityScale * (step / toSun.y) * 0.02;
+        }
       }
       return 1 - Math.exp(-od);
     },
     dispose() {
-      texture.dispose();
+      texture?.dispose();
     },
   };
 }
