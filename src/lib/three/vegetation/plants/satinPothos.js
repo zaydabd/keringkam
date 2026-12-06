@@ -126,6 +126,7 @@ function createClumpMaterial(map) {
     vertexShader: /* glsl */ `
       attribute vec2 corner;
       attribute vec3 centre;
+      attribute vec2 cell;
       attribute vec3 color;
       attribute float ao;
       varying vec2 vUv;
@@ -139,7 +140,7 @@ function createClumpMaterial(map) {
         // Per-corner normal: from the clump centre to this corner, blended with the crown normal.
         vec3 c = (modelViewMatrix * vec4(centre, 1.0)).xyz;
         vNormal = normalize(normalize(mv.xyz - c) * 0.75 + normalize(normalMatrix * normal) * 0.25);
-        vUv = uv;
+        vUv = cell + uv * 0.5; // the card's own 0..1 uv, in its cell of the 2×2 atlas
         vTint = color;
         vAo = ao;
       }`,
@@ -272,6 +273,7 @@ function build({ seed = 1, lod = 'near' } = {}) {
   const positions = [];
   const normals = [];
   const uvs = [];
+  const cells = [];
   const corners = [];
   const centreAttr = [];
   const colors = [];
@@ -313,7 +315,10 @@ function build({ seed = 1, lod = 'near' } = {}) {
         corners.push((u * cr - v * sr) * size, (u * sr + v * cr) * size);
         centreAttr.push(c.x, c.y, c.z);
         normals.push(q.x, q.y, q.z);
-        uvs.push(u0 + (u + 0.5) * 0.5, v0 + (v + 0.5) * 0.5);
+        // The card's own 0..1 uv, as the wind reads it to turn the card on its stalk (scene/wind.js
+        // windCornerOf), and its atlas cell apart: an atlas uv here tore the leaves in strong wind.
+        uvs.push(u + 0.5, v + 0.5);
+        cells.push(u0, v0);
         colors.push(tint, tint, tint);
         aos.push(ao);
       }
@@ -326,6 +331,7 @@ function build({ seed = 1, lod = 'near' } = {}) {
   leafGeometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
   leafGeometry.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
   leafGeometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  leafGeometry.setAttribute('cell', new THREE.Float32BufferAttribute(cells, 2));
   leafGeometry.setAttribute('corner', new THREE.Float32BufferAttribute(corners, 2));
   leafGeometry.setAttribute('centre', new THREE.Float32BufferAttribute(centreAttr, 3));
   leafGeometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
