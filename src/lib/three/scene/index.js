@@ -341,7 +341,7 @@ post.takram?.setCover(looks.clouds);
     items.push(drift);
     items.push({
       update() {
-        const s = 1 - current.cloudShade * (layered ? (post.takram ? 0 : layers.cover()) : drift.cover()); // takram's: not yet read
+        const s = 1 - current.cloudShade * (layered ? (post.takram ? post.takram.cover() : layers.cover()) : drift.cover());
         if (Math.abs(s - time.shade()) < 0.003) return;
         time.setShade(s);
         sunLit(current);

@@ -62,7 +62,7 @@ export function createPost(renderer, scene, camera, { theme, outsideGrade = null
   // shadows on the far land, =shadow the shadow map). Not in the clay theme, the stage or ?off=farrays.
   // Takram's clouds and rays (takramClouds.js), in place of the cards' rays: ?takram=a (its
   // atmosphere and haze) or ?takram (=b: no haze).
-  const takram = sun && clouds && !clay && !stage && params.has('takram') ? createTakramClouds(renderer, composer, camera, sun, params.get('takram') === 'a' ? 'a' : 'b', params.has('takramview')) : null;
+  const takram = sun && clouds && !clay && !stage && params.has('takram') ? createTakramClouds(renderer, composer, camera, sun, params.get('takram') === 'a' ? 'a' : 'b', params.get('takramview')) : null;
   if (takram) composer.addPass(takram.pass);
   const cloudRays = !takram && sun && clouds && !clay && !stage && !off.has('farrays') ? createCloudRays(composer, scene, camera, sun, clouds, ['ground', 'shadow'].includes(params.get('cloudview')) ? params.get('cloudview') : params.has('cloudview')) : null;
   if (cloudRays) composer.addPass(cloudRays.march);
