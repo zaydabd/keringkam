@@ -34,6 +34,7 @@ import { FOLIAGE_SUN, toneUniforms } from '../celFoliage.js';
 import { createLeafTextures } from './aglaonema/leafTexture.js';
 import { sinHash } from '../../../utils/noise.js';
 
+import { labelWind } from '../../windLabel.js';
 // Sizes in metres (guess except where noted above).
 const SIZES = {
   floor: { stems: [5, 7], stemLen: [0.14, 0.42], stemR: 0.016, leaves: [7, 10], blade: [0.22, 0.32], spread: 0.08 },
@@ -55,7 +56,7 @@ const UNDERSIDE = '#9cc47f'; // paler underside (guess)
 const TONES = ['#2b4766', '#86ae9c', '#fff3d6'];
 
 function createMaterial(map, normalMap) {
-  return new THREE.ShaderMaterial({
+  return labelWind(new THREE.ShaderMaterial({
     uniforms: { ...toneUniforms(TONES), map: { value: map }, normalMap: { value: normalMap }, underside: { value: new THREE.Color(UNDERSIDE) } },
     vertexColors: true,
     vertexShader: /* glsl */ `
@@ -138,7 +139,7 @@ function createMaterial(map, normalMap) {
         #include <colorspace_fragment>
       }`,
     side: THREE.DoubleSide,
-  });
+  }), 'shrub');
 }
 
 /** Extra per-vertex attributes beside the tube writer's. */

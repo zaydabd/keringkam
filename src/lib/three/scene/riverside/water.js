@@ -86,7 +86,7 @@ export const WAVES = [
 /** The wind on the water: strength 0 (still) .. 1 (a stiff breeze), and the direction it blows towards [x, z]. A starting value; setWind changes it. */
 // The way it blows: mostly left to right across the window's view (downstream), turned about 30°
 // in towards the house (the user, 2026-12-04: "blow more left to right with it going in a bit";
-// was [0.45, 0.89], from the far bank towards ours). The plants share it (scene/wind.js).
+// was [0.45, 0.89], from the far bank towards ours). The plants share it (scene/wind/).
 export const WIND = { strength: 0.5, dir: [0.87, 0.5] };
 
 /** The current: downstream along +x (upstream is the far left of the view, SITE.farLine), m/s. ESTIMATED. */

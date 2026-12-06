@@ -10,9 +10,10 @@ import { createBarkMaterial } from './bark.js';
 import { mulberry32, range } from '../../utils/rng.js';
 import { HASH3_GLSL } from '../../utils/noise.js';
 
+import { labelWind } from '../windLabel.js';
 /** Cel material for the far crown blobs: per-vertex normal → the same 3-tone ramp, times AO, with flecks. */
 function createBlobMaterial(tones) {
-  return new THREE.ShaderMaterial({
+  return labelWind(new THREE.ShaderMaterial({
     uniforms: toneUniforms(tones),
     vertexShader: /* glsl */ `
       attribute float ao;
@@ -44,7 +45,7 @@ function createBlobMaterial(tones) {
         gl_FragColor = vec4(celRamp(shade), 1.0);
         #include <colorspace_fragment>
       }`,
-  });
+  }), 'crown');
 }
 
 export function createFar(seed, species) {

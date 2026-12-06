@@ -3,7 +3,7 @@
   // 2026-12-05: "make the settings grouped, right now everything is in one line").
   import { fade } from 'svelte/transition';
   import { LOOK, LEAN, CURTAINS, BRIGHTNESS } from '../../three/scene/look.js';
-  import { windRise } from '../../three/scene/wind.js';
+  import { windRise } from '../../three/scene/wind/index.js';
   import { TIME_OF_DAY, clock } from '../../three/scene/timeOfDay.js';
 
   let { open, look, onchange, onexport, onimport } = $props();
@@ -51,7 +51,7 @@
             </label>
           {/each}
           {#if g.id === 'wind'}
-            <!-- wind.js: the strength (unless the sine sets it), the lean, the pick-up, the curtains, the leaf bits. -->
+            <!-- wind/: the strength (unless the sine sets it), the lean, the pick-up, the curtains, the leaf bits. -->
             {@render slider('windStrength', 'Wind strength', 'Up pushes, down eases back.', { step: 0.01, off: !look.wind || look.sine })}
             {@render slider('lean', 'Lean', `${look.lean.toFixed(1)} times the first lean.`, { min: LEAN.min, max: LEAN.max, step: 0.1, off: !look.wind })}
             {@render slider('pickup', 'Pick-up', `The push builds in ${windRise(look.pickup).toFixed(1)} s.`, { off: !look.wind })}

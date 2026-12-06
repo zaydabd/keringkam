@@ -19,7 +19,7 @@ export function pointAt(points, t) {
 }
 
 /**
- * The wind's branch data for a stem (scene/wind.js): [x, y, z, length], where it starts and its
+ * The wind's branch data for a stem (scene/wind/): [x, y, z, length], where it starts and its
  * length along its points.
  */
 export function branchJoint(points) {

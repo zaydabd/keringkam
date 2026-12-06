@@ -28,6 +28,7 @@ import { addTube, createMeshWriter } from '../tube.js';
 import { UP } from '../grow.js';
 import { fbm, vnoise, sstep, mix3, hex, paintTextures, arcShares, toRegion, leafMatrix, addPotAndSoil } from './pottedKit.js';
 
+import { labelWind } from '../../windLabel.js';
 const GOLDEN = Math.PI * (3 - Math.sqrt(5));
 const LEAF = { length: [0.22, 0.32], width: 0.5, petiole: [0.04, 0.06], thick: 0.012 };
 // Pot profile (radius, height), outside bottom → foot → wall → rolled lip → inside → soil line.
@@ -362,20 +363,20 @@ function createRubberPlant({ seed = 1, lod = 'near' } = {}) {
   const group = new THREE.Group();
   group.name = `rubber plant (${near ? 'near' : 'far'})`;
   const stemGeometry = sw.toGeometry();
-  const stemMaterial = new THREE.MeshStandardMaterial({
+  const stemMaterial = labelWind(new THREE.MeshStandardMaterial({
     vertexColors: true,
     map: atlas.map,
     bumpMap: atlas.bump,
     bumpScale: 2,
     roughness: 0.88,
     side: THREE.DoubleSide,
-  });
+  }), 'shrub');
   const stemMesh = new THREE.Mesh(stemGeometry, stemMaterial);
   stemMesh.name = 'pot and stems';
   group.add(stemMesh);
 
   // Glossy, leathery leaves: a clearcoat over a satin base.
-  const leafMaterial = new THREE.MeshPhysicalMaterial({
+  const leafMaterial = labelWind(new THREE.MeshPhysicalMaterial({
     vertexColors: true,
     map: leafTex.map,
     bumpMap: leafTex.bump,
@@ -387,7 +388,7 @@ function createRubberPlant({ seed = 1, lod = 'near' } = {}) {
     sheenColor: new THREE.Color('#9fd08a'),
     sheenRoughness: 0.6,
     side: THREE.DoubleSide,
-  });
+  }), 'shrub');
   const leafMesh = new THREE.Mesh(leafGeometry, leafMaterial);
   leafMesh.name = 'leaves';
   group.add(leafMesh);

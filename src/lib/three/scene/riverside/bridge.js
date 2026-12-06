@@ -28,6 +28,7 @@ import { OUTSIDE_THEME } from '../themes/index.js';
 import { rgb } from '../world/site.js';
 import { sub, cross } from '../../../utils/vec3.js';
 import { BRIDGE, bridgePoint, bridgePiers, inRiver } from './bridgePlace.js';
+import { labelWind } from '../../windLabel.js';
 
 export { BRIDGE, bridgePoint, bridgePiers, inRiver };
 
@@ -306,7 +307,7 @@ export function splashMaterial(time, color, wind = { value: 0.5 }) {
  * open edges (edges of one triangle only) above the ramps' lower turns, walked one after another,
  * a banner every `spacing` metres. Each is a double-sided card of horizontal stripes, `colours`
  * [[r, g, b], share of the height] top first; its uv: across it 0 .. 1, down it from its top 0 .. 1
- * (the wind flutters it: scene/wind.js). Returns { geometry, count }.
+ * (the wind flutters it: scene/wind/). Returns { geometry, count }.
  */
 export function flagGeometry(parts, at, colours) {
   const F = BRIDGE.flags, P = placed(parts.walk.position, 'walk', at), I = parts.walk.index;
@@ -419,7 +420,7 @@ export function createBridge({ place, water, bankY, material, flagMaterial = nul
   const soft = make('bridge-soft', material, [NO_INK_LAYER, SOFT_INK_LAYER, MIRROR_LAYER]);
   const splashMat = painted && splash ? splashMaterial(splash.time, splash.color, splash.wind) : null;
   const splashes = splashMat ? make('bridge-splashes', splashMat, [NO_INK_LAYER]) : null;
-  const flags = painted && flagMaterial ? make('bridge-flags', flagMaterial, [NO_INK_LAYER, MIRROR_LAYER]) : null;
+  const flags = painted && flagMaterial ? make('bridge-flags', labelWind(flagMaterial, 'banner'), [NO_INK_LAYER, MIRROR_LAYER]) : null;
   const lineMaterial = new THREE.LineBasicMaterial({ color: new THREE.Color(...colors.cable) });
   const lines = new THREE.LineSegments(new THREE.BufferGeometry(), lineMaterial);
   lines.name = 'bridge-cables';

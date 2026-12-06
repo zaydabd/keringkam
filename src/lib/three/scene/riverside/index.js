@@ -31,7 +31,7 @@ import { createSunDisc } from './sunDisc.js';
 import { SlotWriter, createContract } from './contract.js';
 import { SITE, WINDOW_EYE } from '../world/site.js';
 import { mulberry32 } from '../../../utils/rng.js';
-import { buildForecourt, forecourtFrame } from './forecourt.js';
+import { buildForecourt, forecourtFrame, FORECOURT } from './forecourt.js';
 import { OUTSIDE_THEME } from '../themes/index.js';
 import { ASSEMBLY_STYLE } from '../themes/outside.js';
 import { buildFarBank, BANK_PAINT, farEdges } from './banks.js';
@@ -53,6 +53,7 @@ import { createWater, fresnelF0, WAVES, FLOW, WIND } from './water.js';
 import { createHyacinth } from './hyacinth.js';
 import { NO_INK_LAYER, MIRROR_LAYER } from '../layers.js';
 import { clayMaterial, FLAT_GREY } from '../debugMaterials.js';
+import { labelWind } from '../../windLabel.js';
 
 // metres a tree under the bridge's landing tries stepping away from it (design choice)
 const BRIDGE_STEPS = [3, 6, 9, 12, 15, 18, 21];
@@ -232,7 +233,7 @@ export function createRiverside({ gradientMap, seed = 0, fog, haze = OUTSIDE_THE
     paint: toon(),
     blade: toon({ side: THREE.DoubleSide }),
     gold: toon({ side: THREE.DoubleSide }), // the Assembly building's gold: plain paint; its folds come from the facets
-    flag: toon({ side: THREE.DoubleSide }), // the forecourt's flags: their own mesh, which the wind moves (scene/wind.js)
+    flag: toon({ side: THREE.DoubleSide }), // the forecourt's flags: their own mesh, which the wind moves (scene/wind/)
   };
   // The waterfront's street (pass e11): its colour is the painted map; flat and clay modes leave it plain.
   if (textures.paving) materials.paving = toon({ map: mode ? null : textures.paving });
@@ -247,6 +248,9 @@ export function createRiverside({ gradientMap, seed = 0, fog, haze = OUTSIDE_THE
     }
     if (materials.assembly) materials.assembly.color.multiplyScalar(styleGain(asmStyle));
   }
+  // The forecourt's flags (forecourt.js) move in the wind (scene/wind/), from their size: each
+  // `length` m out from its pole and `height` m deep, resting with its foot drawn in by `droop`.
+  if (materials.flag) labelWind(materials.flag, 'flag', { length: FORECOURT.flags.flag[0], height: FORECOURT.flags.flag[1], droop: FORECOURT.flags.droop });
   for (const name of Object.keys(materials)) {
     if (!w.slots.has(name)) continue;
     const mesh = new THREE.Mesh(geometry(name), materials[name]);
@@ -423,7 +427,7 @@ export function createRiverside({ gradientMap, seed = 0, fog, haze = OUTSIDE_THE
       if (dir) wind.dir = [...dir];
       water.setWind(wind.strength, wind.dir);
     },
-    /** The river's wind as uniforms (uWind, uWindStrength, uWindTime), for the plants' wind to share (wind.js). */
+    /** The river's wind as uniforms (uWind, uWindStrength, uWindTime), for the plants' wind to share (wind/). */
     windUniforms: { uWind: water.material.uniforms.uWind, uWindStrength: water.material.uniforms.uWindStrength, uWindTime: water.material.uniforms.uWindTime },
     /** Draws the river's mirror image. Call each frame before the scene is drawn. */
     renderMirror(renderer, scene, camera) {

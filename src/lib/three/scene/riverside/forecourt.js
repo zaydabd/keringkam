@@ -12,7 +12,7 @@
 // most of it (the frame sees about 26 m of the embankment), and it stands left of the building's
 // axis for the same reason. It lies on the embankment's slope (banks.js, SITE.far foot..crest),
 // which is straight where it is built, so the slope's height depends on the offset only.
-// Writes slots 'paint' and 'flag' (the flags: two-sided, they move in the wind: scene/wind.js).
+// Writes slots 'paint' and 'flag' (the flags: two-sided, they move in the wind: scene/wind/).
 
 import { createContract } from './contract.js';
 import { SITE, sampleLine, rgbTable } from '../world/site.js';
@@ -208,7 +208,7 @@ export function buildForecourt(w, R = FORECOURT) {
   contract.max('name: widest line within the panel (m)', Math.max(...Lt.lines.map((t, i) => t.length * Lt.pitch[i])) - Q.sign.width, 0);
 
   // --- Flagpoles behind the plinth, flags drooping downwind (the river's wind, water.js WIND):
-  // the wind lifts them out and waves them (scene/wind.js). Their own slot, drawn two-sided; uv:
+  // the wind lifts them out and waves them (scene/wind/). Their own slot, drawn two-sided; uv:
   // 2 x the flag's number + s (s along it from the pole, 0 .. 1), t down it (0 .. 1). ------------
   const G = R.flags;
   const schemes = [[C.flagRed, C.flagWhite], [C.flagYellow, C.flagRed], [C.flagRed, C.flagWhite]];

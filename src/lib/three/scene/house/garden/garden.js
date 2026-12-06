@@ -13,6 +13,7 @@ import { NO_INK_LAYER, CARD_MASK_LAYER } from '../../layers.js';
 // The garden's tree: main's new Kuching tree in its rain-tree design (treeStudies.js rainRoadside).
 import { createVineCurtain, VINE_CURTAIN } from '../../../vegetation/vineCurtain.js';
 import { createHangingVine, HANGING_VINE } from '../../../vegetation/hangingVine.js';
+import { labelWind } from '../../../windLabel.js';
 
 const GH = HOUSE.ground.y; // the terrace (-0.45)
 // Garden copies of the vines, for the window shot (about 1.5 m off, where a pixel is about
@@ -52,7 +53,7 @@ export const GARDEN = {
   // uneven", then "more uneven"). `bract`: a flower card's size as a share of a leaf card's (the
   // user: "spread out the flowers more or make it smaller"). Guesses, tuned by eye.
   bush: { spacing: 0.1, clump: 0.12, card: 0.2, bract: 0.6, cards: 14, core: 0.85, pink: 0.4, round: 0.14, grow: 0.2, swell: 0.1, growScale: 3, sprig: 0.12, sprigOut: 0.2 },
-  // The wind's branch data (scene/wind.js) for the leaves on a bush or hedge, which have no branches
+  // The wind's branch data (scene/wind/) for the leaves on a bush or hedge, which have no branches
   // of their own: a bush's clumps swing with one of `canes` canes round it (from near its base, by
   // which way they face) and with their sprig (the clumps in one `sprig` m cell swing as one, about
   // a joint `sprigIn` m inside the bush); each of a hedge's lumps swings about a joint `lumpIn` m
@@ -335,7 +336,7 @@ export function buildGarden({ layout, noVines = false }) {
   const disposables = [];
   const slots = layout.slots;
   const stats = { layout: layout.label, slots: slots.length, kept: {} };
-  const coreMaterial = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }); // seen by the AO only (bushCore)
+  const coreMaterial = labelWind(new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }), 'still'); // seen by the AO only (bushCore)
   disposables.push(coreMaterial);
   const casters = []; // the blend's painted shadows (scene/blend.js): the hedges as boxes, the bushes as crowns
   for (const [n, sl] of slots.entries()) {
@@ -377,7 +378,7 @@ export function buildGarden({ layout, noVines = false }) {
     else plant.scale.setScalar((sl.h * 1.15) / top);
     plant.rotation.y = n * 1.7;
     plant.position.set(sl.at[0], baseOf(sl), sl.at[1]);
-    plant.userData.windPlant = `garden ${n}`; // its stems, leaves and outer cards bend as one plant (scene/wind.js)
+    plant.userData.windPlant = `garden ${n}`; // its stems, leaves and outer cards bend as one plant (scene/wind/)
     plant.updateMatrixWorld(true);
     const kept = [];
     // A bougainvillea's stems stay inside its leaves, and its own leaves keep close to the bush's
@@ -405,7 +406,7 @@ function bushParts(sl, n, coreMaterial, disposables, stats) {
     ? createHedgeFoliage(1 + n, placedLumps(sl, 101 + n), HEDGE, (p, size) => !inHouse(p, size * 0.75))
     : createBushFoliage(1 + n, bushClumps(sl, 101 + n), { radius: B.clump, card: B.card, bractCard: B.card * B.bract, count: B.cards });
   leaves.mesh.name = `bush ${n}`;
-  leaves.mesh.userData.windPlant = `garden ${n}`; // one plant with the slot's shrub (scene/wind.js)
+  leaves.mesh.userData.windPlant = `garden ${n}`; // one plant with the slot's shrub (scene/wind/)
   cardsMaskInk(leaves.mesh);
   leaves.mesh.userData.noAO = true;
   disposables.push(leaves);

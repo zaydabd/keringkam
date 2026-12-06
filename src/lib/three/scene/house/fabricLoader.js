@@ -9,10 +9,12 @@ import { drapeAll, fabricGeometry, partColour, fabricIndex } from './fabrics.js'
 import { FURNITURE_LAYER, SIDE_LAYER } from '../layers.js';
 import { createTextureStore, fabrics as FABRIC_PHOTOS } from '../../common.js';
 import { clayMaterial, FLAT_GREY } from '../debugMaterials.js';
+import { labelWind } from '../../windLabel.js';
+import { clothHang } from './clothHang.js';
 
 /**
  * Starts settling the fabrics and adds their group to `scene`. `onMade(meshes)` is called once they
- * are made, before their shaders are compiled (the wind patches them then: scene/wind.js);
+ * are made, before their shaders are compiled (the wind patches them then: scene/wind/);
  * `onPlaced(stats)` once they are in the room (or with null if that failed); `onFull()` once
  * every full photo is shown.
  * Returns { group, pending, showFull(name), dispose() }.
@@ -52,6 +54,9 @@ export function loadFabrics({ renderer, scene, camera, theme, clay, flat, stage,
               blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
               blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.ZeroFactor,
             });
+        // It moves in the wind (scene/wind/cloth.js) where it hangs free of its piece (clothHang,
+        // worked out only if the wind asks); over the window rail, only on the room's side.
+        labelWind(material, 'cloth', { name: f.name, onWindow: f.on.startsWith('window'), hang: () => clothHang(g, f.on) });
         const mesh = new THREE.Mesh(g, material);
         mesh.name = `fabric-${f.name}`;
         mesh.castShadow = mesh.receiveShadow = true;

@@ -1,5 +1,5 @@
 // The Look panel's switches (components/interior/LookPanel.svelte): the colour mix (mix.js), the
-// blend's shadows and bounce (blend.js), the in-between tones (tones.js) and the wind (wind.js), all on by default and
+// blend's shadows and bounce (blend.js), the in-between tones (tones.js) and the wind (wind/), all on by default and
 // kept in this browser. Read once at the top (components/Interior.svelte) and passed into the
 // scene (scene/index.js createScene's `lookSwitches`).
 
@@ -15,20 +15,20 @@ export const LOOK = {
   shadows: { label: 'Shadows under things', note: 'Shadows under trees, bushes, hedges, benches and the railing.' },
   bounce: { label: 'Bounce light', note: 'Green from the grass below, sky blue from above.' },
   tones: { label: 'In-between tones', note: 'Lighter tops on trees and bushes (tones.js).' },
-  wind: { label: 'Wind', note: 'Plants, grass, curtains, cloth and flags move in the breeze (wind.js).' },
+  wind: { label: 'Wind', note: 'Plants, grass, curtains, cloth and flags move in the breeze (wind/).' },
   sine: { label: 'Sine breeze', note: 'Comes and goes by itself every 6 s.', off: true },
 };
 /** The wind slider (0 calm .. 1 a full push): where it starts. */
 export const WIND_START = 0.5;
 /**
- * The Lean slider: how far the plants lean in a full push, times wind.js's numbers. It starts at
+ * The Lean slider: how far the plants lean in a full push, times the wind's numbers (wind/settings.js). It starts at
  * twice them (the user, 2026-12-04: "could you make even more lean?", "maybe a slider for the lean too").
  */
 export const LEAN = { min: 1, max: 4, start: 2 };
-/** The Pick-up slider: 0 slow (the plain sine) .. 1 fast (wind.js WIND_LOOK.pickup); it starts in the middle. */
+/** The Pick-up slider: 0 slow (the plain sine) .. 1 fast (wind/settings.js WIND_LOOK.pickup); it starts in the middle. */
 export const PICKUP_START = 0.5;
 /**
- * The Curtains slider: how much the curtains and the room's fabrics move, times wind.js's numbers
+ * The Curtains slider: how much the curtains and the room's fabrics move, times the wind's numbers (wind/settings.js)
  * (the user, 2026-12-04: "the curtains should be blowing more").
  */
 export const CURTAINS = { min: 0, max: 2, start: 1 };

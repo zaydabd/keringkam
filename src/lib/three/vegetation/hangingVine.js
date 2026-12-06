@@ -6,7 +6,7 @@
 // Same growth contract as vineCurtain.js: a per-level species table, a growth queue,
 // stratified slots with shuffled sides, gravity plus a seeded wander, leaves after the stems.
 // The branch (level 0) is grown, not authored. No wind of its own (the reference does not move):
-// each strand carries the data the scene's wind swings it by (`windLimb`, scene/wind.js).
+// each strand carries the data the scene's wind swings it by (`windLimb`, scene/wind/).
 // Units: metres. The size (about 0.45 m wide, 1.1 m tall) is a design choice: the reference gives no scale.
 
 import * as THREE from 'three';
@@ -16,6 +16,7 @@ import { HEART_LEAF_PAINT, HEART_LEAF_SHAPE, createLeafGeometry } from './leaf.j
 import { createCelLeafMaterial, setCelLeafAttributes, setLeafJoints } from './celFoliage.js';
 import { branchJoint, growHanging, growTendril, pointAt, taper } from './grow.js';
 
+import { labelWind } from '../windLabel.js';
 export const HANGING_VINE = {
   branch: { length: 0.34, radius: 0.012, tipRadius: 0.005, radial: 7, step: 0.02, droop: 0.12 },
   strand: {
@@ -173,7 +174,7 @@ export function createHangingVine({ seed = 1, species = HANGING_VINE, paint = HA
   const group = new THREE.Group();
   group.name = 'hanging vine';
   const stemGeometry = stems.toGeometry();
-  const stemMaterial = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75 });
+  const stemMaterial = labelWind(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75 }), 'vine');
   const stemMesh = new THREE.Mesh(stemGeometry, stemMaterial);
   stemMesh.name = 'stems';
   group.add(stemMesh);

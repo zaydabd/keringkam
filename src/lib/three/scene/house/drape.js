@@ -26,7 +26,7 @@ export function pieceOf(on) {
 const frameOf = ({ x, z, ry }) => ({ x, z, ry });
 
 /**
- * For the wind (scene/wind.js), which moves only the cloth that hangs free: a function of a point
+ * For how a fabric hangs (clothHang.js: the wind moves only the cloth that hangs free): a function of a point
  * (world space) giving how far it is from the solid parts of the piece `on` and the floor (m, 0
  * inside), and where it is in the piece's own frame (x, y, z; front = +z).
  */

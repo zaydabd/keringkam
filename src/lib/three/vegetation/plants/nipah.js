@@ -25,6 +25,7 @@ import { FOLIAGE_SUN, toneUniforms } from '../celFoliage.js';
 import { mulberry32, range } from '../../../utils/rng.js';
 import { HASH3_GLSL } from '../../../utils/noise.js';
 
+import { labelWind } from '../../windLabel.js';
 const NIPAH = {
   fronds: [7, 10], // (guess)
   length: [5, 8], // m; source gives 4–10 m
@@ -63,7 +64,7 @@ const NIPAH = {
  * uv.x: -1..1 across a leaflet (0 = midrib); uv.y: 0 base .. 1 tip.
  */
 function createNipahMaterial(tones, outline, proxyWeight = 0.75) {
-  return new THREE.ShaderMaterial({
+  return labelWind(new THREE.ShaderMaterial({
     uniforms: { ...toneUniforms(tones), proxyWeight: { value: proxyWeight }, outline: { value: new THREE.Color(outline) } },
     vertexColors: true,
     vertexShader: /* glsl */ `
@@ -125,7 +126,7 @@ function createNipahMaterial(tones, outline, proxyWeight = 0.75) {
         #include <colorspace_fragment>
       }`,
     side: THREE.DoubleSide,
-  });
+  }), 'palmLeaf');
 }
 
 const _po = new THREE.Vector3();
@@ -137,7 +138,7 @@ const _po = new THREE.Vector3();
  * a little away from the clump's centre, so each frond is a soft volume within the clump.
  */
 function createLeafWriter(crownCentre) {
-  // `limb`: the wind's branch data of the frond being written (scene/wind.js), set per frond.
+  // `limb`: the wind's branch data of the frond being written (scene/wind/), set per frond.
   const w = { positions: [], normals: [], uvs: [], proxy: [], colors: [], ao: [], limbs: [], indices: [], limb: [0, 0, 0, 0] };
   const _p = new THREE.Vector3();
   w.count = () => w.positions.length / 3;
@@ -206,7 +207,7 @@ function growFrond(rand, S, index, count) {
     const n = new THREE.Vector3().crossVectors(s, t).normalize(); // frond "up" (upper surface)
     return { t, s, n };
   });
-  // The wind's branch data: the frond swings about its base as one limb (scene/wind.js).
+  // The wind's branch data: the frond swings about its base as one limb (scene/wind/).
   return { points, frames, length, limb: [base.x, base.y, base.z, length] };
 }
 
@@ -369,7 +370,7 @@ export function createNipah({ seed = 1, lod = 'near', species = NIPAH } = {}) {
   const group = new THREE.Group();
   group.name = `nipah ${lod}`;
   const stemGeometry = stems.toGeometry();
-  const stemMaterial = new THREE.MeshToonMaterial({ vertexColors: true });
+  const stemMaterial = labelWind(new THREE.MeshToonMaterial({ vertexColors: true }), 'palm');
   const stemMesh = new THREE.Mesh(stemGeometry, stemMaterial);
   stemMesh.name = 'rachis';
   group.add(stemMesh);

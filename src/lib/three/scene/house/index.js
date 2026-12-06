@@ -22,6 +22,7 @@ import { maskOf } from './helpers.js';
 import { loadFabrics } from './fabricLoader.js';
 import { NO_INK_LAYER, INK_MASK_LAYER, FURNITURE_LAYER, SIDE_LAYER } from '../layers.js';
 import { clayMaterial, FLAT_GREY } from '../debugMaterials.js';
+import { labelWind } from '../../windLabel.js';
 
 /**
  * Builds the house. `theme` is the room's theme, `light` its overall level, `sky` the sky light
@@ -104,6 +105,12 @@ export function createHouse({ renderer, scene, camera, theme: THEME, params, deb
     }
   }
 
+  // The curtains move in the wind (scene/wind/), from where they hang: the back windows' sheers
+  // from the rod under the valance, tied back at the tie; the side window's (on the right wall)
+  // loose from its rod to its sill. The valances stir at their hem.
+  const Wn = PLAN.window;
+  labelWind(materials.sheer, 'curtain', { valance: [...Wn.valance], tie: Wn.tie, top: Wn.y1, sideWall: PLAN.room.x1, sideSill: PLAN.sideWindow.y0 });
+  labelWind(materials.valance, 'valance', { valance: [...Wn.valance] });
   for (const m of Object.values(materials)) own(m);
   if (!clay) shadeWalls(materials.wall, PLAN.room.top, L.windowWallShade);
   if (!clay && !off.has('gloss')) {
@@ -195,7 +202,7 @@ export function createHouse({ renderer, scene, camera, theme: THEME, params, deb
     inkMask: textures.lattice,
     /** The planting round the house (garden.js), or null: lit by the scene's sun (scene/index.js). */
     outsidePlants: garden?.group ?? null,
-    /** The room's plants (vegetation/stylised.js), or null: the wind sways them (scene/wind.js). */
+    /** The room's plants (vegetation/stylised.js), or null: the wind sways them (scene/wind/). */
     roomPlants: vineBlockout?.group ?? null,
     /** The grass round the house (outside only): the scene's mix adjusts it (scene/mix.js). */
     outsideGround: clay ? null : materials.ground,

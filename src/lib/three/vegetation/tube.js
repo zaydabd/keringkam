@@ -8,7 +8,7 @@ const NO_JOINT = [0, 0, 0, 0];
 
 /**
  * Collects tube vertices. `wind` (default false): the geometry also gets the wind's branch data
- * (scene/wind.js): per vertex `windLimb` and `windTwig`, each the joint (x, y, z) and length of the
+ * (scene/wind/): per vertex `windLimb` and `windTwig`, each the joint (x, y, z) and length of the
  * limb and the twig it swings with (zeros: none), from addTube's `wind`.
  */
 export function createMeshWriter({ wind = false } = {}) {

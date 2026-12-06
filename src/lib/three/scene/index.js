@@ -54,7 +54,7 @@ import { applyMix } from './mix.js';
 import { applyBlend } from './blend.js';
 import { loadLook } from './look.js';
 import { applyTones } from './tones.js';
-import { applyWind } from './wind.js';
+import { applyWind } from './wind/index.js';
 import { createLeafBits } from './leafBits.js';
 import { applyCurtainGlow } from './curtainGlow.js';
 import { createSunBounce } from './sunBounce.js';
@@ -164,7 +164,7 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
   // The house (house/index.js): the room, its fabrics, the shell and the garden.
   const house = own(createHouse({
     renderer, scene, camera, theme: THEME, params, debug, clay, off, seed, stage, flora, TX: TEXTURES[Q.textures], gradientMap, light: LIGHT, sky,
-    // The wind stirs the fabrics where they hang free (wind.js addCloth). They are draped in
+    // The wind stirs the fabrics where they hang free (wind/cloth.js). They are draped in
     // Workers, so this comes after the scene is made and the wind is set up below.
     onFabricsMade(meshes) {
       for (const m of meshes ?? []) bounce?.add(m); // lit by the sun patches too (sunBounce.js)
@@ -222,13 +222,14 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
   // The in-between tones (tones.js): lighter tops on the outside's crowns. Not in clay or debug.
   const tones = clay || debug ? null : own(applyTones({ roots: [landscape.group, house.outsidePlants], on: looks.tones }));
   if (tones) console.info('[tones]', JSON.stringify(tones.stats));
-  // The wind (wind.js): the river's breeze in the outside's plants, the room's plants, curtains and
+  // The wind (wind/): the river's breeze in the outside's plants, the room's plants, curtains and
   // valances (and its fabrics, once draped: onFabricsMade). Not in clay or debug (the debug views
   // compare still frames).
   const roomMesh = (name) => house.group.getObjectByName('room')?.getObjectByName(name);
   const wind = clay || debug ? null : own(applyWind({
     roots: [landscape.group, house.outsidePlants],
     room: house.roomPlants,
+    indoors: PLAN.room, // the room's walls: in them the wind weakens away from the back windows
     curtains: roomMesh('sheer'),
     valances: roomMesh('valance'),
     river: landscape.windUniforms,
@@ -237,6 +238,8 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
     control: { sine: looks.sine, strength: looks.windStrength, lean: looks.lean, pickup: looks.pickup, curtains: looks.curtains },
   }));
   if (wind) console.info('[wind]', JSON.stringify(wind.stats));
+  // ?windcensus: every moving part, a few seconds in (after the fabrics and the first compiles).
+  if (wind && params.has('windcensus')) setTimeout(() => !destroyed && console.info('[windcensus]', JSON.stringify(wind.census())), 1000 * (Number(params.get('windcensus')) || 6)); // ?windcensus=s
   // A few leaf bits off the plants in a strong push (leafBits.js). ?bits=off for captures.
   const leafBits = wind && params.get('bits') !== 'off' ? createLeafBits({ wind, plants: house.outsidePlants, amount: looks.wind ? looks.leafBits : 0 }) : null;
   if (leafBits) {

@@ -7,6 +7,7 @@
 import * as THREE from 'three';
 import { CEL_RAMP_GLSL, toneUniforms } from '../../celFoliage.js';
 
+import { labelWind } from '../../../windLabel.js';
 const BRACT_RAMP_GLSL = /* glsl */ `
   uniform vec3 bract0;
   uniform vec3 bract1;
@@ -125,7 +126,7 @@ export function createAtlas(size = 128) {
  */
 export function createCardMaterial(map, leafTones, bractTones, { crown = 0.25, wrap = 0.3 } = {}) {
   const shared = { map: { value: map }, crown: { value: crown }, wrap: { value: wrap }, ...uniforms(leafTones, bractTones) };
-  const make = (edge) => new THREE.ShaderMaterial({
+  const make = (edge) => labelWind(new THREE.ShaderMaterial({
     uniforms: shared, // one set for both passes: a change to the tones or the sun reaches both
     defines: edge ? { EDGE: '' } : {},
     vertexShader: /* glsl */ `
@@ -204,10 +205,10 @@ export function createCardMaterial(map, leafTones, bractTones, { crown = 0.25, w
     // pass just before) and under the cards in front (hidden by their depth).
     transparent: edge,
     depthWrite: !edge,
-  });
+  }), 'shrubLeaf');
   const solid = make(false);
   const edgeMaterial = make(true);
-  solid.userData.edge = edgeMaterial; // so a later patch of the solid pass (wind.js) reaches the edges too
+  solid.userData.edge = edgeMaterial; // so a later patch of the solid pass (wind/) reaches the edges too
   // The edge pass runs straight after a mesh's solid pass, for every mesh drawn with this material
   // (the stylised plants copy meshes, so the hook is set from the material, on first draw). Not in
   // renders that swap every material (scene.overrideMaterial: the ink's masks, the AO's normals).

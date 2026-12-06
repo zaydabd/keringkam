@@ -41,6 +41,7 @@ import { UP } from '../grow.js';
 import { fbm, hash2, sstep, mix3, hex, paintTextures, arcShares, toRegion, leafMatrix, addPotAndSoil } from './pottedKit.js';
 import { CEL_RAMP_GLSL, toneUniforms } from '../celFoliage.js';
 
+import { labelWind } from '../../windLabel.js';
 const GOLDEN = Math.PI * (3 - Math.sqrt(5));
 const LEAF = { length: [0.13, 0.18], width: 0.7, thick: 0.03 };
 const VARIANTS = 4; // mottling patterns in the leaf texture
@@ -147,7 +148,7 @@ function atlasPaint(u, v) {
 function createCelMaterial({ map, tones, crown = null, crownPull = 0, rim = 0.25, spec = [0.93, 0.96, 0.15], backLift = 1.1, outlineWidth = 0, outlineColor = '#000000' }) {
   const centre = crown ? crown.getCenter(new THREE.Vector3()) : new THREE.Vector3();
   const half = crown ? crown.getSize(new THREE.Vector3()).multiplyScalar(0.5) : new THREE.Vector3(1, 1, 1);
-  return new THREE.ShaderMaterial({
+  return labelWind(new THREE.ShaderMaterial({
     uniforms: {
       ...toneUniforms(tones),
       map: { value: map },
@@ -232,7 +233,7 @@ function createCelMaterial({ map, tones, crown = null, crownPull = 0, rim = 0.25
         #include <colorspace_fragment>
       }`,
     side: THREE.DoubleSide,
-  });
+  }), 'shrub');
 }
 
 // ---------------------------------------------------------------- layout
@@ -485,7 +486,7 @@ export const plant = {
   label: "Schismatoglottis 'Sarawak'",
   create: createSchismatoglottis,
   switchAt: 4, // guess: a small pot plant
-  windBase: SOIL_Y, // m: the wind bends it from the soil up, so its pot stays put (scene/wind.js)
+  windBase: SOIL_Y, // m: the wind bends it from the soil up, so its pot stays put (scene/wind/)
   target: [0, 0.17, 0],
   distance: 1.1,
   // background: unset, so the preview's default light grey is used.

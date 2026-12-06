@@ -32,6 +32,7 @@ import { FOLIAGE_SUN } from '../celFoliage.js';
 import { growSkeleton } from './bougainvillea/skeleton.js';
 import { createAtlas, createCardMaterial } from './bougainvillea/materials.js';
 
+import { labelWind } from '../../windLabel.js';
 const LEAF_TONES = ['#1d4521', '#356d2c', '#64963f']; // (guess; the light tone toned down: the user found it too bright)
 const BRACT_TONES = ['#6e1048', '#b81c78', '#cf4d9a']; // (guess) magenta, per VT; the light tone toned down (too bright)
 const FOLIAGE = { radius: 0.2, merge: 0.75, density: 1.0, leafCard: 0.09, bractCard: 0.11 }; // (guess)
@@ -85,7 +86,7 @@ function writeStems(stems, { radial, every = 1 }) {
     tris += addTube(w, pts, rad, { radial: radial[s.level], colorAt: (v, u, t) => barkColor(s.level, t), closeStart: s.level === 0, wind: s.wind });
   }
   const geometry = w.toGeometry();
-  const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 });
+  const material = labelWind(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 }), 'shrub');
   const mesh = new THREE.Mesh(geometry, material);
   mesh.name = 'stems';
   return { mesh, tris, dispose: () => (geometry.dispose(), material.dispose()) };
@@ -95,7 +96,7 @@ function writeStems(stems, { radial, every = 1 }) {
  * Camera-facing cards on round clumps (after tree.js): most on the shell, a sparse fill inside.
  * `cells` = [leaf cell, bract cell] in the atlas. Bracts go on the outward, upper side of a
  * clump, in proportion to its bract share (guess). A clump's `wind` ({ limb, twig }, each
- * [x, y, z, length] or null) is the branch data its cards swing with (scene/wind.js).
+ * [x, y, z, length] or null) is the branch data its cards swing with (scene/wind/).
  */
 export function writeCards(rand, list, { radius, count, leafCard, bractCard, cells, aoScale = 1, bractBias = 1, tuck = false, crown, wrap, keep }) {
   const frame = crownFrame(list.map((c) => c.centre), radius);

@@ -309,7 +309,7 @@ export function createOutline(renderer, scene, camera, { layer = INK_LAYER, ink 
   let size = [1, 1];
   return {
     material,
-    /** The materials it draws every object with (scene.overrideMaterial): the edges and the masks (wind.js moves them). */
+    /** The materials it draws every object with (scene.overrideMaterial): the edges and the masks (the wind, scene/wind/, moves them). */
     overrides: [edgeMaterial, ...masks.map((m) => m.material)],
     /** The lines on or off. Off: the edge buffer is not drawn (render() does nothing) and shrinks to 1x1. */
     setLines(on) {

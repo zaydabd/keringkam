@@ -30,6 +30,7 @@ import { CEL_RAMP_GLSL, FOLIAGE_SUN, toneUniforms } from '../celFoliage.js';
 import { UP, growHanging, pointAt, taper } from '../grow.js';
 import { sinHash } from '../../../utils/noise.js';
 
+import { labelWind } from '../../windLabel.js';
 // Ovate blade, heart-shaped base, entire margin (shape table: guess, in leaf.js's format).
 const SATIN_LEAF_SHAPE = {
   lobes: [
@@ -121,7 +122,7 @@ function createLeafAtlas(seed, cell = 128) {
 // ---- Clump card material: tree.js's createClumpMaterial plus the silver ramp for the blotches.
 function createClumpMaterial(map) {
   const [s0, s1, s2] = SILVER.map((c) => new THREE.Color(c));
-  return new THREE.ShaderMaterial({
+  return labelWind(new THREE.ShaderMaterial({
     uniforms: { map: { value: map }, ...toneUniforms(TONES), silver0: { value: s0 }, silver1: { value: s1 }, silver2: { value: s2 } },
     vertexShader: /* glsl */ `
       attribute vec2 corner;
@@ -170,7 +171,7 @@ function createClumpMaterial(map) {
         #include <colorspace_fragment>
       }`,
     side: THREE.DoubleSide,
-  });
+  }), 'treeLeaf');
 }
 
 /** Stem paths, shared by both levels so far keeps near's silhouette. */
@@ -226,7 +227,7 @@ function build({ seed = 1, lod = 'near' } = {}) {
       stats.triangles.stems += addTube(writer, s.points, s.radii, { radial: 4, color: STEM });
     }
     const geometry = writer.toGeometry();
-    const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 });
+    const material = labelWind(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 }), 'shrub');
     const mesh = new THREE.Mesh(geometry, material);
     mesh.name = 'stems';
     group.add(mesh);
@@ -315,7 +316,7 @@ function build({ seed = 1, lod = 'near' } = {}) {
         corners.push((u * cr - v * sr) * size, (u * sr + v * cr) * size);
         centreAttr.push(c.x, c.y, c.z);
         normals.push(q.x, q.y, q.z);
-        // The card's own 0..1 uv, as the wind reads it to turn the card on its stalk (scene/wind.js
+        // The card's own 0..1 uv, as the wind reads it to turn the card on its stalk (scene/wind/
         // windCornerOf), and its atlas cell apart: an atlas uv here tore the leaves in strong wind.
         uvs.push(u + 0.5, v + 0.5);
         cells.push(u0, v0);

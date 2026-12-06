@@ -5,6 +5,7 @@
 
 import * as THREE from 'three';
 
+import { labelWind } from '../windLabel.js';
 /** Sun direction for the ramp (matches the preview's key light; a design choice). */
 export const FOLIAGE_SUN = new THREE.Vector3(1.5, 3, 2.5).normalize();
 
@@ -48,7 +49,7 @@ export function toneUniforms(tones) {
 export function createCelLeafMaterial({ tones, paintRef, proxyWeight = 0.6 }) {
   // Vertex colours are linear in the shader; the reference must be too.
   const ref = new THREE.Color(paintRef);
-  return new THREE.ShaderMaterial({
+  return labelWind(new THREE.ShaderMaterial({
     uniforms: { ...toneUniforms(tones), proxyWeight: { value: proxyWeight }, paintRef: { value: ref } },
     vertexColors: true,
     vertexShader: /* glsl */ `
@@ -84,7 +85,7 @@ export function createCelLeafMaterial({ tones, paintRef, proxyWeight = 0.6 }) {
         #include <colorspace_fragment>
       }`,
     side: THREE.DoubleSide,
-  });
+  }), 'vineLeaf');
 }
 
 /**
@@ -106,7 +107,7 @@ export function setCelLeafAttributes(geometry, leaves) {
 }
 
 /**
- * The wind's branch data per leaf instance (scene/wind.js): `windLimb`, the [x, y, z, length] of
+ * The wind's branch data per leaf instance (scene/wind/): `windLimb`, the [x, y, z, length] of
  * the strand each leaf hangs on (`leaf.limb`), or zeros for a leaf on no strand.
  */
 export function setLeafJoints(geometry, leaves) {
@@ -128,7 +129,7 @@ export function setLeafJoints(geometry, leaves) {
  */
 export function createCelGrassMaterial({ tones, paintRef, proxyWeight = 0.7, paintMix = 0.5, shadeScale = 1 }) {
   const ref = new THREE.Color(paintRef);
-  return new THREE.ShaderMaterial({
+  return labelWind(new THREE.ShaderMaterial({
     uniforms: THREE.UniformsUtils.merge([
       THREE.UniformsLib.fog,
       toneUniforms(tones),
@@ -171,5 +172,5 @@ export function createCelGrassMaterial({ tones, paintRef, proxyWeight = 0.7, pai
         #include <fog_fragment>
       }`,
     side: THREE.DoubleSide,
-  });
+  }), 'grass');
 }

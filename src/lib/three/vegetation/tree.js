@@ -13,7 +13,7 @@
 //   - foliage only after the branches are final: round clumps of leaf-size alpha-cut cards at the
 //     twig ends, with normals from each clump's sphere and the crown volume (stylised style);
 //   - no wind of its own: the references do not move. Each branch carries the data the scene's wind
-//     needs to swing it on its own (`wind`, below; scene/wind.js).
+//     needs to swing it on its own (`wind`, below; scene/wind/).
 // Units: metres. Every size is a design choice.
 
 import * as THREE from 'three';
@@ -24,6 +24,7 @@ import { CEL_RAMP_GLSL, FOLIAGE_SUN, toneUniforms } from './celFoliage.js';
 import { barkRepeat, createBarkMaterial } from './bark.js';
 import { sinHash } from '../../utils/noise.js';
 
+import { labelWind } from '../windLabel.js';
 const birchBark = (() => {
   const white = new THREE.Color('#e9e6dd');
   const dark = new THREE.Color('#2b2925');
@@ -202,7 +203,7 @@ export const TREE_SUN = FOLIAGE_SUN;
  * by AO and a darkening on the crown side away from the sun. No translucency. Not tone mapped.
  */
 function createClumpMaterial(map, tones) {
-  return new THREE.ShaderMaterial({
+  return labelWind(new THREE.ShaderMaterial({
     uniforms: { map: { value: map }, ...toneUniforms(tones) },
     vertexShader: /* glsl */ `
       attribute vec2 corner;
@@ -241,7 +242,7 @@ function createClumpMaterial(map, tones) {
         #include <colorspace_fragment>
       }`,
     side: THREE.DoubleSide,
-  });
+  }), 'treeLeaf');
 }
 
 const radiiFor = (n, r0, r1) => Array.from({ length: n }, (_, i) => r0 + (r1 - r0) * (i / (n - 1)) ** 0.8);
@@ -310,7 +311,7 @@ export function growBranches(rand, species) {
 }
 
 /**
- * The wind's branch data (scene/wind.js, after GPU Gems 3 ch. 6: a tree as two or three levels of
+ * The wind's branch data (scene/wind/, after GPU Gems 3 ch. 6: a tree as two or three levels of
  * rigid branches, each turned about its own joint): on each branch `wind` = { limb, twig }, the
  * [x, y, z, length] of where the branch it swings with leaves its parent, and how long it is. The
  * limb is the main branch off the trunk (level 1) it is on; the twig the branch off that limb

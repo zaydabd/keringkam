@@ -25,7 +25,20 @@ frees everything on `destroy()`.
   - `look.js`: the Look panel's switches for all three, kept in the browser.
   - `shaderPatch.js`: the shared way they patch a material's shader.
 - **Effects.** Things that move or glow, added after the items are made:
-  - `wind.js` (`applyWind`): the wind on the plants, branches, curtains, fabrics and flags.
+  - `wind/` (`applyWind`, `index.js`): the wind on the plants, branches, curtains, fabrics and flags.
+    Everything that moves says what it is: its maker labels its material with
+    `labelWind(material, kind, own)` (`../windLabel.js`); an unlabelled part stays still (the console
+    names one that sits beside a plant's labelled parts; parts still on purpose say `still`). A
+    label may carry the part's own numbers (merged over its kind's, `settings.js`) and its
+    measurements: the curtains where they hang (`house/index.js`), the flags their size
+    (`riverside/index.js`), each fabric how it hangs (`house/clothHang.js`). The room's walls come in
+    as `indoors`. Files: `settings.js` (WIND_LOOK and the kind tables), `clock.js` (the strength over
+    time, the springs, windTex), `movers.js` (the walk, the patching, roots and branches),
+    `cloth.js` (the fabrics), `shader/` (the vertex shader in pieces: common, plants, vines, grass,
+    curtains, cloth, flags; `index.js` puts them together and patches a material). The ink draws
+    every mover with its kind's default numbers (CODES), so a plant with its own numbers needs its
+    own code there too. `?windcensus=s` logs every moving part after s seconds (the check for
+    refactors).
   - `leafBits.js`: small leaf bits blown off the plants in a strong push.
   - `sunDust.js`: dust specks that show only in the sun's beams.
   - `sunBounce.js`: the sun patches on the floor lighting the room around them.

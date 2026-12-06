@@ -19,6 +19,7 @@ import { plant as schismatoglottis } from './plants/schismatoglottis.js';
 import { createTree } from './tree.js';
 import { FOLIAGE_SUN } from './celFoliage.js';
 
+import { labelWind } from '../windLabel.js';
 /**
  * The `?flora=` flag: 'stylised' (the stylised plants, vegetation/stylised.js; the default, the user's
  * choice, 25 Nov 2026) or null (?flora=off).
@@ -61,7 +62,7 @@ const POTHOS_SPACING = 0.35; // m between pothos along a ledge trough
 
 // How each vertex attribute moves with a copy: points, directions, or view-space card offsets
 // (`corner`, in metres, which the model matrix does not scale); the wind's branch joints (a point
-// and a length: scene/wind.js).
+// and a length: scene/wind/).
 const POINTS = ['position', 'centre'];
 const DIRECTIONS = ['normal', 'proxyNormal', 'tanU', 'tanV', 'face', 'tangent'];
 const SCALED = ['corner'];
@@ -161,7 +162,7 @@ export function buildFloraStylised(entries, { eye = null, layer, potColour = 'wh
         m.compose(new THREE.Vector3(...c.at), q, new THREE.Vector3(s * c.squash, s, s * c.squash)).multiply(part.matrixWorld);
         rot.setFromMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(q).multiply(new THREE.Matrix4().extractRotation(part.matrixWorld)));
         const g = bake(part.geometry, m, rot, s);
-        // The copy's base and height, per vertex, for the wind (scene/wind.js): copies baked into
+        // The copy's base and height, per vertex, for the wind (scene/wind/): copies baked into
         // one mesh each bend from their own base, and a copy's stems and leaves bend as one. A
         // plant in its own pot bends from `windBase` m up (its soil).
         const n = g.attributes.position.count;
@@ -192,7 +193,7 @@ export function buildFloraStylised(entries, { eye = null, layer, potColour = 'wh
   const pots = entries.filter((e) => e.kind === 'planter' && !(rubber && e.at[0] === rubber.at[0] && e.at[2] === rubber.at[2]) && !ownPots.some((re) => re.test(e.group)));
   if (pots.length) {
     const geo = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0);
-    const mat = new THREE.MeshStandardMaterial({ color: potColour, roughness: 0.9 });
+    const mat = labelWind(new THREE.MeshStandardMaterial({ color: potColour, roughness: 0.9 }), 'still');
     const mesh = new THREE.InstancedMesh(geo, mat, pots.length);
     mesh.name = 'flora-stylised pots';
     pots.forEach((e, i) => mesh.setMatrixAt(i, m.compose(new THREE.Vector3(...e.at), q.setFromAxisAngle(up, e.yaw ?? 0), new THREE.Vector3(e.width, e.height, e.depth ?? e.width))));

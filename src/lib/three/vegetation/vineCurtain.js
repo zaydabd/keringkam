@@ -15,7 +15,7 @@
 //     in every reference view;
 //   - leaves are real lobed geometry (leaf.js), not alpha cards, so no texture is needed;
 //   - no wind of its own: the reference does not move. Each strand carries the data the scene's
-//     wind swings it by (`windLimb`, scene/wind.js).
+//     wind swings it by (`windLimb`, scene/wind/).
 // Units: metres. The size (about 0.75 m wide, 1.25 m tall) is a design choice: the reference gives no scale.
 
 import * as THREE from 'three';
@@ -25,6 +25,7 @@ import { LEAF_PAINT, createLeafGeometry } from './leaf.js';
 import { createCelLeafMaterial, setCelLeafAttributes, setLeafJoints } from './celFoliage.js';
 import { UP, branchJoint, growHanging, growTendril, pointAt, resample, taper } from './grow.js';
 
+import { labelWind } from '../windLabel.js';
 export const VINE_CURTAIN = {
   name: 'vine curtain',
   // Level 0: the arch, an authored datum (x, y, z in metres), left to right.
@@ -286,7 +287,7 @@ export function createVineCurtain({ seed = 1, species = VINE_CURTAIN, paint = VI
   const group = new THREE.Group();
   group.name = 'vine curtain';
   const stemGeometry = stems.toGeometry();
-  const stemMaterial = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75 });
+  const stemMaterial = labelWind(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75 }), 'vine');
   const stemMesh = new THREE.Mesh(stemGeometry, stemMaterial);
   stemMesh.name = 'stems';
   group.add(stemMesh);

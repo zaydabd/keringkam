@@ -19,6 +19,7 @@ import * as THREE from 'three';
 import { FOLIAGE_SUN } from './celFoliage.js';
 import { valueNoise2Glsl } from '../../utils/noise.js';
 
+import { labelWind } from '../windLabel.js';
 /**
  * Bark patterns. cell: [around, along] plate size in metres; jitter: how irregular the plates
  * are (0..1); furrow: furrow width (share of a plate); depth: furrow depth in metres (the bump);
@@ -45,7 +46,7 @@ export const BARK_PATTERNS = {
 /** A cel bark material for `pattern` (a BARK_PATTERNS entry or its name). Vertex colours on. */
 export function createBarkMaterial(pattern = 'plates') {
   const P = typeof pattern === 'string' ? BARK_PATTERNS[pattern] : pattern;
-  return new THREE.ShaderMaterial({
+  return labelWind(new THREE.ShaderMaterial({
     uniforms: {
       sunDir: { value: FOLIAGE_SUN },
       cellAlong: { value: P.cell[1] },
@@ -224,7 +225,7 @@ export function createBarkMaterial(pattern = 'plates') {
         gl_FragColor = vec4(base * band * shadowTint + rimLight * base, 1.0);
         #include <colorspace_fragment>
       }`,
-  });
+  }), 'tree');
 }
 
 /** Cells around a stem of radius r for a pattern: a whole number, at least 1. */
