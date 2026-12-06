@@ -303,9 +303,19 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
     if (!layers) return;
     skyDome.material.map = layered ? landscape.skyMaps.clear : landscape.skyMaps.full;
     layers.group.visible = layered;
+    post.takram?.setOn(layered);
+    // takram's own sky in A: the painted dome and the sun's disc off
+    if (post.takram?.mode === 'a') {
+      skyDome.visible = !layered;
+      const disc = layers.group.getObjectByName('sun');
+      if (disc) disc.layers.disable(NO_INK_LAYER);
+    }
   };
+  // Takram's clouds (?takram, post/takramClouds.js): the cards only in the river's mirror.
+  if (post.takram && layers) for (const c of layers.cards) c.mesh.layers.disable(NO_INK_LAYER);
   setSky(looks.farStyle);
   layers?.setCover(looks.clouds);
+post.takram?.setCover(looks.clouds);
   const drift = time && skyDome?.material?.map && !debug && !off.has('clouds') ? createCloudDrift({ sky: skyDome, wind, camera, toSun: sunWay }) : null;
   const sunLit = (l) => {
     post.rays?.setAmount(l.rays);
@@ -331,7 +341,7 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
     items.push(drift);
     items.push({
       update() {
-        const s = 1 - current.cloudShade * (layered ? layers.cover() : drift.cover());
+        const s = 1 - current.cloudShade * (layered ? (post.takram ? 0 : layers.cover()) : drift.cover()); // takram's: not yet read
         if (Math.abs(s - time.shade()) < 0.003) return;
         time.setShade(s);
         sunLit(current);
@@ -637,6 +647,7 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
       post.cloudRays?.setSpacing(next.raySpacing);
       setSky(next.farStyle);
       layers?.setCover(next.clouds);
+      post.takram?.setCover(next.clouds);
       blend?.set(next);
       tones?.set(next.tones);
       wind?.set(next.wind);
