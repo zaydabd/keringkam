@@ -319,6 +319,7 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
   const move = { t: 1, from: { position: new THREE.Vector3(), quaternion: new THREE.Quaternion(), fov: C.fov } };
   let exposure = null; // the exposure in use; it follows exposureTarget
   let exposureTarget = 1;
+  let measured = 1; // the meter's exposure for the shot; exposureTarget is it times the Brightness slider's stops
   function resize() {
     const w = canvas.clientWidth;
     const h = canvas.clientHeight;
@@ -454,7 +455,8 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
     reading
       .then((average) => {
         if (token !== meterToken || destroyed) return;
-        exposureTarget = exposureParam ?? meter.exposureFor(average, L.exposureEV + SHOTS[name].ev);
+        measured = meter.exposureFor(average, L.exposureEV + SHOTS[name].ev);
+        exposureTarget = exposureParam ?? measured * 2 ** (current.brightness ?? 0); // after the meter's limits, so it can go past them
         if (exposure === null) exposure = exposureTarget; // the first reading: no fade in
         metrics.luminance = average;
         metrics.exposure = exposureTarget;
@@ -606,6 +608,7 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
         metered = false; // metered again
       }
       post.takram?.setCover(next.clouds);
+      if (exposureParam === null && exposure !== null) exposureTarget = measured * 2 ** (next.brightness ?? 0); // the Brightness slider: eases there
       blend?.set(next);
       tones?.set(next.tones);
       wind?.set(next.wind);

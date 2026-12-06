@@ -2,7 +2,7 @@
   import { onMount } from 'svelte';
   import { fade } from 'svelte/transition';
   import { createScene } from '../three/scene/index.js';
-  import { loadQuality, saveQuality, loadShowFps, saveShowFps, loadWalk, saveWalk } from '../three/scene/quality.js';
+  import { loadQuality, saveQuality, loadShowFps, saveShowFps, loadWalk, saveWalk, normalise } from '../three/scene/quality.js';
   import GraphicsPanel from './interior/GraphicsPanel.svelte';
   import ViewMenus from './interior/ViewMenus.svelte';
   import LookPanel from './interior/LookPanel.svelte';
@@ -51,6 +51,49 @@
     else scene?.setQuality(next);
   }
 
+  // Export / Import (the Look panel's buttons): every Look and Graphics setting in one JSON file.
+  // An imported file is read like the saved settings (look.js loadLook, quality.js normalise):
+  // unknown or out-of-range values fall back to the defaults or the limits.
+  const FILE = { app: 'keringkam-settings', version: 1 };
+  function exportSettings() {
+    const data = { ...FILE, look: $state.snapshot(look), graphics: $state.snapshot(quality), showFps, walk: walking };
+    const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
+    const a = Object.assign(document.createElement('a'), { href: url, download: 'keringkam-settings.json' });
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+  async function importSettings(file) {
+    if (!file) return;
+    let data;
+    try {
+      data = JSON.parse(await file.text());
+    } catch {
+      data = null;
+    }
+    if (data?.app !== FILE.app) {
+      alert('That file is not a Keringkam settings file.');
+      return;
+    }
+    if (typeof data.showFps === 'boolean') toggleFps(data.showFps);
+    if (typeof data.walk === 'boolean' && data.walk !== walking) toggleWalk();
+    const mix = look.mix;
+    if (data.look && typeof data.look === 'object') {
+      saveLook({ ...$state.snapshot(look), ...data.look }); // stored, then read back with loadLook's checks
+      look = loadLook();
+    }
+    if (data.graphics && typeof data.graphics === 'object') {
+      const next = normalise({ ...$state.snapshot(quality), ...data.graphics });
+      if (next.textures !== quality.textures || look.mix !== mix) {
+        saveQuality(next);
+        window.location.reload();
+        return;
+      }
+      applyQuality(next);
+    }
+    if (look.mix !== mix) reloadWithOption('mix', null);
+    else scene?.setLook($state.snapshot(look));
+  }
+
   onMount(() => {
     scene = createScene(canvas, {
       quality: $state.snapshot(quality),
@@ -89,7 +132,7 @@
     </div>
   </header>
 
-  <LookPanel open={lookOpen} {look} onchange={applyLook} />
+  <LookPanel open={lookOpen} {look} onchange={applyLook} onexport={exportSettings} onimport={importSettings} />
 
   <GraphicsPanel open={settingsOpen} {quality} {drawn} {showFps} onapply={applyQuality} ontogglefps={toggleFps} />
 
@@ -208,7 +251,20 @@
   }
   @media (max-width: 700px) {
     header {
-      padding: 18px 20px;
+      padding: 14px 12px;
+      align-items: center;
+    }
+    .mark {
+      font-size: 22px;
+    }
+    .tools {
+      gap: 6px;
+    }
+    .settings-toggle {
+      padding: 6px 10px;
+    }
+    .fps {
+      display: none;
     }
     .credit {
       left: 20px;

@@ -2,11 +2,13 @@
   // The Look panel (scene/look.js LOOK): the switches and sliders, in groups that fold (the user,
   // 2026-12-05: "make the settings grouped, right now everything is in one line").
   import { fade } from 'svelte/transition';
-  import { LOOK, LEAN, CURTAINS } from '../../three/scene/look.js';
+  import { LOOK, LEAN, CURTAINS, BRIGHTNESS } from '../../three/scene/look.js';
   import { windRise } from '../../three/scene/wind.js';
   import { TIME_OF_DAY, clock } from '../../three/scene/timeOfDay.js';
 
-  let { open, look, onchange } = $props();
+  let { open, look, onchange, onexport, onimport } = $props();
+  let file;
+  const stops = (v) => (v === 0 ? 'As measured.' : `${v > 0 ? '+' : ''}${v.toFixed(1)} stops ${v > 0 ? 'brighter' : 'darker'}.`);
   const GROUPS = [
     { id: 'light', title: 'Time & light', keys: ['mix', 'shadows', 'bounce', 'tones'] },
     { id: 'wind', title: 'Wind', keys: ['wind', 'sine'] },
@@ -36,6 +38,8 @@
           {#if g.id === 'light'}
             <!-- The time of day (timeOfDay.js): the sun's colour, orange early and late, white at midday. -->
             {@render slider('hour', 'Time of day', `${clock(look.hour)}: the sun's colour.`, { min: TIME_OF_DAY.from, max: TIME_OF_DAY.to, step: 0.25 })}
+            <!-- scene/index.js meterFor: stops on top of the measured exposure. -->
+            {@render slider('brightness', 'Brightness', stops(look.brightness), { min: BRIGHTNESS.min, max: BRIGHTNESS.max, step: 0.1 })}
           {/if}
           {#each g.keys as key (key)}
             <label>
@@ -66,7 +70,12 @@
         </div>
       </details>
     {/each}
-    <p class="note">Colour mix reloads the page; the rest change at once.</p>
+    <div class="file">
+      <button type="button" onclick={onexport}>Export settings</button>
+      <button type="button" onclick={() => file.click()}>Import settings</button>
+      <input bind:this={file} type="file" accept=".json,application/json" hidden onchange={(e) => (onimport(e.currentTarget.files?.[0]), (e.currentTarget.value = ''))} />
+    </div>
+    <p class="note">Colour mix reloads the page; the rest change at once. Export saves the Look and Graphics settings to a file; Import loads one.</p>
   </section>
 {/if}
 
@@ -78,7 +87,7 @@
   }
   .slider input {
     flex: none;
-    width: 96px;
+    width: clamp(96px, 38%, 150px);
     margin: 0;
     accent-color: var(--cream);
     cursor: pointer;
@@ -86,9 +95,27 @@
   .slider.off {
     opacity: 0.5;
   }
-  #look {
-    max-height: calc(100vh - 140px);
-    overflow-y: auto;
+  .file {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .file button {
+    flex: 1 1 auto;
+    padding: 6px 12px;
+    border: 1px solid rgba(var(--cream-rgb), 0.6);
+    border-radius: 999px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+  }
+  .file button:hover {
+    background: rgba(var(--cream-rgb), 0.15);
+  }
+  .file button:focus-visible {
+    outline: 2px solid var(--cream);
+    outline-offset: 2px;
   }
   .group summary {
     cursor: pointer;

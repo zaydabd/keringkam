@@ -106,13 +106,21 @@ body {
 }
 
 /* The room's settings panels (components/interior: GraphicsPanel, LookPanel): a see-through
-   brown card under the top right buttons. Each panel adds only its own controls' styles. */
+   brown card under the top right buttons. Each panel adds only its own controls' styles. It fits
+   any screen: never wider than the screen, never taller than the space under the buttons (it
+   scrolls inside), wider rows and bigger touch targets on a phone. */
 .settings {
   position: absolute;
+  z-index: 2;
   top: 72px;
   right: 32px;
-  width: 280px;
+  width: min(300px, calc(100vw - 40px));
+  max-height: calc(100dvh - 92px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  box-sizing: border-box;
   display: grid;
+  align-content: start;
   gap: 10px;
   padding: 16px 18px;
   border: 1px solid rgba(var(--cream-rgb), 0.5);
@@ -148,8 +156,26 @@ body {
 @media (max-width: 700px) {
   .settings {
     top: 64px;
-    left: 20px;
-    right: 20px;
+    left: 12px;
+    right: 12px;
     width: auto;
+    max-height: calc(100dvh - 76px);
+    font-size: 14px;
+  }
+}
+@media (max-height: 560px) {
+  .settings {
+    top: 56px;
+    max-height: calc(100dvh - 64px);
+  }
+}
+/* Fingers: bigger switches and room between rows. */
+@media (pointer: coarse) {
+  .settings input[type='checkbox'] {
+    width: 22px;
+    height: 22px;
+  }
+  .settings input[type='range'] {
+    height: 28px;
   }
 }
