@@ -140,6 +140,49 @@ const MARCH = /* glsl */ `
   float along(vec3 p) { return 0.5 + dot(p, toSun) / 10000.0; }
   // How much of the sun p sees past the clouds (1 all .. 0 none): every cloud's (red) or the seen
   // ones' (green), softened by a ring of taps r m across.
+  #ifdef VOLUME
+  // The volume clouds' Beer shadow map (volumeClouds.js, takram): the sunlight let through to p.
+  uniform float from;
+  float sunThrough(vec2 uv, float at) {
+    vec4 s = textureLod(tShadow, uv, 0.0);
+    return exp(-min(s.b, s.g * max(0.0, at - (s.r + 3000.0))));
+  }
+  vec2 sunSeen(vec3 p, float r) {
+    vec4 q = shadowMatrix * vec4(p, 1.0);
+    vec2 uv = q.xy * 0.5 + 0.5;
+    if (any(lessThan(uv, vec2(0.0))) || any(greaterThan(uv, vec2(1.0)))) return vec2(1.0);
+    float at = from - dot(p, toSun);
+    float k = r / (2.0 * reach);
+    float sum = 0.0;
+    for (int i = 0; i < 6; i++) {
+      float a = float(i) * 1.0472 + 0.3;
+      sum += sunThrough(uv + k * vec2(cos(a), sin(a)), at);
+    }
+    return vec2(sum / 6.0);
+  }
+  vec2 airLight(vec3 p) {
+    vec4 q = shadowMatrix * vec4(p, 1.0);
+    vec2 uv = q.xy * 0.5 + 0.5;
+    if (any(lessThan(uv, vec2(0.0))) || any(greaterThan(uv, vec2(1.0)))) return vec2(1.0);
+    float at = from - dot(p, toSun);
+    float roundAbout = 0.0;
+    float kw = wide.x / (2.0 * reach);
+    for (int i = 0; i < 6; i++) {
+      float a = float(i) * 1.0472 + 1.0472 * fract(frame * 0.381);
+      roundAbout += sunThrough(uv + kw * vec2(cos(a), sin(a)), at);
+    }
+    roundAbout /= 6.0;
+    float below = at - (textureLod(tShadow, uv, 0.0).r + 3000.0); // m past the cloud's front
+    float spread = soft + clamp(below * 0.0087, 0.0, soft * 3.0);
+    float k = spread / (2.0 * reach);
+    float own = 0.0;
+    for (int i = 0; i < 4; i++) {
+      float a = float(i) * 1.5708 + 0.785 * fract(frame * 0.618);
+      own += sunThrough(uv + k * vec2(cos(a), sin(a)), at);
+    }
+    return vec2(own * 0.25, roundAbout);
+  }
+  #else
   vec2 sunSeen(vec3 p, float r) {
     vec4 q = shadowMatrix * vec4(p, 1.0);
     vec2 uv = q.xy * 0.5 + 0.5;
@@ -181,6 +224,7 @@ const MARCH = /* glsl */ `
     }
     return vec2(own * 0.25, roundAbout);
   }
+  #endif
   void main() {
     float d = texture2D(tDepth, vUv).x;
     vec4 v = projectionInverse * vec4(vUv * 2.0 - 1.0, d * 2.0 - 1.0, 1.0);
@@ -279,7 +323,7 @@ const ADD = {
  * Cloud shade slider, 0..1: the shadows on the far land; both 0 skips both passes), setHour(h),
  * setSpacing() (none), setOn(on), hold(on), update(), dispose() }.
  */
-export function createCloudRays(composer, scene, camera, sun, clouds, view = false) {
+export function createCloudRays(composer, scene, camera, sun, clouds, view = false, volume = null) {
   const C = CLOUD_RAYS;
   const A = C.air;
   const R = PLAN.room;
@@ -439,12 +483,12 @@ export function createCloudRays(composer, scene, camera, sun, clouds, view = fal
     fragmentShader: MARCH,
     uniforms: {
       tDepth: { value: null },
-      tShadow: { value: shadowTarget.texture },
+      tShadow: { value: volume ? volume.texture : shadowTarget.texture },
       tHistory: { value: null },
       projectionInverse: { value: camera.projectionMatrixInverse },
       cameraWorld: { value: camera.matrixWorld },
       lastViewProjection: { value: lastViewProjection },
-      shadowMatrix: { value: shadowMatrix },
+      shadowMatrix: { value: volume ? volume.matrix : shadowMatrix },
       toSun: { value: toSun },
       roomMin: { value: new THREE.Vector3(R.x0, -0.05, R.z0) },
       roomMax: { value: new THREE.Vector3(R.x1, R.top, R.z1) },
@@ -459,7 +503,9 @@ export function createCloudRays(composer, scene, camera, sun, clouds, view = fal
       house: { value: new THREE.Vector3(...C.house) },
       keep: { value: 0 },
       frame: { value: 0 },
+      from: { value: volume?.from ?? 0 },
     },
+    defines: volume ? { VOLUME: 1 } : {},
     depthTest: false,
     depthWrite: false,
   });
@@ -483,15 +529,17 @@ export function createCloudRays(composer, scene, camera, sun, clouds, view = fal
       const clearAlpha = renderer.getClearAlpha();
       renderer.getClearColor(clearColour);
       // 1. the clouds' shadows, from the sun (where it is now)
-      aimSun();
-      renderer.setRenderTarget(shadowTarget);
-      renderer.setClearColor(0xffffff, 1);
-      renderer.clear();
-      renderer.autoClear = false;
-      placeCasts();
-      renderer.render(shadowScene, sunCam);
-      renderer.autoClear = autoClear;
-      renderer.setClearColor(clearColour, clearAlpha);
+      if (!volume) {
+        aimSun();
+        renderer.setRenderTarget(shadowTarget);
+        renderer.setClearColor(0xffffff, 1);
+        renderer.clear();
+        renderer.autoClear = false;
+        placeCasts();
+        renderer.render(shadowScene, sunCam);
+        renderer.autoClear = autoClear;
+        renderer.setClearColor(clearColour, clearAlpha);
+      }
       // 2. the air and the far land, mixed with the last frames' (none after a jump: a new shot, a step)
       camera.getWorldPosition(eyeNow);
       const jumped = fresh || eyeNow.distanceTo(eyeLast) > 0.5;

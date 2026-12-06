@@ -303,9 +303,13 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
     if (!layers) return;
     skyDome.material.map = layered ? landscape.skyMaps.clear : landscape.skyMaps.full;
     layers.group.visible = layered;
+    post.volume?.setOn(layered);
   };
+  // The volume clouds test (?vclouds, post/volumeClouds.js): the cards only in the river's mirror.
+  if (post.volume && layers) for (const c of layers.cards) c.mesh.layers.disable(NO_INK_LAYER);
   setSky(looks.farStyle);
   layers?.setCover(looks.clouds);
+post.volume?.setCover(looks.clouds);
   const drift = time && skyDome?.material?.map && !debug && !off.has('clouds') ? createCloudDrift({ sky: skyDome, wind, camera, toSun: sunWay }) : null;
   const sunLit = (l) => {
     post.rays?.setAmount(l.rays);
@@ -331,7 +335,7 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
     items.push(drift);
     items.push({
       update() {
-        const s = 1 - current.cloudShade * (layered ? layers.cover() : drift.cover());
+        const s = 1 - current.cloudShade * (layered ? (post.volume ? post.volume.cover() : layers.cover()) : drift.cover());
         if (Math.abs(s - time.shade()) < 0.003) return;
         time.setShade(s);
         sunLit(current);
@@ -637,6 +641,7 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
       post.cloudRays?.setSpacing(next.raySpacing);
       setSky(next.farStyle);
       layers?.setCover(next.clouds);
+      post.volume?.setCover(next.clouds);
       blend?.set(next);
       tones?.set(next.tones);
       wind?.set(next.wind);

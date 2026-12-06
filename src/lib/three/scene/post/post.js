@@ -19,6 +19,7 @@ import { createSunRays } from './sunRays.js';
 import { createBloom } from './bloom.js';
 import { createFarRays } from './farRays.js';
 import { createCloudRays } from './cloudRays.js';
+import { createVolumeClouds } from './volumeClouds.js';
 
 /** Sets a pass's uniforms from a theme section: colours take a hex, vectors an array, the rest a number. */
 function setUniforms(uniforms, values) {
@@ -59,7 +60,10 @@ export function createPost(renderer, scene, camera, { theme, outsideGrade = null
   // The cloud cards' shadows on the land and the beams under the clouds in view (cloudRays.js), for the
   // sky as layers (riverside/cloudLayers.js). ?cloudview shows the beams alone (=ground the clouds'
   // shadows on the far land, =shadow the shadow map). Not in the clay theme, the stage or ?off=farrays.
-  const cloudRays = sun && clouds && !clay && !stage && !off.has('farrays') ? createCloudRays(composer, scene, camera, sun, clouds, ['ground', 'shadow'].includes(params.get('cloudview')) ? params.get('cloudview') : params.has('cloudview')) : null;
+  // A test: the clouds in front as one volume (volumeClouds.js), its shadow map the rays' (?vclouds).
+  const volume = sun && clouds && !clay && !stage && params.has('vclouds') ? createVolumeClouds(camera, sun, clouds.cards[0].material.color) : null;
+  if (volume) composer.addPass(volume.pass);
+  const cloudRays = sun && clouds && !clay && !stage && !off.has('farrays') ? createCloudRays(composer, scene, camera, sun, clouds, ['ground', 'shadow'].includes(params.get('cloudview')) ? params.get('cloudview') : params.has('cloudview'), volume?.shadow) : null;
   if (cloudRays) composer.addPass(cloudRays.march);
   // Ambient occlusion (ao.js): darkens under the furniture and in the corners; before the ink.
   // The AO setting (quality.js AO): full is at most one AO pixel a CSS pixel, half is half that a
@@ -148,7 +152,7 @@ export function createPost(renderer, scene, camera, { theme, outsideGrade = null
   applyQuality();
 
   return {
-    composer, outline, ao, inkPass, rays, bloom, far, cloudRays,
+    composer, outline, ao, inkPass, rays, bloom, far, cloudRays, volume,
     applyQuality,
     setPixelRatio: (ratio) => composer.setPixelRatio(ratio),
     /** Sizes every pass for a canvas of w x h CSS pixels at the renderer's pixel ratio. */
@@ -180,13 +184,14 @@ export function createPost(renderer, scene, camera, { theme, outsideGrade = null
       composer.render(dt);
     },
     /** A pass's name for the ?perf timings. */
-    passName: (pass) => (pass === pigment ? 'pigment' : pass === finish ? 'finish' : pass === smaa ? 'aa' : pass === ao ? 'ao' : pass === rays?.march ? 'rays' : pass === rays?.add ? 'rays-add' : pass === bloom?.pass ? 'glow' : pass === far?.march ? 'far-rays' : pass === far?.add ? 'far-rays-add' : pass instanceof RenderPass ? 'scene' : 'ink'),
+    passName: (pass) => (pass === pigment ? 'pigment' : pass === finish ? 'finish' : pass === smaa ? 'aa' : pass === ao ? 'ao' : pass === rays?.march ? 'rays' : pass === rays?.add ? 'rays-add' : pass === bloom?.pass ? 'glow' : pass === far?.march ? 'far-rays' : pass === volume?.pass ? 'clouds' : pass === cloudRays?.march ? 'cloud-rays' : pass === far?.add ? 'far-rays-add' : pass instanceof RenderPass ? 'scene' : 'ink'),
     dispose() {
       ao?.dispose(); // GTAOPass's own targets and materials
       rays?.dispose();
       bloom?.pass.dispose();
       far?.dispose();
       cloudRays?.dispose();
+      volume?.dispose();
       outline.dispose();
       cardAtlas.dispose();
       solid.dispose();
