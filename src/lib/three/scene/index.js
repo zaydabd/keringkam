@@ -39,7 +39,7 @@
 
 import * as THREE from 'three';
 import './shared/stableShadows.js'; // soft shadow edges dithered on the world, not the screen
-import { toonGradient } from './style/toon.js';
+import { toonGradient } from '../../utils/three.js';
 import { createRiverside, OBJECTS } from './riverside/index.js';
 import { createHouse } from './house/index.js';
 import { createMeter } from './post/meter.js';

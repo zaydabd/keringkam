@@ -22,7 +22,7 @@ hour is one call.
   the watercolour pigment (`watercolour.js`), the sun rays added in, the glow (`bloom.js`), the
   finish (exposure, tone map, grade) and anti-aliasing. `meter.js` is a light meter for
   checking only (`?debug=meter`).
-- **style/**: the hand-painted look. `toon.js` (toon ramp and the ink outline), and the look
+- **style/**: the hand-painted look. `toon.js` (the ink outline; the toon ramp is utils/three.js toonGradient), and the look
   outside: passes that run once, after the items are made, over the outside's
   materials (the room is never touched). Each returns its stats, and blend and tones also
   `set()` and `dispose()`:

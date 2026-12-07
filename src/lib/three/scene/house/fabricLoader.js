@@ -3,7 +3,7 @@
 // is chosen (showFull), then every other one after it unless only previews are wanted.
 
 import * as THREE from 'three';
-import { toonGradient } from '../style/toon.js';
+import { toonGradient } from '../../../utils/three.js';
 import { PLAN } from '../world/plan.js';
 import { drapeAll, fabricGeometry, partColour, fabricIndex } from './fabrics.js';
 import { createTextureStore, fabrics as FABRIC_PHOTOS } from '../../common.js';
