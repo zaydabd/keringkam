@@ -1,17 +1,19 @@
 // A fabric's view (stage/shots.js 'fabric-<name>'): its cloth lifts off the furniture and floats
 // to the left of the screen, where the page leaves room for it (setBox: FabricPanel.svelte's empty
-// box), and lies there almost flat, a little turned, as the photo shows it. Leaving the view, it
-// floats back down onto its piece.
+// box), and hangs there from a wooden pole, straight, in soft folds that sway a little. Leaving
+// the view, it floats back down onto its piece, and the pole slides away.
 //
 // The cloth in flight is a copy of the settled mesh (house/fabricLoader.js): the same triangles,
 // photo and colours, its own positions. Each point moves from where it lies on the furniture to
-// its place on the photo, laid out flat in front of the camera, so a folded cloth unfolds on the
-// way (its second layer carries the photo's next part: house/fabrics.js). The photo's top end
-// leads, so it peels off. Once it has landed it rides with the camera and stays still on the
-// screen, whatever the pointer does. It is in the AO like the room (post/ao.js): left out, the
-// room's AO behind it showed through it. While it flies, moving() asks for the AO again.
+// its place on the hanging cloth in front of the camera, so a folded cloth unfolds on the way (its
+// second layer carries the photo's next part: house/fabrics.js). The photo's top end leads, so it
+// peels off, and lands on the pole as the pole slides in from the left. Once it hangs it rides
+// with the camera and stays put on the screen, whatever the pointer does. It is in the AO like
+// the room (post/ao.js): left out, the room's AO behind it showed through it. While it flies,
+// moving() asks for the AO again (not for the sway: that would work it out every frame).
 
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { PLAN } from '../world/plan.js';
 import { fabricIndex } from '../world/fabrics.js';
 import { fabrics as FABRIC_PHOTOS } from '../../common.js';
@@ -19,11 +21,16 @@ import { fabrics as FABRIC_PHOTOS } from '../../common.js';
 const LIFT_SECONDS = 1.6; // the flight, either way (the camera's move takes 2.2 s: stage/shots.js)
 const LEAD = 0.35; // the share of the flight by which the photo's top end leads its bottom end
 const ARC = 0.12; // m: how far it rises above the straight line, midway
+const POLE_IN = [0.1, 0.72]; // the share of the flight over which the pole slides in (it is there before the cloth's top lands)
 const DEPTH = 0.45; // m in front of the camera (its near plane is 0.2 m), nearer than the room in every fabric shot
-const FILL = 0.9; // of the page's box it fills (it is turned, so its nearer side looks larger)
-const ROLL = THREE.MathUtils.degToRad(-4); // turned like a photo laid down by hand
-const YAW = THREE.MathUtils.degToRad(12); // its right side a little back, so it reads as cloth, not a picture
-const RIPPLE = 0.015; // of its height: the soft waves it keeps
+const FILL = 0.94; // of the page's box the pole and cloth fill
+// The hanging cloth and its pole, in the cloth's own metres (the pole's axis at the origin, along x).
+const POLE = { radius: 0.02, overhang: 0.07, knob: 0.032, segments: 14 }; // past each side of the cloth; the round knob at each end
+const GAP = 0.003; // m between the pole and the cloth over it
+const FOLD = { width: 0.16, top: 0.014, bottom: 0.06, gather: 0.9, settle: 0.1 }; // a fold's width; its depth at the top and at the hem; the width kept; m below the pole they take to form
+const HEM = 0.018; // m: how uneven the hem is
+const SWAY = { seconds: 5.5, swing: 0.022, ripple: 0.006, side: 0.006 }; // one sway; how far the hem swings back and forth, the ripple running across, the side drift (m)
+const POLE_COLOUR = [1.0, 0.97, 0.93]; // its part colour (the ink tells it from the cloth by this: style/toon.js)
 
 const ease = (x) => x * x * (3 - 2 * x);
 
@@ -54,74 +61,129 @@ function frontFacing(index, onPhoto) {
 }
 
 /**
- * The floating cloths. `fabrics`: the fabric loader (its settled meshes); `canvas`: for the
- * screen's size in CSS pixels. Returns { show(name | null), retry(), setBox(rect), update(dt),
- * moving(), dispose() }: update() goes after the camera's matrices are set for the frame.
+ * Each point's place on the hanging cloth, still (x, y, z in the cloth's metres, the pole's axis at
+ * the origin), and how far down it is (0 at the top edge, 1 at the hem). The photo's top edge lies
+ * over the pole and the rest falls in front of it, gathered into folds that deepen towards the hem.
  */
-export function createFabricFloat({ scene, camera, canvas, fabrics }) {
+function hangShape(onPhoto, [w, l]) {
+  const n = onPhoto.length / 2;
+  const rest = new Float32Array(n * 3);
+  const down = new Float32Array(n);
+  const R = POLE.radius + GAP;
+  const over = (R * Math.PI) / 2; // the length that lies over the pole, from its top to its front
+  const folds = Math.max(2, Math.round(w / FOLD.width));
+  for (let i = 0; i < n; i++) {
+    const a = onPhoto[i * 2];
+    const s = (1 - onPhoto[i * 2 + 1]) * l; // m from the top edge, along the cloth
+    down[i] = s / l;
+    let y, z;
+    if (s < over) {
+      const turn = Math.PI / 2 - s / R;
+      y = R * Math.sin(turn);
+      z = R * Math.cos(turn);
+    } else {
+      const below = s - over;
+      const formed = THREE.MathUtils.smoothstep(below, 0, FOLD.settle);
+      const depth = (FOLD.top + (FOLD.bottom - FOLD.top) * (below / (l - over))) * formed;
+      y = -below - HEM * down[i] ** 4 * (0.5 + 0.5 * Math.sin(a * 7.3 + 1.1));
+      // Folds of uneven size: a second, smaller wave on the first.
+      const wave = 0.75 * Math.sin(a * folds * Math.PI * 2 + 0.7) + 0.25 * Math.sin(a * folds * Math.PI * 4.6 + 2.1);
+      z = R + depth * (0.5 + 0.5 * wave);
+      y += depth * 0.35 * wave * down[i] ** 2; // the hem rises and falls with them
+    }
+    rest[i * 3] = (a - 0.5) * w * (FOLD.gather + (1 - FOLD.gather) * (1 - Math.min(1, down[i] * 4)));
+    rest[i * 3 + 1] = y;
+    rest[i * 3 + 2] = z;
+  }
+  return { rest, down };
+}
+
+/** The pole for a cloth `width` wide, along x in the cloth's metres: a round rod with a knob at each end. */
+function poleGeometry(width) {
+  const { radius, overhang, knob, segments } = POLE;
+  const length = width + 2 * overhang;
+  const rod = new THREE.CylinderGeometry(radius, radius, length, segments, 1);
+  const uv = rod.attributes.uv;
+  const pos = rod.attributes.position;
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, pos.getY(i), uv.getX(i) * Math.PI * 2 * radius); // in metres, the grain along it (as house/builder.js pole)
+  rod.rotateZ(Math.PI / 2);
+  const knobs = [-1, 1].map((side) => new THREE.SphereGeometry(knob, segments, 10).translate((side * length) / 2, 0, 0));
+  const g = mergeGeometries([rod, ...knobs]);
+  for (const part of [rod, ...knobs]) part.dispose();
+  const colours = new Float32Array(g.attributes.position.count * 3);
+  for (let i = 0; i < colours.length; i += 3) colours.set(POLE_COLOUR, i);
+  g.setAttribute('color', new THREE.BufferAttribute(colours, 3));
+  return g;
+}
+
+/**
+ * The floating cloths. `fabrics`: the fabric loader (its settled meshes); `wood`: the furniture's
+ * material, for the pole; `canvas`: for the screen's size in CSS pixels. Returns { show(name | null),
+ * retry(), setBox(rect), update(dt), moving(), dispose() }: update() goes after the camera's
+ * matrices are set for the frame.
+ */
+export function createFabricFloat({ scene, camera, canvas, fabrics, wood }) {
   const floats = new Map(); // name -> one cloth's flight
   let wanted = null;
   let box = null; // { x, y, width, height } in CSS pixels, from the page
+  let clock = 0;
   const reduced = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null;
+  const poleMaterial = wood ?? new THREE.MeshToonMaterial({ color: 0x8a5a32, vertexColors: true });
   const inverse = new THREE.Matrix4();
   const up = new THREE.Vector3();
   const p = new THREE.Vector3();
-  const turn = new THREE.Matrix4().makeRotationY(YAW).premultiply(new THREE.Matrix4().makeRotationZ(ROLL));
+  const place = new THREE.Matrix4();
 
   function make(name) {
     const source = fabrics.mesh(name);
     if (!source) return null; // not settled yet: show() is called again once it is (scene/index.js)
-    const place = PLAN.fabrics.find((f) => f.name === name);
-    const crop = FABRIC_PHOTOS[fabricIndex(place.fabric)].crop;
+    const spot = PLAN.fabrics.find((f) => f.name === name);
+    const crop = FABRIC_PHOTOS[fabricIndex(spot.fabric)].crop;
     const sg = source.geometry;
     const n = sg.attributes.position.count;
+    const onPhoto = uv(sg, crop);
     const g = new THREE.BufferGeometry();
-    g.setIndex(frontFacing(sg.index.array, uv(sg, crop)));
+    g.setIndex(frontFacing(sg.index.array, onPhoto));
     g.setAttribute('uv', sg.attributes.uv);
     g.setAttribute('color', sg.attributes.color); // the ink tells it apart by this (style/toon.js)
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3).setUsage(THREE.DynamicDrawUsage));
-    // Where each point lies on the furniture (world), and on the photo: a across, b up (0..1).
+    // Where each point lies on the furniture (world).
     source.updateMatrixWorld();
     const lying = new Float32Array(n * 3);
     for (let i = 0; i < n; i++) p.fromBufferAttribute(sg.attributes.position, i).applyMatrix4(source.matrixWorld).toArray(lying, i * 3);
-    const onPhoto = uv(sg, crop);
     // Its own material: the settled one's look without the wind and sun patches made for that mesh.
     const material = source.material.clone();
     material.userData = {}; // no wind label (windLabel.js): the wind and the ink's moving lines leave it alone
     const mesh = new THREE.Mesh(g, material);
-    mesh.name = `fabric-float-${name}`;
-    mesh.matrixAutoUpdate = false;
-    mesh.frustumCulled = false;
-    mesh.receiveShadow = true; // lit as the room lights it: without the walls' shadow, the sun turned it white
-    mesh.visible = false;
-    scene.add(mesh);
-    return { name, source, mesh, size: place.size, lying, onPhoto, flat: new Float32Array(n * 3), t: 0, dir: 0, landed: '' };
+    const pole = new THREE.Mesh(poleGeometry(spot.size[0]), poleMaterial);
+    for (const [m, label] of [[mesh, 'cloth'], [pole, 'pole']]) {
+      m.name = `fabric-float-${name}-${label}`;
+      m.matrixAutoUpdate = false;
+      m.frustumCulled = false;
+      m.receiveShadow = true; // lit as the room lights it: without the walls' shadow, the sun turned the cloth white
+      m.visible = false;
+      scene.add(m);
+    }
+    return { name, source, mesh, pole, size: spot.size, lying, onPhoto, ...hangShape(onPhoto, spot.size), t: 0, dir: 0 };
   }
 
-  // The flat cloth in the camera's space: fitted into the page's box at DEPTH, turned, rippled.
+  // Where the pole's axis goes in the camera's space, and the scale from the cloth's metres: the
+  // pole and the cloth fitted into the page's box at DEPTH.
   function layOut(f) {
     const W = canvas.clientWidth || 1;
     const H = canvas.clientHeight || 1;
     const b = box ?? { x: W * 0.06, y: H * 0.12, width: W * 0.3, height: H * 0.72 };
-    const [w, l] = f.size; // m, unfolded
+    const [w, l] = f.size;
+    const wide = w + 2 * (POLE.overhang + POLE.knob);
+    const tall = l + HEM + 2 * POLE.knob;
     const perPx = (2 * DEPTH * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))) / H; // camera-space m per CSS pixel at DEPTH
-    const scale = Math.min(b.width / w, b.height / l) * FILL * perPx;
-    const cx = (b.x + b.width / 2 - W / 2) * perPx;
-    const cy = -(b.y + b.height / 2 - H / 2) * perPx;
-    const key = [cx, cy, scale].map((x) => x.toFixed(5)).join();
-    if (key === f.landed) return false;
-    f.landed = key;
-    const { onPhoto, flat } = f;
-    for (let i = 0; i < onPhoto.length / 2; i++) {
-      const a = onPhoto[i * 2];
-      const v = onPhoto[i * 2 + 1];
-      const z = RIPPLE * l * Math.sin(v * Math.PI * 3 + a * 1.7) * Math.sin(a * Math.PI);
-      p.set((a - 0.5) * w, (v - 0.5) * l, z).multiplyScalar(scale).applyMatrix4(turn);
-      flat[i * 3] = p.x + cx;
-      flat[i * 3 + 1] = p.y + cy;
-      flat[i * 3 + 2] = p.z - DEPTH;
-    }
-    return true;
+    const scale = Math.min(b.width / wide, b.height / tall) * FILL * perPx;
+    return {
+      x: (b.x + b.width / 2 - W / 2) * perPx,
+      y: -(b.y + b.height / 2 - H / 2) * perPx + (scale * tall) / 2 - scale * POLE.knob, // the pole near the top, the whole centred
+      scale,
+      offScreen: (W / 2) * perPx + (scale * wide) / 2, // how far left the pole starts, out of sight
+    };
   }
 
   /** Lifts `name`'s cloth (null: none) and sends any other back down. */
@@ -134,52 +196,71 @@ export function createFabricFloat({ scene, camera, canvas, fabrics }) {
     for (const f of floats.values()) {
       f.dir = f.name === name ? 1 : -1;
       if (f.dir > 0) {
-        f.mesh.visible = true;
+        f.mesh.visible = f.pole.visible = true;
         f.source.visible = false;
       }
       if (reduced?.matches) f.t = f.dir > 0 ? 1 : 0;
     }
   }
 
-  let wrote = false; // a cloth's shape changed this frame
+  let reshaped = false; // a cloth flew, landed or went back this frame
   function update(dt) {
-    wrote = false;
+    reshaped = false;
+    clock += dt;
+    const phase = (clock / SWAY.seconds) * Math.PI * 2;
     for (const f of floats.values()) {
       if (!f.mesh.visible) continue;
+      const was = f.t;
       f.t = THREE.MathUtils.clamp(f.t + (f.dir * dt) / LIFT_SECONDS, 0, 1);
+      if (f.t !== was) reshaped = true;
       if (f.t === 0 && f.dir < 0) {
-        f.mesh.visible = false;
-        f.source.visible = wrote = true;
+        f.mesh.visible = f.pole.visible = false;
+        f.source.visible = true;
         continue;
       }
       if (f.mesh.material.map !== f.source.material.map) {
         f.mesh.material.map = f.source.material.map; // the full photo, once loaded (fabricLoader.js showFull)
         f.mesh.material.needsUpdate = true;
       }
-      const moved = layOut(f);
-      const position = f.mesh.geometry.attributes.position;
-      if (f.t < 1) {
-        // In flight: from where it lies (brought into the camera's space) to its flat place.
+      const at = layOut(f);
+      // The pole slides in from the left (and out again).
+      const slid = ease(THREE.MathUtils.clamp((f.t - POLE_IN[0]) / (POLE_IN[1] - POLE_IN[0]), 0, 1));
+      place.makeScale(at.scale, at.scale, at.scale).setPosition(at.x - (1 - slid) * at.offScreen, at.y, -DEPTH);
+      f.pole.matrix.multiplyMatrices(camera.matrixWorld, place);
+      f.pole.matrixWorldNeedsUpdate = true;
+      // The cloth: its hanging shape with the sway, and in flight, on its way there from the furniture.
+      const flying = f.t < 1;
+      if (flying) {
         inverse.copy(camera.matrixWorld).invert();
         up.set(0, 1, 0).transformDirection(inverse);
-        const { lying, flat, onPhoto } = f;
-        const arr = position.array;
-        for (let i = 0; i < arr.length / 3; i++) {
-          const e = ease(THREE.MathUtils.clamp(f.t * (1 + LEAD) - LEAD * (1 - onPhoto[i * 2 + 1]), 0, 1));
-          p.fromArray(lying, i * 3).applyMatrix4(inverse);
-          const lift = Math.sin(Math.PI * e) * ARC;
-          arr[i * 3] = p.x + (flat[i * 3] - p.x) * e + up.x * lift;
-          arr[i * 3 + 1] = p.y + (flat[i * 3 + 1] - p.y) * e + up.y * lift;
-          arr[i * 3 + 2] = p.z + (flat[i * 3 + 2] - p.z) * e + up.z * lift;
-        }
-        f.landed = ''; // lay it out again once it lands
-        position.needsUpdate = wrote = true;
-        f.mesh.geometry.computeVertexNormals();
-      } else if (moved) {
-        position.array.set(f.flat);
-        position.needsUpdate = wrote = true;
-        f.mesh.geometry.computeVertexNormals();
       }
+      const { rest, down, lying, onPhoto } = f;
+      const arr = f.mesh.geometry.attributes.position.array;
+      const swing = Math.sin(phase);
+      for (let i = 0; i < down.length; i++) {
+        const d = down[i];
+        const a = onPhoto[i * 2];
+        const hx = rest[i * 3] + SWAY.side * d * d * Math.sin(phase * 0.8 + 1);
+        const hy = rest[i * 3 + 1];
+        const hz = rest[i * 3 + 2] + SWAY.swing * d ** 1.5 * swing + SWAY.ripple * d * Math.sin(phase * 1.7 + a * 6 - d * 3);
+        const tx = at.x + hx * at.scale;
+        const ty = at.y + hy * at.scale;
+        const tz = -DEPTH + hz * at.scale;
+        if (!flying) {
+          arr[i * 3] = tx;
+          arr[i * 3 + 1] = ty;
+          arr[i * 3 + 2] = tz;
+          continue;
+        }
+        const e = ease(THREE.MathUtils.clamp(f.t * (1 + LEAD) - LEAD * d, 0, 1));
+        p.fromArray(lying, i * 3).applyMatrix4(inverse);
+        const lift = Math.sin(Math.PI * e) * ARC;
+        arr[i * 3] = p.x + (tx - p.x) * e + up.x * lift;
+        arr[i * 3 + 1] = p.y + (ty - p.y) * e + up.y * lift;
+        arr[i * 3 + 2] = p.z + (tz - p.z) * e + up.z * lift;
+      }
+      f.mesh.geometry.attributes.position.needsUpdate = true;
+      f.mesh.geometry.computeVertexNormals();
       f.mesh.matrix.copy(camera.matrixWorld); // it rides with the camera
       f.mesh.matrixWorldNeedsUpdate = true;
     }
@@ -194,13 +275,14 @@ export function createFabricFloat({ scene, camera, canvas, fabrics }) {
       box = rect && rect.width > 0 && rect.height > 0 ? { x: rect.x, y: rect.y, width: rect.width, height: rect.height } : null;
     },
     update,
-    /** Whether a cloth moved this frame (in flight, landed, laid out again or put back). */
-    moving: () => wrote,
+    /** Whether a cloth flew, landed or went back this frame (the AO is worked out again: post/ao.js). */
+    moving: () => reshaped,
     dispose() {
       for (const f of floats.values()) {
-        scene.remove(f.mesh);
+        scene.remove(f.mesh, f.pole);
         f.mesh.material.dispose();
       }
+      if (!wood) poleMaterial.dispose();
       floats.clear();
     },
   };

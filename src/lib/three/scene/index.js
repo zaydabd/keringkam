@@ -182,8 +182,8 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
   }));
   const fabrics = house.fabrics;
   scene.add(house.group);
-  // A fabric's view lifts its cloth off the furniture to the left of the screen (house/fabricFloat.js).
-  const float = own(createFabricFloat({ scene, camera, canvas, fabrics }));
+  // A fabric's view lifts its cloth off the furniture and hangs it from a pole on the left of the screen (house/fabricFloat.js).
+  const float = own(createFabricFloat({ scene, camera, canvas, fabrics, wood: house.group.getObjectByName('wood')?.material }));
   const room = house.group.getObjectByName('room');
   // Outside: the Sarawak River at Kuching (riverside/index.js). ?off=outside hides it (the windows
   // then show plain daylight). ?debug=flat and ?debug=silhouette also apply to it.
