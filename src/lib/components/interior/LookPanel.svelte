@@ -1,10 +1,10 @@
 <script>
-  // The Look panel (scene/look.js LOOK): the switches and sliders, in groups that fold (the user,
+  // The Look panel (scene/settings/look.js LOOK): the switches and sliders, in groups that fold (the user,
   // 2026-12-05: "make the settings grouped, right now everything is in one line").
   import { fade } from 'svelte/transition';
-  import { LOOK, LEAN, CURTAINS, BRIGHTNESS } from '../../three/scene/look.js';
+  import { LOOK, LEAN, CURTAINS, BRIGHTNESS } from '../../three/scene/settings/look.js';
   import { windRise } from '../../three/scene/wind/index.js';
-  import { TIME_OF_DAY, clock } from '../../three/scene/timeOfDay.js';
+  import { TIME_OF_DAY, clock } from '../../three/scene/settings/timeOfDay.js';
 
   let { open, look, onchange, onexport, onimport } = $props();
   let file = $state(); // the hidden file input (bind:this), opened by the Import button

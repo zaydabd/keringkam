@@ -23,7 +23,7 @@ import * as THREE from 'three';
 import { toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
 import modelUrl from '../../../../assets/models/darul-hana-bridge.bin?url';
 import { createContract } from './contract.js';
-import { NO_INK_LAYER, SOFT_INK_LAYER, MIRROR_LAYER } from '../layers.js';
+import { NO_INK_LAYER, SOFT_INK_LAYER, MIRROR_LAYER } from '../shared/layers.js';
 import { OUTSIDE_THEME } from '../themes/index.js';
 import { rgb } from '../world/site.js';
 import { sub, cross } from '../../../utils/vec3.js';

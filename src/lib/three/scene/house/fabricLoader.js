@@ -3,12 +3,12 @@
 // is chosen (showFull), then every other one after it unless only previews are wanted.
 
 import * as THREE from 'three';
-import { toonGradient } from '../toon.js';
+import { toonGradient } from '../style/toon.js';
 import { PLAN } from '../world/plan.js';
 import { drapeAll, fabricGeometry, partColour, fabricIndex } from './fabrics.js';
-import { FURNITURE_LAYER, SIDE_LAYER } from '../layers.js';
+import { FURNITURE_LAYER, SIDE_LAYER } from '../shared/layers.js';
 import { createTextureStore, fabrics as FABRIC_PHOTOS } from '../../common.js';
-import { clayMaterial, FLAT_GREY } from '../debugMaterials.js';
+import { clayMaterial, FLAT_GREY } from '../shared/debugMaterials.js';
 import { labelWind } from '../../windLabel.js';
 import { clothHang } from './clothHang.js';
 

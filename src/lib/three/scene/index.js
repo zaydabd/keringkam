@@ -38,31 +38,31 @@
 //           picker in Interior.svelte sets it.
 
 import * as THREE from 'three';
-import './stableShadows.js'; // soft shadow edges dithered on the world, not the screen
-import { toonGradient } from './toon.js';
+import './shared/stableShadows.js'; // soft shadow edges dithered on the world, not the screen
+import { toonGradient } from './style/toon.js';
 import { createRiverside, OBJECTS } from './riverside/index.js';
 import { createHouse } from './house/index.js';
 import { createMeter, REFERENCE_EXPOSURE } from './post/meter.js';
-import { RESOLUTIONS, MAX_PIXEL_RATIO, MIN_PIXEL_RATIO, PACE, SHADOWS, TEXTURES, normalise } from './quality.js';
-import { createPerfRun } from './perf.js';
+import { RESOLUTIONS, MAX_PIXEL_RATIO, MIN_PIXEL_RATIO, PACE, SHADOWS, TEXTURES, normalise } from './settings/quality.js';
+import { createPerfRun } from './shared/perf.js';
 import { INTERIOR_THEME, OUTSIDE_THEME, CLAY_LOOK } from './themes/index.js';
 import { PLAN } from './world/plan.js';
 import { V } from '../../utils/three.js';
 import { floraMode } from '../vegetation/stylised.js';
 import { setFoliageSun } from '../vegetation/celFoliage.js';
-import { applyMix } from './mix.js';
-import { applyBlend } from './blend.js';
-import { loadLook } from './look.js';
-import { applyTones } from './tones.js';
+import { applyMix } from './style/mix.js';
+import { applyBlend } from './style/blend.js';
+import { loadLook } from './settings/look.js';
+import { applyTones } from './style/tones.js';
 import { applyWind } from './wind/index.js';
-import { createLeafBits } from './leafBits.js';
-import { applyCurtainGlow } from './curtainGlow.js';
-import { createSunBounce } from './sunBounce.js';
-import { createSunDust } from './sunDust.js';
+import { createLeafBits } from './effects/leafBits.js';
+import { applyCurtainGlow } from './effects/curtainGlow.js';
+import { createSunBounce } from './effects/sunBounce.js';
+import { createSunDust } from './effects/sunDust.js';
 import { sceneOptions } from '../../utils/urlOptions.js';
 import { createLights } from './stage/lights.js';
-import { createTimeOfDay } from './timeOfDay.js';
-import { NO_INK_LAYER, MIRROR_LAYER } from './layers.js';
+import { createTimeOfDay } from './settings/timeOfDay.js';
+import { NO_INK_LAYER, MIRROR_LAYER } from './shared/layers.js';
 import { SHOTS, SHOT_MOVE_SECONDS } from './stage/shots.js';
 import { createControls } from './stage/controls.js';
 import { createFrameCounter } from './stage/frameRate.js';

@@ -9,7 +9,7 @@
 // and Maxime Heckel, "Moebius-style post-processing and other stylized shaders" (2024).
 
 import * as THREE from 'three';
-import { INK_LAYER } from './layers.js';
+import { INK_LAYER } from '../shared/layers.js';
 
 /**
  * A three-band toon ramp: shadow, mid, light. Each band is an RGB colour, so the shadow band can

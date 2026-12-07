@@ -23,10 +23,10 @@
 // choices, tuned in the window and street shots.
 
 import * as THREE from 'three';
-import { OUTSIDE_THEME } from './themes/index.js';
-import { PLAN } from './world/plan.js';
-import { chainCompile, upFacing } from './shaderPatch.js';
-import { luminance } from '../../utils/three.js';
+import { OUTSIDE_THEME } from '../themes/index.js';
+import { PLAN } from '../world/plan.js';
+import { chainCompile, upFacing } from '../shared/shaderPatch.js';
+import { luminance } from '../../../utils/three.js';
 
 // --- The settings ----------------------------------------------------------------------------------
 

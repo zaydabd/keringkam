@@ -139,7 +139,7 @@ export function buildFloraStylised(entries, { eye = null, layer, potColour = 'wh
 
   const disposables = [];
   const stats = { copies: {}, triangles: 0, meshes: 0 };
-  // Where each copy stands and how big it is (the blend's shadows, scene/blend.js).
+  // Where each copy stands and how big it is (the blend's shadows, scene/style/blend.js).
   const placed = [];
   for (const [key, { top, spread, list }] of models) {
     const id = key.split('|')[0];

@@ -2,7 +2,7 @@
 // flat grey (?debug=flat / ?outside=flat) that shows shapes without their paint.
 
 import * as THREE from 'three';
-import { CLAY } from './themes/clay.js';
+import { CLAY } from '../themes/clay.js';
 
 /** The flat look's grey. */
 export const FLAT_GREY = '#bdbdbd';

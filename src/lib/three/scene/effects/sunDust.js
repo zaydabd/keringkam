@@ -6,10 +6,10 @@
 // Every number is a design choice.
 
 import * as THREE from 'three';
-import { PLAN } from './world/plan.js';
-import { NO_INK_LAYER } from './layers.js';
-import { SUN_LIT_GLSL, sunShadowUniforms, SUN_RAYS } from './post/sunRays.js';
-import { sunTint } from './timeOfDay.js';
+import { PLAN } from '../world/plan.js';
+import { NO_INK_LAYER } from '../shared/layers.js';
+import { SUN_LIT_GLSL, sunShadowUniforms, SUN_RAYS } from '../post/sunRays.js';
+import { sunTint } from '../settings/timeOfDay.js';
 
 export const SUN_DUST = {
   count: 1500,

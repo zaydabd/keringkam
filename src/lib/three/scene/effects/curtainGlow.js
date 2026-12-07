@@ -14,8 +14,8 @@
 // steps. The Look panel's "Curtain glow" slider sets it (0: none). Every number is a design choice.
 
 import * as THREE from 'three';
-import { chainCompile } from './shaderPatch.js';
-import { SUN_LIT_GLSL, sunShadowUniforms } from './post/sunRays.js';
+import { chainCompile } from '../shared/shaderPatch.js';
+import { SUN_LIT_GLSL, sunShadowUniforms } from '../post/sunRays.js';
 
 export const CURTAIN_GLOW = {
   strength: 1.1, // the light let through, times the sun's (at the slider's middle)

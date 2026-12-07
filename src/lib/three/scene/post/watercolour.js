@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { VIEW_FIELD, setViewField, FIELD_NOISE, fieldNoiseTexture } from '../toon.js';
+import { VIEW_FIELD, setViewField, FIELD_NOISE, fieldNoiseTexture } from '../style/toon.js';
 import { REFERENCE_EXPOSURE } from './meter.js';
 
 // Watercolour look, after R2 (a painting of the room supplied by the user; not in the repo).
@@ -197,7 +197,7 @@ export const FINISH_SHADER = {
       vec3 c = encoded(vUv);
       vec3 plain = c; // tone mapped and encoded, not graded
       float alpha = texture2D(tDiffuse, vUv).a;
-      // 1 on the outside (its materials write outsideAlpha; scene/mix.js), else 0
+      // 1 on the outside (its materials write outsideAlpha; scene/style/mix.js), else 0
       float outside = outsideOn * (1.0 - smoothstep(0.004, 0.008, abs(alpha - outsideAlpha)));
       float fabric = (1.0 - alpha) * (1.0 - outside); // 1 on the fabrics (their material writes alpha 0)
       if (view < 0.5) {

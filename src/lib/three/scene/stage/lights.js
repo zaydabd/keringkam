@@ -9,7 +9,7 @@
 import * as THREE from 'three';
 import { PLAN } from '../world/plan.js';
 import { V, neutral } from '../../../utils/three.js';
-import { FURNITURE_LAYER, SIDE_LAYER } from '../layers.js';
+import { FURNITURE_LAYER, SIDE_LAYER } from '../shared/layers.js';
 
 // The sky: one direction stands for the three windows. Only the furniture casts its shadow
 // (FURNITURE_LAYER): the window wall would otherwise shut it out, as one direction cannot go

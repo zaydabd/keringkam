@@ -347,7 +347,7 @@ export const OUTSIDE_THEME = {
   fur: { ground: PLANT.furGround, short: PLANT.furShort, tall: PLANT.furTall },
 
   // The outside's own grade, after the tone map (post/watercolour.js FINISH_SHADER), on the
-  // outside's pixels while the colour mix is on (scene/mix.js). The room keeps its own
+  // outside's pixels while the colour mix is on (scene/style/mix.js). The room keeps its own
   // (themes/interior.js grade), which is warm (cream paper, brown blacks) and takes 38% of the
   // colour out; the outside's whites lean a little blue, its blacks are a cool dark, and it keeps
   // nearly all its colour (the user, 2026-12-03: less yellow, more blueish, never bleach; each

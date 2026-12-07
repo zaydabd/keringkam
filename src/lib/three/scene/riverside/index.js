@@ -51,8 +51,8 @@ import { checkBoats } from './placement.js';
 import { createBridge } from './bridge.js';
 import { createWater, fresnelF0, WAVES, FLOW, WIND } from './water.js';
 import { createHyacinth } from './hyacinth.js';
-import { NO_INK_LAYER, MIRROR_LAYER } from '../layers.js';
-import { clayMaterial, FLAT_GREY } from '../debugMaterials.js';
+import { NO_INK_LAYER, MIRROR_LAYER } from '../shared/layers.js';
+import { clayMaterial, FLAT_GREY } from '../shared/debugMaterials.js';
 import { labelWind } from '../../windLabel.js';
 
 // metres a tree under the bridge's landing tries stepping away from it (design choice)
@@ -385,7 +385,7 @@ export function createRiverside({ gradientMap, seed = 0, fog, haze = OUTSIDE_THE
     reports.farFur = { stats: fur.stats };
   }
 
-  // What casts the blend's shadows (scene/blend.js): the plants, the benches (a box from under the
+  // What casts the blend's shadows (scene/style/blend.js): the plants, the benches (a box from under the
   // seat to the top of the back), the railing at the water and the steps, the street's edges (a
   // soft shadow where the ground meets them), and the paint that takes them.
   const casters = [...(stylised?.placed ?? []), ...(reports.farbank ? farEdges(reports.farbank.stations) : [])];
@@ -404,7 +404,7 @@ export function createRiverside({ gradientMap, seed = 0, fog, haze = OUTSIDE_THE
     group,
     reports,
     stats,
-    /** The blend's shadow casters ({ kind, at, ... }, scene/blend.js shadowShapes). */
+    /** The blend's shadow casters ({ kind, at, ... }, scene/style/blend.js shadowShapes). */
     casters,
     /** The materials that take the blend's shadows: { toon, toonUp, cel }. */
     ground,

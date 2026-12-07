@@ -62,7 +62,7 @@ export function nearStations() {
 }
 
 /**
- * The near railing as one straight run, for its shadow (scene/blend.js railingShadow): the plane
+ * The near railing as one straight run, for its shadow (scene/style/blend.js railingShadow): the plane
  * its posts and lattice stand in (z), the kerb top they stand on (base), the first and last
  * posts' x, and the sizes. buildRailing puts its posts at these places along nearStations.
  */
@@ -90,7 +90,7 @@ function stepTreads() {
 const CHEEK_RISE = 0.25;
 
 /**
- * The steps' solid parts as boxes [x0, y0, z0, x1, y1, z1], for their shadow (scene/blend.js):
+ * The steps' solid parts as boxes [x0, y0, z0, x1, y1, z1], for their shadow (scene/style/blend.js):
  * per tread its block, and each side wall with its coping (as one box the coping's width).
  */
 export function nearStepBoxes() {
@@ -105,7 +105,7 @@ export function nearStepBoxes() {
 
 /**
  * The near street's edges where the ground meets something standing on or beside it, for the
- * blend's soft edge shadows (scene/blend.js): each { name, a, b ([x, z] ends), side (unit [x, z]
+ * blend's soft edge shadows (scene/style/blend.js): each { name, a, b ([x, z] ends), side (unit [x, z]
  * towards the shaded side) }. The paving at the kerb's step and at the grass verge (not across the
  * steps' path), and the grass and the path beside and in front of the steps.
  */

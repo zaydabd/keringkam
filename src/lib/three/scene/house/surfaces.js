@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { INTERIOR_THEME as THEME } from '../themes/index.js';
 import { PLAN } from '../world/plan.js';
 import { seatFeet, tableFeet } from './furniture.js';
-import { NO_INK_LAYER } from '../layers.js';
+import { NO_INK_LAYER } from '../shared/layers.js';
 
 const vec3 = (a) => `vec3(${a.map((n) => n.toFixed(2)).join(', ')})`; // a linear colour, written into GLSL
 

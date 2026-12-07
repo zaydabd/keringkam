@@ -109,7 +109,7 @@ export const FAR_RELIEF = {
 export const FAR_FRONT = { reach: 330, pierClear: 16, drawn: 0.14 }; // pierClear: round a tower pier's centre (the model's piers are about 26 m long) // drawn: the far posts and top rail are drawn this thick (real about 0.06-0.08 m), about 1 px at 120-150 m (a stylisation, e11 gate)
 
 /**
- * The far street's edges for the blend's soft edge shadows (scene/blend.js, painted into its far
+ * The far street's edges for the blend's soft edge shadows (scene/style/blend.js, painted into its far
  * map: the far waterline bends, and its bands are a pixel or two wide): the paving at the kerb's
  * step and at the worn path, out to FAR_FRONT.reach from the house as the railing. Each
  * { kind: 'band', name, a, b ([x, z] ends), side (unit [x, z] towards the shaded side) }. The

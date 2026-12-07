@@ -3,7 +3,7 @@
 // label stays still (named in the console when it sits beside a plant's labelled parts).
 
 import * as THREE from 'three';
-import { chainCompile } from '../shaderPatch.js';
+import { chainCompile } from '../shared/shaderPatch.js';
 import { windLabelOf } from '../../windLabel.js';
 import { NOWHERE, settings, ROOTED, KEEP_AO, CODES } from './settings.js';
 import { patchVertex } from './shader/index.js';

@@ -11,7 +11,7 @@ import { makeLOD } from './lod.js';
 import { INTERIOR_THEME, OUTSIDE_THEME } from '../scene/themes/index.js';
 
 // The sharpest the preview draws, in device pixels per CSS pixel (a design choice; the scene has
-// its own limit, MAX_PIXEL_RATIO in scene/quality.js).
+// its own limit, MAX_PIXEL_RATIO in scene/settings/quality.js).
 const MAX_PREVIEW_PIXEL_RATIO = 2;
 
 // Plants added one file each under ./plants (see plants/README.md).

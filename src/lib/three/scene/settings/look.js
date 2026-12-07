@@ -3,7 +3,7 @@
 // kept in this browser. Read once at the top (components/Interior.svelte) and passed into the
 // scene (scene/index.js createScene's `lookSwitches`).
 
-import { sceneOptions } from '../../utils/urlOptions.js';
+import { sceneOptions } from '../../../utils/urlOptions.js';
 import { TIME_OF_DAY } from './timeOfDay.js';
 
 /**

@@ -12,7 +12,7 @@
 // bougainvillea (under the window nearly all its leaves face up, so it only went paler). Nothing
 // in the room is touched. The values are design choices.
 
-import { chainCompile, upFacing } from './shaderPatch.js';
+import { chainCompile, upFacing } from '../shared/shaderPatch.js';
 
 const TONES = {
   top: 0.5, // the tops' tone: this far from the crown's mid green (0) to its light green (1)

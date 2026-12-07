@@ -4,7 +4,7 @@
 // painted textures are made at load). The debug query switches (?dpr, ?maxpx, ?aores, ?aosamples,
 // ?aa, ?paint, ?fabrics) still win over these. Measured costs: research/INTERIOR-NOTES.md, pass p1.
 
-import { sceneOptions } from '../../utils/urlOptions.js';
+import { sceneOptions } from '../../../utils/urlOptions.js';
 
 /**
  * The resolution: the most pixels a frame draws, whatever the screen, like a game's render

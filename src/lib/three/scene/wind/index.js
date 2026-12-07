@@ -52,7 +52,7 @@
 // movers.js (what moves, from the makers' labels), cloth.js (the room's fabrics), shader/ (the
 // vertex shader, in pieces). This file puts them together.
 
-import { chainCompile } from '../shaderPatch.js';
+import { chainCompile } from '../shared/shaderPatch.js';
 import { NOWHERE } from './settings.js';
 import { createWindClock } from './clock.js';
 import { gatherMovers, handed, fnv } from './movers.js';

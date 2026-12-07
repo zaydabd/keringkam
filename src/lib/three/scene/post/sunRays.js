@@ -23,7 +23,7 @@
 import * as THREE from 'three';
 import { Pass, FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 import { PLAN } from '../world/plan.js';
-import { sunTint } from '../timeOfDay.js';
+import { sunTint } from '../settings/timeOfDay.js';
 
 export const SUN_RAYS = {
   scale: 0.5, // the march's buffer, times the drawing buffer a side

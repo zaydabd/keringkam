@@ -9,7 +9,7 @@ import { plant as bougainvillea, createBushFoliage } from '../../../vegetation/p
 import { mulberry32 } from '../../../../utils/rng.js';
 import { valueFbm } from '../../../../utils/noise.js';
 import { HEDGE, hedgeLumps, createHedgeFoliage } from '../../../vegetation/plants/bougainvilleaHedge.js';
-import { NO_INK_LAYER, CARD_MASK_LAYER } from '../../layers.js';
+import { NO_INK_LAYER, CARD_MASK_LAYER } from '../../shared/layers.js';
 // The garden's tree: main's new Kuching tree in its rain-tree design (treeStudies.js rainRoadside).
 import { createVineCurtain, VINE_CURTAIN } from '../../../vegetation/vineCurtain.js';
 import { createHangingVine, HANGING_VINE } from '../../../vegetation/hangingVine.js';
@@ -327,7 +327,7 @@ function hang(vine, sl) {
 
 /**
  * The garden of a layout, trimmed. Returns { group, stats, casters, dispose } (casters: the
- * blend's shadow casters, scene/blend.js);
+ * blend's shadow casters, scene/style/blend.js);
  * the beds go into the house's builder (buildBeds).
  */
 export function buildGarden({ layout, noVines = false }) {
@@ -338,7 +338,7 @@ export function buildGarden({ layout, noVines = false }) {
   const stats = { layout: layout.label, slots: slots.length, kept: {} };
   const coreMaterial = labelWind(new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }), 'still'); // seen by the AO only (bushCore)
   disposables.push(coreMaterial);
-  const casters = []; // the blend's painted shadows (scene/blend.js): the hedges as boxes, the bushes as crowns
+  const casters = []; // the blend's painted shadows (scene/style/blend.js): the hedges as boxes, the bushes as crowns
   for (const [n, sl] of slots.entries()) {
     if (noVines && VINE_LAYERS.has(sl.layer)) continue;
     if (sl.shape === 'box') casters.push({ kind: 'box', at: [sl.at[0], baseOf(sl), sl.at[1]], hx: sl.w / 2, hz: sl.d / 2, h0: 0, h1: sl.h });

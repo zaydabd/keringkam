@@ -4,7 +4,7 @@
 // river's mirror too. Every number is a design choice.
 
 import * as THREE from 'three';
-import { NO_INK_LAYER, MIRROR_LAYER } from '../layers.js';
+import { NO_INK_LAYER, MIRROR_LAYER } from '../shared/layers.js';
 
 // distance: m; disc, glow: degrees (radius); core, halo: its brightness and the glow's, times the sky's.
 export const SUN_DISC = { distance: 1200, disc: 1.3, glow: 10, core: 40, halo: 3 };

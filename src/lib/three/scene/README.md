@@ -16,15 +16,15 @@ frees everything on `destroy()`.
   (`sunRays.js`), takram's clouds (`takramClouds.js`, `takramWeather.js`), AO (`ao.js`), the ink,
   the watercolour pigment (`watercolour.js`), the sun rays added in, the glow (`bloom.js`), the
   finish (exposure from `meter.js`, tone map, grade) and anti-aliasing.
-- **The look outside.** Passes run once, after the items are made, over the outside's
+- **style/**: the hand-painted look. `toon.js` (toon ramp and the ink outline), and the look
+  outside: passes that run once, after the items are made, over the outside's
   materials (the room is never touched). Each returns its stats, and blend and tones also
   `set()` and `dispose()`:
-  - `mix.js` (`applyMix`): one light and stronger colours outside.
-  - `blend.js` (`applyBlend`): painted shadows under things, and the outside's bounce light.
-  - `tones.js` (`applyTones`): lighter tops on the crowns.
-  - `look.js`: the Look panel's switches for all three, kept in the browser.
-  - `shaderPatch.js`: the shared way they patch a material's shader.
-- **Effects.** Things that move or glow, added after the items are made:
+  - `style/mix.js` (`applyMix`): one light and stronger colours outside.
+  - `style/blend.js` (`applyBlend`): painted shadows under things, and the outside's bounce light.
+  - `style/tones.js` (`applyTones`): lighter tops on the crowns.
+  They patch materials with `shared/shaderPatch.js`.
+- **wind/** and **effects/**: things that move or glow, added after the items are made:
   - `wind/` (`applyWind`, `index.js`): the wind on the plants, branches, curtains, fabrics and flags.
     Everything that moves says what it is: its maker labels its material with
     `labelWind(material, kind, own)` (`../windLabel.js`); an unlabelled part stays still (the console
@@ -39,20 +39,19 @@ frees everything on `destroy()`.
     every mover with its kind's default numbers (CODES), so a plant with its own numbers needs its
     own code there too. `?windcensus=s` logs every moving part after s seconds (the check for
     refactors).
-  - `leafBits.js`: small leaf bits blown off the plants in a strong push.
-  - `sunDust.js`: dust specks that show only in the sun's beams.
-  - `sunBounce.js`: the sun patches on the floor lighting the room around them.
-  - `curtainGlow.js`: curtains glowing with the sun behind them.
-  - `timeOfDay.js`: the sun's colour and place by the time of day (the Look panel's slider).
+  - `effects/leafBits.js`: small leaf bits blown off the plants in a strong push.
+  - `effects/sunDust.js`: dust specks that show only in the sun's beams.
+  - `effects/sunBounce.js`: the sun patches on the floor lighting the room around them.
+  - `effects/curtainGlow.js`: curtains glowing with the sun behind them.
+- **settings/**: what the panels control, kept in the browser. `look.js` (the Look panel's
+  switches and sliders), `quality.js` (the Graphics panel: every number that trades picture for
+  speed), `timeOfDay.js` (the sun's colour and place by the time of day).
 
 Shared by all of them:
 - `themes/`: colours and looks
-- `layers.js`: render layers
-- `toon.js`: toon ramp and outline
-- `quality.js`: settings
-- `stableShadows.js`: the sun's soft shadows, steady when the view turns
-- `perf.js`: the performance run (`?perf`)
-- `debugMaterials.js`
+- `shared/`: `layers.js` (render layers), `shaderPatch.js` (patching a built material's shader),
+  `stableShadows.js` (the sun's soft shadows, steady when the view turns), `perf.js` (the
+  performance run, `?perf`), `debugMaterials.js` (the clay and flat looks)
 - `paint/core.js`: the brush tools
 - `../common.js` and `../textures.js`: the fabric photos and their texture store
 - `../vegetation/`: the plants, and `stylised.js`, the plant builder both items use

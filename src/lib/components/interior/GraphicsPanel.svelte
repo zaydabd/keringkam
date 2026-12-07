@@ -1,7 +1,7 @@
 <script>
   // The Graphics panel (quality.js): the preset, each setting, and the FPS switch.
   import { fade } from 'svelte/transition';
-  import { OPTIONS, PRESETS, presetOf, presetSettings } from '../../three/scene/quality.js';
+  import { OPTIONS, PRESETS, presetOf, presetSettings } from '../../three/scene/settings/quality.js';
 
   let { open, quality, drawn, showFps, onapply, ontogglefps } = $props();
   const preset = $derived(presetOf(quality));

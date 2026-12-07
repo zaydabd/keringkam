@@ -9,8 +9,8 @@
 // "Leaf bits" slider scales how many (0 = none). Every number is a design choice.
 
 import * as THREE from 'three';
-import { CEL_RAMP_GLSL } from '../vegetation/celFoliage.js';
-import { NO_INK_LAYER } from './layers.js';
+import { CEL_RAMP_GLSL } from '../../vegetation/celFoliage.js';
+import { NO_INK_LAYER } from '../shared/layers.js';
 
 export const LEAF_BITS = {
   from: 0.6, // wind strength (0..1) where bits start to come off

@@ -16,9 +16,9 @@
 
 import * as THREE from 'three';
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
-import { chainCompile } from './shaderPatch.js';
-import { SUN_LIT_GLSL, sunShadowUniforms } from './post/sunRays.js';
-import { PLAN } from './world/plan.js';
+import { chainCompile } from '../shared/shaderPatch.js';
+import { SUN_LIT_GLSL, sunShadowUniforms } from '../post/sunRays.js';
+import { PLAN } from '../world/plan.js';
 
 export const SUN_BOUNCE = {
   size: 256, // the floor map, texels a side

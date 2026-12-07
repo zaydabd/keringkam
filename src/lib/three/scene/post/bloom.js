@@ -4,7 +4,7 @@
 // with its threshold judged on exposed values (what will show as near white), and adds back before
 // the tone map, so a glow over a bright part rolls off to white with it instead of greying.
 // Only what is brighter than the threshold glows: the beams' white cores, the sun patches, the
-// curtains with the sun behind them. The view outside (its pixels carry scene/mix.js's mark) is
+// curtains with the sun behind them. The view outside (its pixels carry scene/style/mix.js's mark) is
 // left out unless `outside` says otherwise: the sky is bright everywhere and would haze the
 // window (the user's "no haze").
 // The blur is the usual pyramid (the Call of Duty way, Jimenez 2014): the bright parts at half
@@ -16,7 +16,7 @@
 
 import * as THREE from 'three';
 import { Pass, FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
-import { OUTSIDE_ALPHA } from '../mix.js';
+import { OUTSIDE_ALPHA } from '../style/mix.js';
 
 export const BLOOM = {
   threshold: 0.6, // exposed linear light, luminance: brighter than this glows (the sun patches and the beams; lit walls stay under it)

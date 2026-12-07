@@ -21,7 +21,7 @@
 // All values are design choices, tuned in the window and street shots.
 
 import * as THREE from 'three';
-import { chainCompile } from './shaderPatch.js';
+import { chainCompile } from '../shared/shaderPatch.js';
 
 export const MIX = {
   // 1. One light: linear RGB multipliers on the plants' shadow tone (1 = as built). The sun's lit

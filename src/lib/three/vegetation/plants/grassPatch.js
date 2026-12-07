@@ -20,7 +20,7 @@
 import * as THREE from 'three';
 import { mulberry32, range } from '../../../utils/rng.js';
 import { tuftGeometry, bladeGeometry, GRASS_BLADE, createGrassBladeMaterial, grassProxy, noise01 } from '../grassBlades.js';
-import { toonGradient } from '../../scene/toon.js';
+import { toonGradient } from '../../scene/style/toon.js';
 
 const PATCH = { size: 14 };
 
