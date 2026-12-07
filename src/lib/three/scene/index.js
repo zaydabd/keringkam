@@ -65,6 +65,7 @@ import { NO_INK_LAYER, MIRROR_LAYER } from './shared/layers.js';
 import { SHOTS } from './stage/shots.js';
 import { createFrameCounter } from './stage/frameRate.js';
 import { createPost } from './post/post.js';
+import { createFabricFloat } from './house/fabricFloat.js';
 export { SHOTS, FABRIC_VIEWS } from './stage/shots.js';
 export { PLAN } from './world/plan.js';
 export { furnitureOverlaps } from './house/furniture.js';
@@ -175,11 +176,14 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
       if (perf) Object.assign(perfLoad, { fabricsMs: stats.readyMs });
       if (debug) console.info('fabrics', JSON.stringify(stats));
       if (SHOTS[rig.shot].fabric) fabrics.showFull(SHOTS[rig.shot].fabric);
+      float.retry(); // a fabric's view chosen before they were settled
     },
     onFabricsFull: () => (metrics.values.fabricsFull = true),
   }));
   const fabrics = house.fabrics;
   scene.add(house.group);
+  // A fabric's view lifts its cloth off the furniture to the left of the screen (house/fabricFloat.js).
+  const float = own(createFabricFloat({ scene, camera, canvas, fabrics }));
   const room = house.group.getObjectByName('room');
   // Outside: the Sarawak River at Kuching (riverside/index.js). ?off=outside hides it (the windows
   // then show plain daylight). ?debug=flat and ?debug=silhouette also apply to it.
@@ -256,11 +260,13 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
     first: stage ? 'window' : SHOTS[params.get('view')] ? params.get('view') : 'seat',
     onShot(name) {
       if (SHOTS[name].fabric) fabrics.showFull(SHOTS[name].fabric);
+      float.show(SHOTS[name].fabric ?? null);
       aimExposure(); // eases there during the move
       if (meter && resolution.width) checkMeter(name);
       onShot?.(name);
     },
   }));
+  float.show(SHOTS[rig.shot].fabric ?? null); // ?view=fabric-<name>: lifted once the fabrics are settled
   // The exposure (settings/exposure.js): fixed by hand, with the shot's stops and the Brightness
   // slider's on top. The one in use eases to a new target.
   const exposure = createExposure({ fixed: num('exposure'), ev: SHOTS[rig.shot].ev, stops: looks.brightness ?? 0 });
@@ -304,6 +310,8 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
     exposure.step(dt, !!rig.fixedLook);
     post.setExposure(exposure.value);
     camera.updateMatrixWorld();
+    float.update(dt); // rides with the camera
+    if (float.moving()) post.ao?.refresh(); // in flight while the view may hold still (the AO is worked out only when it moves)
     effects.setView(resolution.height * renderer.getPixelRatio(), camera.fov);
     resolution.pace(now, moved(), readyCalled);
     frames.count(now);
@@ -364,6 +372,8 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
   return {
     setShot: (name, immediate) => void rig.setShot(name, immediate),
     getShot: () => rig.shot,
+    /** The page's room for a fabric view's floating cloth: a DOMRect-like box in CSS pixels (house/fabricFloat.js). */
+    setFloatBox: (rect) => float.setBox(rect),
     /** Turns walking with WASD and the arrow keys on or off; off stops any held key. */
     setWalk: (on) => rig.setWalk(on),
     /** The Look panel's switches (look.js LOOK): the shadows, bounce and tones change at once; the mix needs a reload. */

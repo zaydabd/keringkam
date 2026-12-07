@@ -141,7 +141,7 @@
   <GraphicsPanel open={settingsOpen} {quality} {drawn} {showFps} onapply={applyQuality} ontogglefps={toggleFps} />
 
   {#if fabric}
-    <FabricPanel {fabric} onshot={(name) => scene?.setShot(name)} />
+    <FabricPanel {fabric} onshot={(name) => scene?.setShot(name)} onbox={(rect) => scene?.setFloatBox(rect)} />
   {:else}
     <ViewMenus {shot} onshot={(name) => scene?.setShot(name)} />
 

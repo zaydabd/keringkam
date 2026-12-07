@@ -1,14 +1,15 @@
 <script>
-  // A fabric's view (showcase/fabrics.js): on the left its photo floats out of the room, with the
-  // arrows to the other fabrics; on the right small cards over the house: its name and story, its
-  // details, and the pictures at the bottom (PictureStrip). The cards take their colours from the
-  // cloth's photo (showcase/colours.js), or from `colours` in the settings.
+  // A fabric's view (showcase/fabrics.js): on the left the cloth itself floats out of the room
+  // into an empty box (the scene lays it there: house/fabricFloat.js, told by `onbox`), with the
+  // arrows to the other fabrics below; on the right small cards over the house: its name and
+  // story, its details, and the pictures at the bottom (PictureStrip). The cards take their
+  // colours from the cloth's photo (showcase/colours.js), or from `colours` in the settings.
   import { fade, fly } from 'svelte/transition';
   import { FABRIC_SHOWCASE } from '../../showcase/index.js';
   import { fabricColours, DEFAULT_COLOURS } from '../../showcase/colours.js';
   import PictureStrip from './PictureStrip.svelte';
 
-  let { fabric, onshot } = $props();
+  let { fabric, onshot, onbox } = $props();
 
   const MAX_DETAIL_COLUMNS = 4;
   const count = FABRIC_SHOWCASE.length;
@@ -19,18 +20,27 @@
   let found = $state({});
   $effect(() => {
     const { shot, photo } = fabric;
-    if (photo && !found[shot]) fabricColours(photo).then((c) => (found[shot] = c));
+    if (photo && !found[shot]) fabricColours(photo).then((c) => {
+        found[shot] = c;
+      });
   });
   const colours = $derived({ ...DEFAULT_COLOURS, ...found[fabric.shot], ...fabric.colours });
+
+  // The floating cloth's room, told to the scene whenever its size changes.
+  let box;
+  const tell = () => box && onbox?.(box.getBoundingClientRect());
+  $effect(() => {
+    const watch = new ResizeObserver(tell);
+    watch.observe(box);
+    return () => watch.disconnect();
+  });
 </script>
+
+<svelte:window onresize={tell} />
 
 <div class="fabric" style="--card: {colours.card}; --accent: {colours.accent}" transition:fade={{ duration: 400 }}>
   <div class="stage">
-    {#key fabric.shot}
-      {#if fabric.photo}
-        <img class="float" src={fabric.photo} alt={fabric.title} in:fly={{ x: -40, duration: 700, delay: 150 }} />
-      {/if}
-    {/key}
+    <div class="float" bind:this={box} role="img" aria-label={fabric.title}></div>
     <nav aria-label="Fabrics">
       <button class="round" type="button" aria-label="Previous fabric" onclick={() => go(-1)}>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6" /></svg>
@@ -103,17 +113,9 @@
     gap: 28px;
   }
   .float {
-    flex: 0 1 auto;
+    flex: 1 1 auto;
     min-height: 0;
-    max-width: min(320px, 100%);
-    max-height: calc(100% - 100px);
-    margin: auto 0;
-    object-fit: contain;
-    border-radius: 3px;
-    transform: rotate(-4deg);
-    box-shadow:
-      0 40px 70px rgba(0, 0, 0, 0.55),
-      0 8px 18px rgba(0, 0, 0, 0.4);
+    width: min(380px, 100%);
   }
   nav {
     display: flex;
@@ -304,8 +306,7 @@
       gap: 12px;
     }
     .float {
-      max-width: 60%;
-      max-height: calc(100% - 60px);
+      width: 70%;
     }
     nav {
       gap: 8px;

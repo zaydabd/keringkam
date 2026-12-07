@@ -66,6 +66,11 @@ class StillAOPass extends GTAOPass {
     this.seen.fresh = false;
   }
 
+  /** Works the AO out again on the next frame: for something that moved while the view held still. */
+  refresh() {
+    this.seen.fresh = false;
+  }
+
   _overrideVisibility() {
     super._overrideVisibility();
     this.scene.traverse((o) => {

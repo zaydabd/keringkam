@@ -17,7 +17,8 @@ import { clothHang } from './clothHang.js';
  * are made, before their shaders are compiled (the wind patches them then: scene/wind/);
  * `onPlaced(stats)` once they are in the room (or with null if that failed); `onFull()` once
  * every full photo is shown.
- * Returns { group, pending, showFull(name), dispose() }.
+ * Returns { group, pending, showFull(name), mesh(name), dispose() }: mesh() is a fabric's settled
+ * mesh once it is in the room (house/fabricFloat.js lifts a copy of it).
  */
 export function loadFabrics({ renderer, scene, camera, theme, clay, flat, stage, previewsOnly, onMade, onPlaced, onFull }) {
   const group = new THREE.Group();
@@ -103,6 +104,7 @@ export function loadFabrics({ renderer, scene, camera, theme, clay, flat, stage,
   return {
     group,
     showFull,
+    mesh: (name) => (pending ? null : meshes.get(name) ?? null),
     get pending() {
       return pending;
     },
