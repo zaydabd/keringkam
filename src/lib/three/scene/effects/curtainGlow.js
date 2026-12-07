@@ -29,7 +29,7 @@ export const CURTAIN_GLOW = {
 /**
  * Patches the materials `materials` (the sheer curtains' and the valances') to glow where the
  * directional light `sun` shines on their far side. Returns { setAmount(a) (0..1, 0.5 the designed
- * look), hold(on), update() (hands the shader the sun's shadow map once it exists), stats }.
+ * look), update() (hands the shader the sun's shadow map once it exists), stats }.
  */
 export function applyCurtainGlow({ materials, sun, amount = 0.5 }) {
   const shadow = sunShadowUniforms(sun);
@@ -89,8 +89,7 @@ ${SUN_LIT_GLSL}`,
         );
     });
   }
-  let held = false;
-  const apply = () => uniforms.glowColour.value.copy(sun.color).multiplyScalar(held ? 0 : sun.intensity * G.strength * amount * 2);
+  const apply = () => uniforms.glowColour.value.copy(sun.color).multiplyScalar(sun.intensity * G.strength * amount * 2);
   function setAmount(a) {
     amount = THREE.MathUtils.clamp(a, 0, 1);
     apply();
@@ -98,11 +97,6 @@ ${SUN_LIT_GLSL}`,
   setAmount(amount);
   return {
     setAmount,
-    /** Off while `on` (the exposure meter's reading leaves it out, so it brightens the room). */
-    hold(on) {
-      held = on;
-      apply();
-    },
     update() {
       shadow.update();
     },

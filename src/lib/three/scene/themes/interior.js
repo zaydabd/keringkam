@@ -215,10 +215,8 @@ export const INTERIOR_THEME = {
 
   light: {
     // One level for everything that gives off light (lamps, daylight, glowing curtains, painted
-    // reflections). It is set so the metered exposure comes out near 1 in the design view; at 1
-    // the meter sat on its upper limit (1.85) in every view.
+    // reflections). The camera's exposure is set apart from it, in settings/exposure.js.
     level: 1.75,
-    exposureEV: 0, // stops of compensation on top of the metered exposure
     // The room's only openings are the back windows and the side window: each light stands for
     // one of them, or for what bounces round the room (interior.js). Shadow softness is the blur
     // of a shadow's edge, in shadow-map texels.

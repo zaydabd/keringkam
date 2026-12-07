@@ -10,8 +10,7 @@
 //               exposes it (null otherwise), split into the frame's passes (sections below)
 //   calls, triangles  renderer.info over all passes of the frame (scene/index.js sets autoReset off),
 //               also split into the passes
-// Also: build and first-frame times, the cost of the shot switch itself (setShot meters the new
-// view at once: a small render, read back asynchronously), long frames, and memory counts.
+// Also: build and first-frame times, the cost of the shot switch itself (setShot), long frames, and memory counts.
 // The result goes to window.__perf (scripts wait on .done), to the console, and to a panel on the
 // page, so a run on a phone can be read without a console. research/tools/perf-run.cjs drives it.
 
@@ -156,7 +155,7 @@ export function createPerfRun(renderer, { hold = 3, go, moving, load }) {
       `PERF RUN  ${r.env.css.join('x')} css px, ratio ${r.env.pixelRatio}, buffer ${r.env.drawingBuffer.join('x')}`,
       `gpu: ${r.env.gpu}${r.env.gpuTimer ? '' : ' (no GPU timer)'}`,
       `load: page to first frame ${r.load.firstFrameAtMs} ms, to ready ${r.load.readyAtMs} ms; build ${r.load.buildMs} ms (outside ${r.load.outsideMs} ms); first frame ${r.load.firstFrameMs} ms`,
-      `switch to window (meter render): cpu ${r.switch?.cpuMs} ms, gpu ${r.switch?.gpuMs ?? 'n/a'} ms`,
+      `switch to window: cpu ${r.switch?.cpuMs} ms, gpu ${r.switch?.gpuMs ?? 'n/a'} ms`,
       `(ms values: median / p95 / max)`,
       ...phaseLines,
       `long frames: ${r.long.length}${r.long.length ? ' (' + r.long.slice(0, 6).map((l) => `${l.phase} ${l.intervalMs}`).join(', ') + ')' : ''}`,
@@ -214,7 +213,7 @@ export function createPerfRun(renderer, { hold = 3, go, moving, load }) {
       const held = (now - phaseStart) / 1000 >= hold && phaseFrames >= MIN_FRAMES;
       if (phase === 'start' && phaseFrames >= START_FRAMES) enter('seat', now);
       else if (phase === 'seat' && held) {
-        // The button's action, timed on its own: setShot meters the new view at once.
+        // The button's action, timed on its own (setShot).
         switchRec = { gpu: {}, calls: {}, triangles: {}, cpuMs: 0, of: done.i };
         const t = performance.now();
         section('switch', switchRec);

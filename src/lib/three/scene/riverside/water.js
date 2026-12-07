@@ -489,11 +489,18 @@ ${WAVES.map((w) => `        keep = band(p, dpx, dpy, vec2(${f(w.dir[0])}, ${f(w.
       cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
 
       material.uniforms.uMirrorOn.value = 1;
+      // The shadows are drawn once, on the next render that asks (renderer.shadowMap.needsUpdate),
+      // and only for what that render's camera sees: this camera sees the outside's layer only, so
+      // a redraw here would leave the room's walls out and flood the room with sun. Leave it to the
+      // main render. (The old exposure meter's render used to come first and hid this.)
+      const shadowsDue = renderer.shadowMap.needsUpdate;
+      renderer.shadowMap.needsUpdate = false;
       const before = renderer.getRenderTarget();
       renderer.setRenderTarget(target);
       renderer.clear();
       renderer.render(scene, cam);
       renderer.setRenderTarget(before);
+      renderer.shadowMap.needsUpdate = shadowsDue;
     },
     dispose() {
       target.dispose();

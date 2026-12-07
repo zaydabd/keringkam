@@ -7,7 +7,8 @@
 // Wikipedia's "Color temperature" (golden hours warmer) and Gran Turismo's Scapes notes (midday
 // sun about 5,500 K), tuned by eye.
 // The sky's light through the windows is the same, a little cooler (the sky is bluer than the
-// sun). The sun is a little dimmer low down; the exposure meter takes care of the rest.
+// sun). The sun is a little dimmer low down, and the scene with it: the
+// exposure is fixed (settings/exposure.js), so early and late hours look darker.
 // The sun moves too (the user, 2026-12-06: the rays "through the gaps" as in the photos, where the
 // sun is low and in view): early and late it sinks into the window view, to the upper right in the
 // morning and the upper left in the late afternoon, and it stands high above the window's frame

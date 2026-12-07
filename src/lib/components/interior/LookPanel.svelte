@@ -38,7 +38,7 @@
           {#if g.id === 'light'}
             <!-- The time of day (timeOfDay.js): the sun's colour, orange early and late, white at midday. -->
             {@render slider('hour', 'Time of day', `${clock(look.hour)}: the sun's colour.`, { min: TIME_OF_DAY.from, max: TIME_OF_DAY.to, step: 0.25 })}
-            <!-- scene/index.js meterFor: stops on top of the measured exposure. -->
+            <!-- settings/exposure.js: stops on top of the scene's exposure. -->
             {@render slider('brightness', 'Brightness', stops(look.brightness), { min: BRIGHTNESS.min, max: BRIGHTNESS.max, step: 0.1 })}
           {/if}
           {#each g.keys as key (key)}

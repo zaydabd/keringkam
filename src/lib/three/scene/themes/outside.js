@@ -17,6 +17,7 @@
 
 import { LUMA } from '../../../utils/three.js';
 import { sceneOptions } from '../../../utils/urlOptions.js';
+import { OUTSIDE } from '../settings/exposure.js';
 
 // --- 1. Swatches and marks ----------------------------------------------------------------------
 
@@ -200,8 +201,8 @@ export const OUTSIDE_THEME = {
     haze: { near: -100, far: 2600 }, // metres: clear air (R3; pass e8: 1500 lifted the buildings' darks, see notes)
     // The room is exposed for shade, so sunlit paint outside would burn out to white. The outdoor
     // paint is keyed down by this much instead, as a painter would, so it keeps its colour.
-    key: 0.3,
-    skyKey: 0.3, // the sky likewise, so its blue survives an exposure set for the shaded room
+    key: OUTSIDE, // settings/exposure.js: the outside's light against the room's
+    skyKey: OUTSIDE, // the sky likewise, so its blue survives an exposure set for the shaded room
   },
 
   // paintSoftSky; its horizon is air.daylight. style picks one of the two looks below.

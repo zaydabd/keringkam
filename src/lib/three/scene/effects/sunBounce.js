@@ -50,7 +50,7 @@ const MAP = {
 /**
  * Bounce light from the sun patches on the floor of PLAN.room, lit by the directional light `sun`.
  * add(root) patches the lit materials under `root` (again safe: each once). Returns { add,
- * setAmount(a) (0..1, 0.5 the designed look), hold(on), update() (draws the floor map; call before the
+ * setAmount(a) (0..1, 0.5 the designed look), update() (draws the floor map; call before the
  * frame), stats, dispose() }.
  */
 export function createSunBounce({ renderer, sun, amount = 0.5 }) {
@@ -132,8 +132,7 @@ uniform vec4 bounceShape; // reach in texels a metre of height, shift, least hei
       if (o.isMesh) for (const m of [o.material].flat()) if (m) patch(m);
     });
   }
-  let held = false;
-  const apply = () => uniforms.bounceColour.value.set(B.colour).multiply(sun.color).multiplyScalar(held ? 0 : sun.intensity * B.strength * amount * 2);
+  const apply = () => uniforms.bounceColour.value.set(B.colour).multiply(sun.color).multiplyScalar(sun.intensity * B.strength * amount * 2);
   function setAmount(a) {
     amount = THREE.MathUtils.clamp(a, 0, 1);
     apply();
@@ -142,11 +141,6 @@ uniform vec4 bounceShape; // reach in texels a metre of height, shift, least hei
   return {
     add,
     setAmount,
-    /** Off while `on` (the exposure meter's reading leaves it out, so it brightens the room). */
-    hold(on) {
-      held = on;
-      apply();
-    },
     update() {
       if (!shadow.update()) return;
       const previous = renderer.getRenderTarget();

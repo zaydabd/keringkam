@@ -1,7 +1,8 @@
 // Camera shots (after .claude/skills/threejs-camera-direction): each is an authored frame with its
-// own lens, its own limits on how far the pointer may turn the view, and its own exposure
-// compensation. `seat` is the design view (R1). `window` stands at the middle window and looks
-// out over the lattice, framed by the curtains (R3).
+// own lens, its own limits on how far the pointer may turn the view, and its own stops of
+// exposure on top of the scene's (`ev`, settings/exposure.js; 0 for most). `seat` is the design
+// view (R1). `window` stands at the middle window and looks out over the lattice, framed by the
+// curtains (R3).
 
 import { PLAN } from '../world/plan.js';
 import { fabricIndex } from '../world/fabrics.js';
@@ -9,7 +10,7 @@ import { fabrics as FABRIC_PHOTOS } from '../../common.js';
 
 export const SHOTS = {
   seat: { look: [0.06, 0.03], ev: 0 }, // eye, pitch and lens come from PLAN.camera
-  window: { eye: [-0.475, 1.5, -4.62], pitch: 4.3, fov: 54, look: [0.36, 0.1], ev: 1.3 }, // +1.3 stops: outdoors is meant to read as full daylight
+  window: { eye: [-0.475, 1.5, -4.62], pitch: 4.3, fov: 54, look: [0.36, 0.1], ev: 0.32 }, // +0.32 stops over the scene's exposure (settings/exposure.js): outdoors reads as full daylight
 };
 // One shot per fabric (PLAN.fabrics), 'fabric-<name>': standing or sitting where a person would
 // look at it, aimed at it (`at`), the cloth filling about half the frame.

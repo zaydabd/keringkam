@@ -14,7 +14,7 @@
 //
 // Pass graph (each has one owner and a way to switch it off; see research/INTERIOR-NOTES.md):
 //   scene (linear HDR) -> ink (toon.js) -> pigment (watercolour.js) -> finish (exposure from
-//   meter.js, the one tone map, sRGB, grade) -> anti-aliasing (SMAA).
+//   settings/exposure.js, the one tone map, sRGB, grade) -> anti-aliasing (SMAA).
 // Inspection, all as URL parameters before the #:
 //   debug = nopost | flat | silhouette | paint-pigment | paint-edge | paint-bleed | gloss | meter | fabric-mask
 //           | water-normal | water-fresnel | water-filter | water-reflection | water-body
@@ -42,7 +42,8 @@ import './shared/stableShadows.js'; // soft shadow edges dithered on the world, 
 import { toonGradient } from './style/toon.js';
 import { createRiverside, OBJECTS } from './riverside/index.js';
 import { createHouse } from './house/index.js';
-import { createMeter, REFERENCE_EXPOSURE } from './post/meter.js';
+import { createMeter } from './post/meter.js';
+import { EXPOSURE, exposureFor } from './settings/exposure.js';
 import { RESOLUTIONS, MAX_PIXEL_RATIO, MIN_PIXEL_RATIO, PACE, SHADOWS, TEXTURES, normalise } from './settings/quality.js';
 import { createPerfRun } from './shared/perf.js';
 import { INTERIOR_THEME, OUTSIDE_THEME, CLAY_LOOK } from './themes/index.js';
@@ -98,9 +99,9 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
   const clockParam = num('t');
   // ?stage=farbank,trees,... shows only those objects of the view outside (riverside/index.js
   // OBJECTS), without the room, from the window shot's eye; yaw, pitch, fov and eye then apply to
-  // it. ?exposure=n sets the exposure instead of metering (the stage uses the window shot's, REFERENCE_EXPOSURE).
+  // it, and its exposure. ?exposure=n sets the exposure outright (settings/exposure.js).
   const stage = params.get('stage')?.split(',').filter((n) => OBJECTS.includes(n)) ?? null;
-  const exposureParam = num('exposure') ?? (stage ? REFERENCE_EXPOSURE : null);
+  const exposureParam = num('exposure');
   // The stylised plants (vegetation/stylised.js) are on by default; ?flora=off leaves them out.
   const flora = floraMode(params);
   // No MSAA on the screen under post-processing: the scene is drawn into the composer's own
@@ -133,7 +134,7 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
   renderer.shadowMap.autoUpdate = false; // the sun and the room don't move: draw the shadows once
   renderer.shadowMap.needsUpdate = true;
   // Tone mapping belongs to the finish pass. The renderer's own setting only matters for
-  // ?debug=nopost (drawn straight to the screen); it gets the same metered exposure.
+  // ?debug=nopost (drawn straight to the screen); it gets the same exposure.
   renderer.toneMapping = THREE.NeutralToneMapping;
 
   const scene = new THREE.Scene();
@@ -173,10 +174,6 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
     },
     onFabricsPlaced(stats) {
       if (!stats) return;
-      // They change what the camera sees: metered again. The page does not wait for that reading:
-      // it comes back behind the frames already queued (a few ms on a GPU, but up to a minute in
-      // software GL), and the exposure adapts to it as on a change of view.
-      metered = false;
       metrics.fabrics = stats;
       if (perf) Object.assign(perfLoad, { fabricsMs: stats.readyMs });
       if (debug) console.info('fabrics', JSON.stringify(stats));
@@ -309,9 +306,8 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
     });
   }
   sunLit(looks);
-  const meter = own(createMeter(renderer));
-  let metered = false;
-  let meterToken = 0;
+  const meter = debug === 'meter' ? own(createMeter(renderer)) : null; // a check only: post/meter.js
+  let meterDue = !!meter;
   let destroyed = false;
   const metrics = { frames: 0, cpuMs: 0, frameMs: 0 };
   renderer.info.autoReset = false; // count draw calls over all passes of a frame
@@ -320,9 +316,12 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
   let height = 0;
   let shot = stage ? 'window' : SHOTS[params.get('view')] ? params.get('view') : 'seat';
   const move = { t: 1, from: { position: new THREE.Vector3(), quaternion: new THREE.Quaternion(), fov: C.fov } };
-  let exposure = null; // the exposure in use; it follows exposureTarget
-  let exposureTarget = 1;
-  let measured = 1; // the meter's exposure for the shot; exposureTarget is it times the Brightness slider's stops
+  // The exposure (settings/exposure.js): fixed by hand, with the shot's stops and the Brightness
+  // slider's on top. The one in use eases to a new target.
+  const exposureOf = (name, look = current) => exposureParam ?? exposureFor(SHOTS[name].ev, look.brightness ?? 0);
+  let exposureTarget = exposureOf(shot);
+  let exposure = exposureTarget;
+  metrics.exposure = exposure;
   function resize() {
     const w = canvas.clientWidth;
     const h = canvas.clientHeight;
@@ -343,7 +342,7 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
       camera.fov = shotFov(shot);
       camera.updateProjectionMatrix();
     }
-    metered = false; // a new framing shows a different share of window and wall
+    meterDue = !!meter; // a new framing shows a different share of window and wall
     const buffer = renderer.getDrawingBufferSize(new THREE.Vector2());
     onResolution?.({ width: buffer.x, height: buffer.y, cssWidth: w, cssHeight: h, pixelRatio: +ratio.toFixed(3) });
   }
@@ -397,7 +396,7 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
   if (fixedLook) pointer.set(fixedLook[0] || 0, fixedLook[1] || 0);
   const target = new THREE.Vector3();
   // Where a shot puts the camera, with the pointer's turn added inside that shot's limits (`sway`
-  // false: without it, the shot's own framing, for the meter).
+  // false: without it, the shot's own framing, for ?debug=meter).
   const poseCam = new THREE.PerspectiveCamera();
   function poseOf(name, into, sway = true) {
     const sh = SHOTS[name];
@@ -421,51 +420,14 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
     target.set(into.position.x + Math.sin(yaw) * Math.cos(pitch), into.position.y + Math.sin(pitch), into.position.z - Math.cos(yaw) * Math.cos(pitch));
     into.lookAt(target);
   }
-  /** Meters the scene from a shot's frame and sets the exposure to move towards. */
-  function meterFor(name) {
-    poseCam.aspect = camera.aspect;
+  /** ?debug=meter: logs what a meter reads from a shot's own framing (post/meter.js); it sets nothing. */
+  function checkMeter(name) {
+    poseCam.copy(camera);
     poseCam.fov = shotFov(name);
-    poseCam.near = camera.near;
-    poseCam.far = camera.far;
-    poseCam.layers.mask = camera.layers.mask;
     poseCam.updateProjectionMatrix();
-    // The shot's own framing, not where the pointer happens to have turned it at that moment (the
-    // window view turns about 20 degrees with the pointer: its exposure went from 0.7 to 1.85
-    // between loads, 2026-12-06).
     poseOf(name, poseCam, false);
     poseCam.updateMatrixWorld();
-    const token = ++meterToken; // only the latest reading counts
-    // The sun's light passed on (the curtains' glow, the patches' bounce) is left out of the
-    // reading, so it brightens the room instead of the exposure taking it back (the user, round 2
-    // of the god rays: "it should make things really white/bright").
-    // A passing cloud too: the exposure is set for the clear sun, so the cloud's shade shows.
-    // And what moves: the curtains and plants are read at rest, and the dust and leaf bits are left
-    // out (a speck near the eye is a big bright blob in the meter's 64 x 36 picture: the window
-    // view's reading went from 0.39 to 0.93 between loads by where the specks happened to be).
-    const shade = time?.shade() ?? 1;
-    time?.setShade(1);
-    glow?.hold(true);
-    bounce?.hold(true);
-    wind?.set(false);
-    const moving = [dust?.group, leafBits?.group].filter((g) => g?.visible);
-    for (const g of moving) g.visible = false;
-    const reading = meter.measure(scene, poseCam); // draws now, reads back later
-    for (const g of moving) g.visible = true;
-    wind?.set(current.wind);
-    glow?.hold(false);
-    bounce?.hold(false);
-    time?.setShade(shade);
-    reading
-      .then((average) => {
-        if (token !== meterToken || destroyed) return;
-        measured = meter.exposureFor(average, L.exposureEV + SHOTS[name].ev);
-        exposureTarget = exposureParam ?? measured * 2 ** (current.brightness ?? 0); // after the meter's limits, so it can go past them
-        if (exposure === null) exposure = exposureTarget; // the first reading: no fade in
-        metrics.luminance = average;
-        metrics.exposure = exposureTarget;
-        if (debug) console.info('meter: average luminance', average.toFixed(4), 'exposure', exposureTarget.toFixed(3), 'shot', name);
-      })
-      .catch(() => {}); // the scene was destroyed while the read was in flight
+    meter.log(scene, poseCam, name, exposureTarget);
   }
   /** Moves to another shot: one eased interpolation of position, direction and lens. */
   function setShot(name, immediate = false) {
@@ -477,7 +439,9 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
     controls.reset(); // a view from the menu starts where that view stands, facing its way
     move.t = immediate ? 1 : 0;
     if (SHOTS[name].fabric) fabrics.showFull(SHOTS[name].fabric);
-    if (width) meterFor(name); // start adapting now, so the light changes during the move, not after it
+    exposureTarget = exposureOf(name); // eases there during the move
+    metrics.exposure = exposureTarget;
+    if (meter && width) checkMeter(name);
     onShot?.(name);
   }
   const timer = new THREE.Timer();
@@ -517,17 +481,15 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
       camera.position.copy(poseCam.position);
       camera.quaternion.copy(poseCam.quaternion);
     }
-    if (!metered && width) {
-      metered = true;
-      meterFor(shot); // the reading arrives a frame or two later; the veil stays up until then
+    if (meterDue && width) {
+      meterDue = false;
+      checkMeter(shot);
     }
-    if (exposure !== null && exposure !== exposureTarget) {
-      // Eye adaptation: quicker towards a brighter view than towards a darker one (the skill's rates).
-      const rate = exposureTarget > exposure ? 3.2 : 1.1;
-      exposure += (exposureTarget - exposure) * (1 - Math.exp(-dt * rate));
+    if (exposure !== exposureTarget) {
+      exposure += (exposureTarget - exposure) * (1 - Math.exp(-dt * EXPOSURE.ease));
       if (Math.abs(exposure - exposureTarget) < 0.002 || fixedLook) exposure = exposureTarget;
     }
-    if (exposure !== null) post.setExposure(exposure);
+    post.setExposure(exposure);
     camera.updateMatrixWorld();
     dust?.setView(height * renderer.getPixelRatio(), camera.fov);
     paceResolution(now);
@@ -540,9 +502,9 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
     else post.render(dt);
     perf?.end(now, performance.now() - t0);
     if (perf && perfLoad.firstFrameMs == null) Object.assign(perfLoad, { firstFrameMs: +(performance.now() - t0).toFixed(1), firstFrameAtMs: Math.round(performance.now()) });
-    if (!readyCalled && exposure !== null && ((!fabrics.pending && !landscape.pending) || performance.now() - startedAt > 12000)) {
-      // Ready once a frame has been drawn at the metered exposure, with the fabrics and the
-      // bridge's model in place (or after 12 s without them).
+    if (!readyCalled && ((!fabrics.pending && !landscape.pending) || performance.now() - startedAt > 12000)) {
+      // Ready once a frame has been drawn with the fabrics and the bridge's model in place (or
+      // after 12 s without them).
       readyCalled = true;
       if (perf) perfLoad.readyAtMs = Math.round(performance.now());
       if (debug) console.info('triangles', renderer.info.render.triangles, 'calls', renderer.info.render.calls);
@@ -566,7 +528,7 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
         metrics.textures = renderer.info.memory.textures;
         metrics.geometries = renderer.info.memory.geometries;
         const S = shadowSize();
-        metrics.targets = `composer 2 x ${Math.round(width * px)}x${Math.round(height * px)} half-float; ${post.outline.lines ? 'ink 1 x same + depth' : 'ink lines off'}; shadows sun ${S.sun}, sky ${S.sky}, side ${S.side}; meter 64x36 half-float + 64x36 bytes`;
+        metrics.targets = `composer 2 x ${Math.round(width * px)}x${Math.round(height * px)} half-float; ${post.outline.lines ? 'ink 1 x same + depth' : 'ink lines off'}; shadows sun ${S.sun}, sky ${S.sky}, side ${S.side}${meter ? '; meter 64x36 half-float + 64x36 bytes' : ''}`;
         metrics.done = true;
         console.info('metrics', JSON.stringify(metrics));
       }
@@ -608,10 +570,11 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
       if (time && next.hour !== hour) {
         hour = next.hour;
         time.set(hour); // the colours below follow it through their setAmount
-        metered = false; // metered again
+        meterDue = !!meter; // checked again
       }
       post.takram?.setCover(next.clouds);
-      if (exposureParam === null && exposure !== null) exposureTarget = measured * 2 ** (next.brightness ?? 0); // the Brightness slider: eases there
+      exposureTarget = exposureOf(shot, next); // the Brightness slider: eases there
+      metrics.exposure = exposureTarget;
       blend?.set(next);
       tones?.set(next.tones);
       wind?.set(next.wind);

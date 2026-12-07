@@ -45,8 +45,8 @@ export const GLOW_START = 0.5;
 /** The Cloud shade slider: how much a cloud over the sun dims its light (post/takramClouds.js cover), 0 none .. 1 all; it starts in the middle. */
 export const CLOUD_SHADE_START = 0.5;
 /**
- * The Brightness slider: stops on top of the measured exposure (scene/index.js meterFor), in every
- * view; 0 is the exposure as measured (the user, 2026-12-06: "make this a slider").
+ * The Brightness slider: stops on top of the scene's exposure (settings/exposure.js), in every
+ * view; 0 is the exposure as set there (the user, 2026-12-06: "make this a slider").
  */
 export const BRIGHTNESS = { min: -2, max: 2, start: 0 };
 /** The Clouds slider: takram's cloud cover (post/takramClouds.js), 0 clear .. 1; a bright day to start. */

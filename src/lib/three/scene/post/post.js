@@ -10,7 +10,7 @@ import { createOutline } from '../style/toon.js';
 import { PIGMENT_SHADER, FINISH_SHADER, createPigmentField } from './watercolour.js';
 import { createAO } from './ao.js';
 import { AO, OUTLINES } from '../settings/quality.js';
-import { REFERENCE_EXPOSURE } from './meter.js';
+import { EXPOSURE } from '../settings/exposure.js';
 import * as THREE from 'three';
 import { INK_MASK_LAYER, CARD_MASK_LAYER, SOFT_INK_LAYER } from '../shared/layers.js';
 import { createAtlas, CELLS } from '../../vegetation/plants/bougainvillea/materials.js';
@@ -157,7 +157,7 @@ export function createPost(renderer, scene, camera, { theme, outsideGrade = null
     // counts as a dark or a mid tone.
     setExposure(value) {
       finish.uniforms.toneMappingExposure.value = value;
-      outline.material.uniforms.exposure.value = value / REFERENCE_EXPOSURE; // its thresholds were tuned at that exposure
+      outline.material.uniforms.exposure.value = value / EXPOSURE.tuned; // its thresholds were tuned at that exposure
       pigment.uniforms.exposure.value = value;
       bloom?.setExposure(value);
       renderer.toneMappingExposure = value;

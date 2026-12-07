@@ -1,11 +1,12 @@
 import * as THREE from 'three';
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 
-// Exposure meter, after .claude/skills/threejs-exposure-color-grading: the scene is drawn once
-// into a 64 x 36 linear HDR target, its luminance is encoded as L / (L + 1) (16 bits over two byte
-// channels) and read back, and the CPU takes a weighted log-average. Exposure is then
-// middle grey / average * 2^EV, clamped. The room and its light never change, so this runs once
-// per framing (first frame, and after a resize) instead of every few frames with adaptation.
+// A light meter for checking only (?debug=meter): it never sets the exposure, which is fixed by
+// hand (settings/exposure.js). After .claude/skills/threejs-exposure-color-grading: the scene is
+// drawn once into a 64 x 36 linear HDR target, its luminance is encoded as L / (L + 1) (16 bits
+// over two byte channels) and read back, and the CPU takes a weighted log-average. An automatic
+// meter would then pick middle grey / average; the log line sets that beside the exposure in use,
+// to check the balance of a view by numbers.
 
 const W = 64;
 const H = 36;
@@ -23,10 +24,7 @@ const ENCODE = {
   `,
 };
 
-// The exposure the window shot meters to (the meter's upper limit). The ink and pigment passes'
-// tone thresholds were tuned at it, so they judge exposed values against it.
-export const REFERENCE_EXPOSURE = 1.85;
-export const METER = { middleGrey: 0.18, min: 0.45, max: REFERENCE_EXPOSURE };
+const MIDDLE_GREY = 0.18;
 
 export function createMeter(renderer) {
   const hdr = new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType });
@@ -69,9 +67,14 @@ export function createMeter(renderer) {
       await renderer.readRenderTargetPixelsAsync(bytes, 0, 0, W, H, pixels);
       return average(pixels);
     },
-    /** Exposure for a measured average, with `ev` stops of compensation (the one artistic control). */
-    exposureFor(average, ev = 0) {
-      return THREE.MathUtils.clamp((METER.middleGrey / average) * 2 ** ev, METER.min, METER.max);
+    /** Logs what a meter reads from `camera` beside `exposure`, the one in use, for the view `name`. */
+    log(scene, camera, name, exposure) {
+      this.measure(scene, camera)
+        .then((average) => {
+          const auto = MIDDLE_GREY / average;
+          console.info(`meter: ${name} average luminance ${average.toFixed(4)}, a meter would pick ${auto.toFixed(3)}, in use ${exposure.toFixed(3)} (${Math.log2(exposure / auto).toFixed(2)} stops from it)`);
+        })
+        .catch(() => {}); // the scene was destroyed while the read was in flight
     },
     dispose() {
       hdr.dispose();

@@ -15,7 +15,8 @@ frees everything on `destroy()`.
 - **post/**: the passes on the finished image (`post.js`, in order): the sun rays' march
   (`sunRays.js`), takram's clouds (`takramClouds.js`, `takramWeather.js`), AO (`ao.js`), the ink,
   the watercolour pigment (`watercolour.js`), the sun rays added in, the glow (`bloom.js`), the
-  finish (exposure from `meter.js`, tone map, grade) and anti-aliasing.
+  finish (exposure, tone map, grade) and anti-aliasing. `meter.js` is a light meter for
+  checking only (`?debug=meter`).
 - **style/**: the hand-painted look. `toon.js` (toon ramp and the ink outline), and the look
   outside: passes that run once, after the items are made, over the outside's
   materials (the room is never touched). Each returns its stats, and blend and tones also
@@ -45,7 +46,8 @@ frees everything on `destroy()`.
   - `effects/curtainGlow.js`: curtains glowing with the sun behind them.
 - **settings/**: what the panels control, kept in the browser. `look.js` (the Look panel's
   switches and sliders), `quality.js` (the Graphics panel: every number that trades picture for
-  speed), `timeOfDay.js` (the sun's colour and place by the time of day).
+  speed), `timeOfDay.js` (the sun's colour and place by the time of day), `exposure.js` (the
+  camera's exposure, fixed by hand, and how bright the outside is against the room).
 
 Shared by all of them:
 - `themes/`: colours and looks
