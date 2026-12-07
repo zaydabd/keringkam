@@ -9,6 +9,11 @@
 //
 // Meshes with userData.noAO are left out of the AO's own depth and normal render: cut-outs
 // (the lattice, the carving) and sheer cloth would read as solid panels there.
+//
+// That render is one-sided (its override material), so a two-sided mesh seen from its back went
+// missing from it, and the AO of what lies behind showed through: the chair's rails and spindles
+// as dark bands on the cloth over its back. A mesh labelled userData.aoBothSides (one that does
+// not change shape) gets a twin, its triangles and normals turned over, drawn only in that render.
 
 import * as THREE from 'three';
 import { AO } from '../settings/quality.js';
@@ -16,6 +21,27 @@ import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { VIEW_FIELD, setViewField } from '../style/toon.js';
 
 const PD_RADIUS = AO.denoiseRadius; // in drawing-buffer pixels
+
+/** The back faces of a two-sided mesh, for the AO's own render: a child shown only there. */
+function backTwin(mesh) {
+  const g = mesh.geometry;
+  const back = new THREE.BufferGeometry();
+  for (const [name, attribute] of Object.entries(g.attributes)) if (name !== 'normal') back.setAttribute(name, attribute);
+  const normals = g.attributes.normal.array.slice();
+  for (let i = 0; i < normals.length; i++) normals[i] = -normals[i];
+  back.setAttribute('normal', new THREE.BufferAttribute(normals, 3));
+  const index = g.index.array.slice();
+  for (let k = 0; k < index.length; k += 3) [index[k + 1], index[k + 2]] = [index[k + 2], index[k + 1]];
+  back.setIndex(new THREE.BufferAttribute(index, 1));
+  back.boundingSphere = g.boundingSphere;
+  g.addEventListener('dispose', () => back.dispose());
+  const twin = new THREE.Mesh(back, mesh.material);
+  twin.name = `${mesh.name}-ao-back`;
+  twin.visible = false;
+  mesh.add(twin);
+  mesh.userData.aoTwin = twin;
+  return twin;
+}
 
 class StillAOPass extends GTAOPass {
   constructor(scene, camera, look, { bufferScale, samples } = {}) {
@@ -30,6 +56,7 @@ class StillAOPass extends GTAOPass {
     this.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: PD_RADIUS, rings: 3, samples });
     this.blendIntensity = intensity;
     this.seen = { view: new THREE.Matrix4(), projection: new THREE.Matrix4(), fresh: false };
+    this.shown = []; // the back twins shown for the AO's own render (userData.aoBothSides)
     // Both the AO and its denoiser turn their samples by a small noise texture tiled over the
     // screen, so the AO's dither stayed put while the room moved under it, and re-dithered on
     // every turn. Here each pixel reads the noise at its direction in the world (toon.js
@@ -77,8 +104,18 @@ class StillAOPass extends GTAOPass {
       if (o.userData.noAO && o.visible) {
         o.visible = false;
         this._visibilityCache.push(o);
+      } else if (o.isMesh && o.userData.aoBothSides && o.visible) {
+        const twin = o.userData.aoTwin ?? backTwin(o);
+        twin.visible = true;
+        this.shown.push(twin);
       }
     });
+  }
+
+  _restoreVisibility() {
+    for (const o of this.shown) o.visible = false;
+    this.shown.length = 0;
+    super._restoreVisibility();
   }
 
   render(renderer, writeBuffer, readBuffer, deltaTime, maskActive) {

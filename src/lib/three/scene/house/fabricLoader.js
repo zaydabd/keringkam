@@ -62,6 +62,7 @@ export function loadFabrics({ renderer, scene, camera, theme, clay, flat, stage,
         mesh.name = `fabric-${f.name}`;
         mesh.receiveShadow = true;
         labelShadow(mesh, { lights: ['sun', 'sky', 'side'] }); // like the furniture it lies on
+        mesh.userData.aoBothSides = true; // seen from its back, the AO showed the chair behind through it (post/ao.js)
         staged.add(mesh);
         meshes.set(f.name, mesh);
       });

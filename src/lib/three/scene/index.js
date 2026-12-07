@@ -173,6 +173,7 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
       if (!stats) return;
       metrics.values.fabrics = stats;
       shadows.redraw(); // with the fabrics in the room
+      post.ao?.refresh(); // and the AO: worked out before they came, it painted the chairs behind on them
       if (perf) Object.assign(perfLoad, { fabricsMs: stats.readyMs });
       if (debug) console.info('fabrics', JSON.stringify(stats));
       if (SHOTS[rig.shot].fabric) fabrics.showFull(SHOTS[rig.shot].fabric);

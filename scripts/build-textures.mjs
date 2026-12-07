@@ -1,4 +1,6 @@
-// Converts the source PNGs into GPU-compressed KTX2 (Basis Universal ETC1S) textures.
+// Converts the source PNGs into GPU-compressed KTX2 (Basis Universal) textures: the preview in
+// ETC1S (smallest), the full one in UASTC (ETC1S put purple and green blocks on dark cloth and
+// greyed its gold thread).
 //
 // For each PNG in src/assets/textures/fabrics/ it writes two files to
 // src/assets/textures/fabrics-ktx2/<group>/:
@@ -26,8 +28,8 @@ const OUT_DIR = path.join(root, 'src/assets/textures/fabrics-ktx2');
 const PHOTO_EDGE = 2400; // the photo's long edge in pixels (sharp at full width on a 2x screen)
 
 export const SIZES = [
-  { suffix: '.preview', maxSize: 512 },
-  { suffix: '', maxSize: 2048 },
+  { suffix: '.preview', maxSize: 512, uastc: false },
+  { suffix: '', maxSize: 2048, uastc: true },
 ];
 
 // ---- worker: encodes one PNG into every size ----
@@ -41,7 +43,7 @@ if (process.argv[2] === '--worker') {
   };
 
   process.on('message', async ({ src, outBase }) => {
-    for (const { suffix, maxSize } of SIZES) {
+    for (const { suffix, maxSize, uastc } of SIZES) {
       // GPUs reject compressed textures whose base size is not a multiple of 4,
       // so round both sides to one. The stretch is under 1% and the plane in the
       // scene uses the original aspect ratio, which cancels it out.
@@ -53,9 +55,12 @@ if (process.argv[2] === '--worker') {
         .png()
         .toBuffer();
       const ktx2 = await encodeToKTX2(new Uint8Array(png), {
-        isUASTC: false, // ETC1S: smallest download, transcodes on every GPU
-        qualityLevel: 255,
-        compressionLevel: 2,
+        // ETC1S: smallest download; UASTC: close to the photo, its size cut by RDO and Zstandard.
+        // Both transcode on every GPU.
+        isUASTC: uastc,
+        ...(uastc
+          ? { needSupercompression: true, enableRDO: true, rdoQualityLevel: 1.0, uastcLDRQualityLevel: 2 }
+          : { qualityLevel: 255, compressionLevel: 2 }),
         generateMipmap: true,
         isPerceptual: true, // colour photos are sRGB
         isSetKTX2SRGBTransferFunc: true,
