@@ -2,6 +2,7 @@
   import { onMount } from 'svelte';
   import { PLANTS, init } from '../three/vegetation/preview.js';
   import { hashOptions } from '../utils/urlOptions.js';
+  import { INTERIOR_THEME, OUTSIDE_THEME } from '../three/scene/themes/index.js';
 
   // #/vegetation?plant=vine&seed=1&lod=near&az=0&el=4&d=2.6 (the fixed views use these)
   // lod: near | far | auto (auto switches at the plant's switchAt distance); leaves: leaf-clump factor (kuchingTree)
@@ -24,6 +25,7 @@
       leaves: params.has('leaves') ? num('leaves', 1) : undefined,
       bare: params.has('bare'),
       variant: params.get('variant') ?? undefined,
+      themes: { interior: INTERIOR_THEME, outside: OUTSIDE_THEME }, // the scene's looks, for grassPatch and bushRow
       azimuth: num('az', 0),
       elevation: num('el', 4),
       onStats: (s) => (stats = s),
