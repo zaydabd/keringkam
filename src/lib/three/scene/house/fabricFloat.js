@@ -8,7 +8,7 @@
 // its place on the hanging cloth, so a folded cloth unfolds on the way (its
 // second layer carries the photo's next part: house/fabrics.js). The photo's top end leads, so it
 // peels off, and lands on the pole as the pole slides in from the left. It hangs in the room, not
-// on the lens: plumb, turned to face where the view stands (`frameOf`: the shot's eye, aim and
+// on the lens: turned to face where the view stands (`frameOf`: the shot's eye, aim and
 // lens), HANG m from it, so the view sees it as it would a real cloth on a stand. It is in the AO like
 // the room (post/ao.js): left out, the room's AO behind it showed through it. While it flies,
 // moving() asks for the AO again (not for the sway: that would work it out every frame).
@@ -25,7 +25,7 @@ const ARC = 0.12; // m: how far it rises above the straight line, midway
 const POLE_IN = [0.1, 0.72]; // the share of the flight over which the pole slides in (it is there before the cloth's top lands)
 const HANG = 1.2; // m in front of the view's eye, unless its shot says (`hang`): clear of the room in every fabric shot
 const FILL = 0.94; // of the page's box the pole and cloth fill
-const GROW = 1.4; // and then this much bigger: past the box, right and down, behind the cards and the arrows
+const GROW = 1.25; // and then this much bigger: past the box, right and down, behind the cards and the arrows
 // The hanging cloth and its pole, in the cloth's own metres (the pole's axis at the origin, along x).
 const POLE = { radius: 0.02, overhang: 0.07, knob: 0.032, segments: 14 }; // past each side of the cloth; the round knob at each end
 const GAP = 0.003; // m between the pole and the cloth over it
@@ -209,11 +209,16 @@ export function createFabricFloat({ scene, canvas, fabrics, wood, frameOf }) {
     return { middle, scale, eye, right, offScreen: (W / 2) * perPx + (scale * wide) / 2 };
   }
 
-  /** The cloth's metres to the world: plumb, its front turned to the eye, at `middle` (moved `along` the view's right). */
+  /**
+   * The cloth's metres to the world: its front turned to the eye, at `middle` (moved `along` the
+   * view's right). Turned up to the eye too, a little off plumb: plumb, so near a view looking down,
+   * it read as a trapezoid, its hem much wider than its top.
+   */
   function hangAt({ middle, scale, eye, right }, along) {
-    const front = new THREE.Vector3(eye.x - middle.x, 0, eye.z - middle.z).normalize();
-    const side = new THREE.Vector3().crossVectors(WORLD_UP, front);
-    return hang.makeBasis(side, WORLD_UP, front).scale(p.setScalar(scale)).setPosition(middle.clone().addScaledVector(right, along));
+    const front = new THREE.Vector3().subVectors(eye, middle).normalize();
+    const side = new THREE.Vector3().crossVectors(WORLD_UP, front).normalize();
+    const upright = new THREE.Vector3().crossVectors(front, side);
+    return hang.makeBasis(side, upright, front).scale(p.setScalar(scale)).setPosition(middle.clone().addScaledVector(right, along));
   }
 
   /** Lifts `name`'s cloth (null: none) and sends any other back down. */
