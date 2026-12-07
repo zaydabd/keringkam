@@ -5,6 +5,8 @@
   import { loadQuality, saveQuality, loadShowFps, saveShowFps, loadWalk, saveWalk, normalise } from '../three/scene/settings/quality.js';
   import GraphicsPanel from './interior/GraphicsPanel.svelte';
   import ViewMenus from './interior/ViewMenus.svelte';
+  import FabricPanel from './interior/FabricPanel.svelte';
+  import { FABRIC_SHOWCASE } from '../showcase/index.js';
   import LookPanel from './interior/LookPanel.svelte';
   import { LOOK, loadLook, saveLook } from '../three/scene/settings/look.js';
   import { reloadWithOption } from '../utils/urlOptions.js';
@@ -12,6 +14,8 @@
   let canvas;
   let ready = $state(false);
   let shot = $state('seat');
+  // A fabric's view shows its panel (showcase/fabrics.js) in place of the view menus and the credit.
+  const fabric = $derived(FABRIC_SHOWCASE.find((f) => f.shot === shot));
   let scene;
   // Graphics settings (quality.js), kept in this browser. Texture detail is made at load, so
   // changing it reloads the page; the rest apply at once.
@@ -136,13 +140,17 @@
 
   <GraphicsPanel open={settingsOpen} {quality} {drawn} {showFps} onapply={applyQuality} ontogglefps={toggleFps} />
 
-  <ViewMenus {shot} onshot={(name) => scene?.setShot(name)} />
+  {#if fabric}
+    <FabricPanel {fabric} onshot={(name) => scene?.setShot(name)} />
+  {:else}
+    <ViewMenus {shot} onshot={(name) => scene?.setShot(name)} />
 
-  <p class="credit">
-    A hand-drawn style rendition of a sitting room in a Sarawak Malay house, after a reference photo, with the
-    Sarawak River, the Darul Hana Bridge and the State Legislative Assembly building outside. Sizes and positions
-    are estimated; it is not a real viewpoint.
-  </p>
+    <p class="credit">
+      A hand-drawn style rendition of a sitting room in a Sarawak Malay house, after a reference photo, with the
+      Sarawak River, the Darul Hana Bridge and the State Legislative Assembly building outside. Sizes and positions
+      are estimated; it is not a real viewpoint.
+    </p>
+  {/if}
 
   {#if !ready}
     <div class="veil" out:fade={{ duration: 1200 }}><span>Keringkam</span></div>

@@ -1,13 +1,11 @@
 <script>
-  // The view controls at the bottom right: the seat/window button, the list of every view, the
-  // theme picker, and the caption of a fabric's view.
-  import { fade } from 'svelte/transition';
+  // The view controls at the bottom right: the seat/window button, the list of every view and the
+  // theme picker. A fabric's view shows its own panel instead (FabricPanel.svelte).
   import { FABRIC_VIEWS } from '../../three/scene/index.js';
   import { THEMES, THEME_NAME, DEFAULT_THEME } from '../../three/scene/themes/index.js';
   import { reloadWithOption } from '../../utils/urlOptions.js';
 
   let { shot, onshot } = $props();
-  const fabricView = $derived(FABRIC_VIEWS.find((v) => v.shot === shot));
 
   // The theme (?theme=, themes/index.js) is picked when the page loads: choosing another reloads
   // the page, since every texture and material is built at load.
@@ -31,13 +29,6 @@
     </optgroup>
   </select>
 </label>
-
-{#if fabricView}
-  <p class="caption" transition:fade={{ duration: 400 }}>
-    <span>{fabricView.label}</span>
-    {fabricView.fabric}
-  </p>
-{/if}
 
 <label class="shot theme">
   Theme
@@ -103,24 +94,6 @@
     outline: 2px solid var(--cream);
     outline-offset: 3px;
   }
-  .caption {
-    position: absolute;
-    top: 76px;
-    left: 50%;
-    transform: translateX(-50%);
-    margin: 0;
-    padding: 8px 18px;
-    border-radius: 999px;
-    background: var(--panel);
-    color: var(--cream);
-    font-size: 14px;
-    text-align: center;
-    white-space: nowrap;
-  }
-  .caption span {
-    font-family: var(--serif);
-    margin-right: 0.5em;
-  }
   @media (max-width: 700px) {
     .shot {
       right: 20px;
@@ -131,13 +104,6 @@
     }
     .theme {
       bottom: 180px;
-    }
-    .caption {
-      top: 64px;
-      font-size: 12px;
-      white-space: normal;
-      width: max-content;
-      max-width: calc(100% - 40px);
     }
   }
 </style>

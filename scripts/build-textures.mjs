@@ -5,6 +5,8 @@
 //   <name>.preview.ktx2  long edge 512px  (loads first, ~tens of KB)
 //   <name>.ktx2          long edge 2048px (full quality, swapped in after)
 //   <name>.thumb.webp    long edge 360px (thumbnail for the index view)
+//   <name>.photo.webp    long edge 1200px, cut to its crop box (the photo that floats out in a
+//                        fabric's view, components/interior/FabricPanel.svelte)
 // plus manifest.json with each image's group, pixel size, detail areas and crop box (the opaque
 // rectangle inside the cut-out, for cloth that must not show the transparent margin).
 //
@@ -20,6 +22,8 @@ import path from 'node:path';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SRC_DIR = path.join(root, 'src/assets/textures/fabrics');
 const OUT_DIR = path.join(root, 'src/assets/textures/fabrics-ktx2');
+
+const PHOTO_EDGE = 1200; // the floating photo's long edge in pixels (about twice its height on screen)
 
 export const SIZES = [
   { suffix: '.preview', maxSize: 512 },
@@ -80,7 +84,17 @@ async function main() {
       const name = file.replace(/\.png$/, '');
       const outBase = path.join(OUT_DIR, group, name);
       const { width, height } = await sharp(src).metadata();
-      manifest.push({ group, name, width, height, details: await findDetails(sharp, src), crop: await findCrop(sharp, src) });
+      const crop = await findCrop(sharp, src);
+      manifest.push({ group, name, width, height, details: await findDetails(sharp, src), crop });
+
+      // The photo shown in a fabric's view: the cloth alone, cut to its crop box (alpha kept).
+      const photo = `${outBase}.photo.webp`;
+      if (force || !fs.existsSync(photo) || fs.statSync(photo).mtimeMs < fs.statSync(src).mtimeMs) {
+        const box = { left: Math.round(crop.u0 * width), top: Math.round(crop.v0 * height) };
+        box.width = Math.max(1, Math.round(crop.u1 * width) - box.left);
+        box.height = Math.max(1, Math.round(crop.v1 * height) - box.top);
+        await sharp(src).extract(box).resize(PHOTO_EDGE, PHOTO_EDGE, { fit: 'inside', withoutEnlargement: true }).webp({ quality: 72, alphaQuality: 80 }).toFile(photo);
+      }
 
       // A small WebP thumbnail for the index view.
       const thumb = `${outBase}.thumb.webp`;

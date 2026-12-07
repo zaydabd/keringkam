@@ -1,5 +1,6 @@
 /* Shared look for the gallery and the studies.
-   Fonts: Instrument Serif and Figtree (gallery); Archivo (expanded) and IBM Plex Mono (studies).
+   Fonts: Instrument Serif and Figtree (gallery); Archivo (expanded) and IBM Plex Mono (studies);
+   Fraunces and Work Sans (the fabric views).
    Flat colours only: no gradient backgrounds. */
 
 :root {
@@ -7,6 +8,9 @@
   --serif: 'Instrument Serif', Georgia, serif;
   --mono: 'IBM Plex Mono', ui-monospace, monospace;
   --soft: 'Figtree', 'Gill Sans', sans-serif;
+  /* The fabric views' cards (components/interior/FabricPanel.svelte). */
+  --fabric-serif: 'Fraunces', Georgia, serif;
+  --fabric-sans: 'Work Sans', 'Gill Sans', sans-serif;
   --accent: #c8102e;
   /* The room's controls (Interior.svelte, components/interior): cream on a see-through brown. */
   --cream-rgb: 246, 234, 210;

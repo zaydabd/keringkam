@@ -1,6 +1,8 @@
 // The room's layout: every size in metres (estimated from R1, research/INTERIOR-NOTES.md). The
 // camera stands at the origin and looks along -z at the window wall.
 
+import { clothFor } from '../../../showcase/cloth.js';
+
 // Everything in metres. The camera stands at the origin and looks along -z at the window wall.
 export const PLAN = {
   camera: { eye: [0, 0.9, 0], pitch: -6.7, fov: 46.8, aspect: 1.387 }, // from R1's horizon and vanishing point
@@ -33,7 +35,8 @@ export const PLAN = {
   // follows, in the piece's own frame (front = +z), in the y-z plane (plane 'yz', its width along
   // x) or the x-y plane (plane 'xy', its width along z); `across` moves it along its width. Its
   // length runs down the photo; flip starts it from the photo's bottom edge. `label` names the
-  // place in the Fabrics menu.
+  // place in the Fabrics menu. The photo on each place is set in src/lib/showcase/fabrics.js
+  // (`cloth`); the `fabric` here is used when that names no photo.
   fabrics: [
     // Each seat's fabric hangs a little behind the top of its back, falls down the front and
     // ends on the seat, never past it. One too long for that is folded in half (fold: 1), the fold
@@ -48,5 +51,5 @@ export const PLAN = {
     // Folded over the lattice rail of the left back window (the settee stands in front of the
     // middle one), the longer side in the room.
     { name: 'window', label: 'The window rail', on: 'window 0', fabric: 'maroon-gold-songket-14', size: [0.8, 1.33], plane: 'yz', path: [[-0.12, 0.7], [-0.065, 1.19], [0.025, 1.19], [0.05, 0.3]] },
-  ],
+  ].map((f) => ({ ...f, fabric: clothFor(f.name, f.fabric) })),
 };
