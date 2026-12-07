@@ -9,7 +9,7 @@ import * as THREE from 'three';
 import { PLAN } from '../world/plan.js';
 import { NO_INK_LAYER } from '../shared/layers.js';
 import { SUN_LIT_GLSL, sunShadowUniforms, SUN_RAYS } from '../post/sunRays.js';
-import { sunTint } from '../settings/timeOfDay.js';
+import { sunTint, onSun } from '../settings/timeOfDay.js';
 
 export const SUN_DUST = {
   count: 1500,
@@ -110,6 +110,7 @@ export function createSunDust({ sun, wind = null, amount = 0.5 }) {
     points.visible = amount > 0;
   }
   setAmount(amount);
+  const stopListening = onSun(sun, () => setAmount(amount)); // the sun's colour and strength (the hour, a cloud)
   return {
     group: points,
     setAmount,
@@ -128,6 +129,7 @@ export function createSunDust({ sun, wind = null, amount = 0.5 }) {
       uniforms.swirl.value = THREE.MathUtils.lerp(D.swirl[0], D.swirl[1], w);
     },
     dispose() {
+      stopListening();
       geometry.dispose();
       material.dispose();
     },

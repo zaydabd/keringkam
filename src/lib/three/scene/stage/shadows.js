@@ -11,13 +11,14 @@
 //     drawn with that same shader, its colour thrown away, so the cards and their holes match;
 //   - a part that moves in the wind (its wind label, windLabel.js): its shadow moves with it.
 // When: every light at the start, when casters are added (the fabrics) and when the shadow
-// quality changes; the sun's when it moves (the time of day, redraw('sun')); and, while the
+// quality changes; the sun's when it moves (the time of day: it listens, onSun); and, while the
 // wind blows and Moving shadows is on, every frame for each light that lights something moving.
 
 import * as THREE from 'three';
 import { shadowLabelOf } from '../../shadowLabel.js';
 import { windLabelOf } from '../../windLabel.js';
 import { SUN_SHADOW_LAYER, FURNITURE_LAYER, SIDE_LAYER } from '../shared/layers.js';
+import { onSun } from '../settings/timeOfDay.js';
 
 /** The layer each light's shadow camera sees: the casters labelled for it are put on it. */
 const LAYER = { sun: SUN_SHADOW_LAYER, sky: FURNITURE_LAYER, side: SIDE_LAYER };
@@ -64,6 +65,12 @@ function depthTwin(m, cutout) {
       defines: { ...m.defines },
       side: m.side,
       glslVersion: m.glslVersion,
+      // What changes the shader's own lines (its prefix) as on the part: a plant's cards read
+      // their vertex colours (`color`), and its own lights or fog if it takes them.
+      vertexColors: m.vertexColors,
+      lights: m.lights,
+      fog: m.fog,
+      clipping: m.clipping,
     });
     t.extensions = { ...m.extensions };
     t.onBeforeCompile = (shader, renderer) => {
@@ -109,6 +116,7 @@ export function createShadows(renderer, lights) {
   function redraw(name) {
     for (const [n, light] of Object.entries(lights)) if (!name || n === name) light.shadow.needsUpdate = true;
   }
+  const stopListening = onSun(lights.sun, ({ moved }) => moved && redraw('sun')); // the time of day
 
   function add(root) {
     const unlabelled = [];
@@ -169,6 +177,7 @@ export function createShadows(renderer, lights) {
     },
     stats,
     dispose() {
+      stopListening();
       for (const t of twins.values()) t?.dispose();
     },
   };

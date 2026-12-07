@@ -19,6 +19,7 @@ import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 import { chainCompile } from '../shared/shaderPatch.js';
 import { SUN_LIT_GLSL, sunShadowUniforms } from '../post/sunRays.js';
 import { PLAN } from '../world/plan.js';
+import { onSun } from '../settings/timeOfDay.js';
 
 export const SUN_BOUNCE = {
   size: 256, // the floor map, texels a side
@@ -138,6 +139,7 @@ uniform vec4 bounceShape; // reach in texels a metre of height, shift, least hei
     apply();
   }
   setAmount(amount);
+  const stopListening = onSun(sun, apply); // the sun's colour and strength (the hour, a cloud)
   return {
     add,
     setAmount,
@@ -150,6 +152,7 @@ uniform vec4 bounceShape; // reach in texels a metre of height, shift, least hei
     },
     stats,
     dispose() {
+      stopListening();
       target.dispose();
       material.dispose();
       quad.dispose();

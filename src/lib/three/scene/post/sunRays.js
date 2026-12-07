@@ -23,7 +23,7 @@
 import * as THREE from 'three';
 import { Pass, FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 import { PLAN } from '../world/plan.js';
-import { sunTint } from '../settings/timeOfDay.js';
+import { sunTint, onSun } from '../settings/timeOfDay.js';
 
 export const SUN_RAYS = {
   scale: 0.5, // the march's buffer, times the drawing buffer a side
@@ -273,6 +273,7 @@ export function createSunRays(composer, camera, sun) {
     march.enabled = add.enabled = amount > 0;
   }
   setAmount(0.5);
+  const stopListening = onSun(sun, () => setAmount(amount)); // the sun's colour and strength (the hour, a cloud)
   return {
     march,
     add,
@@ -281,6 +282,7 @@ export function createSunRays(composer, camera, sun) {
       uniforms.time.value = t;
     },
     dispose() {
+      stopListening();
       for (const d of depths) d.dispose();
       target.dispose();
       marchMaterial.dispose();

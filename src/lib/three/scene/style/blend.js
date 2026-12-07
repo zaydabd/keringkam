@@ -6,7 +6,7 @@
 //            leaning away from the sun, the way a painter grounds things. The sun's shadow map
 //            covers the room only; a real one outside would draw about 17M triangles a frame.
 //            The shapes are painted at load and again when the sun moves (the time of day,
-//            setSun; on the graphics card, style/shadowPaint.js) into two top-down maps (near the house and
+//            listening for it; on the graphics card, style/shadowPaint.js) into two top-down maps (near the house and
 //            everything else), and the ground's paint reads them by its own x, z: on the toon
 //            ground a shadow takes away part of the direct light, on the far bank's grass blades
 //            part of the cel shade, so each falls to its own shadow colour. The railing at the
@@ -29,6 +29,7 @@ import { PLAN } from '../world/plan.js';
 import { chainCompile, upFacing } from '../shared/shaderPatch.js';
 import { luminance } from '../../../utils/three.js';
 import { createShadowPainter, ellipsePaint, sweptPaint, bandPaint } from './shadowPaint.js';
+import { onSun } from '../settings/timeOfDay.js';
 
 // --- The settings ----------------------------------------------------------------------------------
 
@@ -463,12 +464,13 @@ function tintOf(c, amount) {
  *   roots      the outside's roots, whose lit materials take the outside's bounce
  *   materials  more lit materials outside (the house's outside), for the bounce
  *   lawn       the lawn's colour: the green the bounce brings up from below
- *   toSun      the direction to the sun (world): setSun follows it as it moves
+ *   sun        the sun (stage/lights.js): the shadows are painted again when it moves (the time
+ *              of day; they listen, timeOfDay.js onSun)
  *   look       the Look switches (look.js loadLook)
- * Returns { stats, set(look), setSun(toSun), dispose() }: set switches shadows and bounce at once;
- * setSun paints the shadows again for the sun where it is now (the time of day).
+ * Returns { stats, set(look), dispose() }: set switches shadows and bounce at once.
  */
-export function applyBlend({ renderer, casters, ground, roots, materials = [], lawn, toSun, look }) {
+export function applyBlend({ renderer, casters, ground, roots, materials = [], lawn, sun, look }) {
+  const toSun = sun.userData.toSun; // where the sun is now (changed in place as it moves)
   const S = BLEND.shadows;
   const centre = [(PLAN.room.x0 + PLAN.room.x1) / 2, (PLAN.room.z0 + PLAN.room.z1) / 2];
   const isNear = (s) => Math.hypot(s.cx - centre[0], s.cz - centre[1]) < S.near.within;
@@ -518,18 +520,21 @@ export function applyBlend({ renderer, casters, ground, roots, materials = [], l
     bounceUniforms.blendBounceOn.value = l.bounce ? 1 : 0;
   };
   set(look);
+  // The sun moved (the time of day): paint again, on the graphics card (about a millisecond, shadowPaint.js).
+  const stopListening = onSun(sun, ({ moved }) => {
+    if (!moved) return;
+    paint(toSun);
+    shadowUniforms.blendShadowNear.value = near?.texture ?? none;
+    shadowUniforms.blendShadowFar.value = far?.texture ?? none;
+    shadowUniforms.blendRectNear.value = near?.rect ?? empty;
+    shadowUniforms.blendRectFar.value = far?.rect ?? empty;
+    traced.set(toSun);
+  });
   return {
     stats,
     set,
-    setSun(sunWay) {
-      paint(sunWay); // on the graphics card: about a millisecond (shadowPaint.js)
-      shadowUniforms.blendShadowNear.value = near?.texture ?? none;
-      shadowUniforms.blendShadowFar.value = far?.texture ?? none;
-      shadowUniforms.blendRectNear.value = near?.rect ?? empty;
-      shadowUniforms.blendRectFar.value = far?.rect ?? empty;
-      traced.set(sunWay);
-    },
     dispose() {
+      stopListening();
       near?.target.dispose();
       far?.target.dispose();
       painter.dispose();

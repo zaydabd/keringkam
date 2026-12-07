@@ -216,7 +216,7 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
     roots: [landscape.group, house.outsidePlants],
     materials: house.outsideMaterials,
     lawn: house.outsideGround?.color,
-    toSun: sun.userData.toSun, // where the sun is now; painted again when it moves (setLook)
+    sun, // painted again when it moves (it listens: timeOfDay.js onSun)
     look: looks,
   }));
   if (blend) console.info('[blend]', JSON.stringify(blend.stats));
@@ -284,7 +284,7 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
   // The curtains and valances glow where the sun shines on their far side (curtainGlow.js). Not in
   // clay or debug, or with ?off=glow.
   post.bloom?.setAmount(looks.bloom); // the Look panel's Glow slider (post/bloom.js)
-  const glow = clay || debug || off.has('glow') ? null : applyCurtainGlow({ materials: [roomMesh('sheer')?.material, roomMesh('valance')?.material], sun, amount: looks.curtainGlow });
+  const glow = clay || debug || off.has('glow') ? null : own(applyCurtainGlow({ materials: [roomMesh('sheer')?.material, roomMesh('valance')?.material], sun, amount: looks.curtainGlow }));
   if (glow) items.push(glow);
   // The sun patches on the floor light the room around them (sunBounce.js): the room, its plants,
   // and its fabrics once draped (onFabricsMade). Not in clay or debug, or with ?off=sunbounce.
@@ -296,10 +296,11 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
   }
   // The sky: the painted dome, the sun's disc (riverside/sunDisc.js) and takram's clouds over them
   // (post/takramClouds.js; the Look panel's Clouds). A cloud over the sun dims it (the Look panel's
-  // Cloud shade). The sun's light passed on follows through each one's setAmount (sunLit below).
+  // Cloud shade). What the sun lights follows its colour and strength itself (timeOfDay.js onSun);
+  // the Look panel's sliders set how much of it each shows (lookAmounts).
   let current = looks; // the Look panel as last set
   post.takram?.setCover(looks.clouds);
-  const sunLit = (l) => {
+  const lookAmounts = (l) => {
     post.rays?.setAmount(l.rays);
     dust?.setAmount(l.rays);
     glow?.setAmount(l.curtainGlow);
@@ -311,12 +312,11 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
       update() {
         const s = 1 - current.cloudShade * post.takram.cover();
         if (Math.abs(s - time.shade()) < 0.003) return;
-        time.setShade(s);
-        sunLit(current);
+        time.setShade(s); // the sun's beams, dust, glow and bounce listen (onSun)
       },
     });
   }
-  sunLit(looks);
+  lookAmounts(looks);
   const meter = debug === 'meter' ? own(createMeter(renderer)) : null; // a check only: post/meter.js
   let meterDue = !!meter;
   let destroyed = false;
@@ -581,9 +581,7 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
       current = next;
       if (time && next.hour !== hour) {
         hour = next.hour;
-        time.set(hour); // the colours below follow it through their setAmount
-        shadows.redraw('sun'); // it has moved
-        blend?.setSun(sun.userData.toSun); // and the painted shadows outside with it
+        time.set(hour); // what follows the sun listens for it (timeOfDay.js onSun)
         meterDue = !!meter; // checked again
       }
       post.takram?.setCover(next.clouds);
@@ -595,7 +593,7 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
       shadows.setWind(!!wind && next.wind);
       wind?.setControl({ sine: next.sine, strength: next.windStrength, lean: next.lean, pickup: next.pickup, curtains: next.curtains });
       leafBits?.setAmount(next.wind ? next.leafBits : 0);
-      sunLit(next);
+      lookAmounts(next);
       post.bloom?.setAmount(next.bloom);
     },
     /**

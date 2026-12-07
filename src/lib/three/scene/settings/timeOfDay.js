@@ -99,10 +99,28 @@ export function sunTint(sun, out = new THREE.Color()) {
 }
 
 /**
+ * Listens for the sun changing (`sun`: the light from stage/lights.js): fn({ moved }) runs after
+ * each change, with `moved` true when it went somewhere else (the hour) and false when only its
+ * light changed (a cloud over it). Whatever the sun lights listens for itself (the shadows, the
+ * painted shadows outside, the beams, the dust, the curtains' glow, the floor's bounce), so a new
+ * part that follows the sun needs nothing added where the hour is set. Returns a function that
+ * stops listening.
+ */
+export function onSun(sun, fn) {
+  const list = (sun.userData.sunListeners ??= new Set());
+  list.add(fn);
+  return () => list.delete(fn);
+}
+
+const sunChanged = (sun, moved) => {
+  for (const fn of sun.userData.sunListeners ?? []) fn({ moved });
+};
+
+/**
  * The time of day for the room's lights (stage/lights.js: the sun and the sky's two lights). The
  * sun moves along its way (sunAt) unless `move` is false; everything that follows it reads
- * sun.userData.toSun (the direction to it, unit, changed in place). Returns { set(hour),
- * setShade(s), shade() }.
+ * sun.userData.toSun (the direction to it, unit, changed in place) and hears of each change
+ * through onSun. Returns { set(hour), setShade(s), shade() }.
  */
 export function createTimeOfDay({ sun, sky, side, move = true }) {
   const T = TIME_OF_DAY;
@@ -122,11 +140,13 @@ export function createTimeOfDay({ sun, sky, side, move = true }) {
       level = THREE.MathUtils.lerp(T.dim, 1, THREE.MathUtils.smoothstep(sunHeight(hour), 0.1, 0.6));
       for (const l of [sky, side]) kelvinColour(k + T.sky, l.color);
       apply();
+      sunChanged(sun, move);
     },
     /** A cloud over the sun (post/takramClouds.js cover, scene/index.js): the share of its light left (1 clear). */
     setShade(s) {
       shade = s;
       apply();
+      sunChanged(sun, false);
     },
     shade: () => shade,
   };

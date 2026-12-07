@@ -16,6 +16,7 @@
 import * as THREE from 'three';
 import { chainCompile } from '../shared/shaderPatch.js';
 import { SUN_LIT_GLSL, sunShadowUniforms } from '../post/sunRays.js';
+import { onSun } from '../settings/timeOfDay.js';
 
 export const CURTAIN_GLOW = {
   strength: 1.1, // the light let through, times the sun's (at the slider's middle)
@@ -95,11 +96,13 @@ ${SUN_LIT_GLSL}`,
     apply();
   }
   setAmount(amount);
+  const stopListening = onSun(sun, apply); // the sun's colour and strength (the hour, a cloud)
   return {
     setAmount,
     update() {
       shadow.update();
     },
     stats: { materials: list.length },
+    dispose: stopListening,
   };
 }
