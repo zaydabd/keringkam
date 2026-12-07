@@ -186,7 +186,7 @@ export function createHouse({ renderer, scene, camera, theme: THEME, params, deb
 
   let vineBlockout = null;
   if (flora === 'stylised') {
-    vineBlockout = own(buildFloraStylised([...windowHangingProposal(PLAN, { skipMiddle: true }), ...roomPlantsProposal(PLAN)], { potColour: THEME.materials.pot }));
+    vineBlockout = own(buildFloraStylised([...windowHangingProposal(PLAN, { skipMiddle: true }), ...roomPlantsProposal(PLAN)], { potColour: THEME.materials.pot, shadow: { lights: ['sun'] } })); // their shadows in the sun patches
     vineBlockout.group.visible = !stage;
     group.add(vineBlockout.group);
     stats.plants = vineBlockout.stats;

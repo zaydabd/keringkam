@@ -20,6 +20,7 @@ import { createTree } from './tree.js';
 import { FOLIAGE_SUN } from './celFoliage.js';
 
 import { labelWind } from '../windLabel.js';
+import { labelShadow } from '../shadowLabel.js';
 /**
  * The `?flora=` flag: 'stylised' (the stylised plants, vegetation/stylised.js; the default, the user's
  * choice, 25 Nov 2026) or null (?flora=off).
@@ -116,12 +117,15 @@ function copiesOf(entries, eye) {
 /**
  * The plants for `entries`, plus a plain box for each planter entry (except the rubber plant's
  * pot: that plant was cancelled). `eye` picks each copy's level (null: all near). `layer` is
- * enabled on every mesh (the river's mirror). Returns { group, stats, placed, dispose }; `placed`
+ * enabled on every mesh (the river's mirror). `shadow`: the lights the plants and pots cast for
+ * (shadowLabel.js; none when not given): a leaf's shadow takes its card's shape and the wind's
+ * move from its own material (scene/stage/shadows.js). Returns { group, stats, placed, dispose }; `placed`
  * lists each copy as { kind: 'plant', id, at, height, radius } (m; the radius is its widest half).
  */
-export function buildFloraStylised(entries, { eye = null, layer, potColour = 'white' } = {}) {
+export function buildFloraStylised(entries, { eye = null, layer, potColour = 'white', shadow = null } = {}) {
   const root = new THREE.Group();
   root.name = 'flora-stylised';
+  if (shadow) labelShadow(root, shadow);
   const models = new Map(); // `${id}|${seed}|${lod}|${leaves}` → { result, height, list: [copy] }
   const eyeV = eye && new THREE.Vector3(...eye);
   for (const c of copiesOf(entries, eye)) {
