@@ -335,5 +335,5 @@ export function buildFarBank(w, { seed = 0, paint = null } = {}) {
     const st = between(i, Math.min(1, Math.max(0, (xWater - a.x) / (b.x - a.x))));
     return [st.x + st.nx * offset, profile(offset, st.c) - 0.05, st.z + st.nz * offset];
   };
-  return { contract: contract.assert(), stats, stations, rows, lawnAt, groundAt, place };
+  return { contract: contract.assert(), stats, stations, rows, lawnAt, groundAt, place, shadows: farEdges(stations) }; // shadows: its street's edges, for the blend
 }

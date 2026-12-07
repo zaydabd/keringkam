@@ -313,7 +313,22 @@ export function buildNearWaterfront(w) {
   c.min('railing bays', railing.bays, Math.floor((N.x1 - N.x0) / WATERFRONT.railing.spacing) - 1);
   c.max('top step above the terrace (m)', Math.abs(steps.topY - HOUSE.ground.y), 1e-9);
   c.max('step riser (m)', steps.riser, 0.19);
-  return { contract: c.assert(), stats: { posts: railing.posts, bays: railing.bays, benches: benchXs().length }, triangles: { ...tris, railing: railing.tris } };
+  return { contract: c.assert(), stats: { posts: railing.posts, bays: railing.bays, benches: benchXs().length }, triangles: { ...tris, railing: railing.tris }, shadows: nearShadows() };
+}
+
+/**
+ * The near waterfront's own shadows, painted or traced by the blend (scene/style/blend.js
+ * shadowShapes): each bench as a box from under its seat to the top of its back, the railing at
+ * the water and the steps (traced: too fine, or on a slope, for a map) and the street's edges.
+ */
+export function nearShadows() {
+  const B = NEAR_LAYOUT.bench;
+  return [
+    ...benchXs().map((x) => ({ kind: 'box', at: [x, 0, B.z], hx: B.length / 2, hz: B.seat.depth / 2, h0: B.seat.height - 0.05, h1: B.seat.height + B.back.height })),
+    { kind: 'railing', ...nearRailing() },
+    { kind: 'steps', boxes: nearStepBoxes() },
+    ...nearEdges().map((e) => ({ kind: 'edge', ...e })),
+  ];
 }
 
 /**
