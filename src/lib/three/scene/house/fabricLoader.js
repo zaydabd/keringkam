@@ -6,10 +6,10 @@ import * as THREE from 'three';
 import { toonGradient } from '../style/toon.js';
 import { PLAN } from '../world/plan.js';
 import { drapeAll, fabricGeometry, partColour, fabricIndex } from './fabrics.js';
-import { FURNITURE_LAYER, SIDE_LAYER } from '../shared/layers.js';
 import { createTextureStore, fabrics as FABRIC_PHOTOS } from '../../common.js';
 import { clayMaterial, FLAT_GREY } from '../shared/debugMaterials.js';
 import { labelWind } from '../../windLabel.js';
+import { labelShadow } from '../../shadowLabel.js';
 import { clothHang } from './clothHang.js';
 
 /**
@@ -59,9 +59,8 @@ export function loadFabrics({ renderer, scene, camera, theme, clay, flat, stage,
         labelWind(material, 'cloth', { name: f.name, onWindow: f.on.startsWith('window'), hang: () => clothHang(g, f.on) });
         const mesh = new THREE.Mesh(g, material);
         mesh.name = `fabric-${f.name}`;
-        mesh.castShadow = mesh.receiveShadow = true;
-        mesh.layers.enable(FURNITURE_LAYER); // casts the sky's and the side window's shadows, like the furniture
-        mesh.layers.enable(SIDE_LAYER);
+        mesh.receiveShadow = true;
+        labelShadow(mesh, { lights: ['sun', 'sky', 'side'] }); // like the furniture it lies on
         staged.add(mesh);
         meshes.set(f.name, mesh);
       });
@@ -73,7 +72,6 @@ export function loadFabrics({ renderer, scene, camera, theme, clay, flat, stage,
       if (destroyed) return;
       const compileMs = performance.now() - compileAt;
       group.add(...staged.children);
-      renderer.shadowMap.needsUpdate = true; // the shadows are drawn once: again, with the fabrics
       pending = false;
       onPlaced({ settledMs: Math.round(settledMs), compileMs: Math.round(compileMs), readyMs: Math.round(performance.now() - at), steps: results.map((r) => r.steps), simMs: results.map((r) => Math.round(r.ms)) });
       // Then every fabric's full photo, one after another, so the room views show them sharp too

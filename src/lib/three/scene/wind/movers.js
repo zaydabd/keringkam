@@ -100,9 +100,14 @@ export function gatherMovers({ roots, room, curtains, valances, shared, at }) {
     seen.set(m, [mode, params]);
     kinds.set(m, kind);
     const own = { windMode: { value: mode }, windKind: { value: params }, windParts: { value: parts } };
-    chainCompile(m, `wind-${mode}`, (shader) => {
+    // The move alone, also for the part's shadow (stage/shadows.js draws it with its own material).
+    m.userData.windPatch = (shader) => {
       Object.assign(shader.uniforms, shared, own);
       patchVertex(shader, false, mode, at);
+    };
+    m.userData.windKey = `wind-${mode}`;
+    chainCompile(m, `wind-${mode}`, (shader) => {
+      m.userData.windPatch(shader);
       m.userData.windShader = fnv(shader.vertexShader); // for census()
     });
     m.defaultAttributeValues = { ...m.defaultAttributeValues, ...defaults };

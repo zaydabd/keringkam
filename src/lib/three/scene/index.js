@@ -62,6 +62,7 @@ import { createSunBounce } from './effects/sunBounce.js';
 import { createSunDust } from './effects/sunDust.js';
 import { sceneOptions } from '../../utils/urlOptions.js';
 import { createLights } from './stage/lights.js';
+import { createShadows } from './stage/shadows.js';
 import { createTimeOfDay } from './settings/timeOfDay.js';
 import { NO_INK_LAYER, MIRROR_LAYER } from './shared/layers.js';
 import { SHOTS, SHOT_MOVE_SECONDS } from './stage/shots.js';
@@ -131,8 +132,7 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
   renderer.setPixelRatio(ratioFor(canvas.clientWidth, canvas.clientHeight));
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
-  renderer.shadowMap.autoUpdate = false; // the sun and the room don't move: draw the shadows once
-  renderer.shadowMap.needsUpdate = true;
+  // When each light's shadows are drawn: stage/shadows.js (below).
   // Tone mapping belongs to the finish pass. The renderer's own setting only matters for
   // ?debug=nopost (drawn straight to the screen); it gets the same exposure.
   renderer.toneMapping = THREE.NeutralToneMapping;
@@ -171,10 +171,12 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
       for (const m of meshes ?? []) bounce?.add(m); // lit by the sun patches too (sunBounce.js)
       const most = wind?.addCloth(meshes);
       if (most) console.info('[cloth]', JSON.stringify(most)); // m each moves at most
+      for (const m of meshes ?? []) shadows.add(m); // after the wind: their shadows stir with them
     },
     onFabricsPlaced(stats) {
       if (!stats) return;
       metrics.fabrics = stats;
+      shadows.redraw(); // with the fabrics in the room
       if (perf) Object.assign(perfLoad, { fabricsMs: stats.readyMs });
       if (debug) console.info('fabrics', JSON.stringify(stats));
       if (SHOTS[shot].fabric) fabrics.showFull(SHOTS[shot].fabric);
@@ -235,6 +237,12 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
     control: { sine: looks.sine, strength: looks.windStrength, lean: looks.lean, pickup: looks.pickup, curtains: looks.curtains },
   }));
   if (wind) console.info('[wind]', JSON.stringify(wind.stats));
+  // The shadows (stage/shadows.js): what casts, from its maker's label, and when each light's
+  // are drawn. After the wind, so a moving part's shadow moves with it.
+  const shadows = own(createShadows(renderer, { sun, sky, side }));
+  shadows.add(house.group);
+  shadows.setWind(!!wind && looks.wind);
+  console.info('[shadows]', JSON.stringify(shadows.stats));
   // ?windcensus: every moving part, a few seconds in (after the fabrics and the first compiles).
   if (wind && params.has('windcensus')) setTimeout(() => !destroyed && console.info('[windcensus]', JSON.stringify(wind.census())), 1000 * (Number(params.get('windcensus')) || 6)); // ?windcensus=s
   // A few leaf bits off the plants in a strong push (leafBits.js). ?bits=off for captures.
@@ -457,6 +465,7 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
     perf?.begin();
     const dt = Math.min(timer.getDelta(), 0.1);
     for (const item of items) item.update(clockParam ?? timer.getElapsed(), dt); // the scene's items (house/, riverside/)
+    shadows.update(); // the lights whose shadows move this frame
     if (fixedLook) look.copy(pointer);
     else {
       look.lerp(pointer, 1 - Math.exp(-dt * 2)); // smooths the input, not the camera
@@ -570,6 +579,7 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
       if (time && next.hour !== hour) {
         hour = next.hour;
         time.set(hour); // the colours below follow it through their setAmount
+        shadows.redraw('sun'); // it has moved
         meterDue = !!meter; // checked again
       }
       post.takram?.setCover(next.clouds);
@@ -578,6 +588,7 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
       blend?.set(next);
       tones?.set(next.tones);
       wind?.set(next.wind);
+      shadows.setWind(!!wind && next.wind);
       wind?.setControl({ sine: next.sine, strength: next.windStrength, lean: next.lean, pickup: next.pickup, curtains: next.curtains });
       leafBits?.setAmount(next.wind ? next.leafBits : 0);
       sunLit(next);
@@ -598,7 +609,7 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
         sun.shadow.mapSize.setScalar(S.sun);
         sky.shadow.mapSize.setScalar(S.sky);
         side.shadow.mapSize.setScalar(S.side);
-        renderer.shadowMap.needsUpdate = true; // three.js resizes each map on its next draw (WebGLShadowMap)
+        shadows.redraw(); // three.js resizes each map on its next draw (WebGLShadowMap)
       }
       width = 0; // resize() sizes every pass again: resolution, AO buffer, anti-aliasing
       resize();

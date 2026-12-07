@@ -20,9 +20,10 @@ import { gardenChoice, buildGarden, buildBeds } from './garden/garden.js';
 import { shadeWalls, glossBoards, buildContactShadows } from './surfaces.js';
 import { maskOf } from './helpers.js';
 import { loadFabrics } from './fabricLoader.js';
-import { NO_INK_LAYER, INK_MASK_LAYER, FURNITURE_LAYER, SIDE_LAYER } from '../shared/layers.js';
+import { NO_INK_LAYER, INK_MASK_LAYER } from '../shared/layers.js';
 import { clayMaterial, FLAT_GREY } from '../shared/debugMaterials.js';
 import { labelWind } from '../../windLabel.js';
+import { labelShadow } from '../../shadowLabel.js';
 
 /**
  * Builds the house. `theme` is the room's theme, `light` its overall level, `sky` the sky light
@@ -132,19 +133,20 @@ export function createHouse({ renderer, scene, camera, theme: THEME, params, deb
   const room = new THREE.Group();
   room.name = 'room';
   room.add(...b.build(materials));
-  // The lattice is cut out by its texture: give its shadow the same holes, and keep it out of the
-  // ink pass (the edge buffer would see a solid panel).
-  const latticeDepth = own(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: textures.lattice, alphaTest: 0.5 }));
-  const carveDepth = own(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: textures.carve, alphaTest: 0.5 }));
+  // The room's shadows (shadowLabel.js): everything casts the sun's but the decor; the furniture
+  // the sky's too; the furniture, walls and frames the side window's. The lattice and carving are
+  // cut out by their texture: their shadows get the same holes. Both stay out of the ink pass
+  // (the edge buffer would see a solid panel).
   for (const mesh of room.children) {
-    if (mesh.name === 'lattice' || mesh.name === 'carve') {
-      mesh.customDepthMaterial = mesh.name === 'lattice' ? latticeDepth : carveDepth;
+    const lights = ['sun'];
+    if (['wood', 'top', 'carve'].includes(mesh.name)) lights.push('sky');
+    if (['wood', 'top', 'carve', 'wall', 'frame'].includes(mesh.name)) lights.push('side');
+    const cutout = mesh.name === 'lattice' ? textures.lattice : mesh.name === 'carve' ? textures.carve : null;
+    labelShadow(mesh, { lights: mesh.name === 'decor' ? [] : lights, cutout });
+    if (cutout) {
       mesh.layers.set(NO_INK_LAYER);
       if (mesh.name === 'lattice') mesh.layers.enable(INK_MASK_LAYER); // and masks the ink of the view behind it (toon.js)
     }
-    if (mesh.name === 'decor') mesh.castShadow = false;
-    if (['wood', 'top', 'carve'].includes(mesh.name)) mesh.layers.enable(FURNITURE_LAYER);
-    if (['wood', 'top', 'carve', 'wall', 'frame'].includes(mesh.name)) mesh.layers.enable(SIDE_LAYER);
     if (['lattice', 'carve', 'sheer', 'white'].includes(mesh.name)) mesh.userData.noAO = true; // cut-outs and sheer cloth (ao.js)
   }
   group.add(room);
@@ -162,10 +164,10 @@ export function createHouse({ renderer, scene, camera, theme: THEME, params, deb
   const shell = new THREE.Group();
   shell.name = 'shell';
   shell.add(...hb.build(materials));
-  // The house casts no sun shadow for now: its eaves shaded the curtains, and its deeper window
-  // reveals narrowed the sun on the floor, so both room views changed. The room's own walls still
-  // cast the house's shadow on the ground. The ground takes the haze: it runs far inland.
-  for (const mesh of shell.children) mesh.castShadow = false;
+  // The house casts no sun shadow for now (no shadow label): its eaves shaded the curtains, and
+  // its deeper window reveals narrowed the sun on the floor, so both room views changed. The
+  // room's own walls still cast the house's shadow on the ground. The ground takes the haze: it
+  // runs far inland.
   if (!clay) materials.ground.fog = true;
   shell.visible = !stage && !off.has('house');
   group.add(shell);

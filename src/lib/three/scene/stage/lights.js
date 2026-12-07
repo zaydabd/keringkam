@@ -9,14 +9,15 @@
 import * as THREE from 'three';
 import { PLAN } from '../world/plan.js';
 import { V, neutral } from '../../../utils/three.js';
-import { FURNITURE_LAYER, SIDE_LAYER } from '../shared/layers.js';
 
-// The sky: one direction stands for the three windows. Only the furniture casts its shadow
-// (FURNITURE_LAYER): the window wall would otherwise shut it out, as one direction cannot go
-// round the wall the way the whole sky does. Its shadows fall towards the viewer.
-// The side window: a lamp outside it, shining in. The wall casts its shadow (SIDE_LAYER: walls,
-// frames and furniture, not the curtain that hangs in the opening), so the light keeps the
-// window's shape, widens across the room and fades with distance.
+// The sky: one direction stands for the three windows. Only the furniture casts its shadow: the
+// window wall would otherwise shut it out, as one direction cannot go round the wall the way the
+// whole sky does. Its shadows fall towards the viewer.
+// The side window: a lamp outside it, shining in. The walls, frames and furniture cast its shadow
+// (not the curtain that hangs in the opening), so the light keeps the window's shape, widens
+// across the room and fades with distance.
+// What casts for each light, and when the shadows are drawn: stage/shadows.js, from the makers'
+// labels (shadowLabel.js).
 
 /**
  * Adds the four lights to `scene`. `L` is the theme's light section, `level` its overall level,
@@ -41,7 +42,6 @@ export function createLights(scene, { L, level, size, off, clay }) {
   sky.castShadow = !off.has('skyshadow');
   sky.shadow.mapSize.setScalar(size.sky); // at 2048, about 2.3 mm a texel over the furniture, so thin legs keep their shadow
   Object.assign(sky.shadow.camera, { left: -2.4, right: 2.4, top: 2.4, bottom: -2.4, near: 0.5, far: 16 });
-  sky.shadow.camera.layers.set(FURNITURE_LAYER);
   sky.shadow.radius = L.sky.shadowSoftness;
   sky.shadow.bias = -0.0005;
   sky.shadow.normalBias = 0.004;
@@ -54,7 +54,6 @@ export function createLights(scene, { L, level, size, off, clay }) {
   side.shadow.mapSize.setScalar(size.side);
   side.shadow.camera.near = 0.5;
   side.shadow.camera.far = L.side.reach;
-  side.shadow.camera.layers.set(SIDE_LAYER);
   side.shadow.radius = L.side.shadowSoftness;
   side.shadow.bias = -0.0008;
   side.shadow.normalBias = 0.004;

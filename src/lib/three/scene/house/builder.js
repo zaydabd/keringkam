@@ -113,7 +113,7 @@ export class Builder {
     for (const [key, list] of this.parts) {
       const mesh = new THREE.Mesh(mergeGeometries(list), materials[key]);
       for (const g of list) g.dispose();
-      mesh.castShadow = mesh.receiveShadow = true;
+      mesh.receiveShadow = true; // what casts: its maker's shadow label (shadowLabel.js)
       mesh.name = key;
       meshes.push(mesh);
     }
