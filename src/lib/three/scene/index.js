@@ -184,7 +184,12 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
   const fabrics = house.fabrics;
   scene.add(house.group);
   // A fabric's view lifts its cloth off the furniture and hangs it from a pole on the left of the screen (house/fabricFloat.js).
-  const float = own(createFabricFloat({ scene, camera, canvas, fabrics, wood: house.group.getObjectByName('wood')?.material }));
+  // A fabric's view: where its cloth hangs is laid out from its shot (stage/shots.js).
+  const frameOf = (name) => {
+    const { eye, at, fov, hang } = SHOTS[`fabric-${name}`];
+    return { eye: new THREE.Vector3(...eye), at: new THREE.Vector3(...at), fov, hang };
+  };
+  const float = own(createFabricFloat({ scene, canvas, fabrics, wood: house.group.getObjectByName('wood')?.material, frameOf }));
   const room = house.group.getObjectByName('room');
   // Outside: the Sarawak River at Kuching (riverside/index.js). ?off=outside hides it (the windows
   // then show plain daylight). ?debug=flat and ?debug=silhouette also apply to it.

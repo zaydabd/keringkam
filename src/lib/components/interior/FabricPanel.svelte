@@ -90,7 +90,7 @@
   .fabric {
     --text: #f1e6d2;
     --line: color-mix(in srgb, var(--accent) 55%, transparent);
-    --cards-width: min(560px, 42vw);
+    --cards-width: min(500px, 36vw);
     --edge: 40px;
     position: absolute;
     inset: 0;
@@ -102,20 +102,20 @@
   /* The left: the photo floats out, the arrows below it */
   .stage {
     position: absolute;
-    top: 84px;
-    bottom: 28px;
+    top: 64px;
+    bottom: 24px;
     left: var(--edge);
     right: calc(var(--cards-width) + 2 * var(--edge));
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: flex-end;
-    gap: 28px;
+    gap: 20px;
   }
   .float {
     flex: 1 1 auto;
     min-height: 0;
-    width: min(380px, 100%);
+    width: min(620px, 100%);
   }
   nav {
     display: flex;

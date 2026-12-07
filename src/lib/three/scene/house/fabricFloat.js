@@ -1,14 +1,15 @@
 // A fabric's view (stage/shots.js 'fabric-<name>'): its cloth lifts off the furniture and floats
-// to the left of the screen, where the page leaves room for it (setBox: FabricPanel.svelte's empty
-// box), and hangs there over a wooden pole, its top end down behind it, straight, in soft folds that sway a little. Leaving
+// to a pole in the room, where the page leaves room for it on the screen (setBox: FabricPanel.svelte's
+// empty box), and hangs there over the wooden pole, its top end down behind it, straight, in soft folds that sway a little. Leaving
 // the view, it floats back down onto its piece, and the pole slides away.
 //
 // The cloth in flight is a copy of the settled mesh (house/fabricLoader.js): the same triangles,
 // photo and colours, its own positions. Each point moves from where it lies on the furniture to
-// its place on the hanging cloth in front of the camera, so a folded cloth unfolds on the way (its
+// its place on the hanging cloth, so a folded cloth unfolds on the way (its
 // second layer carries the photo's next part: house/fabrics.js). The photo's top end leads, so it
-// peels off, and lands on the pole as the pole slides in from the left. Once it hangs it rides
-// with the camera and stays put on the screen, whatever the pointer does. It is in the AO like
+// peels off, and lands on the pole as the pole slides in from the left. It hangs in the room, not
+// on the lens: plumb, turned to face where the view stands (`frameOf`: the shot's eye, aim and
+// lens), HANG m from it, so the view sees it as it would a real cloth on a stand. It is in the AO like
 // the room (post/ao.js): left out, the room's AO behind it showed through it. While it flies,
 // moving() asks for the AO again (not for the sway: that would work it out every frame).
 
@@ -22,7 +23,7 @@ const LIFT_SECONDS = 1.6; // the flight, either way (the camera's move takes 2.2
 const LEAD = 0.35; // the share of the flight by which the photo's top end leads its bottom end
 const ARC = 0.12; // m: how far it rises above the straight line, midway
 const POLE_IN = [0.1, 0.72]; // the share of the flight over which the pole slides in (it is there before the cloth's top lands)
-const DEPTH = 0.45; // m in front of the camera (its near plane is 0.2 m), nearer than the room in every fabric shot
+const HANG = 1.2; // m in front of the view's eye, unless its shot says (`hang`): clear of the room in every fabric shot
 const FILL = 0.94; // of the page's box the pole and cloth fill
 // The hanging cloth and its pole, in the cloth's own metres (the pole's axis at the origin, along x).
 const POLE = { radius: 0.02, overhang: 0.07, knob: 0.032, segments: 14 }; // past each side of the cloth; the round knob at each end
@@ -133,21 +134,21 @@ function poleGeometry(width) {
 
 /**
  * The floating cloths. `fabrics`: the fabric loader (its settled meshes); `wood`: the furniture's
- * material, for the pole; `canvas`: for the screen's size in CSS pixels. Returns { show(name | null),
+ * material, for the pole; `canvas`: for the screen's size in CSS pixels; `frameOf(name)`: the view
+ * of a cloth, { eye, at, fov, hang } (stage/shots.js), where it is laid out from. Returns { show(name | null),
  * retry(), setBox(rect), update(dt), moving(), dispose() }: update() goes after the camera's
  * matrices are set for the frame.
  */
-export function createFabricFloat({ scene, camera, canvas, fabrics, wood }) {
+export function createFabricFloat({ scene, canvas, fabrics, wood, frameOf }) {
   const floats = new Map(); // name -> one cloth's flight
   let wanted = null;
   let box = null; // { x, y, width, height } in CSS pixels, from the page
   let clock = 0;
   const reduced = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null;
   const poleMaterial = wood ?? new THREE.MeshToonMaterial({ color: 0x8a5a32, vertexColors: true });
-  const inverse = new THREE.Matrix4();
-  const up = new THREE.Vector3();
   const p = new THREE.Vector3();
-  const place = new THREE.Matrix4();
+  const hang = new THREE.Matrix4(); // the cloth's metres to the world, where it hangs
+  const WORLD_UP = new THREE.Vector3(0, 1, 0);
 
   function make(name) {
     const source = fabrics.mesh(name);
@@ -182,23 +183,34 @@ export function createFabricFloat({ scene, camera, canvas, fabrics, wood }) {
     return { name, source, mesh, pole, size: spot.size, lying, onPhoto, ...hangShape(onPhoto, spot.size), t: 0, dir: 0 };
   }
 
-  // Where the pole's axis goes in the camera's space, and the scale from the cloth's metres: the
-  // pole and the cloth fitted into the page's box at DEPTH.
+  // Where it hangs: the page's box seen from the view's eye (its shot, not the camera now, so the
+  // pointer turning the view moves past it as past the room), at its distance; the scale fits the
+  // pole and the cloth in the box. Returns the pole's middle (world), its scale, the view's right
+  // and how far along it the pole starts, out of sight.
   function layOut(f) {
+    const { eye, at, fov, hang: distance = HANG } = frameOf(f.name);
     const W = canvas.clientWidth || 1;
     const H = canvas.clientHeight || 1;
-    const b = box ?? { x: W * 0.06, y: H * 0.12, width: W * 0.3, height: H * 0.72 };
+    const b = box ?? { x: W * 0.06, y: H * 0.08, width: W * 0.4, height: H * 0.8 };
     const [w] = f.size;
     const wide = w + 2 * (POLE.overhang + POLE.knob);
     const tall = f.hanging + HEM + 2 * POLE.knob;
-    const perPx = (2 * DEPTH * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))) / H; // camera-space m per CSS pixel at DEPTH
+    const perPx = (2 * distance * Math.tan(THREE.MathUtils.degToRad(fov / 2))) / H; // m per CSS pixel at that distance
     const scale = Math.min(b.width / wide, b.height / tall) * FILL * perPx;
-    return {
-      x: (b.x + b.width / 2 - W / 2) * perPx,
-      y: -(b.y + b.height / 2 - H / 2) * perPx + (scale * tall) / 2 - scale * POLE.knob, // the pole near the top, the whole centred
-      scale,
-      offScreen: (W / 2) * perPx + (scale * wide) / 2, // how far left the pole starts, out of sight
-    };
+    const forward = new THREE.Vector3().subVectors(at, eye).normalize();
+    const right = new THREE.Vector3().crossVectors(forward, WORLD_UP).normalize();
+    const viewUp = new THREE.Vector3().crossVectors(right, forward);
+    const x = (b.x + b.width / 2 - W / 2) * perPx;
+    const y = -(b.y + b.height / 2 - H / 2) * perPx + (scale * tall) / 2 - scale * POLE.knob; // the pole near the top, the whole centred
+    const middle = eye.clone().addScaledVector(forward, distance).addScaledVector(right, x).addScaledVector(viewUp, y);
+    return { middle, scale, eye, right, offScreen: (W / 2) * perPx + (scale * wide) / 2 };
+  }
+
+  /** The cloth's metres to the world: plumb, its front turned to the eye, at `middle` (moved `along` the view's right). */
+  function hangAt({ middle, scale, eye, right }, along) {
+    const front = new THREE.Vector3(eye.x - middle.x, 0, eye.z - middle.z).normalize();
+    const side = new THREE.Vector3().crossVectors(WORLD_UP, front);
+    return hang.makeBasis(side, WORLD_UP, front).scale(p.setScalar(scale)).setPosition(middle.clone().addScaledVector(right, along));
   }
 
   /** Lifts `name`'s cloth (null: none) and sends any other back down. */
@@ -240,44 +252,33 @@ export function createFabricFloat({ scene, camera, canvas, fabrics, wood }) {
       const at = layOut(f);
       // The pole slides in from the left (and out again).
       const slid = ease(THREE.MathUtils.clamp((f.t - POLE_IN[0]) / (POLE_IN[1] - POLE_IN[0]), 0, 1));
-      place.makeScale(at.scale, at.scale, at.scale).setPosition(at.x - (1 - slid) * at.offScreen, at.y, -DEPTH);
-      f.pole.matrix.multiplyMatrices(camera.matrixWorld, place);
+      f.pole.matrix.copy(hangAt(at, -(1 - slid) * at.offScreen));
       f.pole.matrixWorldNeedsUpdate = true;
-      // The cloth: its hanging shape with the sway, and in flight, on its way there from the furniture.
+      // The cloth (world points): its hanging shape with the sway, and in flight, on its way there
+      // from the furniture.
+      hangAt(at, 0);
       const flying = f.t < 1;
-      if (flying) {
-        inverse.copy(camera.matrixWorld).invert();
-        up.set(0, 1, 0).transformDirection(inverse);
-      }
       const { rest, down, lying, onPhoto } = f;
       const arr = f.mesh.geometry.attributes.position.array;
       const swing = Math.sin(phase);
       for (let i = 0; i < down.length; i++) {
         const d = down[i];
         const a = onPhoto[i * 2];
-        const hx = rest[i * 3] + SWAY.side * d * d * Math.sin(phase * 0.8 + 1);
-        const hy = rest[i * 3 + 1];
-        const hz = rest[i * 3 + 2] + SWAY.swing * d ** 1.5 * swing + SWAY.ripple * d * Math.sin(phase * 1.7 + a * 6 - d * 3);
-        const tx = at.x + hx * at.scale;
-        const ty = at.y + hy * at.scale;
-        const tz = -DEPTH + hz * at.scale;
+        p.set(
+          rest[i * 3] + SWAY.side * d * d * Math.sin(phase * 0.8 + 1),
+          rest[i * 3 + 1],
+          rest[i * 3 + 2] + SWAY.swing * d ** 1.5 * swing + SWAY.ripple * d * Math.sin(phase * 1.7 + a * 6 - d * 3),
+        ).applyMatrix4(hang);
         if (!flying) {
-          arr[i * 3] = tx;
-          arr[i * 3 + 1] = ty;
-          arr[i * 3 + 2] = tz;
+          p.toArray(arr, i * 3);
           continue;
         }
         const e = ease(THREE.MathUtils.clamp(f.t * (1 + LEAD) - LEAD * d, 0, 1));
-        p.fromArray(lying, i * 3).applyMatrix4(inverse);
         const lift = Math.sin(Math.PI * e) * ARC;
-        arr[i * 3] = p.x + (tx - p.x) * e + up.x * lift;
-        arr[i * 3 + 1] = p.y + (ty - p.y) * e + up.y * lift;
-        arr[i * 3 + 2] = p.z + (tz - p.z) * e + up.z * lift;
+        for (let k = 0; k < 3; k++) arr[i * 3 + k] = lying[i * 3 + k] + (p.getComponent(k) - lying[i * 3 + k]) * e + (k === 1 ? lift : 0);
       }
       f.mesh.geometry.attributes.position.needsUpdate = true;
       f.mesh.geometry.computeVertexNormals();
-      f.mesh.matrix.copy(camera.matrixWorld); // it rides with the camera
-      f.mesh.matrixWorldNeedsUpdate = true;
     }
   }
 
