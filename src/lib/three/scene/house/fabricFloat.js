@@ -25,6 +25,7 @@ const ARC = 0.12; // m: how far it rises above the straight line, midway
 const POLE_IN = [0.1, 0.72]; // the share of the flight over which the pole slides in (it is there before the cloth's top lands)
 const HANG = 1.2; // m in front of the view's eye, unless its shot says (`hang`): clear of the room in every fabric shot
 const FILL = 0.94; // of the page's box the pole and cloth fill
+const GROW = 1.4; // and then this much bigger: past the box, right and down, behind the cards and the arrows
 // The hanging cloth and its pole, in the cloth's own metres (the pole's axis at the origin, along x).
 const POLE = { radius: 0.02, overhang: 0.07, knob: 0.032, segments: 14 }; // past each side of the cloth; the round knob at each end
 const GAP = 0.003; // m between the pole and the cloth over it
@@ -196,12 +197,14 @@ export function createFabricFloat({ scene, canvas, fabrics, wood, frameOf }) {
     const wide = w + 2 * (POLE.overhang + POLE.knob);
     const tall = f.hanging + HEM + 2 * POLE.knob;
     const perPx = (2 * distance * Math.tan(THREE.MathUtils.degToRad(fov / 2))) / H; // m per CSS pixel at that distance
-    const scale = Math.min(b.width / wide, b.height / tall) * FILL * perPx;
+    const fit = Math.min(b.width / wide, b.height / tall) * FILL * perPx;
+    const scale = fit * GROW;
     const forward = new THREE.Vector3().subVectors(at, eye).normalize();
     const right = new THREE.Vector3().crossVectors(forward, WORLD_UP).normalize();
     const viewUp = new THREE.Vector3().crossVectors(right, forward);
-    const x = (b.x + b.width / 2 - W / 2) * perPx;
-    const y = -(b.y + b.height / 2 - H / 2) * perPx + (scale * tall) / 2 - scale * POLE.knob; // the pole near the top, the whole centred
+    // Fitted, the whole centred in the box; grown, its left end and its pole stay where they were.
+    const x = (b.x + b.width / 2 - W / 2) * perPx + ((scale - fit) * wide) / 2;
+    const y = -(b.y + b.height / 2 - H / 2) * perPx + (fit * tall) / 2 - scale * POLE.knob;
     const middle = eye.clone().addScaledVector(forward, distance).addScaledVector(right, x).addScaledVector(viewUp, y);
     return { middle, scale, eye, right, offScreen: (W / 2) * perPx + (scale * wide) / 2 };
   }
