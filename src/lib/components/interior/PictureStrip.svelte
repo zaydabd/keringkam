@@ -1,7 +1,8 @@
 <script>
   // The pictures at the bottom of a fabric's view (showcase/fabrics.js): `show` of them side by
   // side. With more pictures than that, a carousel: the arrows slide it one picture at a time,
-  // the dots show where you are.
+  // the dots show where you are. Each picture sits in its own thin-edged card, its caption in a
+  // small card below it; the two slide together.
   let { pictures, show } = $props();
 
   const GAP_PX = 10; // between pictures (also in the CSS below)
@@ -17,8 +18,8 @@
     <ul class="track">
       {#each pictures as p, i (p.url + i)}
         <li aria-hidden={carousel && (i < start || i >= start + per)}>
-          <img src={p.url} alt={p.caption ?? ''} loading="lazy" class:tall={per === 1} />
-          {#if p.caption}<span class="caption">{p.caption}</span>{/if}
+          <div class="photo"><img src={p.url} alt={p.caption ?? ''} loading="lazy" class:tall={per === 1} /></div>
+          {#if p.caption}<p class="caption">{p.caption}</p>{/if}
         </li>
       {/each}
     </ul>
@@ -62,6 +63,18 @@
     flex-direction: column;
     gap: 8px;
   }
+  /* the picture's card: the edge hugs the photo */
+  .photo,
+  .caption {
+    box-sizing: border-box;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: color-mix(in srgb, var(--card) 90%, transparent);
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.4);
+  }
+  .photo {
+    padding: 5px;
+  }
   img {
     width: 100%;
     height: 150px;
@@ -74,7 +87,8 @@
     height: 210px;
   }
   .caption {
-    padding: 0 4px;
+    margin: 0;
+    padding: 9px 14px 10px;
     font: italic 400 15px/1.35 var(--fabric-serif);
     color: color-mix(in srgb, var(--text) 78%, transparent);
   }
@@ -83,7 +97,7 @@
     top: 50%;
     width: 36px;
     height: 36px;
-    margin-top: -32px; /* centred on the picture, above its caption */
+    margin-top: -36px; /* centred on the picture, above its caption */
     display: grid;
     place-items: center;
     border: 1px solid color-mix(in srgb, var(--accent) 60%, transparent);

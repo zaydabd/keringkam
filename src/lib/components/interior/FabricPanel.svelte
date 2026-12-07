@@ -78,7 +78,7 @@
       {/if}
 
       {#if fabric.pictures.length}
-        <div class="card pictures">
+        <div class="pictures">
           <PictureStrip pictures={fabric.pictures} show={fabric.show} />
         </div>
       {/if}
@@ -199,22 +199,18 @@
   }
   /* the gold stitches in two corners */
   .main::before,
-  .main::after,
-  .pictures::before,
-  .pictures::after {
+  .main::after {
     content: '✦';
     position: absolute;
     color: var(--accent);
     font-size: 11px;
     line-height: 1;
   }
-  .main::before,
-  .pictures::before {
+  .main::before {
     top: 8px;
     left: 9px;
   }
-  .main::after,
-  .pictures::after {
+  .main::after {
     bottom: 8px;
     right: 9px;
   }
@@ -288,8 +284,9 @@
     font: 500 17px var(--fabric-serif);
     overflow-wrap: anywhere;
   }
+  /* the pictures stand alone, each in its own card (PictureStrip) */
   .pictures {
-    padding: 10px 10px 14px;
+    color: var(--text);
   }
 
   /* Phones: the photo and arrows at the top, the cards in a sheet below */

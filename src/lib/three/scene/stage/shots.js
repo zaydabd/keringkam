@@ -16,7 +16,7 @@ export const SHOTS = {
 // look at it, aimed at it (`at`), the cloth filling about half the frame.
 const FABRIC_SHOTS = {
   armchair: { eye: [0.0, 1.1, -0.55], at: [0.45, 0.6, -1.62] },
-  settee: { eye: [-0.7, 1.45, -3.7], at: [-0.8, 0.8, -4.9], fov: 45 },
+  settee: { eye: [-0.7, 1.45, -3.55], at: [-0.8, 0.8, -4.75], fov: 45 },
   table: { eye: [-0.3, 1.45, -2.1], at: [-0.95, 0.35, -3.4] },
   'left-chair': { eye: [-0.55, 1.1, -3.35], at: [-1.6, 0.6, -4.0] },
   'right-chair': { eye: [-1.25, 1.1, -3.35], at: [-0.1, 0.6, -4.0] },

@@ -5,7 +5,7 @@
 //   <name>.preview.ktx2  long edge 512px  (loads first, ~tens of KB)
 //   <name>.ktx2          long edge 2048px (full quality, swapped in after)
 //   <name>.thumb.webp    long edge 360px (thumbnail for the index view)
-//   <name>.photo.webp    long edge 1200px, cut to its crop box (the photo that floats out in a
+//   <name>.photo.webp    long edge 2400px, cut to its crop box (the photo that floats out in a
 //                        fabric's view, components/interior/FabricPanel.svelte)
 // plus manifest.json with each image's group, pixel size, detail areas and crop box (the opaque
 // rectangle inside the cut-out, for cloth that must not show the transparent margin).
@@ -23,7 +23,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SRC_DIR = path.join(root, 'src/assets/textures/fabrics');
 const OUT_DIR = path.join(root, 'src/assets/textures/fabrics-ktx2');
 
-const PHOTO_EDGE = 1200; // the floating photo's long edge in pixels (about twice its height on screen)
+const PHOTO_EDGE = 2400; // the photo's long edge in pixels (sharp at full width on a 2x screen)
 
 export const SIZES = [
   { suffix: '.preview', maxSize: 512 },
@@ -93,7 +93,7 @@ async function main() {
         const box = { left: Math.round(crop.u0 * width), top: Math.round(crop.v0 * height) };
         box.width = Math.max(1, Math.round(crop.u1 * width) - box.left);
         box.height = Math.max(1, Math.round(crop.v1 * height) - box.top);
-        await sharp(src).extract(box).resize(PHOTO_EDGE, PHOTO_EDGE, { fit: 'inside', withoutEnlargement: true }).webp({ quality: 72, alphaQuality: 80 }).toFile(photo);
+        await sharp(src).extract(box).resize(PHOTO_EDGE, PHOTO_EDGE, { fit: 'inside', withoutEnlargement: true }).webp({ quality: 85, alphaQuality: 85 }).toFile(photo);
       }
 
       // A small WebP thumbnail for the index view.

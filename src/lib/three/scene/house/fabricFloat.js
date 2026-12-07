@@ -1,6 +1,6 @@
 // A fabric's view (stage/shots.js 'fabric-<name>'): its cloth lifts off the furniture and floats
 // to the left of the screen, where the page leaves room for it (setBox: FabricPanel.svelte's empty
-// box), and hangs there from a wooden pole, straight, in soft folds that sway a little. Leaving
+// box), and hangs there over a wooden pole, its top end down behind it, straight, in soft folds that sway a little. Leaving
 // the view, it floats back down onto its piece, and the pole slides away.
 //
 // The cloth in flight is a copy of the settled mesh (house/fabricLoader.js): the same triangles,
@@ -28,6 +28,7 @@ const FILL = 0.94; // of the page's box the pole and cloth fill
 const POLE = { radius: 0.02, overhang: 0.07, knob: 0.032, segments: 14 }; // past each side of the cloth; the round knob at each end
 const GAP = 0.003; // m between the pole and the cloth over it
 const FOLD = { width: 0.16, top: 0.014, bottom: 0.06, gather: 0.9, settle: 0.1 }; // a fold's width; its depth at the top and at the hem; the width kept; m below the pole they take to form
+const WRAP = { tail: 0.12, flare: 0.006 }; // m of the top end hanging behind the pole (it goes over the pole to the front); how far its edge stands off
 const HEM = 0.018; // m: how uneven the hem is
 const SWAY = { seconds: 5.5, swing: 0.022, ripple: 0.006, side: 0.006 }; // one sway; how far the hem swings back and forth, the ripple running across, the side drift (m)
 const POLE_COLOUR = [1.0, 0.97, 0.93]; // its part colour (the ink tells it from the cloth by this: style/toon.js)
@@ -62,29 +63,39 @@ function frontFacing(index, onPhoto) {
 
 /**
  * Each point's place on the hanging cloth, still (x, y, z in the cloth's metres, the pole's axis at
- * the origin), and how far down it is (0 at the top edge, 1 at the hem). The photo's top edge lies
- * over the pole and the rest falls in front of it, gathered into folds that deepen towards the hem.
+ * the origin), how far down the front it is (0 at the pole, 1 at the hem) and the front's length. Like
+ * a scarf over a rail: the photo's top end hangs behind the pole (WRAP.tail), goes over it, and the
+ * rest falls in front, gathered into folds that deepen towards the hem.
  */
 function hangShape(onPhoto, [w, l]) {
   const n = onPhoto.length / 2;
   const rest = new Float32Array(n * 3);
   const down = new Float32Array(n);
   const R = POLE.radius + GAP;
-  const over = (R * Math.PI) / 2; // the length that lies over the pole, from its top to its front
+  const over = WRAP.tail + Math.PI * R; // the top end: down behind the pole, then over it to its front
+  const hanging = l - over; // what falls in front
   const folds = Math.max(2, Math.round(w / FOLD.width));
   for (let i = 0; i < n; i++) {
     const a = onPhoto[i * 2];
     const s = (1 - onPhoto[i * 2 + 1]) * l; // m from the top edge, along the cloth
-    down[i] = s / l;
     let y, z;
-    if (s < over) {
-      const turn = Math.PI / 2 - s / R;
+    if (s < WRAP.tail) {
+      // Behind the pole, the top edge at the bottom, standing off it a little more towards the edge.
+      const k = 1 - s / WRAP.tail;
+      y = -WRAP.tail * k;
+      z = -R - WRAP.flare * k * k * (0.6 + 0.4 * Math.sin(a * 9.1 + 0.4));
+      down[i] = 0;
+    } else if (s < over) {
+      // Over the pole, from its back to its front.
+      const turn = (s - WRAP.tail) / R;
       y = R * Math.sin(turn);
-      z = R * Math.cos(turn);
+      z = -R * Math.cos(turn);
+      down[i] = 0;
     } else {
       const below = s - over;
+      down[i] = below / hanging; // the sway and the flight's lead go by this
       const formed = THREE.MathUtils.smoothstep(below, 0, FOLD.settle);
-      const depth = (FOLD.top + (FOLD.bottom - FOLD.top) * (below / (l - over))) * formed;
+      const depth = (FOLD.top + (FOLD.bottom - FOLD.top) * down[i]) * formed;
       y = -below - HEM * down[i] ** 4 * (0.5 + 0.5 * Math.sin(a * 7.3 + 1.1));
       // Folds of uneven size: a second, smaller wave on the first.
       const wave = 0.75 * Math.sin(a * folds * Math.PI * 2 + 0.7) + 0.25 * Math.sin(a * folds * Math.PI * 4.6 + 2.1);
@@ -95,7 +106,7 @@ function hangShape(onPhoto, [w, l]) {
     rest[i * 3 + 1] = y;
     rest[i * 3 + 2] = z;
   }
-  return { rest, down };
+  return { rest, down, hanging };
 }
 
 /** The pole for a cloth `width` wide, along x in the cloth's metres: a round rod with a knob at each end. */
@@ -173,9 +184,9 @@ export function createFabricFloat({ scene, camera, canvas, fabrics, wood }) {
     const W = canvas.clientWidth || 1;
     const H = canvas.clientHeight || 1;
     const b = box ?? { x: W * 0.06, y: H * 0.12, width: W * 0.3, height: H * 0.72 };
-    const [w, l] = f.size;
+    const [w] = f.size;
     const wide = w + 2 * (POLE.overhang + POLE.knob);
-    const tall = l + HEM + 2 * POLE.knob;
+    const tall = Math.max(f.hanging, WRAP.tail) + HEM + 2 * POLE.knob;
     const perPx = (2 * DEPTH * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))) / H; // camera-space m per CSS pixel at DEPTH
     const scale = Math.min(b.width / wide, b.height / tall) * FILL * perPx;
     return {

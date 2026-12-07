@@ -17,7 +17,7 @@ export const PLAN = {
   dado: 0.85,
   hangings: { z: -3.2, y: 1.52, size: 0.27 },
   plate: { x: 0.38, y: 1.78, r: 0.15 },
-  settee: { x: -0.8, z: -5.08, ry: 0, w: 1.45, d: 0.55, back: 1.0, settee: true },
+  settee: { x: -0.8, z: -4.93, ry: 0, w: 1.45, d: 0.55, back: 1.0, settee: true },
   chairs: [
     { x: -1.85, z: -4.0, ry: Math.PI / 2, w: 0.6, d: 0.55, back: 0.98 },
     { x: 0.15, z: -4.0, ry: -Math.PI / 2, w: 0.6, d: 0.55, back: 0.98 },
