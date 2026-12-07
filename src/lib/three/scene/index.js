@@ -205,6 +205,7 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
   // The blend (blend.js): painted shadows under things outside, and the outside's own bounce light.
   // Both switch at once (setLook); not in the clay theme or the debug views.
   const blend = clay || debug ? null : own(applyBlend({
+    renderer,
     casters: [...landscape.casters, ...house.outsideCasters],
     ground: {
       toonUp: [...landscape.ground.toonUp, ...house.outsideShadowed],
@@ -214,7 +215,7 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
     roots: [landscape.group, house.outsidePlants],
     materials: house.outsideMaterials,
     lawn: house.outsideGround?.color,
-    toSun: sun.userData.design, // painted once, for the sun as designed
+    toSun: sun.userData.toSun, // where the sun is now; painted again when it moves (setLook)
     look: looks,
   }));
   if (blend) console.info('[blend]', JSON.stringify(blend.stats));
@@ -580,6 +581,7 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
         hour = next.hour;
         time.set(hour); // the colours below follow it through their setAmount
         shadows.redraw('sun'); // it has moved
+        blend?.setSun(sun.userData.toSun); // and the painted shadows outside with it
         meterDue = !!meter; // checked again
       }
       post.takram?.setCover(next.clouds);

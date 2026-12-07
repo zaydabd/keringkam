@@ -22,7 +22,7 @@ frees everything on `destroy()`.
   materials (the room is never touched). Each returns its stats, and blend and tones also
   `set()` and `dispose()`:
   - `style/mix.js` (`applyMix`): one light and stronger colours outside.
-  - `style/blend.js` (`applyBlend`): painted shadows under things, and the outside's bounce light.
+  - `style/blend.js` (`applyBlend`): painted shadows under things, and the outside's bounce light. Painted again when the sun moves, on the graphics card (`style/shadowPaint.js`).
   - `style/tones.js` (`applyTones`): lighter tops on the crowns.
   They patch materials with `shared/shaderPatch.js`.
 - **wind/** and **effects/**: things that move or glow, added after the items are made:
