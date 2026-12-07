@@ -1,9 +1,14 @@
 # The scene
 
-`index.js` (`createScene`) sets up the renderer, adds the two items, runs the frame loop and
-frees everything on `destroy()`.
+`index.js` (`createScene`) sets up the renderer, adds the two items and the passes over them, runs
+the frame loop, takes the panels' changes (`setLook`, `setQuality`) and frees everything on
+`destroy()`. What follows the sun listens for it (`settings/timeOfDay.js` `onSun`), so setting the
+hour is one call.
 
-- **stage/**: what frames the scene. Lights, camera shots, controls and frame pacing.
+- **stage/**: what frames the scene. Lights (`lights.js`), the shadows (`shadows.js`: what casts,
+  from its maker's label, `../shadowLabel.js`, and when each light's are drawn), the camera's
+  shots and moves (`camera.js`, with `shots.js` and `controls.js`), the resolution and its pacing
+  (`resolution.js`) and the frame counter (`frameRate.js`).
 - **world/**: the shared layout. `PLAN` (the room), `HOUSE` (its shell), `SITE` and `WINDOW_EYE`
   (the riverside).
 - **Items.** Each one returns `{ group, update(t, dt), dispose() }`:
@@ -21,8 +26,11 @@ frees everything on `destroy()`.
   outside: passes that run once, after the items are made, over the outside's
   materials (the room is never touched). Each returns its stats, and blend and tones also
   `set()` and `dispose()`:
+  `style/outside.js` (`applyOutsideLook`) runs them in order:
   - `style/mix.js` (`applyMix`): one light and stronger colours outside.
-  - `style/blend.js` (`applyBlend`): painted shadows under things, and the outside's bounce light. Painted again when the sun moves, on the graphics card (`style/shadowPaint.js`).
+  - `style/blend.js` (`applyBlend`): painted shadows under things, and the outside's bounce light.
+    Each part reports its own (a riverside builder's `shadows`, the plants' and the garden's
+    places); painted again when the sun moves, on the graphics card (`style/shadowPaint.js`).
   - `style/tones.js` (`applyTones`): lighter tops on the crowns.
   They patch materials with `shared/shaderPatch.js`.
 - **wind/** and **effects/**: things that move or glow, added after the items are made:
@@ -41,6 +49,8 @@ frees everything on `destroy()`.
     own code there too. `?windcensus=s` logs every moving part after s seconds (the check for
     refactors).
   - `effects/leafBits.js`: small leaf bits blown off the plants in a strong push.
+  - `effects/index.js` (`createSunEffects`): the sun's effects below, the sun's disc and the
+    clouds' shade, with their Look sliders.
   - `effects/sunDust.js`: dust specks that show only in the sun's beams.
   - `effects/sunBounce.js`: the sun patches on the floor lighting the room around them.
   - `effects/curtainGlow.js`: curtains glowing with the sun behind them.
@@ -52,6 +62,7 @@ frees everything on `destroy()`.
 Shared by all of them:
 - `themes/`: colours and looks
 - `shared/`: `layers.js` (render layers), `shaderPatch.js` (patching a built material's shader),
+  `metrics.js` (the inspection metrics, `window.__interiorMetrics`),
   `stableShadows.js` (the sun's soft shadows, steady when the view turns), `perf.js` (the
   performance run, `?perf`), `debugMaterials.js` (the clay and flat looks)
 - `paint/core.js`: the brush tools

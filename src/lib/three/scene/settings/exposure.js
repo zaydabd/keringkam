@@ -32,3 +32,29 @@ export const OUTSIDE = 0.3;
 export function exposureFor(ev = 0, stops = 0) {
   return EXPOSURE.base * 2 ** (ev + stops);
 }
+
+/**
+ * The exposure in use (scene/index.js): `fixed` (?exposure=n) or the shot's and the slider's,
+ * easing to each new target. Returns { aim(ev, stops), step(dt, snap), value, target }: aim sets
+ * the target; step eases toward it once a frame (`snap`: go there at once).
+ */
+export function createExposure({ fixed = null, ev = 0, stops = 0 } = {}) {
+  let target = fixed ?? exposureFor(ev, stops);
+  let value = target;
+  return {
+    aim(ev, stops) {
+      target = fixed ?? exposureFor(ev, stops);
+    },
+    step(dt, snap = false) {
+      if (value === target) return;
+      value += (target - value) * (1 - Math.exp(-dt * EXPOSURE.ease));
+      if (Math.abs(value - target) < 0.002 || snap) value = target;
+    },
+    get value() {
+      return value;
+    },
+    get target() {
+      return target;
+    },
+  };
+}
