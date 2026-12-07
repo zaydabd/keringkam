@@ -69,11 +69,19 @@ export const OUTLINES = {
   full: { farInk: 1, creases: 1, seams: 1, wobble: 1, pressure: 1 },
 };
 
+/**
+ * Moving shadows (stage/shadows.js): on, the shadows of what moves in the wind (the curtains, the
+ * fabrics' loose ends, the plants) are drawn again every frame, for each light they cast for; off,
+ * a light's shadows are drawn only when something changes (the time of day, the fabrics arriving),
+ * so they stand still while the parts move.
+ */
+
 /** The settings the panel shows, in order, with their choices. */
 export const OPTIONS = {
   resolution: { label: 'Resolution', values: Object.fromEntries(Object.entries(RESOLUTIONS).map(([k, v]) => [k, v.label])) },
   ao: { label: 'Ambient occlusion', values: { off: 'Off', half: 'Half', auto: 'Auto', full: 'Full' } },
   shadows: { label: 'Shadows', values: { low: 'Low', high: 'High' } },
+  movingShadows: { label: 'Moving shadows', values: { off: 'Off', on: 'On' } },
   outlines: { label: 'Outlines', values: { off: 'Off', light: 'Light', full: 'Full' } },
   aa: { label: 'Anti-aliasing', values: { off: 'Off', auto: 'Auto', on: 'SMAA' } },
   textures: { label: 'Texture detail', values: { low: 'Low', high: 'High' }, reload: true },
@@ -87,9 +95,9 @@ export const OPTIONS = {
  * of the sharpness at 2x, measured).
  */
 export const PRESETS = {
-  low: { label: 'Low', resolution: '720p', ao: 'off', shadows: 'low', outlines: 'off', aa: 'auto', textures: 'low' },
-  medium: { label: 'Medium', resolution: '1080p', ao: 'half', shadows: 'high', outlines: 'light', aa: 'auto', textures: 'high' },
-  high: { label: 'High', resolution: '1080p', ao: 'auto', shadows: 'high', outlines: 'light', aa: 'auto', textures: 'high' },
+  low: { label: 'Low', resolution: '720p', ao: 'off', shadows: 'low', movingShadows: 'off', outlines: 'off', aa: 'auto', textures: 'low' },
+  medium: { label: 'Medium', resolution: '1080p', ao: 'half', shadows: 'high', movingShadows: 'on', outlines: 'light', aa: 'auto', textures: 'high' },
+  high: { label: 'High', resolution: '1080p', ao: 'auto', shadows: 'high', movingShadows: 'on', outlines: 'light', aa: 'auto', textures: 'high' },
 };
 export const DEFAULT_PRESET = 'high';
 

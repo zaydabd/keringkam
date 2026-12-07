@@ -172,6 +172,7 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
       const most = wind?.addCloth(meshes);
       if (most) console.info('[cloth]', JSON.stringify(most)); // m each moves at most
       for (const m of meshes ?? []) shadows.add(m); // after the wind: their shadows stir with them
+      console.info('[shadows] with the fabrics', JSON.stringify(shadows.stats));
     },
     onFabricsPlaced(stats) {
       if (!stats) return;
@@ -243,6 +244,7 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
   const shadows = own(createShadows(renderer, { sun, sky, side }));
   shadows.add(house.group);
   shadows.setWind(!!wind && looks.wind);
+  shadows.setMoving(Q.movingShadows === 'on'); // Graphics: Moving shadows (quality.js)
   console.info('[shadows]', JSON.stringify(shadows.stats));
   // ?windcensus: every moving part, a few seconds in (after the fabrics and the first compiles).
   if (wind && params.has('windcensus')) setTimeout(() => !destroyed && console.info('[windcensus]', JSON.stringify(wind.census())), 1000 * (Number(params.get('windcensus')) || 6)); // ?windcensus=s
@@ -613,6 +615,7 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
         side.shadow.mapSize.setScalar(S.side);
         shadows.redraw(); // three.js resizes each map on its next draw (WebGLShadowMap)
       }
+      shadows.setMoving(Q.movingShadows === 'on');
       width = 0; // resize() sizes every pass again: resolution, AO buffer, anti-aliasing
       resize();
       return { reload };
