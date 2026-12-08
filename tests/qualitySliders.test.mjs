@@ -12,10 +12,10 @@ test('reflection sliders default to 100 and are kept, clamped and rounded', () =
   assert.equal(normalise({ reflectTrees: 'x' }).reflectTrees, 100);
 });
 
-test('a moved slider makes the preset custom; the low preset halves the reflection', () => {
+test('a moved slider makes the preset custom; the low preset cuts the reflection', () => {
   assert.equal(presetOf(normalise({})), 'high');
   assert.equal(presetOf(normalise({ reflectTrees: 40 })), 'custom');
-  assert.equal(normalise({ resolution: '720p', ao: 'off', shadows: 'low', movingShadows: 'off', outlines: 'off', aa: 'auto', textures: 'low' }).reflectGrass, 50);
+  assert.equal(normalise({ resolution: '720p', ao: 'off', shadows: 'low', movingShadows: 'off', outlines: 'off', aa: 'auto', textures: 'low' }).reflectGrass, 20);
 });
 
 test('grass settings: High keeps the grass as designed, Low thins it, values are clamped', () => {
