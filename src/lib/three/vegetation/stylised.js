@@ -60,6 +60,7 @@ const FACE_SPREAD = 0.35;
 const SUN_YAW = Math.atan2(FOLIAGE_SUN.x, FOLIAGE_SUN.z);
 const SEEDS = 5; // seeds per plant, reused round the copies: each a different branching and leaf spread
 const POTHOS_SPACING = 0.35; // m between pothos along a ledge trough
+const WIND_REACH = 1.5; // m: more than any plant's tip sways in the strongest wind (a generous guess; it only keeps more drawn)
 
 // How each vertex attribute moves with a copy: points, directions, or view-space card offsets
 // (`corner`, in metres, which the model matrix does not scale); the wind's branch joints (a point
@@ -119,10 +120,11 @@ function copiesOf(entries, eye) {
  * pot: that plant was cancelled). `eye` picks each copy's level (null: all near). `layer` is
  * enabled on every mesh (the river's mirror). `shadow`: the lights the plants and pots cast for
  * (shadowLabel.js; none when not given): a leaf's shadow takes its card's shape and the wind's
- * move from its own material (scene/stage/shadows.js). Returns { group, stats, placed, dispose }; `placed`
+ * move from its own material (scene/stage/shadows.js). `chunk` (m, 0 = off): copies baked per square
+ * of that size instead of all in one mesh, so the ones out of view can be skipped. Returns { group, stats, placed, dispose }; `placed`
  * lists each copy as { kind: 'plant', id, at, height, radius } (m; the radius is its widest half).
  */
-export function buildFloraStylised(entries, { eye = null, layer, potColour = 'white', shadow = null } = {}) {
+export function buildFloraStylised(entries, { eye = null, layer, potColour = 'white', shadow = null, chunk = 0 } = {}) {
   const root = new THREE.Group();
   root.name = 'flora-stylised';
   if (shadow) labelShadow(root, shadow);
@@ -158,8 +160,17 @@ export function buildFloraStylised(entries, { eye = null, layer, potColour = 'wh
     stats.copies[`${id} ${lod}`] = (stats.copies[`${id} ${lod}`] ?? 0) + list.length;
     const parts = [];
     result.group.traverse((o) => o.isMesh && parts.push(o));
-    for (const part of parts) {
-      const baked = list.map((c) => {
+    // `chunk` > 0: the copies are baked per square of that many metres, so the camera skips the
+    // squares out of its view (three.js culls whole meshes) and the room's walls can hide some
+    // (stage/viewCull.js). 0: one mesh for all the copies.
+    const cells = new Map();
+    for (const c of list) {
+      const cell = chunk > 0 ? `${Math.floor(c.at[0] / chunk)},${Math.floor(c.at[2] / chunk)}` : '';
+      if (!cells.has(cell)) cells.set(cell, []);
+      cells.get(cell).push(c);
+    }
+    for (const [cell, cellList] of cells) for (const part of parts) {
+      const baked = cellList.map((c) => {
         const s = NATURAL_SIZE.has(id) ? 1 : c.height / top;
         q.setFromAxisAngle(up, c.yaw);
         // `squash` narrows a copy across (x, z) without lowering it; card corners follow the height.
@@ -179,8 +190,15 @@ export function buildFloraStylised(entries, { eye = null, layer, potColour = 'wh
       const geometry = baked.length > 1 ? mergeGeometries(baked) : baked[0];
       if (baked.length > 1) baked.forEach((g) => g.dispose());
       geometry.computeBoundingSphere();
+      // The sphere holds the points only: camera-facing cards reach their corner's length past
+      // their point, and the wind sways everything a little. Padded, so the camera's culling never
+      // drops a mesh with a card or a swaying tip still in view.
+      const corner = geometry.attributes.corner;
+      let reach = 0;
+      if (corner) for (let i = 0; i < corner.array.length; i++) reach = Math.max(reach, Math.abs(corner.array[i]));
+      geometry.boundingSphere.radius += reach * Math.SQRT2 + WIND_REACH;
       const mesh = new THREE.Mesh(geometry, part.material);
-      mesh.name = `${key} ${part.name}`;
+      mesh.name = `${key} ${part.name}${cell ? ` [${cell}]` : ''}`;
       mesh.frustumCulled = true;
       if (layer != null) mesh.layers.enable(layer);
       root.add(mesh);

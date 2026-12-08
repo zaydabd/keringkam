@@ -64,6 +64,7 @@ import { createTimeOfDay } from './settings/timeOfDay.js';
 import { NO_INK_LAYER, MIRROR_LAYER } from './shared/layers.js';
 import { SHOTS } from './stage/shots.js';
 import { createFrameCounter } from './stage/frameRate.js';
+import { createViewCull } from './stage/viewCull.js';
 import { createPost } from './post/post.js';
 import { createFabricFloat } from './house/fabricFloat.js';
 export { SHOTS, FABRIC_VIEWS } from './stage/shots.js';
@@ -238,6 +239,10 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
   scene.traverse((o) => o.isLight && o.layers.enable(MIRROR_LAYER)); // the river's mirror is lit like the view itself
   landscape.group.userData.noAO = true; // the view outside is too far for AO, and it moves
   scene.add(landscape.group);
+  // The outside's plants drawn only where the camera sees them: the room's walls hide most from
+  // inside (stage/viewCull.js). ?cull=off draws them all, to compare.
+  scene.updateMatrixWorld();
+  const viewCull = landscape.flora && params.get('cull') !== 'off' ? own(createViewCull({ roots: [landscape.flora] })) : null;
   if (flora === 'stylised') console.info('[flora] stylised', JSON.stringify({ outside: landscape.floraStats, room: house.stats.plants }));
   if (house.stats.garden) console.info('[garden]', JSON.stringify(house.stats.garden));
   if (debug) {
@@ -316,6 +321,7 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
     exposure.step(dt, !!rig.fixedLook);
     post.setExposure(exposure.value);
     camera.updateMatrixWorld();
+    viewCull?.update(camera);
     float.update(dt); // rides with the camera
     if (float.moving()) post.ao?.refresh(); // in flight while the view may hold still (the AO is worked out only when it moves)
     effects.setView(resolution.height * renderer.getPixelRatio(), camera.fov);
@@ -365,8 +371,10 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
       renderer, scene, camera, composer: post.composer, outline: post.outline, landscape, setShot: rig.setShot,
       get aoComputes() { return post.ao?.computes ?? null; }, // frames the AO was worked out (ao.js)
       stop: () => cancelAnimationFrame(frame),
+      viewCull,
       draw() {
         camera.updateMatrixWorld();
+        viewCull?.update(camera);
         post.setView();
         landscape.renderMirror(renderer, scene, camera);
         post.render(0);

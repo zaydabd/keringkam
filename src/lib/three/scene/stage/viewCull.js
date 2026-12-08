@@ -1,0 +1,104 @@
+// Draws the outside's plants only where the camera can see them (the user's ask, 2026-12-08:
+// "where I look through the camera is what I want to render"). three.js already skips a mesh
+// outside the camera's view; this also skips one the room's walls hide. From inside the room the
+// outside shows only through its window openings (PLAN.backWindows, PLAN.sideWindow), so each
+// opening, seen from the eye, makes a pyramid (a portal), and a mesh whose box reaches into none
+// of them is taken off the drawn layer until the camera moves again. The test is on boxes, so it
+// only ever keeps too much, never too little: nothing that would show is left out. The river's
+// mirror keeps every plant (its own layer, untouched), as its camera stands outside the room.
+// With the eye outside the room (walking out, the street views) every mesh stays drawn.
+// After .claude/skills/threejs-performance (culling what the camera cannot see).
+
+import * as THREE from 'three';
+import { PLAN } from '../world/plan.js';
+import { INK_LAYER } from '../shared/layers.js';
+
+// Metres added round each opening (the frames' reveal, rounding) and round each mesh's box (the
+// wind sways the crowns and the leaf cards face the camera, so their corners reach past the
+// points the box is made from). Both only make the test keep more.
+const OPENING_MARGIN = 0.05;
+const BOX_MARGIN = 2;
+
+/** The room's window openings as four world corners each, on the walls' inner faces. */
+export function roomOpenings(plan = PLAN, margin = OPENING_MARGIN) {
+  const R = plan.room;
+  const y1 = plan.window.y1 + margin;
+  const back = plan.backWindows.map((w) => {
+    const [x0, x1, y0] = [w.x0 - margin, w.x1 + margin, -margin];
+    return [[x0, y0, R.z0], [x1, y0, R.z0], [x1, y1, R.z0], [x0, y1, R.z0]];
+  });
+  const s = plan.sideWindow;
+  const [z0, z1, y0] = [s.z0 - margin, s.z1 + margin, s.y0 - margin];
+  const side = [[R.x1, y0, z0], [R.x1, y0, z1], [R.x1, y1, z1], [R.x1, y1, z0]];
+  return [...back, side].map((q) => q.map((p) => new THREE.Vector3(...p)));
+}
+
+/** Whether `eye` is inside the room (inside its walls, floor and ceiling). */
+export function insideRoom(eye, plan = PLAN) {
+  const R = plan.room;
+  return eye.x > R.x0 && eye.x < R.x1 && eye.z > R.z0 && eye.z < R.z1 && eye.y > 0 && eye.y < R.top;
+}
+
+/**
+ * The pyramid an opening (four corners) makes from `eye`: its four sides through the eye and the
+ * opening's plane itself, keeping what lies beyond it. A THREE.Frustum (the sixth plane repeats
+ * the fifth), so its intersectsBox does the test.
+ */
+export function portalFrustum(eye, corners) {
+  const mid = corners.reduce((a, p) => a.add(p), new THREE.Vector3()).multiplyScalar(1 / corners.length);
+  const beyond = mid.clone().addScaledVector(mid.clone().sub(eye).normalize(), 1); // a point just through the opening
+  const planes = corners.map((a, i) => {
+    const p = new THREE.Plane().setFromCoplanarPoints(eye, a, corners[(i + 1) % corners.length]);
+    return p.distanceToPoint(beyond) < 0 ? p.negate() : p;
+  });
+  const face = new THREE.Plane().setFromCoplanarPoints(corners[0], corners[1], corners[2]);
+  if (face.distanceToPoint(eye) > 0) face.negate();
+  return new THREE.Frustum(...planes, face, face.clone());
+}
+
+/**
+ * `roots`: the groups whose meshes are tested (they stand still: their boxes are measured once).
+ * Call update(camera) each frame after the camera moves; it works only when the eye has moved or
+ * turned. Returns { update, stats, dispose }; stats: { meshes, hidden }.
+ */
+export function createViewCull({ roots, plan = PLAN }) {
+  const meshes = [];
+  for (const root of roots) {
+    root.updateMatrixWorld(true);
+    root.traverse((o) => {
+      if (!o.isMesh || !o.layers.isEnabled(INK_LAYER)) return;
+      o.geometry.computeBoundingBox();
+      meshes.push({ mesh: o, box: o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld).expandByScalar(BOX_MARGIN) });
+    });
+  }
+  const openings = roomOpenings(plan);
+  const eye = new THREE.Vector3();
+  const last = new THREE.Vector3(NaN, NaN, NaN);
+  const stats = { meshes: meshes.length, hidden: 0 };
+  // The portals depend on the eye only (not where it looks): three.js's own culling handles the
+  // view's edges. So the test runs again only when the eye moves.
+  function update(camera) {
+    eye.setFromMatrixPosition(camera.matrixWorld);
+    if (eye.equals(last)) return;
+    last.copy(eye);
+    const inside = insideRoom(eye, plan);
+    const portals = inside ? openings.map((q) => portalFrustum(eye, q)) : [];
+    stats.hidden = 0;
+    for (const { mesh, box } of meshes) {
+      const seen = !inside || portals.some((p) => p.intersectsBox(box));
+      if (seen) mesh.layers.enable(INK_LAYER);
+      else {
+        mesh.layers.disable(INK_LAYER);
+        stats.hidden++;
+      }
+    }
+  }
+  return {
+    update,
+    stats,
+    /** Puts every mesh back on the drawn layer. */
+    dispose() {
+      for (const { mesh } of meshes) mesh.layers.enable(INK_LAYER);
+    },
+  };
+}

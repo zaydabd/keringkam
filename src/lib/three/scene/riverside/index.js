@@ -56,6 +56,11 @@ import { labelWind } from '../../windLabel.js';
 
 // metres a tree under the bridge's landing tries stepping away from it (design choice)
 const BRIDGE_STEPS = [3, 6, 9, 12, 15, 18, 21];
+// m: the outside's plants are baked per square this size (vegetation/stylised.js `chunk`), so the
+// view and the room's walls skip most squares (stage/viewCull.js). Measured 2026-12-08 at the seat:
+// 30 m squares GPU 9.8 ms, CPU most; 60 m GPU 9.5 ms, CPU 6.7 ms (one mesh: 17.2 and 4.5 ms);
+// 50 m strips along the river GPU 12.3 ms, CPU 6.3 ms. More squares, more draw calls.
+const FLORA_CHUNK = 60;
 
 export { SITE };
 /** The mirrored camera of the river draws this layer: the outside without the water. Lights must be on it too. */
@@ -363,7 +368,7 @@ export function createRiverside({ gradientMap, seed = 0, fog, haze = OUTSIDE_THE
     reports.layout = marks.counts;
     for (let i = floraEntries.length - 1; i >= 0; i--) if (floraEntries[i].kind === 'tree') floraEntries.splice(i, 1);
   }
-  const stylised = flora === 'stylised' ? buildFloraStylised(floraEntries, { eye: WINDOW_EYE, layer: MIRROR_LAYER }) : null;
+  const stylised = flora === 'stylised' ? buildFloraStylised(floraEntries, { eye: WINDOW_EYE, layer: MIRROR_LAYER, chunk: FLORA_CHUNK }) : null;
   if (stylised) group.add(stylised.group);
   // ?flora=stylised: the far bank covered in grass like fur (fur.js), over its dark-green ground
   // (grass.js FAR_GRASS_GROUND). One instanced draw, after the budget like the plants. Layer 1: the
@@ -408,6 +413,8 @@ export function createRiverside({ gradientMap, seed = 0, fog, haze = OUTSIDE_THE
     },
     /** The sun's disc (sunDisc.js; its update(light) each frame), or null. */
     sunDisc,
+    /** ?flora=stylised: the plants' group (baked per FLORA_CHUNK square), or null: the view's culling (stage/viewCull.js). */
+    flora: stylised?.group ?? null,
     /** ?flora=stylised: { copies, triangles, meshes } of the plants, or null. */
     floraStats: stylised?.stats ?? null,
     /** Moves the water and what floats on it. t in seconds (dt unused). */
