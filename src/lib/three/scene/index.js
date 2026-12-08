@@ -44,7 +44,7 @@ import { createRiverside, OBJECTS } from './riverside/index.js';
 import { createHouse } from './house/index.js';
 import { createMeter } from './post/meter.js';
 import { createExposure } from './settings/exposure.js';
-import { OPTIONS, SHADOWS, TEXTURES, normalise } from './settings/quality.js';
+import { OPTIONS, OUTLINES, SHADOWS, TEXTURES, TREE_REACH, normalise } from './settings/quality.js';
 import { createPerfRun } from './shared/perf.js';
 import { createMetrics } from './shared/metrics.js';
 import { INTERIOR_THEME, OUTSIDE_THEME, CLAY_LOOK } from './themes/index.js';
@@ -90,6 +90,19 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
     grassKey = key;
     const drawn = landscape.setGrass?.({ detail: q.grassDetail, density: q.grassDensity / 100 });
     if (debug && drawn) console.info('[grass]', JSON.stringify(drawn));
+  }
+  // Graphics: the Kuching trees' sliders (quality.js treeDetail, treeLeaves; riverside/index.js
+  // setTrees), redone only when one changed (Tree leaves rewrites their leaf cards). With no ink on
+  // the view outside (Outlines Light), the trees past the ink's fade are left out of the edge
+  // buffer: their lines were 0 there anyway.
+  let treeKey = null;
+  function applyTrees(q) {
+    post.outline.setSkip(OUTLINES[q.outlines]?.farInk === 0 ? landscape.farTreeMeshes ?? [] : []);
+    const key = [q.treeDetail, q.treeLeaves].join();
+    if (key === treeKey) return;
+    treeKey = key;
+    const drawn = landscape.setTrees?.({ fullUpTo: q.treeDetail >= TREE_REACH ? Infinity : q.treeDetail, leaves: q.treeLeaves / 100 });
+    if (debug && drawn) console.info('[trees]', JSON.stringify(drawn));
   }
   const startedAt = performance.now();
   const params = sceneOptions();
@@ -274,6 +287,7 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
 
   // Post-processing (post/post.js).
   const post = own(createPost(renderer, scene, camera, { theme: THEME, outsideGrade: looks.mix ? OUTSIDE_THEME.grade : null, quality: Q, params, off, debug, clay, stage, seed, inkMask: house.inkMask, sun, sky: landscape.group.getObjectByName('sky') }));
+  applyTrees(Q); // after the post: it sets the ink pass's skipped trees
   wind?.patchOverrides(post.outline.overrides); // the ink's lines move with what they outline
   // The sun's effects (effects/index.js): dust in the beams, the curtains' glow, the floor's
   // bounce, the sun's disc and the clouds' shade.
@@ -432,6 +446,7 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
       const n = normalise(next);
       landscape.setReflection?.({ trees: n.reflectTrees / 100, grass: n.reflectGrass / 100 }); // Graphics: the reflection's sliders
       applyGrass(n);
+      applyTrees(n);
       // Only the sliders (or a live setting) moved: nothing else to redo (they change as they are dragged).
       if (Object.keys(OPTIONS).every((k) => OPTIONS[k].live || n[k] === Q[k])) {
         Object.assign(Q, n);
