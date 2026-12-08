@@ -115,8 +115,9 @@ export function buildFarFur(bank, { seed = 0, material, density = 1, cel = null 
 // The river's reflection takes a thinned copy of the grass (the user's ask, 2026-12-08: the
 // reflection's budget goes to the trees, the grass gets less): one blade in `every`, each `widen`
 // times wider so the bank still reads as covered, `seg` segments a blade. The ripples blur it.
-// About 2.2 M triangles in the reflection before, about 0.12 M after.
-export const MIRROR_FUR = { every: 6, widen: 2.4, seg: 1 };
+// About 2.2 M triangles in the reflection before, about 0.12 M with every 6; the user then set it to a fifth
+// of that (every 30, about 0.025 M, 2026-12-08). The Graphics panel's Reflected grass takes part of these.
+export const MIRROR_FUR = { every: 30, widen: 2.4, seg: 1 };
 
 /** A mirror-only copy of the blades (see MIRROR_FUR); its layers are set by the caller. */
 function mirrorFur(matrices, colours, proxies, material, M = MIRROR_FUR) {

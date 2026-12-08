@@ -90,7 +90,7 @@ export const OPTIONS = {
 /**
  * The panel's sliders, in percent: how much of the river's reflection is drawn (riverside/index.js
  * setReflection). 100 is the reflection as designed (about 0.64 M triangles of lite trees and
- * bushes, 0.12 M of grass, 2026-12-08); lower drops whole copies or blades at random, 0 none.
+ * bushes, 0.025 M of grass, 2026-12-08); lower drops whole copies or blades at random, 0 none.
  */
 export const SLIDERS = {
   reflectTrees: { label: 'Reflected trees and bushes', min: 0, max: 100, step: 5 },
