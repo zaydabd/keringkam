@@ -66,6 +66,22 @@ function frontFacing(index, onPhoto) {
 }
 
 /**
+ * The radius the cloth goes over the pole at. Its points lie only every few centimetres along it,
+ * and the cloth is straight between them: laid at the pole's own radius, the straight bits cut
+ * through the pole's top (it showed in front of the cloth). So it goes round a little wider, enough
+ * that the middle of the longest straight bit still clears the pole by GAP.
+ */
+function wrapRadius(onPhoto, l) {
+  const along = [...new Set(Array.from({ length: onPhoto.length / 2 }, (_, i) => Math.round(onPhoto[i * 2 + 1] * 1e5)))].sort((a, b) => a - b);
+  let step = 0;
+  for (let k = 1; k < along.length; k++) step = Math.max(step, ((along[k] - along[k - 1]) / 1e5) * l);
+  const clear = POLE.radius + GAP;
+  let R = clear;
+  while (R * Math.cos(step / (2 * R)) < clear && R < 4 * clear) R += 0.0005;
+  return R;
+}
+
+/**
  * Each point's place on the hanging cloth, still (x, y, z in the cloth's metres, the pole's axis at
  * the origin), how far down the front it is (0 at the pole, 1 at the hem) and the front's length. Like
  * a scarf over a rail: a quarter of it (the photo's top end) hangs behind the pole, goes over it,
@@ -75,7 +91,7 @@ function hangShape(onPhoto, [w, l]) {
   const n = onPhoto.length / 2;
   const rest = new Float32Array(n * 3);
   const down = new Float32Array(n);
-  const R = POLE.radius + GAP;
+  const R = wrapRadius(onPhoto, l);
   const hanging = l * WRAP.front; // what falls in front
   const tail = Math.max(0, l - hanging - Math.PI * R); // what hangs behind
   const over = tail + Math.PI * R; // the top end: down behind the pole, then over it to its front
