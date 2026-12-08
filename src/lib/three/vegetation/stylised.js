@@ -138,7 +138,11 @@ export function buildFloraStylised(entries, { eye = null, layer, potColour = 'wh
       const result = c.plant.create({ seed, lod, leaves: c.leaves }); // `leaves`: a factor on the leaf clumps' size, where the plant takes one
       result.group.updateMatrixWorld(true);
       const box = new THREE.Box3().setFromObject(result.group);
-      models.set(key, { result, top: box.max.y, spread: Math.max(box.max.x - box.min.x, box.max.z - box.min.z) / 2, list: [] });
+      // With a mirror layer, a plant that has a lite version (fewer triangles, kuchingTree.js) shows
+      // that one in the mirror and its full one only in the view: the river's reflection is
+      // blurred by its ripples (the user's ask, 2026-12-08).
+      const lite = layer != null && c.plant.lite ? c.plant.create({ seed, lod, leaves: c.leaves, lite: true }) : null;
+      models.set(key, { result, lite, top: box.max.y, spread: Math.max(box.max.x - box.min.x, box.max.z - box.min.z) / 2, list: [] });
     }
     models.get(key).list.push(c);
   }
@@ -155,11 +159,14 @@ export function buildFloraStylised(entries, { eye = null, layer, potColour = 'wh
     }
   }
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), rot = new THREE.Matrix3();
-  for (const [key, { result, top, list }] of models) {
+  for (const [key, { result, lite, top, list }] of models) {
     const [id, , lod] = key.split('|');
     stats.copies[`${id} ${lod}`] = (stats.copies[`${id} ${lod}`] ?? 0) + list.length;
+    // [part, where it shows]: 'both' (the view, and the mirror layer when given), 'view' or 'mirror'.
     const parts = [];
-    result.group.traverse((o) => o.isMesh && parts.push(o));
+    result.group.traverse((o) => o.isMesh && parts.push([o, lite ? 'view' : 'both']));
+    lite?.group.updateMatrixWorld(true);
+    lite?.group.traverse((o) => o.isMesh && parts.push([o, 'mirror']));
     // `chunk` > 0: the copies are baked per square of that many metres, so the camera skips the
     // squares out of its view (three.js culls whole meshes) and the room's walls can hide some
     // (stage/viewCull.js). 0: one mesh for all the copies.
@@ -169,7 +176,7 @@ export function buildFloraStylised(entries, { eye = null, layer, potColour = 'wh
       if (!cells.has(cell)) cells.set(cell, []);
       cells.get(cell).push(c);
     }
-    for (const [cell, cellList] of cells) for (const part of parts) {
+    for (const [cell, cellList] of cells) for (const [part, shows] of parts) {
       const baked = cellList.map((c) => {
         const s = NATURAL_SIZE.has(id) ? 1 : c.height / top;
         q.setFromAxisAngle(up, c.yaw);
@@ -198,15 +205,17 @@ export function buildFloraStylised(entries, { eye = null, layer, potColour = 'wh
       if (corner) for (let i = 0; i < corner.array.length; i++) reach = Math.max(reach, Math.abs(corner.array[i]));
       geometry.boundingSphere.radius += reach * Math.SQRT2 + WIND_REACH;
       const mesh = new THREE.Mesh(geometry, part.material);
-      mesh.name = `${key} ${part.name}${cell ? ` [${cell}]` : ''}`;
+      mesh.name = `${key} ${part.name}${shows === 'mirror' ? ' (lite)' : ''}${cell ? ` [${cell}]` : ''}`;
       mesh.frustumCulled = true;
-      if (layer != null) mesh.layers.enable(layer);
+      if (shows === 'mirror') mesh.layers.set(layer);
+      else if (shows === 'both' && layer != null) mesh.layers.enable(layer);
       root.add(mesh);
       disposables.push(geometry);
       stats.triangles += (geometry.index ? geometry.index.count : geometry.attributes.position.count) / 3;
       stats.meshes++;
     }
     disposables.push(result); // its materials (and its own geometries)
+    if (lite) disposables.push(lite);
   }
 
   // Planters and the plant stand: plain boxes, the neutral grey of unglazed pots.

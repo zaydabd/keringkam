@@ -535,7 +535,15 @@ export function writeBranches(writer, branches, species, { radial } = {}) {
   return tris;
 }
 
-export function createTree({ seed = 1, kind = 'birch', species = TREE_SPECIES[kind] } = {}) {
+/**
+ * `lite`: the same tree (the same seed, branches and crown) with fewer triangles, for the river's
+ * reflection (scene/riverside/water.js), where the ripples blur it: no extra rings on the limbs,
+ * a quarter of the sides round each limb (at least LITE.minSides), and leaf cards LITE.card times
+ * bigger, so fewer cover the clumps as fully (count = density·4πr²/card²).
+ */
+export const LITE = { sides: 0.25, minSides: 3, card: 1.6 };
+export function createTree({ seed = 1, kind = 'birch', species: given = TREE_SPECIES[kind], lite = false } = {}) {
+  const species = lite ? { ...given, foliage: { ...given.foliage, card: given.foliage.card * LITE.card } } : given;
   // One random stream: the branches, then the leaf cards.
   const rand = mulberry32(seed);
   const stems = createMeshWriter({ wind: true });
@@ -545,8 +553,17 @@ export function createTree({ seed = 1, kind = 'birch', species = TREE_SPECIES[ki
   for (const b of branches) stats.levels[b.level]++;
   const clumps = clumpsOf(branches, species);
   const centres = clumps.map((c) => c.centre);
-  shapeBranches(branches, species);
-  stats.triangles.stems += writeBranches(stems, branches, species);
+  shapeBranches(branches, species, { detail: lite ? 0 : 1 });
+  // Lite: every other ring along each limb above the trunk (the first and last kept), so the
+  // limbs keep their path; the trunk keeps all of its rings (its buttress lobes follow them).
+  if (lite) for (const br of branches) {
+    if (br.level === 0 || br.points.length <= 3) continue;
+    const keep = (_, i, all) => i % 2 === 0 || i === all.length - 1;
+    br.points = br.points.filter(keep);
+    br.radii = br.radii.filter(keep);
+  }
+  const radial = lite ? (level) => Math.max(LITE.minSides, Math.round(species.levels[level].radial * LITE.sides)) : undefined;
+  stats.triangles.stems += writeBranches(stems, branches, species, { radial });
 
   // ---- Foliage, after the branches are final (method: research/CREDITS.md, "Stylised foliage").
   // A few large clumps sit at the ends of the outer twigs; close ones merge. Each clump is a
