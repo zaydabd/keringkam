@@ -31,7 +31,8 @@ export function floraMode(params) {
 }
 
 // The oak bush preset (vegetation/tree.js) as a plant: one level of detail, used near and far.
-const oakBush = { id: 'oakBush', label: 'Oak bush', create: ({ seed }) => createTree({ seed, kind: 'oakBush' }), switchAt: Infinity };
+// `lite`: the same bush with fewer triangles, for the river's reflection (tree.js LITE).
+const oakBush = { id: 'oakBush', label: 'Oak bush', lite: true, create: ({ seed, lite = false }) => createTree({ seed, kind: 'oakBush', lite }), switchAt: Infinity };
 
 // Layout group → plant. Groups not listed (the rubber plant, trailing markers, grass, fern, the
 // window vines that already exist) get nothing.

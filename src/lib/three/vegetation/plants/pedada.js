@@ -115,11 +115,11 @@ function trisOf(geometry) {
   return (geometry.index ? geometry.index.count : geometry.attributes.position.count) / 3;
 }
 
-function createNear(seed) {
-  const tree = createTree({ seed, kind: 'pedada', species: PEDADA_SPECIES });
+function createNear(seed, lite = false) {
+  const tree = createTree({ seed, kind: 'pedada', species: PEDADA_SPECIES, lite });
   const stems = tree.group.getObjectByName('branches');
   const writer = createMeshWriter({ wind: true }); // the roots keep still (no branch), but the merge needs the tree's attributes
-  const rootTris = addRoots(writer, seed, { count: 70, radial: 6, sections: 4, branched: true });
+  const rootTris = addRoots(writer, seed, lite ? { count: 35, radial: 3, sections: 2, branched: false } : { count: 70, radial: 6, sections: 4, branched: true });
   mergeRootsInto(stems, writer);
   tree.group.name = 'pedada near';
   const s = tree.stats;
@@ -225,7 +225,9 @@ function createFar(seed) {
 export const plant = {
   id: 'pedada',
   label: 'Pedada (mangrove)',
-  create: ({ seed = 1, lod = 'near' } = {}) => (lod === 'far' ? createFar(seed) : createNear(seed)),
+  // `lite`: the near tree with fewer triangles (tree.js LITE, half the roots), for the river's reflection.
+  lite: true,
+  create: ({ seed = 1, lod = 'near', lite = false } = {}) => (lod === 'far' ? createFar(seed) : createNear(seed, lite)),
   switchAt: 60, // guess; tune
   target: [0, 6, 0],
   distance: 35,

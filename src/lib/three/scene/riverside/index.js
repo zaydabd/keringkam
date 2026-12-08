@@ -382,10 +382,10 @@ export function createRiverside({ gradientMap, seed = 0, fog, haze = OUTSIDE_THE
     furMaterial = cel ? createGrassBladeMaterial(cel) : toon({ side: THREE.DoubleSide });
     if (cel) disposables.push(furMaterial);
     const fur = buildFarFur(reports.farbank, { seed, material: furMaterial, cel });
-    fur.mesh.layers.set(NO_INK_LAYER);
-    fur.mesh.layers.enable(MIRROR_LAYER);
-    disposables.push(fur.mesh.geometry);
-    group.add(fur.mesh);
+    fur.mesh.layers.set(NO_INK_LAYER); // the view only: the mirror takes the thinned copy (fur.js MIRROR_FUR)
+    fur.mirror.layers.set(MIRROR_LAYER);
+    disposables.push(fur.mesh.geometry, fur.mirror.geometry);
+    group.add(fur.mesh, fur.mirror);
     reports.farFur = { stats: fur.stats };
   }
 

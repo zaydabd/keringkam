@@ -109,5 +109,29 @@ export function buildFarFur(bank, { seed = 0, material, density = 1, cel = null 
   mesh.name = 'farFur';
   stats.blades = matrices.length;
   stats.triangles = matrices.length * S.seg * 2;
-  return { mesh, stats };
+  return { mesh, stats, mirror: mirrorFur(matrices, colours, cel ? proxies : null, material) };
+}
+
+// The river's reflection takes a thinned copy of the grass (the user's ask, 2026-12-08: the
+// reflection's budget goes to the trees, the grass gets less): one blade in `every`, each `widen`
+// times wider so the bank still reads as covered, `seg` segments a blade. The ripples blur it.
+// About 2.2 M triangles in the reflection before, about 0.12 M after.
+export const MIRROR_FUR = { every: 6, widen: 2.4, seg: 1 };
+
+/** A mirror-only copy of the blades (see MIRROR_FUR); its layers are set by the caller. */
+function mirrorFur(matrices, colours, proxies, material, M = MIRROR_FUR) {
+  const S = FAR_FUR.stroke;
+  const keep = matrices.map((_, j) => j).filter((j) => j % M.every === 0);
+  const geometry = bladeGeometry({ seg: M.seg, width: S.width * M.widen, bend: S.comb, tipLight: S.tip });
+  if (proxies) geometry.setAttribute('proxyNormal', new THREE.InstancedBufferAttribute(new Float32Array(keep.flatMap((j) => proxies.slice(j * 3, j * 3 + 3))), 3));
+  const mesh = new THREE.InstancedMesh(geometry, material, keep.length);
+  keep.forEach((j, i) => {
+    mesh.setMatrixAt(i, matrices[j]);
+    mesh.setColorAt(i, colours[j]);
+  });
+  mesh.instanceMatrix.needsUpdate = true;
+  if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+  mesh.frustumCulled = false;
+  mesh.name = 'farFur (mirror)';
+  return mesh;
 }

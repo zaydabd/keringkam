@@ -538,10 +538,11 @@ export function writeBranches(writer, branches, species, { radial } = {}) {
 /**
  * `lite`: the same tree (the same seed, branches and crown) with fewer triangles, for the river's
  * reflection (scene/riverside/water.js), where the ripples blur it: no extra rings on the limbs,
- * a quarter of the sides round each limb (at least LITE.minSides), and leaf cards LITE.card times
- * bigger, so fewer cover the clumps as fully (count = density·4πr²/card²).
+ * a quarter of the sides round each limb (at least LITE.minSides), no twigs (the finest level,
+ * inside the leaf clumps), and leaf cards LITE.card times bigger, so fewer cover the clumps as fully
+ * (count = density·4πr²/card²). About half the full tree's triangles go into a third (2026-12-08).
  */
-export const LITE = { sides: 0.25, minSides: 3, card: 1.6 };
+export const LITE = { sides: 0.25, minSides: 3, card: 2.2 };
 export function createTree({ seed = 1, kind = 'birch', species: given = TREE_SPECIES[kind], lite = false } = {}) {
   const species = lite ? { ...given, foliage: { ...given.foliage, card: given.foliage.card * LITE.card } } : given;
   // One random stream: the branches, then the leaf cards.
@@ -563,7 +564,8 @@ export function createTree({ seed = 1, kind = 'birch', species: given = TREE_SPE
     br.radii = br.radii.filter(keep);
   }
   const radial = lite ? (level) => Math.max(LITE.minSides, Math.round(species.levels[level].radial * LITE.sides)) : undefined;
-  stats.triangles.stems += writeBranches(stems, branches, species, { radial });
+  const finest = species.levels.length - 1;
+  stats.triangles.stems += writeBranches(stems, lite && finest >= 2 ? branches.filter((br) => br.level < finest) : branches, species, { radial });
 
   // ---- Foliage, after the branches are final (method: research/CREDITS.md, "Stylised foliage").
   // A few large clumps sit at the ends of the outer twigs; close ones merge. Each clump is a
