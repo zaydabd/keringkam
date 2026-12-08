@@ -28,6 +28,12 @@ test('a box on the eye side of a window is never seen through it', () => {
   assert.ok(seen(box(-0.475, -40)), 'out over the river');
 });
 
+test("the right wall's window counts as shut (its curtain is always drawn)", () => {
+  assert.equal(roomOpenings().length, 3, 'the three back windows only');
+  const seen = seenFrom(new THREE.Vector3(0, 0.9, 0));
+  assert.ok(!seen(box(8, -2)), 'outside the right wall, only through the side window');
+});
+
 test('outside the room nothing is tested', () => {
   assert.ok(!insideRoom(new THREE.Vector3(0, 1, -8)));
   assert.ok(!insideRoom(new THREE.Vector3(0, 3, 0)));

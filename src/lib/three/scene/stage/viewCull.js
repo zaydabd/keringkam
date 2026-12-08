@@ -1,7 +1,8 @@
-// Draws the outside's plants only where the camera can see them (the user's ask, 2026-12-08:
-// "where I look through the camera is what I want to render"). three.js already skips a mesh
-// outside the camera's view; this also skips one the room's walls hide. From inside the room the
-// outside shows only through its window openings (PLAN.backWindows, PLAN.sideWindow), so each
+// Draws what is outside the room only where the camera can see it (the user's ask, 2026-12-08:
+// "where I look through the camera is what I want to render"): the far bank's plants, the garden
+// and the house's outside. three.js already skips a mesh outside the camera's view; this also
+// skips one the room's walls hide. From inside the room the outside shows only through the back
+// window openings (PLAN.backWindows; the right wall's window counts as shut, SIDE_OPEN), so each
 // opening, seen from the eye, makes a pyramid (a portal), and a mesh whose box reaches into none
 // of them is taken off the drawn layer until the camera moves again. The test is on boxes, so it
 // only ever keeps too much, never too little: nothing that would show is left out. The river's
@@ -13,14 +14,18 @@ import * as THREE from 'three';
 import { PLAN } from '../world/plan.js';
 import { INK_LAYER } from '../shared/layers.js';
 
-// Metres added round each opening (the frames' reveal, rounding) and round each mesh's box (the
-// wind sways the crowns and the leaf cards face the camera, so their corners reach past the
-// points the box is made from). Both only make the test keep more.
+// Metres added round each opening (the frames' reveal, rounding) and, by default, round each
+// mesh's box (the wind sways the crowns and the leaf cards face the camera, so their corners reach
+// past the points the box is made from; the far trees' cards are up to about 1.5 m). Both only make
+// the test keep more. A root may give its own box margin (the garden's cards are 0.2 m).
 const OPENING_MARGIN = 0.05;
+// The right wall's window (PLAN.sideWindow) has its curtain always drawn across (curtains.js), so
+// nothing outside shows through it (the user, 2026-12-08: "window is closed by the curtain").
+const SIDE_OPEN = false;
 const BOX_MARGIN = 2;
 
-/** The room's window openings as four world corners each, on the walls' inner faces. */
-export function roomOpenings(plan = PLAN, margin = OPENING_MARGIN) {
+/** The room's open windows as four world corners each, on the walls' inner faces. `side`: the right wall's too. */
+export function roomOpenings(plan = PLAN, margin = OPENING_MARGIN, side = SIDE_OPEN) {
   const R = plan.room;
   const y1 = plan.window.y1 + margin;
   const back = plan.backWindows.map((w) => {
@@ -29,8 +34,8 @@ export function roomOpenings(plan = PLAN, margin = OPENING_MARGIN) {
   });
   const s = plan.sideWindow;
   const [z0, z1, y0] = [s.z0 - margin, s.z1 + margin, s.y0 - margin];
-  const side = [[R.x1, y0, z0], [R.x1, y0, z1], [R.x1, y1, z1], [R.x1, y1, z0]];
-  return [...back, side].map((q) => q.map((p) => new THREE.Vector3(...p)));
+  const right = [[R.x1, y0, z0], [R.x1, y0, z1], [R.x1, y1, z1], [R.x1, y1, z0]];
+  return [...back, ...(side ? [right] : [])].map((q) => q.map((p) => new THREE.Vector3(...p)));
 }
 
 /** Whether `eye` is inside the room (inside its walls, floor and ceiling). */
@@ -57,18 +62,20 @@ export function portalFrustum(eye, corners) {
 }
 
 /**
- * `roots`: the groups whose meshes are tested (they stand still: their boxes are measured once).
+ * `roots`: the groups whose meshes are tested (they stand still: their boxes are measured once),
+ * each a group or [group, box margin in metres].
  * Call update(camera) each frame after the camera moves; it works only when the eye has moved or
  * turned. Returns { update, stats, dispose }; stats: { meshes, hidden }.
  */
 export function createViewCull({ roots, plan = PLAN }) {
   const meshes = [];
-  for (const root of roots) {
+  for (const entry of roots) {
+    const [root, margin = BOX_MARGIN] = Array.isArray(entry) ? entry : [entry];
     root.updateMatrixWorld(true);
     root.traverse((o) => {
-      if (!o.isMesh || !o.layers.isEnabled(INK_LAYER)) return;
+      if (!(o.isMesh || o.isPoints) || !o.layers.isEnabled(INK_LAYER) || !o.geometry?.attributes.position) return;
       o.geometry.computeBoundingBox();
-      meshes.push({ mesh: o, box: o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld).expandByScalar(BOX_MARGIN) });
+      meshes.push({ mesh: o, box: o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld).expandByScalar(margin) });
     });
   }
   const openings = roomOpenings(plan);

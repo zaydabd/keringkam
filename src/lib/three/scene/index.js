@@ -72,6 +72,10 @@ export { PLAN } from './world/plan.js';
 export { furnitureOverlaps } from './house/furniture.js';
 
 const THEME = INTERIOR_THEME;
+// m round each box of the garden and the house's outside in the view's culling (stage/viewCull.js):
+// their leaf cards are about 0.2 m and sway little (house/garden/garden.js), so less than the far
+// trees' 2 m. Only ever keeps more drawn.
+const NEAR_CULL_MARGIN = 0.5;
 
 export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate, quality, lookSwitches } = {}) {
   // The graphics settings (quality.js): the resolution, AO, shadows, anti-aliasing and texture
@@ -239,10 +243,12 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
   scene.traverse((o) => o.isLight && o.layers.enable(MIRROR_LAYER)); // the river's mirror is lit like the view itself
   landscape.group.userData.noAO = true; // the view outside is too far for AO, and it moves
   scene.add(landscape.group);
-  // The outside's plants drawn only where the camera sees them: the room's walls hide most from
-  // inside (stage/viewCull.js). ?cull=off draws them all, to compare.
+  // What is outside the room, drawn only where the camera sees it: the far bank's plants, the
+  // garden and the house's outside; the room's walls hide most of them from inside
+  // (stage/viewCull.js). ?cull=off draws them all, to compare.
   scene.updateMatrixWorld();
-  const viewCull = landscape.flora && params.get('cull') !== 'off' ? own(createViewCull({ roots: [landscape.flora] })) : null;
+  const cullRoots = [landscape.flora, house.outsidePlants && [house.outsidePlants, NEAR_CULL_MARGIN], house.outsideShell && [house.outsideShell, NEAR_CULL_MARGIN]].filter(Boolean);
+  const viewCull = cullRoots.length && params.get('cull') !== 'off' ? own(createViewCull({ roots: cullRoots })) : null;
   if (flora === 'stylised') console.info('[flora] stylised', JSON.stringify({ outside: landscape.floraStats, room: house.stats.plants }));
   if (house.stats.garden) console.info('[garden]', JSON.stringify(house.stats.garden));
   if (debug) {
