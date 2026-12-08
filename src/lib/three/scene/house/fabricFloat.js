@@ -30,7 +30,7 @@ const GROW = 1.25; // and then this much bigger: past the box, right and down, b
 const POLE = { radius: 0.02, overhang: 0.07, knob: 0.032, segments: 14 }; // past each side of the cloth; the round knob at each end
 const GAP = 0.003; // m between the pole and the cloth over it
 const FOLD = { width: 0.16, top: 0.014, bottom: 0.06, gather: 0.9, settle: 0.1 }; // a fold's width; its depth at the top and at the hem; the width kept; m below the pole they take to form
-const WRAP = { front: 0.75, flare: 0.012 }; // the share of the cloth's length in front of the pole (the rest goes over it and hangs behind); how far the back's edge stands off (m)
+const WRAP = { front: 0.75, flare: 0.012, inset: 0.06 }; // the share of the cloth's length in front of the pole (the rest goes over it and hangs behind); how far the back's edge stands off (m); how much narrower the back is than the front at its height
 const HEM = 0.018; // m: how uneven the hem is
 const SWAY = { seconds: 5.5, swing: 0.022, ripple: 0.006, side: 0.006 }; // one sway; how far the hem swings back and forth, the ripple running across, the side drift (m)
 const POLE_COLOUR = [1.0, 0.97, 0.93]; // its part colour (the ink tells it from the cloth by this: style/toon.js)
@@ -107,8 +107,11 @@ function hangShape(onPhoto, [w, l]) {
       z = R + depth * (0.5 + 0.5 * wave);
       y += depth * 0.35 * wave * down[i] ** 2; // the hem rises and falls with them
     }
-    const back = s < tail ? 1 - 0.04 * THREE.MathUtils.smoothstep(1 - s / tail, 0, 0.3) : 1; // the back a little narrower
-    rest[i * 3] = (a - 0.5) * w * back * (FOLD.gather + (1 - FOLD.gather) * (1 - Math.min(1, down[i] * 4)));
+    // The front gathers in as it falls; the back is kept narrower than the front at the same height,
+    // so its edges never show beside the front's.
+    const gathered = (d) => FOLD.gather + (1 - FOLD.gather) * (1 - Math.min(1, d * 4));
+    const widthAt = s < tail ? gathered(-y / hanging) * (1 - WRAP.inset * THREE.MathUtils.smoothstep(-y, 0, 0.05)) : gathered(down[i]);
+    rest[i * 3] = (a - 0.5) * w * widthAt;
     rest[i * 3 + 1] = y;
     rest[i * 3 + 2] = z;
   }
