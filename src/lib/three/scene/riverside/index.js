@@ -375,6 +375,7 @@ export function createRiverside({ gradientMap, seed = 0, fog, haze = OUTSIDE_THE
   // ink pass would outline every blade.
   let furMaterial = null;
   let furMirror = null; // the far grass's mirror copy (fur.js mirrorFur): setReflection
+  let setFurGrass = null; // the far grass's Graphics settings (fur.js farFurGrass): setGrass
   if (flora === 'stylised' && want('farbank')) {
     // The blades in the trees' cel shading (FAR_FUR.cel), strong by default (the user's OK, 3 Dec
     // 2026); ?grass=soft for the softer one, ?grass=off for the plain toon blades.
@@ -383,11 +384,12 @@ export function createRiverside({ gradientMap, seed = 0, fog, haze = OUTSIDE_THE
     furMaterial = cel ? createGrassBladeMaterial(cel) : toon({ side: THREE.DoubleSide });
     if (cel) disposables.push(furMaterial);
     const fur = buildFarFur(reports.farbank, { seed, material: furMaterial, cel });
-    fur.mesh.layers.set(NO_INK_LAYER); // the view only: the mirror takes the thinned copy (fur.js MIRROR_FUR)
+    for (const mesh of fur.meshes) mesh.layers.set(NO_INK_LAYER); // the view only: the mirror takes the thinned copy (fur.js MIRROR_FUR)
     fur.mirror.layers.set(MIRROR_LAYER);
-    disposables.push(fur.mesh.geometry, fur.mirror.geometry);
+    disposables.push(...fur.meshes.map((mesh) => mesh.geometry), fur.mirror.geometry);
     furMirror = fur.mirror;
-    group.add(fur.mesh, fur.mirror);
+    setFurGrass = fur.setGrass;
+    group.add(...fur.meshes, fur.mirror);
     reports.farFur = { stats: fur.stats };
   }
 
@@ -426,6 +428,14 @@ export function createRiverside({ gradientMap, seed = 0, fog, haze = OUTSIDE_THE
     setReflection({ trees = 1, grass = 1 } = {}) {
       stylised?.setMirrorAmount(trees);
       furMirror?.userData.setAmount(grass);
+    },
+    /**
+     * The far bank's grass in the view (the Graphics panel, quality.js): density 0..1 all over,
+     * thin 0..1 how fast it drops beyond `full` m from the eye, detail 'high' | 'low'
+     * (fur.js farFurGrass). Returns { fine, coarse, triangles }, or null without the grass.
+     */
+    setGrass(settings) {
+      return setFurGrass?.(settings) ?? null;
     },
     /** Moves the water and what floats on it. t in seconds (dt unused). */
     update(t) {

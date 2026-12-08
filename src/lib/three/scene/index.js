@@ -81,6 +81,16 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
   // The graphics settings (quality.js): the resolution, AO, shadows, anti-aliasing and texture
   // detail. setQuality changes them while the page runs.
   const Q = normalise(quality);
+  // Graphics: the far grass's settings (quality.js grassDetail and the grass sliders), redone
+  // only when one of them changed (it rewrites every blade: riverside/fur.js farFurGrass).
+  let grassKey = null;
+  function applyGrass(q) {
+    const key = [q.grassDetail, q.grassDensity, q.grassThin, q.grassFull].join();
+    if (key === grassKey) return;
+    grassKey = key;
+    const drawn = landscape.setGrass?.({ detail: q.grassDetail, density: q.grassDensity / 100, thin: q.grassThin / 100, full: q.grassFull });
+    if (debug && drawn) console.info('[grass]', JSON.stringify(drawn));
+  }
   const startedAt = performance.now();
   const params = sceneOptions();
   const debug = params.get('debug');
@@ -230,6 +240,7 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
   shadows.setWind(!!wind && looks.wind);
   shadows.setMoving(Q.movingShadows === 'on'); // Graphics: Moving shadows (quality.js)
   landscape.setReflection?.({ trees: Q.reflectTrees / 100, grass: Q.reflectGrass / 100 }); // Graphics: the reflection's sliders (quality.js SLIDERS)
+  applyGrass(Q);
   console.info('[shadows]', JSON.stringify(shadows.stats));
   // ?windcensus: every moving part, a few seconds in (after the fabrics and the first compiles).
   let destroyed = false;
@@ -420,8 +431,9 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
     setQuality(next) {
       const n = normalise(next);
       landscape.setReflection?.({ trees: n.reflectTrees / 100, grass: n.reflectGrass / 100 }); // Graphics: the reflection's sliders
-      // Only the sliders moved: nothing else to redo (they change as they are dragged).
-      if (Object.keys(OPTIONS).every((k) => n[k] === Q[k])) {
+      applyGrass(n);
+      // Only the sliders (or a live setting) moved: nothing else to redo (they change as they are dragged).
+      if (Object.keys(OPTIONS).every((k) => OPTIONS[k].live || n[k] === Q[k])) {
         Object.assign(Q, n);
         return { reload: false };
       }

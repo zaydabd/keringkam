@@ -85,6 +85,9 @@ export const OPTIONS = {
   outlines: { label: 'Outlines', values: { off: 'Off', light: 'Light', full: 'Full' } },
   aa: { label: 'Anti-aliasing', values: { off: 'Off', auto: 'Auto', on: 'SMAA' } },
   textures: { label: 'Texture detail', values: { low: 'Low', high: 'High' }, reload: true },
+  // The far bank's grass: Low draws the far blades with 2 triangles, not 6 (riverside/fur.js
+  // FAR_FUR_LOD). `live`: changed as it is picked, nothing else redone.
+  grassDetail: { label: 'Grass detail', values: { low: 'Low', high: 'High' }, live: true },
 };
 
 /**
@@ -93,8 +96,12 @@ export const OPTIONS = {
  * bushes, 0.025 M of grass, 2026-12-08); lower drops whole copies or blades at random, 0 none.
  */
 export const SLIDERS = {
-  reflectTrees: { label: 'Reflected trees and bushes', min: 0, max: 100, step: 5 },
-  reflectGrass: { label: 'Reflected grass', min: 0, max: 100, step: 5 },
+  reflectTrees: { label: 'Reflected trees and bushes', min: 0, max: 100, step: 5, note: (v) => (v > 0 ? `${v}% in the river.` : 'None in the river.') },
+  reflectGrass: { label: 'Reflected grass', min: 0, max: 100, step: 5, note: (v) => (v > 0 ? `${v}% in the river.` : 'None in the river.') },
+  // The far bank's grass in the view (riverside/fur.js farFurGrass), the user's ask (2026-12-08).
+  grassDensity: { label: 'Grass density', min: 10, max: 100, step: 5, note: (v) => `${v}% of the blades.` },
+  grassThin: { label: 'Grass thinning with distance', min: 0, max: 100, step: 5, note: (v) => (v > 0 ? `${v}%: fewer blades further off.` : 'None.') },
+  grassFull: { label: 'Full grass up to', min: 60, max: 300, step: 10, note: (v) => `${v} m from the window.` },
 };
 
 /**
@@ -105,9 +112,9 @@ export const SLIDERS = {
  * of the sharpness at 2x, measured).
  */
 export const PRESETS = {
-  low: { label: 'Low', resolution: '720p', ao: 'off', shadows: 'low', movingShadows: 'off', outlines: 'off', aa: 'auto', textures: 'low', reflectTrees: 50, reflectGrass: 50 },
-  medium: { label: 'Medium', resolution: '1080p', ao: 'half', shadows: 'high', movingShadows: 'on', outlines: 'light', aa: 'auto', textures: 'high', reflectTrees: 100, reflectGrass: 100 },
-  high: { label: 'High', resolution: '1080p', ao: 'auto', shadows: 'high', movingShadows: 'on', outlines: 'light', aa: 'auto', textures: 'high', reflectTrees: 100, reflectGrass: 100 },
+  low: { label: 'Low', resolution: '720p', ao: 'off', shadows: 'low', movingShadows: 'off', outlines: 'off', aa: 'auto', textures: 'low', reflectTrees: 50, reflectGrass: 50, grassDetail: 'low', grassDensity: 70, grassThin: 50, grassFull: 120 },
+  medium: { label: 'Medium', resolution: '1080p', ao: 'half', shadows: 'high', movingShadows: 'on', outlines: 'light', aa: 'auto', textures: 'high', reflectTrees: 100, reflectGrass: 100, grassDetail: 'low', grassDensity: 100, grassThin: 0, grassFull: 120 },
+  high: { label: 'High', resolution: '1080p', ao: 'auto', shadows: 'high', movingShadows: 'on', outlines: 'light', aa: 'auto', textures: 'high', reflectTrees: 100, reflectGrass: 100, grassDetail: 'high', grassDensity: 100, grassThin: 0, grassFull: 120 },
 };
 export const DEFAULT_PRESET = 'high';
 

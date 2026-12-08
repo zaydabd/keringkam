@@ -29,7 +29,8 @@ export const FAR_FUR = {
 /**
  * Places the blades. `bank` is buildFarBank's report; `material` the outdoor toon material
  * (vertex colours on; the tuft's green comes in as instanceColor), or createGrassBladeMaterial's (vegetation/grassBlades.js), with
- * `cel` its strength: then each blade also gets its light normal (grassProxy). Returns { mesh, stats }.
+ * `cel` its strength: then each blade also gets its light normal (grassProxy). Returns { meshes,
+ * setGrass, stats, mirror }: the view's two meshes and their Graphics settings (farFurGrass).
  */
 export function buildFarFur(bank, { seed = 0, material, density = 1, cel = null }) {
   const F = FAR_FUR;
@@ -39,6 +40,10 @@ export function buildFarFur(bank, { seed = 0, material, density = 1, cel = null 
   const short = F.short.map((h) => new THREE.Color(...rgb(h)));
   const tall = F.tall.map((h) => new THREE.Color(...rgb(h)));
   const matrices = [], colours = [], proxies = [];
+  // Each blade's place, turn, height and width, its distance from the eye, and a fixed random
+  // number (its own generator, so the layout is the same as before): farFurGrass.
+  const blades = { x: [], y: [], z: [], angle: [], h: [], foot: [], dist: [], pick: [] };
+  const pickRand = mulberry32(2203 + seed);
   const ground = new THREE.Vector3(), proxy = new THREE.Vector3();
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), v = new THREE.Vector3(), s = new THREE.Vector3();
   const visible = (x, z) => Math.abs((Math.atan2(x - ex, -(z - ez)) * 180) / Math.PI) <= F.bearing;
@@ -84,11 +89,16 @@ export function buildFarFur(bank, { seed = 0, material, density = 1, cel = null 
           }
           for (let k = 0; k < S.perCell; k++) {
             const ox = (rand() - 0.5) * sp, oz = (rand() - 0.5) * sp;
-            q.setFromAxisAngle(up, flow + (rand() * 2 - 1) * S.combSpread);
+            const turn = flow + (rand() * 2 - 1) * S.combSpread;
+            q.setFromAxisAngle(up, turn);
             const h = (S.height[0] + (S.height[1] - S.height[0]) * rand()) * grow;
             m.compose(v.set(p[0] + ox, p[1] + 0.02, p[2] + oz), q, s.set(foot, h, foot));
             matrices.push(m.clone());
-            colours.push(c.clone().multiplyScalar(0.92 + 0.14 * rand()));
+            colours.push(...c.clone().multiplyScalar(0.92 + 0.14 * rand()).toArray());
+            const b = blades;
+            b.x.push(v.x); b.y.push(v.y); b.z.push(v.z); b.angle.push(turn); b.h.push(h); b.foot.push(foot);
+            b.dist.push(Math.hypot(v.x - ex, v.z - ez));
+            b.pick.push(pickRand());
             if (cel) proxies.push(proxy.x, proxy.y, proxy.z);
           }
           stats.tufts++;
@@ -98,18 +108,85 @@ export function buildFarFur(bank, { seed = 0, material, density = 1, cel = null 
     }
   }
   const S = F.stroke;
-  const geometry = bladeGeometry({ seg: S.seg, width: S.width, bend: S.comb, tipLight: S.tip });
-  if (cel) geometry.setAttribute('proxyNormal', new THREE.InstancedBufferAttribute(new Float32Array(proxies), 3));
-  const mesh = new THREE.InstancedMesh(geometry, material, matrices.length);
-  matrices.forEach((mat, j) => mesh.setMatrixAt(j, mat));
-  colours.forEach((c, j) => mesh.setColorAt(j, c));
-  mesh.instanceMatrix.needsUpdate = true;
-  if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-  mesh.frustumCulled = false; // spread over the whole bank: always partly in view
-  mesh.name = 'farFur';
-  stats.blades = matrices.length;
-  stats.triangles = matrices.length * S.seg * 2;
-  return { mesh, stats, mirror: mirrorFur(matrices, colours, cel ? proxies : null, material) };
+  const grass = farFurGrass(blades, colours, cel ? proxies : null, material);
+  stats.blades = blades.dist.length;
+  stats.triangles = stats.blades * S.seg * 2;
+  const sorted = Float32Array.from(blades.dist).sort();
+  stats.distance = [0, 0.1, 0.5, 0.9, 1].map((f) => Math.round(sorted[Math.min(sorted.length - 1, Math.floor(f * sorted.length))])); // m from the eye: nearest, 10%, half, 90%, furthest
+  return { meshes: grass.meshes, setGrass: grass.setGrass, stats, mirror: mirrorFur(matrices, colours, cel ? proxies : null, material) };
+}
+
+// The Graphics panel's grass settings (settings/quality.js), the user's ask (2026-12-08): the grass
+// stays whole nearest the eye (by the stairs) and thins further off, how strongly set by a slider;
+// a second slider thins it all over; Grass detail Low draws the blades beyond `detailFrom` m with
+// one segment (2 triangles, 6 at full detail). Where blades are dropped, those left are drawn wider
+// (up to `maxWiden` times) so the bank stays covered. Design choices, tuned by eye.
+export const FAR_FUR_LOD = {
+  detailFrom: 120, // m from the eye: beyond it Grass detail Low draws one segment a blade
+  thinPower: 3, // thinning 100%: a blade at twice the full distance is kept 1 time in 2^3
+  maxWiden: 2.5,
+};
+
+/**
+ * Two InstancedMeshes of the far grass, the full blades (`fine`) and the one-segment ones
+ * (`coarse`), filled by setGrass({ density, thin, full, detail }): density 0..1 of the blades
+ * kept all over; thin 0..1 how fast they drop beyond `full` m from the eye; detail 'high' | 'low'.
+ * A blade is kept while its own fixed random number is below its share, so the same blades come
+ * and go as a slider moves.
+ */
+function farFurGrass(blades, colours, proxies, material, L = FAR_FUR_LOD) {
+  const S = FAR_FUR.stroke;
+  const n = blades.dist.length;
+  const far = blades.dist.reduce((c, d) => c + (d > L.detailFrom ? 1 : 0), 0);
+  const make = (seg, size, name) => {
+    const geometry = bladeGeometry({ seg, width: S.width, bend: S.comb, tipLight: S.tip });
+    if (proxies) geometry.setAttribute('proxyNormal', new THREE.InstancedBufferAttribute(new Float32Array(size * 3), 3));
+    const mesh = new THREE.InstancedMesh(geometry, material, size);
+    mesh.setColorAt(0, new THREE.Color()); // makes instanceColor
+    mesh.frustumCulled = false; // spread over the whole bank: always partly in view
+    mesh.name = name;
+    return mesh;
+  };
+  const fine = make(S.seg, n, 'farFur');
+  const coarse = make(1, Math.max(1, far), 'farFur (coarse)');
+  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), v = new THREE.Vector3(), s = new THREE.Vector3();
+  const { x, y, z, angle, h, foot, dist, pick } = blades;
+  function setGrass({ density = 1, thin = 0, full = 60, detail = 'high' } = {}) {
+    const counts = [0, 0];
+    for (let j = 0; j < n; j++) {
+      const d = dist[j];
+      const share = density * (d <= full || thin <= 0 ? 1 : Math.pow(full / d, L.thinPower * thin));
+      if (pick[j] >= share) continue;
+      const k = detail === 'low' && d > L.detailFrom ? 1 : 0;
+      const mesh = k ? coarse : fine;
+      const i = counts[k]++;
+      const widen = Math.min(L.maxWiden, 1 / Math.sqrt(share));
+      q.setFromAxisAngle(up, angle[j]);
+      m.compose(v.set(x[j], y[j], z[j]), q, s.set(foot[j], h[j], foot[j] * widen));
+      mesh.setMatrixAt(i, m);
+      mesh.instanceColor.setXYZ(i, colours[j * 3], colours[j * 3 + 1], colours[j * 3 + 2]);
+      if (proxies) mesh.geometry.attributes.proxyNormal.setXYZ(i, proxies[j * 3], proxies[j * 3 + 1], proxies[j * 3 + 2]);
+    }
+    [fine, coarse].forEach((mesh, k) => {
+      mesh.count = counts[k];
+      mesh.visible = counts[k] > 0;
+      mesh.instanceMatrix.clearUpdateRanges();
+      mesh.instanceMatrix.addUpdateRange(0, counts[k] * 16);
+      mesh.instanceMatrix.needsUpdate = true;
+      mesh.instanceColor.clearUpdateRanges();
+      mesh.instanceColor.addUpdateRange(0, counts[k] * 3);
+      mesh.instanceColor.needsUpdate = true;
+      const p = mesh.geometry.attributes.proxyNormal;
+      if (p) {
+        p.clearUpdateRanges();
+        p.addUpdateRange(0, counts[k] * 3);
+        p.needsUpdate = true;
+      }
+    });
+    return { fine: counts[0], coarse: counts[1], triangles: counts[0] * S.seg * 2 + counts[1] * 2 };
+  }
+  setGrass();
+  return { meshes: [fine, coarse], setGrass };
 }
 
 // The river's reflection takes a thinned copy of the grass (the user's ask, 2026-12-08: the
@@ -132,9 +209,10 @@ function mirrorFur(matrices, colours, proxies, material, M = MIRROR_FUR) {
   const geometry = bladeGeometry({ seg: M.seg, width: S.width * M.widen, bend: S.comb, tipLight: S.tip });
   if (proxies) geometry.setAttribute('proxyNormal', new THREE.InstancedBufferAttribute(new Float32Array(keep.flatMap((j) => proxies.slice(j * 3, j * 3 + 3))), 3));
   const mesh = new THREE.InstancedMesh(geometry, material, keep.length);
+  const c = new THREE.Color();
   keep.forEach((j, i) => {
     mesh.setMatrixAt(i, matrices[j]);
-    mesh.setColorAt(i, colours[j]);
+    mesh.setColorAt(i, c.fromArray(colours, j * 3));
   });
   mesh.instanceMatrix.needsUpdate = true;
   if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;

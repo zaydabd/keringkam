@@ -32,7 +32,7 @@
       <label class="slider">
         <span>
           {s.label}
-          <small>{quality[key] > 0 ? `${quality[key]}% in the river.` : 'None in the river.'}</small>
+          <small>{s.note(quality[key])}</small>
         </span>
         <input type="range" min={s.min} max={s.max} step={s.step} value={quality[key]} oninput={(e) => onapply({ ...quality, [key]: Number(e.currentTarget.value) })} />
       </label>
@@ -44,7 +44,7 @@
     {#if drawn}
       <p class="note">Drawing {drawn.width} × {drawn.height} for a {drawn.cssWidth} × {drawn.cssHeight} window.</p>
     {/if}
-    <p class="note">Resolution: the most pixels drawn; a bigger screen is stretched. Ambient occlusion Auto: half while the view moves, full when it stops. Outlines Light: no lines on the view outside, lighter creases. Anti-aliasing auto: off at 2× and above. Texture detail reloads the page. Reflected trees and grass: how much of each the river mirrors. FPS: frames a second, and the time between frames.</p>
+    <p class="note">Resolution: the most pixels drawn; a bigger screen is stretched. Ambient occlusion Auto: half while the view moves, full when it stops. Outlines Light: no lines on the view outside, lighter creases. Anti-aliasing auto: off at 2× and above. Texture detail reloads the page. Reflected trees and grass: how much of each the river mirrors. Grass detail Low: the far blades are drawn simpler. Grass density and thinning: fewer blades (the rest drawn wider), all over or further than Full grass up to. FPS: frames a second, and the time between frames.</p>
   </section>
 {/if}
 
