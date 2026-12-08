@@ -430,9 +430,8 @@ export function createRiverside({ gradientMap, seed = 0, fog, haze = OUTSIDE_THE
       furMirror?.userData.setAmount(grass);
     },
     /**
-     * The far bank's grass in the view (the Graphics panel, quality.js): density 0..1 all over,
-     * thin 0..1 how fast it drops beyond `full` m from the eye, detail 'high' | 'low'
-     * (fur.js farFurGrass). Returns { fine, coarse, triangles }, or null without the grass.
+     * The far bank's grass in the view (the Graphics panel, quality.js): density 0..1 of the built
+     * blades, detail 'high' | 'low' (fur.js farFurGrass). Returns { fine, coarse, triangles }, or null without the grass.
      */
     setGrass(settings) {
       return setFurGrass?.(settings) ?? null;

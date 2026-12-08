@@ -85,10 +85,10 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
   // only when one of them changed (it rewrites every blade: riverside/fur.js farFurGrass).
   let grassKey = null;
   function applyGrass(q) {
-    const key = [q.grassDetail, q.grassDensity, q.grassThin, q.grassFull].join();
+    const key = [q.grassDetail, q.grassDensity].join();
     if (key === grassKey) return;
     grassKey = key;
-    const drawn = landscape.setGrass?.({ detail: q.grassDetail, density: q.grassDensity / 100, thin: q.grassThin / 100, full: q.grassFull });
+    const drawn = landscape.setGrass?.({ detail: q.grassDetail, density: q.grassDensity / 100 });
     if (debug && drawn) console.info('[grass]', JSON.stringify(drawn));
   }
   const startedAt = performance.now();

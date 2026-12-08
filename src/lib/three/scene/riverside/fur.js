@@ -109,35 +109,48 @@ export function buildFarFur(bank, { seed = 0, material, density = 1, cel = null 
   }
   const S = F.stroke;
   const grass = farFurGrass(blades, colours, cel ? proxies : null, material);
-  stats.blades = blades.dist.length;
+  stats.placed = blades.dist.length;
+  stats.blades = grass.built;
   stats.triangles = stats.blades * S.seg * 2;
   const sorted = Float32Array.from(blades.dist).sort();
   stats.distance = [0, 0.1, 0.5, 0.9, 1].map((f) => Math.round(sorted[Math.min(sorted.length - 1, Math.floor(f * sorted.length))])); // m from the eye: nearest, 10%, half, 90%, furthest
   return { meshes: grass.meshes, setGrass: grass.setGrass, stats, mirror: mirrorFur(matrices, colours, cel ? proxies : null, material) };
 }
 
-// The Graphics panel's grass settings (settings/quality.js), the user's ask (2026-12-08): the grass
-// stays whole nearest the eye (by the stairs) and thins further off, how strongly set by a slider;
-// a second slider thins it all over; Grass detail Low draws the blades beyond `detailFrom` m with
-// one segment (2 triangles, 6 at full detail). Where blades are dropped, those left are drawn wider
-// (up to `maxWiden` times) so the bank stays covered. Design choices, tuned by eye.
+// The grass is built thinner than placed (the user, 2026-12-08: "this was the new max ... i want
+// you to cut"): a fifth of the blades (`keep.density`), the whole cover up to `keep.full` m from
+// the eye (by the stairs, nearest the eye) and fewer further off (`keep.thin`: a blade at twice
+// that distance kept 1 time in 2^thin). Blades left are drawn wider (up to `maxWiden` times) so the
+// bank stays covered. The Graphics panel then takes part of these (setGrass: Grass density), and
+// Grass detail Low draws the blades beyond `detailFrom` m with one segment (2 triangles, not 6).
+// The river's mirror copy is made from all the blades, as before (MIRROR_FUR). Design choices.
 export const FAR_FUR_LOD = {
+  keep: { density: 0.2, thin: 3, full: 110 }, // the user's settings (Grass density 20%, thinning 100%, full grass up to 110 m)
   detailFrom: 120, // m from the eye: beyond it Grass detail Low draws one segment a blade
-  thinPower: 3, // thinning 100%: a blade at twice the full distance is kept 1 time in 2^3
   maxWiden: 2.5,
 };
 
 /**
  * Two InstancedMeshes of the far grass, the full blades (`fine`) and the one-segment ones
- * (`coarse`), filled by setGrass({ density, thin, full, detail }): density 0..1 of the blades
- * kept all over; thin 0..1 how fast they drop beyond `full` m from the eye; detail 'high' | 'low'.
- * A blade is kept while its own fixed random number is below its share, so the same blades come
- * and go as a slider moves.
+ * (`coarse`), filled by setGrass({ density, detail }): density 0..1 of the built blades drawn;
+ * detail 'high' | 'low'. A blade is kept while its own fixed random number is below its share,
+ * so the same blades come and go as the slider moves.
  */
 function farFurGrass(blades, colours, proxies, material, L = FAR_FUR_LOD) {
   const S = FAR_FUR.stroke;
-  const n = blades.dist.length;
-  const far = blades.dist.reduce((c, d) => c + (d > L.detailFrom ? 1 : 0), 0);
+  const { x, y, z, angle, h, foot, dist, pick } = blades;
+  // The built blades (FAR_FUR_LOD.keep) and each one's share of the placed ones.
+  const K = L.keep;
+  const built = [], baseShare = [];
+  for (let j = 0; j < dist.length; j++) {
+    const share = K.density * (dist[j] <= K.full ? 1 : Math.pow(K.full / dist[j], K.thin));
+    if (pick[j] < share) {
+      built.push(j);
+      baseShare.push(share);
+    }
+  }
+  const n = built.length;
+  const far = built.reduce((c, j) => c + (dist[j] > L.detailFrom ? 1 : 0), 0);
   const make = (seg, size, name) => {
     const geometry = bladeGeometry({ seg, width: S.width, bend: S.comb, tipLight: S.tip });
     if (proxies) geometry.setAttribute('proxyNormal', new THREE.InstancedBufferAttribute(new Float32Array(size * 3), 3));
@@ -147,17 +160,16 @@ function farFurGrass(blades, colours, proxies, material, L = FAR_FUR_LOD) {
     mesh.name = name;
     return mesh;
   };
-  const fine = make(S.seg, n, 'farFur');
+  const fine = make(S.seg, Math.max(1, n), 'farFur');
   const coarse = make(1, Math.max(1, far), 'farFur (coarse)');
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), v = new THREE.Vector3(), s = new THREE.Vector3();
-  const { x, y, z, angle, h, foot, dist, pick } = blades;
-  function setGrass({ density = 1, thin = 0, full = 60, detail = 'high' } = {}) {
+  function setGrass({ density = 1, detail = 'high' } = {}) {
     const counts = [0, 0];
-    for (let j = 0; j < n; j++) {
-      const d = dist[j];
-      const share = density * (d <= full || thin <= 0 ? 1 : Math.pow(full / d, L.thinPower * thin));
+    for (let b = 0; b < n; b++) {
+      const j = built[b];
+      const share = baseShare[b] * density;
       if (pick[j] >= share) continue;
-      const k = detail === 'low' && d > L.detailFrom ? 1 : 0;
+      const k = detail === 'low' && dist[j] > L.detailFrom ? 1 : 0;
       const mesh = k ? coarse : fine;
       const i = counts[k]++;
       const widen = Math.min(L.maxWiden, 1 / Math.sqrt(share));
@@ -186,7 +198,7 @@ function farFurGrass(blades, colours, proxies, material, L = FAR_FUR_LOD) {
     return { fine: counts[0], coarse: counts[1], triangles: counts[0] * S.seg * 2 + counts[1] * 2 };
   }
   setGrass();
-  return { meshes: [fine, coarse], setGrass };
+  return { meshes: [fine, coarse], setGrass, built: n };
 }
 
 // The river's reflection takes a thinned copy of the grass (the user's ask, 2026-12-08: the
