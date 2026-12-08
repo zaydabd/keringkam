@@ -9,7 +9,8 @@
 // second layer carries the photo's next part: house/fabrics.js). The photo's top end leads, so it
 // peels off, and lands on the pole as the pole slides in from the left. It hangs in the room, not
 // on the lens: turned to face where the view stands (`frameOf`: the shot's eye, aim and
-// lens), HANG m from it, so the view sees it as it would a real cloth on a stand. It is in the AO like
+// lens), at most HANG m from it (its shot's `hang`), nearer where the furniture behind would reach it
+// (clearDistance), so the view sees it as it would a real cloth on a stand. It is in the AO like
 // the room (post/ao.js): left out, the room's AO behind it showed through it. While it flies,
 // moving() asks for the AO again (not for the sway: that would work it out every frame).
 
@@ -23,6 +24,7 @@ const LIFT_SECONDS = 1.6; // the flight, either way (the camera's move takes 2.2
 const LEAD = 0.35; // the share of the flight by which the photo's top end leads its bottom end
 const ARC = 0.12; // m: how far it rises above the straight line, midway
 const POLE_IN = [0.1, 0.72]; // the share of the flight over which the pole slides in (it is there before the cloth's top lands)
+const CLEAR = { margin: 0.03, nearest: 0.26, rays: 320, poleRays: 9, crowd: 2000 }; // m kept from whatever is behind; the nearest it hangs (the lens's near plane is 0.2 m); rays cast over the cloth, along the pole; instanced things in more than this many are left out (grass)
 const HANG = 1.2; // m in front of the view's eye, unless its shot says (`hang`): clear of the room in every fabric shot
 const FILL = 0.94; // of the page's box the pole and cloth fill
 const GROW = 1.25; // and then this much bigger: past the box, right and down, behind the cards and the arrows
@@ -192,10 +194,18 @@ export function createFabricFloat({ scene, canvas, fabrics, wood, frameOf }) {
   // pole and the cloth in the box. Returns the pole's middle (world), its scale, the view's right
   // and how far along it the pole starts, out of sight.
   function layOut(f) {
-    const { eye, at, fov, hang: distance = HANG } = frameOf(f.name);
+    const frame = frameOf(f.name);
     const W = canvas.clientWidth || 1;
     const H = canvas.clientHeight || 1;
     const b = box ?? { x: W * 0.06, y: H * 0.08, width: W * 0.4, height: H * 0.8 };
+    const key = `${W}x${H} ${b.x} ${b.y} ${b.width} ${b.height}`;
+    if (f.clear?.key !== key) f.clear = { key, distance: clearDistance(f, frame, W, H, b) };
+    return place(f, frame, f.clear.distance, W, H, b);
+  }
+
+  // The layout at `distance` m from the view's eye: the same on screen at any distance, only nearer
+  // or further, and bigger or smaller with it.
+  function place(f, { eye, at, fov }, distance, W, H, b) {
     const [w] = f.size;
     const wide = w + 2 * (POLE.overhang + POLE.knob);
     const tall = f.hanging + HEM + 2 * POLE.knob;
@@ -210,6 +220,107 @@ export function createFabricFloat({ scene, canvas, fabrics, wood, frameOf }) {
     const y = -(b.y + b.height / 2 - H / 2) * perPx + (fit * tall) / 2 - scale * POLE.knob;
     const middle = eye.clone().addScaledVector(forward, distance).addScaledVector(right, x).addScaledVector(viewUp, y);
     return { middle, scale, eye, right, offScreen: (W / 2) * perPx + (scale * wide) / 2 };
+  }
+
+  /**
+   * How far from the eye the cloth can hang, at most its shot's `hang`, so that it and its pole stay
+   * in front of everything behind them: the furniture, the walls, the other cloths. Laid out at 1 m,
+   * every point of it is on a ray from the eye, and at any other distance it is on the same ray,
+   * that many times as far; so a ray through each of a few hundred of its points (its farthest
+   * sway) and along its pole finds the first thing behind, and the cloth hangs CLEAR.margin in
+   * front of the nearest. Worked out once a view and a screen size (layOut), not every frame.
+   */
+  function clearDistance(f, frame, W, H, b) {
+    const most = frame.hang ?? HANG;
+    const at = place(f, frame, 1, W, H, b);
+    hangAt(at, 0);
+    const own = new Set([f.source]);
+    for (const g of floats.values()) own.add(g.mesh).add(g.pole);
+    const points = [];
+    const { rest, down } = f;
+    const n = down.length;
+    const step = Math.max(1, Math.floor(n / CLEAR.rays));
+    const back = SWAY.swing + SWAY.ripple; // the most the sway takes it away from the eye
+    for (let i = 0; i < n; i += step) {
+      const d = down[i];
+      points.push(new THREE.Vector3(rest[i * 3], rest[i * 3 + 1], rest[i * 3 + 2] - back * d).applyMatrix4(hang));
+    }
+    const half = f.size[0] / 2 + POLE.overhang;
+    for (let k = 0; k < CLEAR.poleRays; k++) {
+      const x = -half + (2 * half * k) / (CLEAR.poleRays - 1);
+      points.push(new THREE.Vector3(x, 0, -POLE.radius).applyMatrix4(hang));
+    }
+    for (const side of [-1, 1]) points.push(new THREE.Vector3(side * half, 0, -POLE.knob).applyMatrix4(hang));
+    // What could be in the way: the triangles of solid things (no lines, points or sprites, no
+    // light shafts or glows, which write no depth) in the space the rays cross, copied into one
+    // small mesh. Not the grass and such, in tens of thousands.
+    const region = new THREE.Box3().expandByPoint(at.eye);
+    for (const q of points) region.expandByPoint(p.copy(q).sub(at.eye).multiplyScalar(most).add(at.eye));
+    region.expandByScalar(CLEAR.margin);
+    const near = [];
+    const box = new THREE.Box3();
+    const sphere = new THREE.Sphere();
+    const m4 = new THREE.Matrix4();
+    const v = new THREE.Vector3();
+    const local = new THREE.Box3();
+    const inverse = new THREE.Matrix4();
+    // A geometry's triangles that reach into the region, in the world: tested in its own space (the
+    // region turned into it, a little bigger), and only those kept are moved to the world.
+    const take = (g, matrix) => {
+      local.copy(region).applyMatrix4(inverse.copy(matrix).invert());
+      const { min, max } = local;
+      const pos = g.attributes.position.array;
+      const stride = g.attributes.position.isInterleavedBufferAttribute ? g.attributes.position.data.stride : 3;
+      const offset = g.attributes.position.offset ?? 0;
+      const index = g.index?.array;
+      const count = index ? index.length : pos.length / stride;
+      const vertex = (j) => (index ? index[j] : j) * stride + offset;
+      for (let j = 0; j + 2 < count; j += 3) {
+        const a = vertex(j);
+        const b2 = vertex(j + 1);
+        const c = vertex(j + 2);
+        if (Math.max(pos[a], pos[b2], pos[c]) < min.x || Math.min(pos[a], pos[b2], pos[c]) > max.x) continue;
+        if (Math.max(pos[a + 1], pos[b2 + 1], pos[c + 1]) < min.y || Math.min(pos[a + 1], pos[b2 + 1], pos[c + 1]) > max.y) continue;
+        if (Math.max(pos[a + 2], pos[b2 + 2], pos[c + 2]) < min.z || Math.min(pos[a + 2], pos[b2 + 2], pos[c + 2]) > max.z) continue;
+        for (const k of [a, b2, c]) {
+          v.set(pos[k], pos[k + 1], pos[k + 2]).applyMatrix4(matrix);
+          near.push(v.x, v.y, v.z);
+        }
+      }
+    };
+    scene.traverseVisible((o) => {
+      if (!o.isMesh || own.has(o) || (o.isInstancedMesh && o.count > CLEAR.crowd)) return;
+      const m = Array.isArray(o.material) ? o.material[0] : o.material;
+      if (!m || m.depthWrite === false) return;
+      if (o.isInstancedMesh) {
+        if (!o.boundingBox) o.computeBoundingBox();
+        if (!box.copy(o.boundingBox).applyMatrix4(o.matrixWorld).intersectsBox(region)) return;
+        for (let k = 0; k < o.count; k++) take(o.geometry, m4.fromArray(o.instanceMatrix.array, k * 16).premultiply(o.matrixWorld));
+        return;
+      }
+      // The sphere first: worked out already for the lens's culling, a box would be new for most.
+      if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
+      if (!sphere.copy(o.geometry.boundingSphere).applyMatrix4(o.matrixWorld).intersectsBox(region)) return;
+      if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+      if (box.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld).intersectsBox(region)) take(o.geometry, o.matrixWorld);
+    });
+    if (!near.length) return most;
+    const g = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(near, 3));
+    const blocker = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));
+    const ray = new THREE.Raycaster();
+    const hits = [];
+    let distance = most;
+    for (const q of points) {
+      const r = q.distanceTo(at.eye);
+      ray.set(at.eye, q.clone().sub(at.eye).divideScalar(r));
+      ray.far = r * most + CLEAR.margin;
+      hits.length = 0;
+      blocker.raycast(ray, hits);
+      for (const hit of hits) distance = Math.min(distance, (hit.distance - CLEAR.margin) / r);
+    }
+    g.dispose();
+    blocker.material.dispose();
+    return Math.max(CLEAR.nearest, distance);
   }
 
   /**
