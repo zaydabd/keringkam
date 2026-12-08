@@ -122,6 +122,12 @@ export const MIRROR_FUR = { every: 6, widen: 2.4, seg: 1 };
 function mirrorFur(matrices, colours, proxies, material, M = MIRROR_FUR) {
   const S = FAR_FUR.stroke;
   const keep = matrices.map((_, j) => j).filter((j) => j % M.every === 0);
+  // Shuffled, so setAmount (the Graphics panel's Reflected grass) drops blades all over, not one end.
+  const rand = mulberry32(4271);
+  for (let i = keep.length - 1; i > 0; i--) {
+    const k = Math.floor(rand() * (i + 1));
+    [keep[i], keep[k]] = [keep[k], keep[i]];
+  }
   const geometry = bladeGeometry({ seg: M.seg, width: S.width * M.widen, bend: S.comb, tipLight: S.tip });
   if (proxies) geometry.setAttribute('proxyNormal', new THREE.InstancedBufferAttribute(new Float32Array(keep.flatMap((j) => proxies.slice(j * 3, j * 3 + 3))), 3));
   const mesh = new THREE.InstancedMesh(geometry, material, keep.length);
@@ -133,5 +139,10 @@ function mirrorFur(matrices, colours, proxies, material, M = MIRROR_FUR) {
   if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
   mesh.frustumCulled = false;
   mesh.name = 'farFur (mirror)';
+  /** 0..1 of the blades drawn in the mirror (0: none). */
+  mesh.userData.setAmount = (f) => {
+    mesh.count = Math.round(THREE.MathUtils.clamp(f, 0, 1) * keep.length);
+    mesh.visible = mesh.count > 0;
+  };
   return mesh;
 }

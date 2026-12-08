@@ -31,6 +31,12 @@ export function floraMode(params) {
 }
 
 // The oak bush preset (vegetation/tree.js) as a plant: one level of detail, used near and far.
+/** A copy's place in the mirror's thinning (setMirrorAmount): 0..1, from where it stands. */
+function copyRank(c) {
+  const h = Math.sin(c.at[0] * 12.9898 + c.at[2] * 78.233) * 43758.5453;
+  return h - Math.floor(h);
+}
+
 // `lite`: the same bush with fewer triangles, for the river's reflection (tree.js LITE).
 const oakBush = { id: 'oakBush', label: 'Oak bush', lite: true, create: ({ seed, lite = false }) => createTree({ seed, kind: 'oakBush', lite }), switchAt: Infinity };
 
@@ -159,6 +165,7 @@ export function buildFloraStylised(entries, { eye = null, layer, potColour = 'wh
       placed.push({ kind: 'plant', id, at: [...c.at], height: top * s, radius: spread * s * c.squash });
     }
   }
+  const mirrorMeshes = [];
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), rot = new THREE.Matrix3();
   for (const [key, { result, lite, top, list }] of models) {
     const [id, , lod] = key.split('|');
@@ -178,7 +185,10 @@ export function buildFloraStylised(entries, { eye = null, layer, potColour = 'wh
       cells.get(cell).push(c);
     }
     for (const [cell, cellList] of cells) for (const [part, shows] of parts) {
-      const baked = cellList.map((c) => {
+      // A mirror-only mesh lists its copies by their rank (copyRank), so setMirrorAmount can draw
+      // the first part of it: the copies under the amount, the same few everywhere.
+      const copies = shows === 'mirror' ? [...cellList].sort((a, b) => copyRank(a) - copyRank(b)) : cellList;
+      const baked = copies.map((c) => {
         const s = NATURAL_SIZE.has(id) ? 1 : c.height / top;
         q.setFromAxisAngle(up, c.yaw);
         // `squash` narrows a copy across (x, z) without lowering it; card corners follow the height.
@@ -195,6 +205,8 @@ export function buildFloraStylised(entries, { eye = null, layer, potColour = 'wh
         g.setAttribute('windRoot', new THREE.BufferAttribute(root, 4));
         return g;
       });
+      const ends = [];
+      for (const g of baked) ends.push((ends.at(-1) ?? 0) + (g.index ? g.index.count : g.attributes.position.count));
       const geometry = baked.length > 1 ? mergeGeometries(baked) : baked[0];
       if (baked.length > 1) baked.forEach((g) => g.dispose());
       geometry.computeBoundingSphere();
@@ -208,7 +220,10 @@ export function buildFloraStylised(entries, { eye = null, layer, potColour = 'wh
       const mesh = new THREE.Mesh(geometry, part.material);
       mesh.name = `${key} ${part.name}${shows === 'mirror' ? ' (lite)' : ''}${cell ? ` [${cell}]` : ''}`;
       mesh.frustumCulled = true;
-      if (shows === 'mirror') mesh.layers.set(layer);
+      if (shows === 'mirror') {
+        mesh.layers.set(layer);
+        mirrorMeshes.push({ mesh, ranks: copies.map(copyRank), ends });
+      }
       else if (shows === 'both' && layer != null) mesh.layers.enable(layer);
       root.add(mesh);
       disposables.push(geometry);
@@ -234,5 +249,18 @@ export function buildFloraStylised(entries, { eye = null, layer, potColour = 'wh
     disposables.push(geo, mat);
     stats.meshes++;
   }
-  return { group: root, stats, placed, dispose: () => disposables.forEach((d) => d.dispose()) };
+  /**
+   * 0..1 of the lite copies drawn in the mirror (0: none): the Graphics panel's Reflected trees and
+   * bushes. A copy shows while its rank is under the amount, so they thin out evenly. Plants without
+   * a lite version (both the view and the mirror) stay.
+   */
+  const setMirrorAmount = (f) => {
+    for (const { mesh, ranks, ends } of mirrorMeshes) {
+      let k = 0;
+      while (k < ranks.length && ranks[k] < f) k++;
+      mesh.geometry.setDrawRange(0, k ? ends[k - 1] : 0);
+      mesh.visible = k > 0;
+    }
+  };
+  return { group: root, stats, placed, setMirrorAmount, dispose: () => disposables.forEach((d) => d.dispose()) };
 }

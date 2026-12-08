@@ -88,6 +88,16 @@ export const OPTIONS = {
 };
 
 /**
+ * The panel's sliders, in percent: how much of the river's reflection is drawn (riverside/index.js
+ * setReflection). 100 is the reflection as designed (about 0.64 M triangles of lite trees and
+ * bushes, 0.12 M of grass, 2026-12-08); lower drops whole copies or blades at random, 0 none.
+ */
+export const SLIDERS = {
+  reflectTrees: { label: 'Reflected trees and bushes', min: 0, max: 100, step: 5 },
+  reflectGrass: { label: 'Reflected grass', min: 0, max: 100, step: 5 },
+};
+
+/**
  * The presets. High is the picture as designed, at up to 1080p, with the lighter outlines and the
  * AO at auto (full when the view holds still, half while it moves). Low has
  * no outlines (the edge buffer is skipped). anti-aliasing auto: SMAA below 2
@@ -95,13 +105,22 @@ export const OPTIONS = {
  * of the sharpness at 2x, measured).
  */
 export const PRESETS = {
-  low: { label: 'Low', resolution: '720p', ao: 'off', shadows: 'low', movingShadows: 'off', outlines: 'off', aa: 'auto', textures: 'low' },
-  medium: { label: 'Medium', resolution: '1080p', ao: 'half', shadows: 'high', movingShadows: 'on', outlines: 'light', aa: 'auto', textures: 'high' },
-  high: { label: 'High', resolution: '1080p', ao: 'auto', shadows: 'high', movingShadows: 'on', outlines: 'light', aa: 'auto', textures: 'high' },
+  low: { label: 'Low', resolution: '720p', ao: 'off', shadows: 'low', movingShadows: 'off', outlines: 'off', aa: 'auto', textures: 'low', reflectTrees: 50, reflectGrass: 50 },
+  medium: { label: 'Medium', resolution: '1080p', ao: 'half', shadows: 'high', movingShadows: 'on', outlines: 'light', aa: 'auto', textures: 'high', reflectTrees: 100, reflectGrass: 100 },
+  high: { label: 'High', resolution: '1080p', ao: 'auto', shadows: 'high', movingShadows: 'on', outlines: 'light', aa: 'auto', textures: 'high', reflectTrees: 100, reflectGrass: 100 },
 };
 export const DEFAULT_PRESET = 'high';
 
-const KEYS = Object.keys(OPTIONS);
+const KEYS = [...Object.keys(OPTIONS), ...Object.keys(SLIDERS)];
+/** A setting's value, checked: a choice from OPTIONS, or a number in a slider's range (rounded to its step); else undefined. */
+function checked(k, v) {
+  if (k in SLIDERS) {
+    const S = SLIDERS[k];
+    const n = typeof v === 'string' && v.trim() !== '' ? Number(v) : v;
+    return typeof n === 'number' && Number.isFinite(n) ? Math.min(S.max, Math.max(S.min, Math.round(n / S.step) * S.step)) : undefined;
+  }
+  return v in OPTIONS[k].values ? v : undefined;
+}
 const STORE = 'keringkam.graphics';
 
 /** The preset these settings match, or 'custom'. */
@@ -121,10 +140,10 @@ export function presetSettings(name) {
  * preset), else from the default preset.
  */
 export function normalise(settings = {}) {
-  const given = KEYS.filter((k) => settings[k] in OPTIONS[k].values);
+  const given = KEYS.filter((k) => checked(k, settings[k]) !== undefined);
   const order = [DEFAULT_PRESET, ...Object.keys(PRESETS).filter((p) => p !== DEFAULT_PRESET)];
-  const base = presetSettings(order.find((p) => given.every((k) => PRESETS[p][k] === settings[k])) ?? DEFAULT_PRESET);
-  for (const k of given) base[k] = settings[k];
+  const base = presetSettings(order.find((p) => given.every((k) => PRESETS[p][k] === checked(k, settings[k]))) ?? DEFAULT_PRESET);
+  for (const k of given) base[k] = checked(k, settings[k]);
   return base;
 }
 

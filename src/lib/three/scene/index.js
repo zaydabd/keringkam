@@ -44,7 +44,7 @@ import { createRiverside, OBJECTS } from './riverside/index.js';
 import { createHouse } from './house/index.js';
 import { createMeter } from './post/meter.js';
 import { createExposure } from './settings/exposure.js';
-import { SHADOWS, TEXTURES, normalise } from './settings/quality.js';
+import { OPTIONS, SHADOWS, TEXTURES, normalise } from './settings/quality.js';
 import { createPerfRun } from './shared/perf.js';
 import { createMetrics } from './shared/metrics.js';
 import { INTERIOR_THEME, OUTSIDE_THEME, CLAY_LOOK } from './themes/index.js';
@@ -229,6 +229,7 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
   shadows.add(house.group);
   shadows.setWind(!!wind && looks.wind);
   shadows.setMoving(Q.movingShadows === 'on'); // Graphics: Moving shadows (quality.js)
+  landscape.setReflection?.({ trees: Q.reflectTrees / 100, grass: Q.reflectGrass / 100 }); // Graphics: the reflection's sliders (quality.js SLIDERS)
   console.info('[shadows]', JSON.stringify(shadows.stats));
   // ?windcensus: every moving part, a few seconds in (after the fabrics and the first compiles).
   let destroyed = false;
@@ -418,6 +419,12 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
      */
     setQuality(next) {
       const n = normalise(next);
+      landscape.setReflection?.({ trees: n.reflectTrees / 100, grass: n.reflectGrass / 100 }); // Graphics: the reflection's sliders
+      // Only the sliders moved: nothing else to redo (they change as they are dragged).
+      if (Object.keys(OPTIONS).every((k) => n[k] === Q[k])) {
+        Object.assign(Q, n);
+        return { reload: false };
+      }
       const reload = n.textures !== Q.textures;
       const shadowsChanged = n.shadows !== Q.shadows;
       Object.assign(Q, n);

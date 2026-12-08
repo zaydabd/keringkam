@@ -1,7 +1,7 @@
 <script>
   // The Graphics panel (quality.js): the preset, each setting, and the FPS switch.
   import { fade } from 'svelte/transition';
-  import { OPTIONS, PRESETS, presetOf, presetSettings } from '../../three/scene/settings/quality.js';
+  import { OPTIONS, PRESETS, SLIDERS, presetOf, presetSettings } from '../../three/scene/settings/quality.js';
 
   let { open, quality, drawn, showFps, onapply, ontogglefps } = $props();
   const preset = $derived(presetOf(quality));
@@ -28,6 +28,15 @@
         </select>
       </label>
     {/each}
+    {#each Object.entries(SLIDERS) as [key, s] (key)}
+      <label class="slider">
+        <span>
+          {s.label}
+          <small>{quality[key] > 0 ? `${quality[key]}% in the river.` : 'None in the river.'}</small>
+        </span>
+        <input type="range" min={s.min} max={s.max} step={s.step} value={quality[key]} oninput={(e) => onapply({ ...quality, [key]: Number(e.currentTarget.value) })} />
+      </label>
+    {/each}
     <label>
       Show FPS
       <input type="checkbox" checked={showFps} onchange={(e) => ontogglefps(e.currentTarget.checked)} />
@@ -35,7 +44,7 @@
     {#if drawn}
       <p class="note">Drawing {drawn.width} × {drawn.height} for a {drawn.cssWidth} × {drawn.cssHeight} window.</p>
     {/if}
-    <p class="note">Resolution: the most pixels drawn; a bigger screen is stretched. Ambient occlusion Auto: half while the view moves, full when it stops. Outlines Light: no lines on the view outside, lighter creases. Anti-aliasing auto: off at 2× and above. Texture detail reloads the page. FPS: frames a second, and the time between frames.</p>
+    <p class="note">Resolution: the most pixels drawn; a bigger screen is stretched. Ambient occlusion Auto: half while the view moves, full when it stops. Outlines Light: no lines on the view outside, lighter creases. Anti-aliasing auto: off at 2× and above. Texture detail reloads the page. Reflected trees and grass: how much of each the river mirrors. FPS: frames a second, and the time between frames.</p>
   </section>
 {/if}
 
@@ -54,6 +63,17 @@
   .settings select:focus-visible {
     outline: 2px solid var(--cream);
     outline-offset: 2px;
+  }
+  .settings label span {
+    display: grid;
+    gap: 2px;
+  }
+  .slider input {
+    flex: none;
+    width: clamp(96px, 38%, 150px);
+    margin: 0;
+    accent-color: var(--cream);
+    cursor: pointer;
   }
   .settings option {
     color: var(--brown);
