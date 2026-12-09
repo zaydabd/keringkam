@@ -38,7 +38,7 @@ function copyRank(c) {
 }
 
 // `lite`: the same bush with fewer triangles, for the river's reflection (tree.js LITE).
-const oakBush = { id: 'oakBush', label: 'Oak bush', lite: true, create: ({ seed, lite = false }) => createTree({ seed, kind: 'oakBush', lite }), switchAt: Infinity };
+const oakBush = { id: 'oakBush', label: 'Oak bush', lite: true, create: ({ seed, lite = false, detail }) => createTree({ seed, kind: 'oakBush', lite, detail }), switchAt: Infinity };
 
 // Layout group → plant. Groups not listed (the rubber plant, trailing markers, grass, fern, the
 // window vines that already exist) get nothing.
@@ -137,9 +137,10 @@ function copiesOf(entries, eye) {
  * lists each copy as { kind: 'plant', id, at, height, radius } (m; the radius is its widest half).
  * `nearAlways(copy, seed)`: a copy it names is drawn near (the full model) at any distance; an
  * object returned gives its `variant` (a named design, where the plant has them: kuchingTree).
- * `trees` ({ ids, from: [x, z], keep(copy) }, or null): the Graphics panel's tree falloff for the
- * near copies of the plants in `ids` that take a `detail` (setTrees, below), except the ones
- * `keep` names and the ones `nearAlways` forced (always full).
+ * `trees` ({ ids, bushes, from: [x, z], keep(copy) }, or null): the Graphics panel's tree detail
+ * for the near copies of the plants in `ids` and `bushes` that take a `detail` (setTrees, below):
+ * the trees by their distance, the ones `keep` names and the ones `nearAlways` forced at one
+ * detail of their own (`kept`), the bushes at theirs.
  */
 export function buildFloraStylised(entries, { eye = null, layer, potColour = 'white', shadow = null, chunk = 0, nearAlways = null, trees = null } = {}) {
   const root = new THREE.Group();
@@ -162,10 +163,12 @@ export function buildFloraStylised(entries, { eye = null, layer, potColour = 'wh
       // blurred by its ripples (the user's ask, 2026-12-08).
       const lite = layer != null && c.plant.lite ? c.plant.create({ seed, lod, leaves: c.leaves, variant, lite: true }) : null;
       // `make(detail)`: the same model at a lower detail (setTrees), for the tuned trees.
-      const tuned = !!trees && trees.ids.includes(c.plant.id) && !!c.plant.lite && lod === 'near' && !forced;
+      const tuned = !!trees && [...trees.ids, ...(trees.bushes ?? [])].includes(c.plant.id) && !!c.plant.lite && lod === 'near';
       const make = tuned ? (detail) => c.plant.create({ seed, lod, leaves: c.leaves, variant, detail }) : null;
       models.set(key, { result, lite, make, top: box.max.y, spread: Math.max(box.max.x - box.min.x, box.max.z - box.min.z) / 2, list: [] });
     }
+    // The tree detail's group (setTrees): a bush, a kept tree, or one by its distance.
+    if (trees) c.detailGroup = trees.bushes?.includes(c.plant.id) ? 'bush' : forced || trees.keep?.(c) ? 'kept' : 'far';
     models.get(key).list.push(c);
   }
 
@@ -307,25 +310,29 @@ export function buildFloraStylised(entries, { eye = null, layer, potColour = 'wh
     for (const p of placed) if (p.blob) p.hidden = !on;
     return true;
   };
-  // The tuned copies' distances from `trees.from` (m; the kept ones -1): the falloff ends at the furthest.
+  // The tuned copies' distances from `trees.from` (m; the kept trees -1, the bushes -2): the falloff
+  // ends at the furthest.
   const from = trees && new THREE.Vector2(...trees.from);
-  const distOf = (c) => (trees.keep?.(c) ? -1 : from.distanceTo(new THREE.Vector2(c.at[0], c.at[2])));
+  const distOf = (c) => (c.detailGroup === 'bush' ? -2 : c.detailGroup === 'kept' ? -1 : from.distanceTo(new THREE.Vector2(c.at[0], c.at[2])));
   for (const t of treeMeshes) t.dists = t.copies.map(distOf);
   const furthest = Math.max(0, ...treeMeshes.flatMap((t) => t.dists));
   if (treeMeshes.length) stats.treeReach = Math.round(furthest);
   const levelModels = new Map(); // `${key}@${detail}` → the model at that detail (setTrees)
   /**
    * The Graphics panel's tree falloff (quality.js): the tuned copies nearer than `fullUpTo` m from
-   * `trees.from` (and the kept ones) are drawn full; from there their detail falls in a straight
-   * line to `atFurthest` (-1..1; 0 is the lite tree, -1 lower still: tree.js createTree `detail`) at the furthest
-   * copy, in DETAIL_STEP steps. The meshes whose copies changed step are baked again (their
+   * `trees.from` are drawn full; from there their detail falls in a straight line to `atFurthest`
+   * (-1..1; 0 is the lite tree, -1 lower still: tree.js createTree `detail`) at the furthest copy;
+   * the kept trees are drawn at `kept`, the bushes at `bushes` (the same scale). In DETAIL_STEP steps. The meshes whose copies changed step are baked again (their
    * geometry swapped; the materials stay). Returns { triangles, rebuilt, models, ms }.
    */
-  const setTrees = ({ fullUpTo = Infinity, atFurthest = 1 } = {}) => {
+  const setTrees = ({ fullUpTo = Infinity, atFurthest = 1, kept = 1, bushes = 1 } = {}) => {
+    const step = (v) => Math.round(v / DETAIL_STEP) * DETAIL_STEP;
     const t0 = performance.now();
     const span = furthest - fullUpTo;
     const levelOf = (d) => {
-      if (d < 0 || d <= fullUpTo || span <= 0) return 1;
+      if (d === -2) return step(bushes);
+      if (d === -1) return step(kept);
+      if (d <= fullUpTo || span <= 0) return 1;
       const v = 1 - (1 - atFurthest) * Math.min(1, (d - fullUpTo) / span);
       return Math.round(v / DETAIL_STEP) * DETAIL_STEP;
     };

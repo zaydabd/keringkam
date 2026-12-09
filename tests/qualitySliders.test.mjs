@@ -35,6 +35,8 @@ test('tree settings: High draws every tree full, with the blob trees; values are
   assert.equal(high.treeFull, TREE_REACH);
   assert.equal(high.treeFurthest, 100);
   assert.equal(high.blobTrees, 'on');
+  assert.equal(high.keptTrees, 100);
+  assert.equal(high.bushDetail, 100);
   assert.equal(normalise({ treeFurthest: -5 }).treeFurthest, 0);
   assert.equal(normalise({ treeFull: 9999 }).treeFull, TREE_REACH);
   assert.equal(normalise({ treeFull: 123 }).treeFull, 120);

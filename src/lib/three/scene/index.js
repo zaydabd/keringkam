@@ -99,10 +99,10 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
   function applyTrees(q) {
     post.outline.setSkip(OUTLINES[q.outlines]?.farInk === 0 ? landscape.farTreeMeshes ?? [] : []);
     if (landscape.setBlobs?.(q.blobTrees === 'on')) outside.repaint(); // their painted shadows go with them
-    const key = [q.treeFull, q.treeFurthest].join();
+    const key = [q.treeFull, q.treeFurthest, q.keptTrees, q.bushDetail].join();
     if (key === treeKey) return;
     treeKey = key;
-    const drawn = landscape.setTrees?.({ fullUpTo: q.treeFull >= TREE_REACH ? Infinity : q.treeFull, atFurthest: treeDetailOf(q.treeFurthest) });
+    const drawn = landscape.setTrees?.({ fullUpTo: q.treeFull >= TREE_REACH ? Infinity : q.treeFull, atFurthest: treeDetailOf(q.treeFurthest), kept: treeDetailOf(q.keptTrees), bushes: treeDetailOf(q.bushDetail) });
     if (!drawn) return;
     shadows.redraw(); // the trees' shadows from their new shapes
     if (debug) console.info('[trees]', JSON.stringify(drawn));

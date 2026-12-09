@@ -394,10 +394,10 @@ export function createRiverside({ gradientMap, seed = 0, fog, haze = OUTSIDE_THE
     // river shows their lite copy, as for every near tree. Not the belt behind the house (never seen).
     // Their crowns like the rain trees' (treeStudies.js tabebuiaDense), so the pink holds far off.
     nearAlways: (c, seed) => c.plant.id === 'kuchingTree' && DESIGN_BY_SEED[(seed - 1) % DESIGN_BY_SEED.length] === 'tabebuia' && !/behind the house/.test(c.group) && { variant: 'tabebuiaDense' },
-    // The Graphics panel's tree falloff (setTrees): detail by distance from the window; the trees
-    // by the stairs and our side's verge trees (the nearest) and the pink ones above always full
-    // (the user, 2026-12-09).
-    trees: { ids: ['kuchingTree'], from: [WINDOW_EYE[0], WINDOW_EYE[2]], keep: (c) => /by the stairs|near verge/.test(c.group) },
+    // The Graphics panel's tree detail (setTrees): detail by distance from the window; the trees
+    // by the stairs and our side's verge trees (the nearest) and the pink ones above at their own
+    // slider, the bushes at theirs (the user, 2026-12-09).
+    trees: { ids: ['kuchingTree'], bushes: ['oakBush'], from: [WINDOW_EYE[0], WINDOW_EYE[2]], keep: (c) => /by the stairs|near verge/.test(c.group) },
   }) : null;
   if (stylised) group.add(stylised.group);
   // ?flora=stylised: the far bank covered in grass like fur (fur.js), over its dark-green ground
@@ -468,8 +468,8 @@ export function createRiverside({ gradientMap, seed = 0, fog, haze = OUTSIDE_THE
     },
     /**
      * The Kuching trees' falloff (the Graphics panel, quality.js): full up to `fullUpTo` m from the
-     * window, then a straight line down to `atFurthest` (0..1) at the furthest (vegetation/
-     * stylised.js setTrees). Returns { triangles, rebuilt, models, ms }, or null without the plants.
+     * window, then a straight line down to `atFurthest` (-1..1) at the furthest; `kept` the stair,
+     * verge and pink trees, `bushes` the bushes (vegetation/stylised.js setTrees). Returns { triangles, rebuilt, models, ms }, or null without the plants.
      */
     setTrees(settings) {
       return stylised?.setTrees(settings) ?? null;

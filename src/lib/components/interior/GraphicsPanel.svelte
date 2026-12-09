@@ -44,7 +44,7 @@
     {#if drawn}
       <p class="note">Drawing {drawn.width} × {drawn.height} for a {drawn.cssWidth} × {drawn.cssHeight} window.</p>
     {/if}
-    <p class="note">Resolution: the most pixels drawn; a bigger screen is stretched. Ambient occlusion Auto: half while the view moves, full when it stops. Outlines Light: no lines on the view outside, lighter creases. Anti-aliasing auto: off at 2× and above. Texture detail reloads the page. Reflected trees and grass: how much of each the river mirrors. Grass detail Low: the far blades are drawn simpler. Grass density: fewer blades, the rest drawn wider. Full-detail trees and Detail at the furthest: the far bank's trees lose detail in a straight line from that distance to the furthest; the trees by the stairs and the pink ones stay full. Blob trees: the simple trees far behind the shore row. FPS: frames a second, and the time between frames.</p>
+    <p class="note">Resolution: the most pixels drawn; a bigger screen is stretched. Ambient occlusion Auto: half while the view moves, full when it stops. Outlines Light: no lines on the view outside, lighter creases. Anti-aliasing auto: off at 2× and above. Texture detail reloads the page. Reflected trees and grass: how much of each the river mirrors. Grass detail Low: the far blades are drawn simpler. Grass density: fewer blades, the rest drawn wider. Full-detail trees and Detail at the furthest: the far bank's trees lose detail in a straight line from that distance to the furthest; Stair and pink trees, Bush detail: those at one detail (50%: the river's copy). Blob trees: the simple trees far behind the shore row. FPS: frames a second, and the time between frames.</p>
   </section>
 {/if}
 
