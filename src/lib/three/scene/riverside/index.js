@@ -374,7 +374,8 @@ export function createRiverside({ gradientMap, seed = 0, fog, haze = OUTSIDE_THE
     // The pink trumpet trees are the full detailed tree at any distance, not the far blob crown (the
     // user, 2026-12-09: "putting the pink tree as normal trees ... dont reduce the detail"); the
     // river shows their lite copy, as for every near tree. Not the belt behind the house (never seen).
-    nearAlways: (c, seed) => c.plant.id === 'kuchingTree' && DESIGN_BY_SEED[(seed - 1) % DESIGN_BY_SEED.length] === 'tabebuia' && !/behind the house/.test(c.group),
+    // Their crowns like the rain trees' (treeStudies.js tabebuiaDense), so the pink holds far off.
+    nearAlways: (c, seed) => c.plant.id === 'kuchingTree' && DESIGN_BY_SEED[(seed - 1) % DESIGN_BY_SEED.length] === 'tabebuia' && !/behind the house/.test(c.group) && { variant: 'tabebuiaDense' },
   }) : null;
   if (stylised) group.add(stylised.group);
   // ?flora=stylised: the far bank covered in grass like fur (fur.js), over its dark-green ground

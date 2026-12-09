@@ -130,8 +130,8 @@ function copiesOf(entries, eye) {
  * move from its own material (scene/stage/shadows.js). `chunk` (m, 0 = off): copies baked per square
  * of that size instead of all in one mesh, so the ones out of view can be skipped. Returns { group, stats, placed, dispose }; `placed`
  * lists each copy as { kind: 'plant', id, at, height, radius } (m; the radius is its widest half).
- * `nearAlways(copy, seed)`: a copy it names is drawn near (the full model) at any distance; a
- * number returned is its leaf-clump factor (`leaves`) when the entry gives none.
+ * `nearAlways(copy, seed)`: a copy it names is drawn near (the full model) at any distance; an
+ * object returned gives its `variant` (a named design, where the plant has them: kuchingTree).
  */
 export function buildFloraStylised(entries, { eye = null, layer, potColour = 'white', shadow = null, chunk = 0, nearAlways = null } = {}) {
   const root = new THREE.Group();
@@ -142,17 +142,17 @@ export function buildFloraStylised(entries, { eye = null, layer, potColour = 'wh
   for (const c of copiesOf(entries, eye)) {
     const seed = c.seed ?? 1 + (c.index % SEEDS); // an entry's own `seed` wins (it picks a Kuching tree's design)
     const forced = nearAlways?.(c, seed);
-    if (typeof forced === 'number' && c.leaves == null) c.leaves = forced;
+    const variant = forced?.variant;
     const lod = c.lod ?? (forced ? 'near' : eyeV && eyeV.distanceTo(new THREE.Vector3(...c.at)) > c.plant.switchAt ? 'far' : 'near'); // an entry's own `lod` wins
-    const key = `${c.plant.id}|${seed}|${lod}|${c.leaves ?? 1}`;
+    const key = `${c.plant.id}|${seed}|${lod}|${c.leaves ?? 1}${variant ? `|${variant}` : ''}`;
     if (!models.has(key)) {
-      const result = c.plant.create({ seed, lod, leaves: c.leaves }); // `leaves`: a factor on the leaf clumps' size, where the plant takes one
+      const result = c.plant.create({ seed, lod, leaves: c.leaves, variant }); // `leaves`: a factor on the leaf clumps' size, where the plant takes one
       result.group.updateMatrixWorld(true);
       const box = new THREE.Box3().setFromObject(result.group);
       // With a mirror layer, a plant that has a lite version (fewer triangles, kuchingTree.js) shows
       // that one in the mirror and its full one only in the view: the river's reflection is
       // blurred by its ripples (the user's ask, 2026-12-08).
-      const lite = layer != null && c.plant.lite ? c.plant.create({ seed, lod, leaves: c.leaves, lite: true }) : null;
+      const lite = layer != null && c.plant.lite ? c.plant.create({ seed, lod, leaves: c.leaves, variant, lite: true }) : null;
       models.set(key, { result, lite, top: box.max.y, spread: Math.max(box.max.x - box.min.x, box.max.z - box.min.z) / 2, list: [] });
     }
     models.get(key).list.push(c);

@@ -99,6 +99,10 @@ export const TREE_STUDIES = {
     foliage: TABEBUIA_LEAVES,
   },
 };
+// The trumpet tree with a crown like the rain tree's (its clumps' size, cards and density, in its
+// own pink): far off, its own small clumps thin out to a few pixels and the pink is lost; the rain
+// trees' big dense clumps hold (the user, 2026-12-09: "emulate the green trees").
+TREE_STUDIES.tabebuiaDense = { ...TREE_STUDIES.tabebuia, foliage: { ...RAIN_LEAVES, tones: TABEBUIA_LEAVES.tones } };
 
 export const plant = {
   id: 'treeStudy',
