@@ -95,19 +95,11 @@ export const OPTIONS = {
  * setReflection). 100 is the reflection as designed (about 0.64 M triangles of lite trees and
  * bushes, 0.025 M of grass, 2026-12-08); lower drops whole copies or blades at random, 0 none.
  */
-export const TREE_REACH = 400; // m: past the furthest detailed Kuching tree from the window (checked in the scene's [flora] log, treeReach)
 export const SLIDERS = {
   reflectTrees: { label: 'Reflected trees and bushes', min: 0, max: 100, step: 5, note: (v) => (v > 0 ? `${v}% in the river.` : 'None in the river.') },
   reflectGrass: { label: 'Reflected grass', min: 0, max: 100, step: 5, note: (v) => (v > 0 ? `${v}% in the river.` : 'None in the river.') },
   // The far bank's grass in the view (riverside/fur.js farFurGrass), the user's ask (2026-12-08).
   grassDensity: { label: 'Grass density', min: 0, max: 100, step: 5, note: (v) => (v > 0 ? `${v}% of the blades.` : 'No blades.') },
-  // The Kuching trees on the far bank (vegetation/stylised.js setTrees), the user's ask (2026-12-08):
-  // the detailed trees further than this from the window are drawn with their lite copy (tree.js
-  // LITE, a fifth to a seventh of the triangles); the trees by the stairs always full. The max
-  // reaches past the furthest detailed tree, so it draws them all full.
-  treeDetail: { label: 'Full-detail trees up to', min: 0, max: TREE_REACH, step: 10, note: (v) => (v >= TREE_REACH ? 'All trees full.' : v > 0 ? `${v} m from the window; the stair trees always.` : 'Only the stair trees full.') },
-  // Every detailed tree's leaf cards, the stair trees too: the rest drawn bigger (stylised.js TREE_LEAVES).
-  treeLeaves: { label: 'Tree leaves', min: 25, max: 100, step: 5, note: (v) => `${v}% of the leaf cards.` },
 };
 
 /**
@@ -118,9 +110,9 @@ export const SLIDERS = {
  * of the sharpness at 2x, measured).
  */
 export const PRESETS = {
-  low: { label: 'Low', resolution: '720p', ao: 'off', shadows: 'low', movingShadows: 'off', outlines: 'off', aa: 'auto', textures: 'low', reflectTrees: 50, reflectGrass: 50, grassDetail: 'low', grassDensity: 50, treeDetail: 0, treeLeaves: 50 },
-  medium: { label: 'Medium', resolution: '1080p', ao: 'half', shadows: 'high', movingShadows: 'on', outlines: 'light', aa: 'auto', textures: 'high', reflectTrees: 100, reflectGrass: 100, grassDetail: 'low', grassDensity: 100, treeDetail: 150, treeLeaves: 75 },
-  high: { label: 'High', resolution: '1080p', ao: 'auto', shadows: 'high', movingShadows: 'on', outlines: 'light', aa: 'auto', textures: 'high', reflectTrees: 100, reflectGrass: 100, grassDetail: 'high', grassDensity: 100, treeDetail: TREE_REACH, treeLeaves: 100 },
+  low: { label: 'Low', resolution: '720p', ao: 'off', shadows: 'low', movingShadows: 'off', outlines: 'off', aa: 'auto', textures: 'low', reflectTrees: 50, reflectGrass: 50, grassDetail: 'low', grassDensity: 50 },
+  medium: { label: 'Medium', resolution: '1080p', ao: 'half', shadows: 'high', movingShadows: 'on', outlines: 'light', aa: 'auto', textures: 'high', reflectTrees: 100, reflectGrass: 100, grassDetail: 'low', grassDensity: 100 },
+  high: { label: 'High', resolution: '1080p', ao: 'auto', shadows: 'high', movingShadows: 'on', outlines: 'light', aa: 'auto', textures: 'high', reflectTrees: 100, reflectGrass: 100, grassDetail: 'high', grassDensity: 100 },
 };
 export const DEFAULT_PRESET = 'high';
 

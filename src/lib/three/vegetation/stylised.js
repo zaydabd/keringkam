@@ -67,9 +67,6 @@ const FACE_SPREAD = 0.35;
 const SUN_YAW = Math.atan2(FOLIAGE_SUN.x, FOLIAGE_SUN.z);
 const SEEDS = 5; // seeds per plant, reused round the copies: each a different branching and leaf spread
 const POTHOS_SPACING = 0.35; // m between pothos along a ledge trough
-// The Graphics panel's Tree leaves (setTrees): the fewest kept, and how much wider the kept cards
-// may grow (1/sqrt of the share kept keeps the crown's cover; 2.2 is the lite tree's own, tree.js LITE).
-export const TREE_LEAVES = { min: 0.25, grow: 2 };
 const WIND_REACH = 1.5; // m: more than any plant's tip sways in the strongest wind (a generous guess; it only keeps more drawn)
 
 // How each vertex attribute moves with a copy: points, directions, or view-space card offsets
@@ -120,7 +117,7 @@ function copiesOf(entries, eye) {
     const at = pot ? [e.at[0], pot.at[1], e.at[2]] : e.at;
     let yaw = e.yaw ?? index * 2.1;
     if (e.faceEye && eye) yaw = Math.atan2(eye[0] - at[0], eye[2] - at[2]) - SUN_YAW + (((yaw % 1) + 1) % 1 - 0.5) * 2 * FACE_SPREAD;
-    out.push({ plant, at, yaw, height: e.height, squash: e.squash ?? 1, index, lod: e.lod, leaves: e.leaves, seed: e.seed, group: e.group });
+    out.push({ plant, at, yaw, height: e.height, squash: e.squash ?? 1, index, lod: e.lod, leaves: e.leaves, seed: e.seed });
   });
   return out;
 }
@@ -133,12 +130,8 @@ function copiesOf(entries, eye) {
  * move from its own material (scene/stage/shadows.js). `chunk` (m, 0 = off): copies baked per square
  * of that size instead of all in one mesh, so the ones out of view can be skipped. Returns { group, stats, placed, dispose }; `placed`
  * lists each copy as { kind: 'plant', id, at, height, radius } (m; the radius is its widest half).
- * `trees` ({ ids, from: [x, z], keep(copy) }, or null): the Graphics panel's tree settings for the
- * plants in `ids` that have a lite version (setTrees, below): their near copies also get a lite
- * copy in the view, and copies are kept in order of their distance from `from`, the ones `keep`
- * names first (always full).
  */
-export function buildFloraStylised(entries, { eye = null, layer, potColour = 'white', shadow = null, chunk = 0, trees = null } = {}) {
+export function buildFloraStylised(entries, { eye = null, layer, potColour = 'white', shadow = null, chunk = 0 } = {}) {
   const root = new THREE.Group();
   root.name = 'flora-stylised';
   if (shadow) labelShadow(root, shadow);
@@ -155,15 +148,14 @@ export function buildFloraStylised(entries, { eye = null, layer, potColour = 'wh
       // With a mirror layer, a plant that has a lite version (fewer triangles, kuchingTree.js) shows
       // that one in the mirror and its full one only in the view: the river's reflection is
       // blurred by its ripples (the user's ask, 2026-12-08).
-      const tuned = !!trees && trees.ids.includes(c.plant.id) && !!c.plant.lite && lod === 'near';
-      const lite = (layer != null || tuned) && c.plant.lite ? c.plant.create({ seed, lod, leaves: c.leaves, lite: true }) : null;
-      models.set(key, { result, lite, tuned, top: box.max.y, spread: Math.max(box.max.x - box.min.x, box.max.z - box.min.z) / 2, list: [] });
+      const lite = layer != null && c.plant.lite ? c.plant.create({ seed, lod, leaves: c.leaves, lite: true }) : null;
+      models.set(key, { result, lite, top: box.max.y, spread: Math.max(box.max.x - box.min.x, box.max.z - box.min.z) / 2, list: [] });
     }
     models.get(key).list.push(c);
   }
 
   const disposables = [];
-  const stats = { copies: {}, triangles: 0, liteTriangles: 0, meshes: 0 };
+  const stats = { copies: {}, triangles: 0, meshes: 0 };
   // Where each copy stands and how big it is (the blend's shadows, scene/style/blend.js).
   const placed = [];
   for (const [key, { top, spread, list }] of models) {
@@ -174,22 +166,15 @@ export function buildFloraStylised(entries, { eye = null, layer, potColour = 'wh
     }
   }
   const mirrorMeshes = [];
-  // The tree settings' meshes (setTrees): { mesh, lite, dists, ends, leaf: { index, corner, rank } | null }.
-  const treeMeshes = [];
-  const from = trees && new THREE.Vector2(...trees.from);
-  // A copy's place in the full-detail order: the kept ones first (-1), then by distance (m).
-  const reach = (c) => (trees.keep?.(c) ? -1 : from.distanceTo(new THREE.Vector2(c.at[0], c.at[2])));
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), rot = new THREE.Matrix3();
-  for (const [key, { result, lite, tuned, top, list }] of models) {
+  for (const [key, { result, lite, top, list }] of models) {
     const [id, , lod] = key.split('|');
     stats.copies[`${id} ${lod}`] = (stats.copies[`${id} ${lod}`] ?? 0) + list.length;
     // [part, where it shows]: 'both' (the view, and the mirror layer when given), 'view' or 'mirror'.
     const parts = [];
-    result.group.traverse((o) => o.isMesh && parts.push([o, lite && layer != null ? 'view' : 'both']));
+    result.group.traverse((o) => o.isMesh && parts.push([o, lite ? 'view' : 'both']));
     lite?.group.updateMatrixWorld(true);
-    if (layer != null) lite?.group.traverse((o) => o.isMesh && parts.push([o, 'mirror']));
-    // A tuned tree's lite copy in the view too: setTrees draws the far copies with it.
-    if (tuned) lite.group.traverse((o) => o.isMesh && parts.push([o, 'viewLite']));
+    lite?.group.traverse((o) => o.isMesh && parts.push([o, 'mirror']));
     // `chunk` > 0: the copies are baked per square of that many metres, so the camera skips the
     // squares out of its view (three.js culls whole meshes) and the room's walls can hide some
     // (stage/viewCull.js). 0: one mesh for all the copies.
@@ -202,8 +187,7 @@ export function buildFloraStylised(entries, { eye = null, layer, potColour = 'wh
     for (const [cell, cellList] of cells) for (const [part, shows] of parts) {
       // A mirror-only mesh lists its copies by their rank (copyRank), so setMirrorAmount can draw
       // the first part of it: the copies under the amount, the same few everywhere.
-      // A tuned tree's view meshes list theirs nearest first (setTrees).
-      const copies = shows === 'mirror' ? [...cellList].sort((a, b) => copyRank(a) - copyRank(b)) : tuned ? [...cellList].sort((a, b) => reach(a) - reach(b)) : cellList;
+      const copies = shows === 'mirror' ? [...cellList].sort((a, b) => copyRank(a) - copyRank(b)) : cellList;
       const baked = copies.map((c) => {
         const s = NATURAL_SIZE.has(id) ? 1 : c.height / top;
         q.setFromAxisAngle(up, c.yaw);
@@ -230,11 +214,9 @@ export function buildFloraStylised(entries, { eye = null, layer, potColour = 'wh
       // their point, and the wind sways everything a little. Padded, so the camera's culling never
       // drops a mesh with a card or a swaying tip still in view.
       const corner = geometry.attributes.corner;
-      let cardReach = 0;
-      if (corner) for (let i = 0; i < corner.array.length; i++) cardReach = Math.max(cardReach, Math.abs(corner.array[i]));
-      // A tuned tree's cards grow up to TREE_LEAVES.grow times as setTrees thins them.
-      if (tuned) cardReach *= TREE_LEAVES.grow;
-      geometry.boundingSphere.radius += cardReach * Math.SQRT2 + WIND_REACH;
+      let reach = 0;
+      if (corner) for (let i = 0; i < corner.array.length; i++) reach = Math.max(reach, Math.abs(corner.array[i]));
+      geometry.boundingSphere.radius += reach * Math.SQRT2 + WIND_REACH;
       const mesh = new THREE.Mesh(geometry, part.material);
       mesh.name = `${key} ${part.name}${shows === 'mirror' ? ' (lite)' : ''}${cell ? ` [${cell}]` : ''}`;
       mesh.frustumCulled = true;
@@ -243,22 +225,9 @@ export function buildFloraStylised(entries, { eye = null, layer, potColour = 'wh
         mirrorMeshes.push({ mesh, ranks: copies.map(copyRank), ends });
       }
       else if (shows === 'both' && layer != null) mesh.layers.enable(layer);
-      if (tuned && shows !== 'mirror') {
-        // Leaf cards (they have corners): each card a rank, so setTrees keeps the same ones everywhere.
-        const leaf = corner && geometry.index ? {
-          index: geometry.index.array.slice(),
-          corner: corner.array.slice(),
-          rank: Float32Array.from({ length: geometry.index.count / 6 }, (_, k) => {
-            const h = Math.sin(k * 12.9898 + 4.1414) * 43758.5453;
-            return h - Math.floor(h);
-          }),
-        } : null;
-        treeMeshes.push({ mesh, lite: shows === 'viewLite', dists: copies.map(reach), ends, leaf });
-      }
       root.add(mesh);
       disposables.push(geometry);
-      // The view's lite copies of tuned trees are counted apart: setTrees draws a copy with one or the other.
-      stats[shows === 'viewLite' ? 'liteTriangles' : 'triangles'] += (geometry.index ? geometry.index.count : geometry.attributes.position.count) / 3;
+      stats.triangles += (geometry.index ? geometry.index.count : geometry.attributes.position.count) / 3;
       stats.meshes++;
     }
     disposables.push(result); // its materials (and its own geometries)
@@ -293,47 +262,5 @@ export function buildFloraStylised(entries, { eye = null, layer, potColour = 'wh
       mesh.visible = k > 0;
     }
   };
-  /**
-   * The Graphics panel's tree settings (quality.js): `fullUpTo` m from `trees.from`: the copies
-   * nearer (and the kept ones) are drawn full, the rest with their lite copy; `leaves` 0..1 of
-   * each tuned tree's leaf cards, the rest drawn bigger (card area / leaves, at most
-   * TREE_LEAVES.grow times as wide) so the crowns stay covered. Returns the triangles drawn of
-   * the tuned trees: { full, lite }.
-   */
-  const setTrees = ({ fullUpTo = Infinity, leaves = 1 } = {}) => {
-    const keep = Math.min(1, Math.max(TREE_LEAVES.min, leaves));
-    const grow = Math.min(TREE_LEAVES.grow, 1 / Math.sqrt(keep));
-    const drawn = { full: 0, lite: 0 };
-    for (const { mesh, lite, dists, ends: built, leaf } of treeMeshes) {
-      const g = mesh.geometry;
-      let ends = built;
-      if (leaf) {
-        // Each copy's cards, filtered by rank, written over the front of the index.
-        const out = g.index.array;
-        ends = [];
-        let w = 0, r = 0;
-        for (const end of built) {
-          for (; r < end; r += 6) if (leaf.rank[r / 6] < keep) out.set(leaf.index.subarray(r, r + 6), (w += 6) - 6);
-          ends.push(w);
-        }
-        g.index.needsUpdate = true;
-        const corner = g.attributes.corner;
-        for (let i = 0; i < corner.array.length; i++) corner.array[i] = leaf.corner[i] * grow;
-        corner.needsUpdate = true;
-      }
-      let k = 0;
-      while (k < dists.length && dists[k] <= fullUpTo) k++;
-      const cut = k ? ends[k - 1] : 0, total = ends.at(-1) ?? 0;
-      const [start, count] = lite ? [cut, total - cut] : [0, cut];
-      g.setDrawRange(start, count);
-      mesh.visible = count > 0;
-      drawn[lite ? 'lite' : 'full'] += count / 3;
-    }
-    return drawn;
-  };
-  // The tuned copies' distances (m, the kept ones left out): the panel's slider spans these.
-  const far = treeMeshes.flatMap((t) => t.dists).filter((d) => d >= 0);
-  if (far.length) stats.treeReach = [Math.round(Math.min(...far)), Math.round(Math.max(...far))];
-  setTrees();
-  return { group: root, stats, placed, setMirrorAmount, setTrees, treeMeshes: treeMeshes.map((t) => t.mesh), dispose: () => disposables.forEach((d) => d.dispose()) };
+  return { group: root, stats, placed, setMirrorAmount, dispose: () => disposables.forEach((d) => d.dispose()) };
 }

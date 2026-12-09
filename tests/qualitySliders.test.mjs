@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { normalise, presetOf, TREE_REACH } from '../src/lib/three/scene/settings/quality.js';
+import { normalise, presetOf } from '../src/lib/three/scene/settings/quality.js';
 
 test('reflection sliders default to 100 and are kept, clamped and rounded', () => {
   assert.equal(normalise({}).reflectTrees, 100);
@@ -28,14 +28,4 @@ test('grass settings: High draws all the built grass, Low half, values are clamp
   const low = normalise({ resolution: '720p', ao: 'off', shadows: 'low', movingShadows: 'off', outlines: 'off', aa: 'auto', textures: 'low' });
   assert.equal(low.grassDetail, 'low');
   assert.equal(low.grassDensity, 50);
-});
-
-test('tree settings: High draws every tree full with all its leaves; values are clamped', () => {
-  const high = normalise({});
-  assert.equal(high.treeDetail, TREE_REACH);
-  assert.equal(high.treeLeaves, 100);
-  assert.equal(normalise({ treeLeaves: 5 }).treeLeaves, 25);
-  assert.equal(normalise({ treeDetail: 9999 }).treeDetail, TREE_REACH);
-  assert.equal(normalise({ treeDetail: 123 }).treeDetail, 120);
-  assert.equal(presetOf(normalise({ ...high, treeLeaves: 60 })), 'custom');
 });
