@@ -46,6 +46,10 @@ export function applyOutsideLook({ renderer, landscape, house, sun, look, params
       blend?.set(l);
       tones?.set(l.tones);
     },
+    /** Paints the shadows under things again, after casters were hidden or shown (blend.js repaint). */
+    repaint() {
+      blend?.repaint();
+    },
     dispose() {
       tones?.dispose?.();
       blend?.dispose();

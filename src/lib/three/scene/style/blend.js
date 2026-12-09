@@ -130,6 +130,7 @@ export function shadowShapes(casters, toSun) {
       continue;
     }
     if (c.kind !== 'plant' && c.kind !== 'box') continue; // traced in the ground's shader (tracedShadows)
+    if (c.hidden) continue; // not drawn now (the Graphics panel's Blob trees: vegetation/stylised.js setBlobs)
     const [x, , z] = c.at;
     if (c.kind === 'box') {
       shapes.push(swept(x, z, c.hx, c.hz, [off[0] * c.h0, off[1] * c.h0], [off[0] * c.h1, off[1] * c.h1], S.boxDark, S.edge));
@@ -521,18 +522,20 @@ export function applyBlend({ renderer, casters, ground, roots, materials = [], l
   };
   set(look);
   // The sun moved (the time of day): paint again, on the graphics card (about a millisecond, shadowPaint.js).
-  const stopListening = onSun(sun, ({ moved }) => {
-    if (!moved) return;
+  const repaint = () => {
     paint(toSun);
     shadowUniforms.blendShadowNear.value = near?.texture ?? none;
     shadowUniforms.blendShadowFar.value = far?.texture ?? none;
     shadowUniforms.blendRectNear.value = near?.rect ?? empty;
     shadowUniforms.blendRectFar.value = far?.rect ?? empty;
     traced.set(toSun);
-  });
+  };
+  const stopListening = onSun(sun, ({ moved }) => moved && repaint());
   return {
     stats,
     set,
+    /** Paints the shadows again: a caster was hidden or shown (its `hidden`). */
+    repaint,
     dispose() {
       stopListening();
       near?.target.dispose();

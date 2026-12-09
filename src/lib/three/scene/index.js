@@ -98,6 +98,8 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
   let treeKey = null;
   function applyTrees(q) {
     post.outline.setSkip(OUTLINES[q.outlines]?.farInk === 0 ? landscape.farTreeMeshes ?? [] : []);
+    // Blob trees (quality.js): the far trees' painted shadows go with them.
+    if (landscape.setBlobs?.(q.blobTrees === 'on')) outside.repaint();
     const key = [q.treeDetail, q.treeLeaves].join();
     if (key === treeKey) return;
     treeKey = key;
