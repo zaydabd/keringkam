@@ -454,10 +454,6 @@ export function createRiverside({ gradientMap, seed = 0, fog, haze = OUTSIDE_THE
     setTrees(settings) {
       return stylised?.setTrees(settings) ?? null;
     },
-    /** The far Kuching trees (blob crowns) shown or not (the Graphics panel's Blob trees). Returns whether that changed. */
-    setBlobs(on) {
-      return stylised?.setBlobs(on) ?? false;
-    },
     /**
      * The Kuching trees' meshes, all levels, wholly further than INK_CLEAR m from the window (the
      * ink pass leaves them out at Light outlines), or []. '(lite)' marks the mirror's.

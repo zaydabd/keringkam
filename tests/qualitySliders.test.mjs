@@ -39,10 +39,3 @@ test('tree settings: High draws every tree full with all its leaves; values are 
   assert.equal(normalise({ treeDetail: 123 }).treeDetail, 120);
   assert.equal(presetOf(normalise({ ...high, treeLeaves: 60 })), 'custom');
 });
-
-test('blob trees are off in every preset and kept when switched on', () => {
-  assert.equal(normalise({}).blobTrees, 'off');
-  assert.equal(normalise({ blobTrees: 'on' }).blobTrees, 'on');
-  assert.equal(normalise({ blobTrees: 'maybe' }).blobTrees, 'off');
-  assert.equal(presetOf(normalise({ blobTrees: 'on' })), 'custom');
-});

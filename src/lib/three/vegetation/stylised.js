@@ -70,9 +70,7 @@ const POTHOS_SPACING = 0.35; // m between pothos along a ledge trough
 // The Graphics panel's Tree leaves (setTrees): the fewest kept, and how much wider the kept cards
 // may grow (1/sqrt of the share kept keeps the crown's cover; 2.2 is the lite tree's own, tree.js LITE).
 export const TREE_LEAVES = { min: 0.25, grow: 2 };
-const WIND_REACH = 1.5;
-/** A model key (`${id}|${seed}|${lod}|${leaves}`) of a far Kuching tree: its crown is blobs (farTree.js). */
-const isBlob = (key) => key.startsWith('kuchingTree|') && key.split('|')[2] === 'far'; // m: more than any plant's tip sways in the strongest wind (a generous guess; it only keeps more drawn)
+const WIND_REACH = 1.5; // m: more than any plant's tip sways in the strongest wind (a generous guess; it only keeps more drawn)
 
 // How each vertex attribute moves with a copy: points, directions, or view-space card offsets
 // (`corner`, in metres, which the model matrix does not scale); the wind's branch joints (a point
@@ -172,13 +170,10 @@ export function buildFloraStylised(entries, { eye = null, layer, potColour = 'wh
     const id = key.split('|')[0];
     for (const c of list) {
       const s = NATURAL_SIZE.has(id) ? 1 : c.height / top;
-      // `blob`: a far Kuching tree (its crown low-poly blobs, farTree.js), which setBlobs can hide.
-      placed.push({ kind: 'plant', id, at: [...c.at], height: top * s, radius: spread * s * c.squash, ...(isBlob(key) && { blob: true }) });
+      placed.push({ kind: 'plant', id, at: [...c.at], height: top * s, radius: spread * s * c.squash });
     }
   }
   const mirrorMeshes = [];
-  const blobMeshes = []; // the far Kuching trees' meshes, the view's and the mirror's (setBlobs)
-  let blobsOn = true;
   // The tree settings' meshes (setTrees): { mesh, lite, dists, ends, leaf: { index, corner, rank } | null }.
   const treeMeshes = [];
   const from = trees && new THREE.Vector2(...trees.from);
@@ -245,9 +240,8 @@ export function buildFloraStylised(entries, { eye = null, layer, potColour = 'wh
       mesh.frustumCulled = true;
       if (shows === 'mirror') {
         mesh.layers.set(layer);
-        mirrorMeshes.push({ mesh, ranks: copies.map(copyRank), ends, blob: isBlob(key) });
+        mirrorMeshes.push({ mesh, ranks: copies.map(copyRank), ends });
       }
-      if (isBlob(key)) blobMeshes.push({ mesh, mirror: shows === 'mirror' });
       else if (shows === 'both' && layer != null) mesh.layers.enable(layer);
       if (tuned && shows !== 'mirror') {
         // Leaf cards (they have corners): each card a rank, so setTrees keeps the same ones everywhere.
@@ -291,28 +285,13 @@ export function buildFloraStylised(entries, { eye = null, layer, potColour = 'wh
    * bushes. A copy shows while its rank is under the amount, so they thin out evenly. Plants without
    * a lite version (both the view and the mirror) stay.
    */
-  let mirrorAmount = 1;
   const setMirrorAmount = (f) => {
-    mirrorAmount = f;
-    for (const { mesh, ranks, ends, blob } of mirrorMeshes) {
+    for (const { mesh, ranks, ends } of mirrorMeshes) {
       let k = 0;
       while (k < ranks.length && ranks[k] < f) k++;
       mesh.geometry.setDrawRange(0, k ? ends[k - 1] : 0);
-      mesh.visible = k > 0 && (!blob || blobsOn);
+      mesh.visible = k > 0;
     }
-  };
-  /**
-   * The Graphics panel's Blob trees (quality.js): off hides the far Kuching trees (blob crowns) in
-   * the view and the mirror, and marks their `placed` entries hidden (the painted shadows skip
-   * them: style/blend.js). Returns whether any changed.
-   */
-  const setBlobs = (on) => {
-    if (on === blobsOn) return false;
-    blobsOn = on;
-    for (const { mesh, mirror } of blobMeshes) if (!mirror) mesh.visible = on;
-    setMirrorAmount(mirrorAmount);
-    for (const p of placed) if (p.blob) p.hidden = !on;
-    return true;
   };
   /**
    * The Graphics panel's tree settings (quality.js): `fullUpTo` m from `trees.from`: the copies
@@ -356,5 +335,5 @@ export function buildFloraStylised(entries, { eye = null, layer, potColour = 'wh
   const far = treeMeshes.flatMap((t) => t.dists).filter((d) => d >= 0);
   if (far.length) stats.treeReach = [Math.round(Math.min(...far)), Math.round(Math.max(...far))];
   setTrees();
-  return { group: root, stats, placed, setMirrorAmount, setTrees, setBlobs, treeMeshes: treeMeshes.map((t) => t.mesh), dispose: () => disposables.forEach((d) => d.dispose()) };
+  return { group: root, stats, placed, setMirrorAmount, setTrees, treeMeshes: treeMeshes.map((t) => t.mesh), dispose: () => disposables.forEach((d) => d.dispose()) };
 }

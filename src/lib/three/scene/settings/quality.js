@@ -88,10 +88,6 @@ export const OPTIONS = {
   // The far bank's grass: Low draws the far blades with 2 triangles, not 6 (riverside/fur.js
   // FAR_FUR_LOD). `live`: changed as it is picked, nothing else redone.
   grassDetail: { label: 'Grass detail', values: { low: 'Low', high: 'High' }, live: true },
-  // The far Kuching trees with blob crowns (vegetation/farTree.js), 95 behind the shore row: off
-  // hides them in the view and the river (the user, 2026-12-09: "get rid of the trees with the
-  // blobs", off in every preset).
-  blobTrees: { label: 'Blob trees', values: { off: 'Off', on: 'On' }, live: true },
 };
 
 /**
@@ -122,9 +118,9 @@ export const SLIDERS = {
  * of the sharpness at 2x, measured).
  */
 export const PRESETS = {
-  low: { label: 'Low', resolution: '720p', ao: 'off', shadows: 'low', movingShadows: 'off', outlines: 'off', aa: 'auto', textures: 'low', reflectTrees: 50, reflectGrass: 50, grassDetail: 'low', grassDensity: 50, treeDetail: 0, treeLeaves: 50, blobTrees: 'off' },
-  medium: { label: 'Medium', resolution: '1080p', ao: 'half', shadows: 'high', movingShadows: 'on', outlines: 'light', aa: 'auto', textures: 'high', reflectTrees: 100, reflectGrass: 100, grassDetail: 'low', grassDensity: 100, treeDetail: 150, treeLeaves: 75, blobTrees: 'off' },
-  high: { label: 'High', resolution: '1080p', ao: 'auto', shadows: 'high', movingShadows: 'on', outlines: 'light', aa: 'auto', textures: 'high', reflectTrees: 100, reflectGrass: 100, grassDetail: 'high', grassDensity: 100, treeDetail: TREE_REACH, treeLeaves: 100, blobTrees: 'off' },
+  low: { label: 'Low', resolution: '720p', ao: 'off', shadows: 'low', movingShadows: 'off', outlines: 'off', aa: 'auto', textures: 'low', reflectTrees: 50, reflectGrass: 50, grassDetail: 'low', grassDensity: 50, treeDetail: 0, treeLeaves: 50 },
+  medium: { label: 'Medium', resolution: '1080p', ao: 'half', shadows: 'high', movingShadows: 'on', outlines: 'light', aa: 'auto', textures: 'high', reflectTrees: 100, reflectGrass: 100, grassDetail: 'low', grassDensity: 100, treeDetail: 150, treeLeaves: 75 },
+  high: { label: 'High', resolution: '1080p', ao: 'auto', shadows: 'high', movingShadows: 'on', outlines: 'light', aa: 'auto', textures: 'high', reflectTrees: 100, reflectGrass: 100, grassDetail: 'high', grassDensity: 100, treeDetail: TREE_REACH, treeLeaves: 100 },
 };
 export const DEFAULT_PRESET = 'high';
 
