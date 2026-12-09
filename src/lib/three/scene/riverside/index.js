@@ -79,6 +79,10 @@ const SKY_KEY = OUTSIDE_THEME.air.skyKey;
  * clay render of the clay theme (plain grey, no painted textures, no water shader); `stage` lists
  * the objects to build (default: all).
  */
+// m from the window where the far trees' leaf clumps start to grow, the step and the most (a
+// factor on the entry's own `leaves`): judged in the window view (2026-12-09).
+const FAR_LEAVES = { from: 170, step: 0.25, max: 2 };
+
 export function createRiverside({ gradientMap, seed = 0, fog, haze = OUTSIDE_THEME.air.daylight, light = 1, key = 1, sun, mode, stage, flora = null, layout = null, grass = null }) {
   const group = new THREE.Group();
   const disposables = [];
@@ -368,6 +372,17 @@ export function createRiverside({ gradientMap, seed = 0, fog, haze = OUTSIDE_THE
     group.add(marks.group);
     reports.layout = marks.counts;
     for (let i = floraEntries.length - 1; i >= 0; i--) if (floraEntries[i].kind === 'tree') floraEntries.splice(i, 1);
+  }
+  // Far detailed Kuching trees take bigger leaf clumps by their distance from the window (the
+  // user, 2026-12-09: "some of the trees still look bare bones ... make it as good as the other
+  // trees"): past FAR_LEAVES.from metres a crown's cards shrink below a pixel or two and its
+  // branches show through. The factor grows with the distance (in FAR_LEAVES.step steps, so copies
+  // still share models) up to FAR_LEAVES.max; the branches stay full. Not the belt behind the house.
+  for (const e of floraEntries) {
+    if (e.kind !== 'tree' || !/^proposed: rain tree/.test(e.group) || /behind the house/.test(e.group)) continue;
+    const d = Math.hypot(e.at[0] - WINDOW_EYE[0], e.at[2] - WINDOW_EYE[2]);
+    const grow = Math.min(FAR_LEAVES.max, Math.max(1, Math.round(d / FAR_LEAVES.from / FAR_LEAVES.step) * FAR_LEAVES.step));
+    if (grow > 1) e.leaves = (e.leaves ?? 1) * grow;
   }
   const stylised = flora === 'stylised' ? buildFloraStylised(floraEntries, {
     eye: WINDOW_EYE, layer: MIRROR_LAYER, chunk: FLORA_CHUNK,
