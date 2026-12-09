@@ -43,7 +43,6 @@ import { BRIDGE, bridgePoint, bridgeClash, underBridge } from './bridgePlace.js'
 import { buildLayoutPlaceholders } from './landscapePlan.js';
 import { farBankPlanEntries, farBankPlanFlora, plannedOut } from './farBankPlan.js';
 import { buildFloraStylised } from '../../vegetation/stylised.js';
-import { DESIGN_BY_SEED } from '../../vegetation/plants/kuchingTree.js';
 import { buildNearWaterfront } from './waterfront.js';
 import { planAssembly, compileAssembly } from './assembly.js';
 import { PENAMBANG, planBoat, compileBoat } from './boats.js';
@@ -378,12 +377,7 @@ export function createRiverside({ gradientMap, seed = 0, fog, haze = OUTSIDE_THE
     // The Kuching trees' Graphics settings (setTrees): full detail by distance from the window, and
     // the trees by the stairs always full, the nearest (the user, 2026-12-08).
     // Our side's verge trees are nearer still, so they stay full too.
-    // The far trumpet trees (pink) are whole lite trees, not blobs, so Blob trees off keeps them
-    // (the user, 2026-12-09: "pink trees come back as proper trees"); not the belt behind the house, never seen.
-    trees: {
-      ids: ['kuchingTree'], from: [WINDOW_EYE[0], WINDOW_EYE[2]], keep: (c) => /by the stairs|near verge/.test(c.group),
-      liteFar: (c, seed) => c.plant.id === 'kuchingTree' && DESIGN_BY_SEED[(seed - 1) % DESIGN_BY_SEED.length] === 'tabebuia' && !/behind the house/.test(c.group),
-    },
+    trees: { ids: ['kuchingTree'], from: [WINDOW_EYE[0], WINDOW_EYE[2]], keep: (c) => /by the stairs|near verge/.test(c.group) },
   }) : null;
   if (stylised) group.add(stylised.group);
   // ?flora=stylised: the far bank covered in grass like fur (fur.js), over its dark-green ground
