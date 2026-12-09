@@ -70,9 +70,9 @@ const POTHOS_SPACING = 0.35; // m between pothos along a ledge trough
 // The Graphics panel's Tree leaves (setTrees): the fewest kept, and how much wider the kept cards
 // may grow (1/sqrt of the share kept keeps the crown's cover; 2.2 is the lite tree's own, tree.js LITE).
 export const TREE_LEAVES = { min: 0.25, grow: 2 };
-const WIND_REACH = 1.5;
+const WIND_REACH = 1.5; // m: more than any plant's tip sways in the strongest wind (a generous guess; it only keeps more drawn)
 /** A model key (`${id}|${seed}|${lod}|${leaves}`) of a far Kuching tree: its crown is blobs (farTree.js). */
-const isBlob = (key) => key.startsWith('kuchingTree|') && key.split('|')[2] === 'far'; // m: more than any plant's tip sways in the strongest wind (a generous guess; it only keeps more drawn)
+const isBlob = (key) => key.startsWith('kuchingTree|') && key.split('|')[2] === 'far';
 
 // How each vertex attribute moves with a copy: points, directions, or view-space card offsets
 // (`corner`, in metres, which the model matrix does not scale); the wind's branch joints (a point
@@ -138,7 +138,8 @@ function copiesOf(entries, eye) {
  * `trees` ({ ids, from: [x, z], keep(copy) }, or null): the Graphics panel's tree settings for the
  * plants in `ids` that have a lite version (setTrees, below): their near copies also get a lite
  * copy in the view, and copies are kept in order of their distance from `from`, the ones `keep`
- * names first (always full).
+ * names first (always full). `trees.liteFar(copy, seed)`: a copy that would be far (a blob crown)
+ * is drawn instead with the plant's lite version, a whole tree (the pink trumpet trees, 2026-12-09).
  */
 export function buildFloraStylised(entries, { eye = null, layer, potColour = 'white', shadow = null, chunk = 0, trees = null } = {}) {
   const root = new THREE.Group();
@@ -149,16 +150,19 @@ export function buildFloraStylised(entries, { eye = null, layer, potColour = 'wh
   for (const c of copiesOf(entries, eye)) {
     const lod = c.lod ?? (eyeV && eyeV.distanceTo(new THREE.Vector3(...c.at)) > c.plant.switchAt ? 'far' : 'near'); // an entry's own `lod` wins
     const seed = c.seed ?? 1 + (c.index % SEEDS); // an entry's own `seed` wins (it picks a Kuching tree's design)
-    const key = `${c.plant.id}|${seed}|${lod}|${c.leaves ?? 1}`;
+    const liteFar = lod === 'far' && !!c.plant.lite && !!trees?.liteFar?.(c, seed);
+    const key = liteFar ? `${c.plant.id}|${seed}|near|${c.leaves ?? 1}|lite` : `${c.plant.id}|${seed}|${lod}|${c.leaves ?? 1}`;
     if (!models.has(key)) {
-      const result = c.plant.create({ seed, lod, leaves: c.leaves }); // `leaves`: a factor on the leaf clumps' size, where the plant takes one
+      // `leaves`: a factor on the leaf clumps' size, where the plant takes one. A liteFar copy: the
+      // lite tree, in the view and the mirror alike (no second copy).
+      const result = liteFar ? c.plant.create({ seed, lod: 'near', leaves: c.leaves, lite: true }) : c.plant.create({ seed, lod, leaves: c.leaves });
       result.group.updateMatrixWorld(true);
       const box = new THREE.Box3().setFromObject(result.group);
       // With a mirror layer, a plant that has a lite version (fewer triangles, kuchingTree.js) shows
       // that one in the mirror and its full one only in the view: the river's reflection is
       // blurred by its ripples (the user's ask, 2026-12-08).
-      const tuned = !!trees && trees.ids.includes(c.plant.id) && !!c.plant.lite && lod === 'near';
-      const lite = (layer != null || tuned) && c.plant.lite ? c.plant.create({ seed, lod, leaves: c.leaves, lite: true }) : null;
+      const tuned = !!trees && trees.ids.includes(c.plant.id) && !!c.plant.lite && lod === 'near' && !liteFar;
+      const lite = (layer != null || tuned) && c.plant.lite && !liteFar ? c.plant.create({ seed, lod, leaves: c.leaves, lite: true }) : null;
       models.set(key, { result, lite, tuned, top: box.max.y, spread: Math.max(box.max.x - box.min.x, box.max.z - box.min.z) / 2, list: [] });
     }
     models.get(key).list.push(c);
@@ -187,7 +191,8 @@ export function buildFloraStylised(entries, { eye = null, layer, potColour = 'wh
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), rot = new THREE.Matrix3();
   for (const [key, { result, lite, tuned, top, list }] of models) {
     const [id, , lod] = key.split('|');
-    stats.copies[`${id} ${lod}`] = (stats.copies[`${id} ${lod}`] ?? 0) + list.length;
+    const label = `${id} ${lod}${key.endsWith("|lite") ? " lite" : ""}`;
+    stats.copies[label] = (stats.copies[label] ?? 0) + list.length;
     // [part, where it shows]: 'both' (the view, and the mirror layer when given), 'view' or 'mirror'.
     const parts = [];
     result.group.traverse((o) => o.isMesh && parts.push([o, lite && layer != null ? 'view' : 'both']));
