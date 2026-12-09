@@ -43,6 +43,7 @@ import { BRIDGE, bridgePoint, bridgeClash, underBridge } from './bridgePlace.js'
 import { buildLayoutPlaceholders } from './landscapePlan.js';
 import { farBankPlanEntries, farBankPlanFlora, plannedOut } from './farBankPlan.js';
 import { buildFloraStylised } from '../../vegetation/stylised.js';
+import { DESIGN_BY_SEED } from '../../vegetation/plants/kuchingTree.js';
 import { buildNearWaterfront } from './waterfront.js';
 import { planAssembly, compileAssembly } from './assembly.js';
 import { PENAMBANG, planBoat, compileBoat } from './boats.js';
@@ -368,7 +369,13 @@ export function createRiverside({ gradientMap, seed = 0, fog, haze = OUTSIDE_THE
     reports.layout = marks.counts;
     for (let i = floraEntries.length - 1; i >= 0; i--) if (floraEntries[i].kind === 'tree') floraEntries.splice(i, 1);
   }
-  const stylised = flora === 'stylised' ? buildFloraStylised(floraEntries, { eye: WINDOW_EYE, layer: MIRROR_LAYER, chunk: FLORA_CHUNK }) : null;
+  const stylised = flora === 'stylised' ? buildFloraStylised(floraEntries, {
+    eye: WINDOW_EYE, layer: MIRROR_LAYER, chunk: FLORA_CHUNK,
+    // The pink trumpet trees are the full detailed tree at any distance, not the far blob crown (the
+    // user, 2026-12-09: "putting the pink tree as normal trees ... dont reduce the detail"); the
+    // river shows their lite copy, as for every near tree. Not the belt behind the house (never seen).
+    nearAlways: (c, seed) => c.plant.id === 'kuchingTree' && DESIGN_BY_SEED[(seed - 1) % DESIGN_BY_SEED.length] === 'tabebuia' && !/behind the house/.test(c.group),
+  }) : null;
   if (stylised) group.add(stylised.group);
   // ?flora=stylised: the far bank covered in grass like fur (fur.js), over its dark-green ground
   // (grass.js FAR_GRASS_GROUND). One instanced draw, after the budget like the plants. Layer 1: the
