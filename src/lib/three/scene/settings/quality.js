@@ -88,6 +88,9 @@ export const OPTIONS = {
   // The far bank's grass: Low draws the far blades with 2 triangles, not 6 (riverside/fur.js
   // FAR_FUR_LOD). `live`: changed as it is picked, nothing else redone.
   grassDetail: { label: 'Grass detail', values: { low: 'Low', high: 'High' }, live: true },
+  // The far Kuching trees with blob crowns (vegetation/farTree.js), behind the shore row: off
+  // hides them in the view and the river (the user, 2026-12-09; on by default).
+  blobTrees: { label: 'Blob trees', values: { off: 'Off', on: 'On' }, live: true },
 };
 
 /**
@@ -95,11 +98,19 @@ export const OPTIONS = {
  * setReflection). 100 is the reflection as designed (about 0.64 M triangles of lite trees and
  * bushes, 0.025 M of grass, 2026-12-08); lower drops whole copies or blades at random, 0 none.
  */
+export const TREE_REACH = 400; // m: past the furthest detailed Kuching tree from the window (the scene's [flora] log, treeReach)
 export const SLIDERS = {
   reflectTrees: { label: 'Reflected trees and bushes', min: 0, max: 100, step: 5, note: (v) => (v > 0 ? `${v}% in the river.` : 'None in the river.') },
   reflectGrass: { label: 'Reflected grass', min: 0, max: 100, step: 5, note: (v) => (v > 0 ? `${v}% in the river.` : 'None in the river.') },
   // The far bank's grass in the view (riverside/fur.js farFurGrass), the user's ask (2026-12-08).
   grassDensity: { label: 'Grass density', min: 0, max: 100, step: 5, note: (v) => (v > 0 ? `${v}% of the blades.` : 'No blades.') },
+  // The Kuching trees' falloff (vegetation/stylised.js setTrees), the user's ask (2026-12-09: "the
+  // further it is the less detail it has, on a linear gradient"): full detail up to treeFull m from
+  // the window, then a straight line down to treeFurthest % at the furthest tree (0: the river's
+  // lite copy). The trees by the stairs and the pink ones always full. `release`: applied when the
+  // slider is let go (the trees are baked again), not while it is dragged.
+  treeFull: { label: 'Full-detail trees up to', min: 0, max: TREE_REACH, step: 10, release: true, note: (v) => (v >= TREE_REACH ? 'Every tree full.' : `${v} m from the window.`) },
+  treeFurthest: { label: 'Detail at the furthest', min: 0, max: 100, step: 10, release: true, note: (v) => (v > 0 ? `${v}% at the furthest tree.` : "The river's copy at the furthest tree.") },
 };
 
 /**
@@ -110,9 +121,9 @@ export const SLIDERS = {
  * of the sharpness at 2x, measured).
  */
 export const PRESETS = {
-  low: { label: 'Low', resolution: '720p', ao: 'off', shadows: 'low', movingShadows: 'off', outlines: 'off', aa: 'auto', textures: 'low', reflectTrees: 50, reflectGrass: 50, grassDetail: 'low', grassDensity: 50 },
-  medium: { label: 'Medium', resolution: '1080p', ao: 'half', shadows: 'high', movingShadows: 'on', outlines: 'light', aa: 'auto', textures: 'high', reflectTrees: 100, reflectGrass: 100, grassDetail: 'low', grassDensity: 100 },
-  high: { label: 'High', resolution: '1080p', ao: 'auto', shadows: 'high', movingShadows: 'on', outlines: 'light', aa: 'auto', textures: 'high', reflectTrees: 100, reflectGrass: 100, grassDetail: 'high', grassDensity: 100 },
+  low: { label: 'Low', resolution: '720p', ao: 'off', shadows: 'low', movingShadows: 'off', outlines: 'off', aa: 'auto', textures: 'low', reflectTrees: 50, reflectGrass: 50, grassDetail: 'low', grassDensity: 50, treeFull: 0, treeFurthest: 0, blobTrees: 'on' },
+  medium: { label: 'Medium', resolution: '1080p', ao: 'half', shadows: 'high', movingShadows: 'on', outlines: 'light', aa: 'auto', textures: 'high', reflectTrees: 100, reflectGrass: 100, grassDetail: 'low', grassDensity: 100, treeFull: 150, treeFurthest: 50, blobTrees: 'on' },
+  high: { label: 'High', resolution: '1080p', ao: 'auto', shadows: 'high', movingShadows: 'on', outlines: 'light', aa: 'auto', textures: 'high', reflectTrees: 100, reflectGrass: 100, grassDetail: 'high', grassDensity: 100, treeFull: TREE_REACH, treeFurthest: 100, blobTrees: 'on' },
 };
 export const DEFAULT_PRESET = 'high';
 

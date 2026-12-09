@@ -68,6 +68,11 @@ const SUN_YAW = Math.atan2(FOLIAGE_SUN.x, FOLIAGE_SUN.z);
 const SEEDS = 5; // seeds per plant, reused round the copies: each a different branching and leaf spread
 const POTHOS_SPACING = 0.35; // m between pothos along a ledge trough
 const WIND_REACH = 1.5; // m: more than any plant's tip sways in the strongest wind (a generous guess; it only keeps more drawn)
+// The Graphics panel's tree falloff (setTrees): detail goes in steps of this much, so copies at the
+// same step share one model.
+const DETAIL_STEP = 0.1;
+/** A model key (`${id}|${seed}|${lod}|${leaves}`) of a far Kuching tree: its crown is blobs (farTree.js). */
+const isBlob = (key) => key.startsWith('kuchingTree|') && key.split('|')[2] === 'far';
 
 // How each vertex attribute moves with a copy: points, directions, or view-space card offsets
 // (`corner`, in metres, which the model matrix does not scale); the wind's branch joints (a point
@@ -132,8 +137,11 @@ function copiesOf(entries, eye) {
  * lists each copy as { kind: 'plant', id, at, height, radius } (m; the radius is its widest half).
  * `nearAlways(copy, seed)`: a copy it names is drawn near (the full model) at any distance; an
  * object returned gives its `variant` (a named design, where the plant has them: kuchingTree).
+ * `trees` ({ ids, from: [x, z], keep(copy) }, or null): the Graphics panel's tree falloff for the
+ * near copies of the plants in `ids` that take a `detail` (setTrees, below), except the ones
+ * `keep` names and the ones `nearAlways` forced (always full).
  */
-export function buildFloraStylised(entries, { eye = null, layer, potColour = 'white', shadow = null, chunk = 0, nearAlways = null } = {}) {
+export function buildFloraStylised(entries, { eye = null, layer, potColour = 'white', shadow = null, chunk = 0, nearAlways = null, trees = null } = {}) {
   const root = new THREE.Group();
   root.name = 'flora-stylised';
   if (shadow) labelShadow(root, shadow);
@@ -153,7 +161,10 @@ export function buildFloraStylised(entries, { eye = null, layer, potColour = 'wh
       // that one in the mirror and its full one only in the view: the river's reflection is
       // blurred by its ripples (the user's ask, 2026-12-08).
       const lite = layer != null && c.plant.lite ? c.plant.create({ seed, lod, leaves: c.leaves, variant, lite: true }) : null;
-      models.set(key, { result, lite, top: box.max.y, spread: Math.max(box.max.x - box.min.x, box.max.z - box.min.z) / 2, list: [] });
+      // `make(detail)`: the same model at a lower detail (setTrees), for the tuned trees.
+      const tuned = !!trees && trees.ids.includes(c.plant.id) && !!c.plant.lite && lod === 'near' && !forced;
+      const make = tuned ? (detail) => c.plant.create({ seed, lod, leaves: c.leaves, variant, detail }) : null;
+      models.set(key, { result, lite, make, top: box.max.y, spread: Math.max(box.max.x - box.min.x, box.max.z - box.min.z) / 2, list: [] });
     }
     models.get(key).list.push(c);
   }
@@ -166,12 +177,52 @@ export function buildFloraStylised(entries, { eye = null, layer, potColour = 'wh
     const id = key.split('|')[0];
     for (const c of list) {
       const s = NATURAL_SIZE.has(id) ? 1 : c.height / top;
-      placed.push({ kind: 'plant', id, at: [...c.at], height: top * s, radius: spread * s * c.squash });
+      // `blob`: a far Kuching tree (its crown low-poly blobs, farTree.js), which setBlobs can hide.
+      placed.push({ kind: 'plant', id, at: [...c.at], height: top * s, radius: spread * s * c.squash, ...(isBlob(key) && { blob: true }) });
     }
   }
   const mirrorMeshes = [];
+  const blobMeshes = []; // the far Kuching trees' meshes, the view's and the mirror's (setBlobs)
+  let blobsOn = true;
+  // The tree falloff's meshes (setTrees): { mesh, model, part, copies, levels }.
+  const treeMeshes = [];
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), rot = new THREE.Matrix3();
-  for (const [key, { result, lite, top, list }] of models) {
+  // One copy of a model's part, placed and sized (`top`: the model's height, from its full detail).
+  const bakeCopy = (c, part, id, top) => {
+    const s = NATURAL_SIZE.has(id) ? 1 : c.height / top;
+    q.setFromAxisAngle(up, c.yaw);
+    // `squash` narrows a copy across (x, z) without lowering it; card corners follow the height.
+    m.compose(new THREE.Vector3(...c.at), q, new THREE.Vector3(s * c.squash, s, s * c.squash)).multiply(part.matrixWorld);
+    rot.setFromMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(q).multiply(new THREE.Matrix4().extractRotation(part.matrixWorld)));
+    const g = bake(part.geometry, m, rot, s);
+    // The copy's base and height, per vertex, for the wind (scene/wind/): copies baked into
+    // one mesh each bend from their own base, and a copy's stems and leaves bend as one. A
+    // plant in its own pot bends from `windBase` m up (its soil).
+    const n = g.attributes.position.count;
+    const root = new Float32Array(n * 4);
+    const base = (c.plant.windBase ?? 0) * s;
+    for (let i = 0; i < n; i++) root.set([c.at[0], c.at[1] + base, c.at[2], top * s - base], i * 4);
+    g.setAttribute('windRoot', new THREE.BufferAttribute(root, 4));
+    return g;
+  };
+  // The copies' geometries in one, with each copy's end in its index (`ends`).
+  const merged = (baked) => {
+    const ends = [];
+    for (const g of baked) ends.push((ends.at(-1) ?? 0) + (g.index ? g.index.count : g.attributes.position.count));
+    const geometry = baked.length > 1 ? mergeGeometries(baked) : baked[0];
+    if (baked.length > 1) baked.forEach((g) => g.dispose());
+    geometry.computeBoundingSphere();
+    // The sphere holds the points only: camera-facing cards reach their corner's length past
+    // their point, and the wind sways everything a little. Padded, so the camera's culling never
+    // drops a mesh with a card or a swaying tip still in view.
+    const corner = geometry.attributes.corner;
+    let reach = 0;
+    if (corner) for (let i = 0; i < corner.array.length; i++) reach = Math.max(reach, Math.abs(corner.array[i]));
+    geometry.boundingSphere.radius += reach * Math.SQRT2 + WIND_REACH;
+    return { geometry, ends };
+  };
+  for (const [key, model] of models) {
+    const { result, lite, make, top, list } = model;
     const [id, , lod] = key.split('|');
     stats.copies[`${id} ${lod}`] = (stats.copies[`${id} ${lod}`] ?? 0) + list.length;
     // [part, where it shows]: 'both' (the view, and the mirror layer when given), 'view' or 'mirror'.
@@ -192,43 +243,18 @@ export function buildFloraStylised(entries, { eye = null, layer, potColour = 'wh
       // A mirror-only mesh lists its copies by their rank (copyRank), so setMirrorAmount can draw
       // the first part of it: the copies under the amount, the same few everywhere.
       const copies = shows === 'mirror' ? [...cellList].sort((a, b) => copyRank(a) - copyRank(b)) : cellList;
-      const baked = copies.map((c) => {
-        const s = NATURAL_SIZE.has(id) ? 1 : c.height / top;
-        q.setFromAxisAngle(up, c.yaw);
-        // `squash` narrows a copy across (x, z) without lowering it; card corners follow the height.
-        m.compose(new THREE.Vector3(...c.at), q, new THREE.Vector3(s * c.squash, s, s * c.squash)).multiply(part.matrixWorld);
-        rot.setFromMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(q).multiply(new THREE.Matrix4().extractRotation(part.matrixWorld)));
-        const g = bake(part.geometry, m, rot, s);
-        // The copy's base and height, per vertex, for the wind (scene/wind/): copies baked into
-        // one mesh each bend from their own base, and a copy's stems and leaves bend as one. A
-        // plant in its own pot bends from `windBase` m up (its soil).
-        const n = g.attributes.position.count;
-        const root = new Float32Array(n * 4);
-        const base = (c.plant.windBase ?? 0) * s;
-        for (let i = 0; i < n; i++) root.set([c.at[0], c.at[1] + base, c.at[2], top * s - base], i * 4);
-        g.setAttribute('windRoot', new THREE.BufferAttribute(root, 4));
-        return g;
-      });
-      const ends = [];
-      for (const g of baked) ends.push((ends.at(-1) ?? 0) + (g.index ? g.index.count : g.attributes.position.count));
-      const geometry = baked.length > 1 ? mergeGeometries(baked) : baked[0];
-      if (baked.length > 1) baked.forEach((g) => g.dispose());
-      geometry.computeBoundingSphere();
-      // The sphere holds the points only: camera-facing cards reach their corner's length past
-      // their point, and the wind sways everything a little. Padded, so the camera's culling never
-      // drops a mesh with a card or a swaying tip still in view.
-      const corner = geometry.attributes.corner;
-      let reach = 0;
-      if (corner) for (let i = 0; i < corner.array.length; i++) reach = Math.max(reach, Math.abs(corner.array[i]));
-      geometry.boundingSphere.radius += reach * Math.SQRT2 + WIND_REACH;
+      const { geometry, ends } = merged(copies.map((c) => bakeCopy(c, part, id, top)));
       const mesh = new THREE.Mesh(geometry, part.material);
       mesh.name = `${key} ${part.name}${shows === 'mirror' ? ' (lite)' : ''}${cell ? ` [${cell}]` : ''}`;
       mesh.frustumCulled = true;
       if (shows === 'mirror') {
         mesh.layers.set(layer);
-        mirrorMeshes.push({ mesh, ranks: copies.map(copyRank), ends });
+        mirrorMeshes.push({ mesh, ranks: copies.map(copyRank), ends, blob: isBlob(key) });
       }
       else if (shows === 'both' && layer != null) mesh.layers.enable(layer);
+      if (isBlob(key)) blobMeshes.push({ mesh, mirror: shows === 'mirror' });
+      // A tuned tree's view mesh: setTrees bakes its copies again at their detail.
+      if (make && shows !== 'mirror') treeMeshes.push({ mesh, model, part: part.name, copies, levels: copies.map(() => 1) });
       root.add(mesh);
       disposables.push(geometry);
       stats.triangles += (geometry.index ? geometry.index.count : geometry.attributes.position.count) / 3;
@@ -258,13 +284,96 @@ export function buildFloraStylised(entries, { eye = null, layer, potColour = 'wh
    * bushes. A copy shows while its rank is under the amount, so they thin out evenly. Plants without
    * a lite version (both the view and the mirror) stay.
    */
+  let mirrorAmount = 1;
   const setMirrorAmount = (f) => {
-    for (const { mesh, ranks, ends } of mirrorMeshes) {
+    mirrorAmount = f;
+    for (const { mesh, ranks, ends, blob } of mirrorMeshes) {
       let k = 0;
       while (k < ranks.length && ranks[k] < f) k++;
       mesh.geometry.setDrawRange(0, k ? ends[k - 1] : 0);
-      mesh.visible = k > 0;
+      mesh.visible = k > 0 && (!blob || blobsOn);
     }
   };
-  return { group: root, stats, placed, setMirrorAmount, dispose: () => disposables.forEach((d) => d.dispose()) };
+  /**
+   * The Graphics panel's Blob trees (quality.js): off hides the far Kuching trees (blob crowns) in
+   * the view and the mirror, and marks their `placed` entries hidden (the painted shadows skip
+   * them: style/blend.js). Returns whether any changed.
+   */
+  const setBlobs = (on) => {
+    if (on === blobsOn) return false;
+    blobsOn = on;
+    for (const { mesh, mirror } of blobMeshes) if (!mirror) mesh.visible = on;
+    setMirrorAmount(mirrorAmount);
+    for (const p of placed) if (p.blob) p.hidden = !on;
+    return true;
+  };
+  // The tuned copies' distances from `trees.from` (m; the kept ones -1): the falloff ends at the furthest.
+  const from = trees && new THREE.Vector2(...trees.from);
+  const distOf = (c) => (trees.keep?.(c) ? -1 : from.distanceTo(new THREE.Vector2(c.at[0], c.at[2])));
+  for (const t of treeMeshes) t.dists = t.copies.map(distOf);
+  const furthest = Math.max(0, ...treeMeshes.flatMap((t) => t.dists));
+  if (treeMeshes.length) stats.treeReach = Math.round(furthest);
+  const levelModels = new Map(); // `${key}@${detail}` → the model at that detail (setTrees)
+  /**
+   * The Graphics panel's tree falloff (quality.js): the tuned copies nearer than `fullUpTo` m from
+   * `trees.from` (and the kept ones) are drawn full; from there their detail falls in a straight
+   * line to `atFurthest` (0..1; 0 is the lite tree, tree.js createTree `detail`) at the furthest
+   * copy, in DETAIL_STEP steps. The meshes whose copies changed step are baked again (their
+   * geometry swapped; the materials stay). Returns { triangles, rebuilt, models, ms }.
+   */
+  const setTrees = ({ fullUpTo = Infinity, atFurthest = 1 } = {}) => {
+    const t0 = performance.now();
+    const span = furthest - fullUpTo;
+    const levelOf = (d) => {
+      if (d < 0 || d <= fullUpTo || span <= 0) return 1;
+      const v = 1 - (1 - atFurthest) * Math.min(1, (d - fullUpTo) / span);
+      return Math.round(v / DETAIL_STEP) * DETAIL_STEP;
+    };
+    const used = new Set();
+    let rebuilt = 0, triangles = 0;
+    for (const t of treeMeshes) {
+      const levels = t.dists.map(levelOf);
+      const key = t.mesh.name.split(' ')[0];
+      for (const l of levels) if (l < 1) used.add(`${key}@${l.toFixed(1)}`);
+      if (levels.some((l, i) => l !== t.levels[i])) {
+        const baked = t.copies.map((c, i) => {
+          const l = levels[i];
+          let model = t.model.result;
+          if (l < 1) {
+            const k = `${key}@${l.toFixed(1)}`;
+            if (!levelModels.has(k)) {
+              const made = t.model.make(l);
+              made.group.updateMatrixWorld(true);
+              levelModels.set(k, made);
+            }
+            model = levelModels.get(k);
+          }
+          let part = null;
+          model.group.traverse((o) => o.isMesh && o.name === t.part && (part ??= o));
+          return bakeCopy(c, part, key.split('|')[0], t.model.top);
+        });
+        const old = t.mesh.geometry;
+        t.mesh.geometry = merged(baked).geometry;
+        old.dispose();
+        t.levels = levels;
+        rebuilt++;
+      }
+      const g = t.mesh.geometry;
+      triangles += (g.index ? g.index.count : g.attributes.position.count) / 3;
+    }
+    // The models no copy uses now are freed.
+    for (const [k, made] of levelModels) if (!used.has(k)) {
+      made.dispose();
+      levelModels.delete(k);
+    }
+    return { triangles: Math.round(triangles), rebuilt, models: levelModels.size, ms: Math.round(performance.now() - t0) };
+  };
+  return {
+    group: root, stats, placed, setMirrorAmount, setBlobs, setTrees,
+    dispose: () => {
+      disposables.forEach((d) => d.dispose());
+      for (const t of treeMeshes) t.mesh.geometry.dispose();
+      for (const made of levelModels.values()) made.dispose();
+    },
+  };
 }

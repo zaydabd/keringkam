@@ -541,10 +541,20 @@ export function writeBranches(writer, branches, species, { radial } = {}) {
  * a quarter of the sides round each limb (at least LITE.minSides), no twigs (the finest level,
  * inside the leaf clumps), and leaf cards LITE.card times bigger, so fewer cover the clumps as fully
  * (count = density·4πr²/card²). About half the full tree's triangles go into a third (2026-12-08).
+ *
+ * `detail` (0..1, default 1; `lite` is 0): the steps between the full tree (1) and the lite one (0),
+ * for the Graphics panel's tree falloff (vegetation/stylised.js setTrees): the sides round each limb
+ * and the leaf cards' size go in a straight line between the two; the limbs lose their extra rings
+ * below DETAIL_STEPS.rings, every other ring below DETAIL_STEPS.halfRings and their twigs below
+ * DETAIL_STEPS.twigs (design choice, 2026-12-09).
  */
 export const LITE = { sides: 0.25, minSides: 3, card: 2.2 };
-export function createTree({ seed = 1, kind = 'birch', species: given = TREE_SPECIES[kind], lite = false } = {}) {
-  const species = lite ? { ...given, foliage: { ...given.foliage, card: given.foliage.card * LITE.card } } : given;
+export const DETAIL_STEPS = { rings: 0.7, halfRings: 0.3, twigs: 0.4 };
+export function createTree({ seed = 1, kind = 'birch', species: given = TREE_SPECIES[kind], lite = false, detail = lite ? 0 : 1 } = {}) {
+  const t = Math.min(1, Math.max(0, detail));
+  const cardGrow = 1 + (LITE.card - 1) * (1 - t);
+  const sides = LITE.sides + (1 - LITE.sides) * t;
+  const species = t < 1 ? { ...given, foliage: { ...given.foliage, card: given.foliage.card * cardGrow } } : given;
   // One random stream: the branches, then the leaf cards.
   const rand = mulberry32(seed);
   const stems = createMeshWriter({ wind: true });
@@ -554,18 +564,18 @@ export function createTree({ seed = 1, kind = 'birch', species: given = TREE_SPE
   for (const b of branches) stats.levels[b.level]++;
   const clumps = clumpsOf(branches, species);
   const centres = clumps.map((c) => c.centre);
-  shapeBranches(branches, species, { detail: lite ? 0 : 1 });
-  // Lite: every other ring along each limb above the trunk (the first and last kept), so the
+  shapeBranches(branches, species, { detail: t >= DETAIL_STEPS.rings ? 1 : 0 });
+  // Low detail: every other ring along each limb above the trunk (the first and last kept), so the
   // limbs keep their path; the trunk keeps all of its rings (its buttress lobes follow them).
-  if (lite) for (const br of branches) {
+  if (t < DETAIL_STEPS.halfRings) for (const br of branches) {
     if (br.level === 0 || br.points.length <= 3) continue;
     const keep = (_, i, all) => i % 2 === 0 || i === all.length - 1;
     br.points = br.points.filter(keep);
     br.radii = br.radii.filter(keep);
   }
-  const radial = lite ? (level) => Math.max(LITE.minSides, Math.round(species.levels[level].radial * LITE.sides)) : undefined;
+  const radial = t < 1 ? (level) => Math.max(LITE.minSides, Math.round(species.levels[level].radial * sides)) : undefined;
   const finest = species.levels.length - 1;
-  stats.triangles.stems += writeBranches(stems, lite && finest >= 2 ? branches.filter((br) => br.level < finest) : branches, species, { radial });
+  stats.triangles.stems += writeBranches(stems, t < DETAIL_STEPS.twigs && finest >= 2 ? branches.filter((br) => br.level < finest) : branches, species, { radial });
 
   // ---- Foliage, after the branches are final (method: research/CREDITS.md, "Stylised foliage").
   // A few large clumps sit at the ends of the outer twigs; close ones merge. Each clump is a

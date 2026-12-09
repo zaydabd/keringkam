@@ -82,6 +82,9 @@ const SKY_KEY = OUTSIDE_THEME.air.skyKey;
 // m from the window where the far trees' leaf clumps start to grow, the step and the most (a
 // factor on the entry's own `leaves`): judged in the window view (2026-12-09).
 const FAR_LEAVES = { from: 170, step: 0.25, max: 2 };
+// m from the window beyond which the Kuching trees may skip the ink pass (farTreeMeshes): the
+// ink's lines fade out by 26 m (style/toon.js fade), with room for the eye moving round the room.
+const INK_CLEAR = 40;
 
 export function createRiverside({ gradientMap, seed = 0, fog, haze = OUTSIDE_THEME.air.daylight, light = 1, key = 1, sun, mode, stage, flora = null, layout = null, grass = null }) {
   const group = new THREE.Group();
@@ -391,6 +394,10 @@ export function createRiverside({ gradientMap, seed = 0, fog, haze = OUTSIDE_THE
     // river shows their lite copy, as for every near tree. Not the belt behind the house (never seen).
     // Their crowns like the rain trees' (treeStudies.js tabebuiaDense), so the pink holds far off.
     nearAlways: (c, seed) => c.plant.id === 'kuchingTree' && DESIGN_BY_SEED[(seed - 1) % DESIGN_BY_SEED.length] === 'tabebuia' && !/behind the house/.test(c.group) && { variant: 'tabebuiaDense' },
+    // The Graphics panel's tree falloff (setTrees): detail by distance from the window; the trees
+    // by the stairs and our side's verge trees (the nearest) and the pink ones above always full
+    // (the user, 2026-12-09).
+    trees: { ids: ['kuchingTree'], from: [WINDOW_EYE[0], WINDOW_EYE[2]], keep: (c) => /by the stairs|near verge/.test(c.group) },
   }) : null;
   if (stylised) group.add(stylised.group);
   // ?flora=stylised: the far bank covered in grass like fur (fur.js), over its dark-green ground
@@ -459,6 +466,27 @@ export function createRiverside({ gradientMap, seed = 0, fog, haze = OUTSIDE_THE
     setGrass(settings) {
       return setFurGrass?.(settings) ?? null;
     },
+    /**
+     * The Kuching trees' falloff (the Graphics panel, quality.js): full up to `fullUpTo` m from the
+     * window, then a straight line down to `atFurthest` (0..1) at the furthest (vegetation/
+     * stylised.js setTrees). Returns { triangles, rebuilt, models, ms }, or null without the plants.
+     */
+    setTrees(settings) {
+      return stylised?.setTrees(settings) ?? null;
+    },
+    /** The far Kuching trees (blob crowns) shown or not (the Graphics panel's Blob trees). Returns whether that changed. */
+    setBlobs(on) {
+      return stylised?.setBlobs(on) ?? false;
+    },
+    /**
+     * The Kuching trees' meshes wholly further than INK_CLEAR m from the window (the ink pass
+     * leaves them out at Light outlines), or []. '(lite)' marks the mirror's.
+     */
+    farTreeMeshes: stylised?.group.children.filter((m) => {
+      if (!m.isMesh || !m.name.startsWith('kuchingTree|') || m.name.includes('(lite)')) return false;
+      const { center, radius } = m.geometry.boundingSphere;
+      return Math.hypot(center.x - WINDOW_EYE[0], center.y - WINDOW_EYE[1], center.z - WINDOW_EYE[2]) - radius > INK_CLEAR;
+    }) ?? [],
     /** Moves the water and what floats on it. t in seconds (dt unused). */
     update(t) {
       water.tick(t);

@@ -292,11 +292,19 @@ export function createOutline(renderer, scene, camera, { layer = INK_LAYER, ink 
   material.uniforms.tNoise.value = fieldNoiseTexture();
 
   let lines = true;
+  let skip = []; // setSkip
   let size = [1, 1];
   return {
     material,
     /** The materials it draws every object with (scene.overrideMaterial): the edges and the masks (the wind, scene/wind/, moves them). */
     overrides: [edgeMaterial, ...masks.map((m) => m.material)],
+    /**
+     * Meshes left out of the edge buffer (hidden while it is drawn): the far trees when the view
+     * outside gets no ink (quality.js OUTLINES light, farInk 0), so they cost no second draw.
+     */
+    setSkip(meshes = []) {
+      skip = meshes;
+    },
     /** The lines on or off. Off: the edge buffer is not drawn (render() does nothing) and shrinks to 1x1. */
     setLines(on) {
       lines = !!on;
@@ -330,6 +338,8 @@ export function createOutline(renderer, scene, camera, { layer = INK_LAYER, ink 
       scene.background = null;
       scene.overrideMaterial = edgeMaterial;
       camera.layers.set(layer);
+      const shown = skip.map((m) => m.visible);
+      for (const m of skip) m.visible = false;
       renderer.setRenderTarget(target);
       renderer.setClearColor(0x000000, 0);
       renderer.clear();
@@ -345,6 +355,7 @@ export function createOutline(renderer, scene, camera, { layer = INK_LAYER, ink 
         renderer.autoClear = autoClear;
       }
       renderer.setRenderTarget(null);
+      skip.forEach((m, i) => (m.visible = shown[i]));
       renderer.setClearColor(clear, alpha);
       camera.layers.mask = layers;
       renderer.shadowMap.autoUpdate = shadows;
