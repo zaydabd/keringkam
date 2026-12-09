@@ -546,14 +546,20 @@ export function writeBranches(writer, branches, species, { radial } = {}) {
  * for the Graphics panel's tree falloff (vegetation/stylised.js setTrees): the sides round each limb
  * and the leaf cards' size go in a straight line between the two; the limbs lose their extra rings
  * below DETAIL_STEPS.rings, every other ring below DETAIL_STEPS.halfRings and their twigs below
- * DETAIL_STEPS.twigs (design choice, 2026-12-09).
+ * DETAIL_STEPS.twigs (design choice, 2026-12-09). Below 0, down to -1, lower than the lite tree
+ * (the user, 2026-12-09: "make the slider go lower"): the cards grow on to twice the lite's, a clump
+ * keeps fewer of them (LOWEST.cards at -1), the limbs lose sides on to half the lite's, and below
+ * DETAIL_STEPS.thinner they keep every third ring and lose the level under the twigs too.
  */
 export const LITE = { sides: 0.25, minSides: 3, card: 2.2 };
-export const DETAIL_STEPS = { rings: 0.7, halfRings: 0.3, twigs: 0.4 };
+export const DETAIL_STEPS = { rings: 0.7, halfRings: 0.3, twigs: 0.4, thinner: -0.5 };
+const LOWEST = { cards: 12, card: 2, sides: 0.5 }; // at detail -1, against the lite tree (LITE)
 export function createTree({ seed = 1, kind = 'birch', species: given = TREE_SPECIES[kind], lite = false, detail = lite ? 0 : 1 } = {}) {
-  const t = Math.min(1, Math.max(0, detail));
-  const cardGrow = 1 + (LITE.card - 1) * (1 - t);
-  const sides = LITE.sides + (1 - LITE.sides) * t;
+  const t = Math.min(1, Math.max(-1, detail));
+  const u = Math.max(0, -t); // how far below the lite tree
+  const cardGrow = t >= 0 ? 1 + (LITE.card - 1) * (1 - t) : LITE.card * (1 + (LOWEST.card - 1) * u);
+  const sides = t >= 0 ? LITE.sides + (1 - LITE.sides) * t : LITE.sides * (1 - (1 - LOWEST.sides) * u);
+  const minCards = Math.round(24 - (24 - LOWEST.cards) * u);
   const species = t < 1 ? { ...given, foliage: { ...given.foliage, card: given.foliage.card * cardGrow } } : given;
   // One random stream: the branches, then the leaf cards.
   const rand = mulberry32(seed);
@@ -569,13 +575,15 @@ export function createTree({ seed = 1, kind = 'birch', species: given = TREE_SPE
   // limbs keep their path; the trunk keeps all of its rings (its buttress lobes follow them).
   if (t < DETAIL_STEPS.halfRings) for (const br of branches) {
     if (br.level === 0 || br.points.length <= 3) continue;
-    const keep = (_, i, all) => i % 2 === 0 || i === all.length - 1;
+    const every = t < DETAIL_STEPS.thinner ? 3 : 2;
+    const keep = (_, i, all) => i % every === 0 || i === all.length - 1;
     br.points = br.points.filter(keep);
     br.radii = br.radii.filter(keep);
   }
   const radial = t < 1 ? (level) => Math.max(LITE.minSides, Math.round(species.levels[level].radial * sides)) : undefined;
   const finest = species.levels.length - 1;
-  stats.triangles.stems += writeBranches(stems, t < DETAIL_STEPS.twigs && finest >= 2 ? branches.filter((br) => br.level < finest) : branches, species, { radial });
+  const cut = t < DETAIL_STEPS.thinner && finest >= 3 ? finest - 1 : t < DETAIL_STEPS.twigs && finest >= 2 ? finest : Infinity;
+  stats.triangles.stems += writeBranches(stems, branches.filter((br) => br.level < cut), species, { radial });
 
   // ---- Foliage, after the branches are final (method: research/CREDITS.md, "Stylised foliage").
   // A few large clumps sit at the ends of the outer twigs; close ones merge. Each clump is a
@@ -608,7 +616,7 @@ export function createTree({ seed = 1, kind = 'birch', species: given = TREE_SPE
     // Scale randomness 0.2, as in the guide; leaves per clump follow its surface area.
     const scale = range(rand, 0.8, 1.2);
     const r = F.radius * scale;
-    const count = Math.max(24, Math.round((F.density * 4 * Math.PI * r * r) / (F.card * F.card)));
+    const count = Math.max(minCards, Math.round((F.density * 4 * Math.PI * r * r) / (F.card * F.card)));
     const hue = range(rand, 0.92, 1.06);
     // Crown position of this clump: deep clumps get AO; the side away from the sun is darker.
     cn.copy(c).sub(crownCentre).divide(half);

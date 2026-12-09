@@ -70,7 +70,7 @@ const POTHOS_SPACING = 0.35; // m between pothos along a ledge trough
 const WIND_REACH = 1.5; // m: more than any plant's tip sways in the strongest wind (a generous guess; it only keeps more drawn)
 // The Graphics panel's tree falloff (setTrees): detail goes in steps of this much, so copies at the
 // same step share one model.
-const DETAIL_STEP = 0.1;
+const DETAIL_STEP = 0.2; // a tenth of the falloff's range (-1..1), the slider's 10% steps
 /** A model key (`${id}|${seed}|${lod}|${leaves}`) of a far Kuching tree: its crown is blobs (farTree.js). */
 const isBlob = (key) => key.startsWith('kuchingTree|') && key.split('|')[2] === 'far';
 
@@ -317,7 +317,7 @@ export function buildFloraStylised(entries, { eye = null, layer, potColour = 'wh
   /**
    * The Graphics panel's tree falloff (quality.js): the tuned copies nearer than `fullUpTo` m from
    * `trees.from` (and the kept ones) are drawn full; from there their detail falls in a straight
-   * line to `atFurthest` (0..1; 0 is the lite tree, tree.js createTree `detail`) at the furthest
+   * line to `atFurthest` (-1..1; 0 is the lite tree, -1 lower still: tree.js createTree `detail`) at the furthest
    * copy, in DETAIL_STEP steps. The meshes whose copies changed step are baked again (their
    * geometry swapped; the materials stay). Returns { triangles, rebuilt, models, ms }.
    */

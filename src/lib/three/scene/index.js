@@ -44,7 +44,7 @@ import { createRiverside, OBJECTS } from './riverside/index.js';
 import { createHouse } from './house/index.js';
 import { createMeter } from './post/meter.js';
 import { createExposure } from './settings/exposure.js';
-import { OPTIONS, OUTLINES, SHADOWS, TEXTURES, TREE_REACH, normalise } from './settings/quality.js';
+import { OPTIONS, OUTLINES, SHADOWS, TEXTURES, TREE_REACH, normalise, treeDetailOf } from './settings/quality.js';
 import { createPerfRun } from './shared/perf.js';
 import { createMetrics } from './shared/metrics.js';
 import { INTERIOR_THEME, OUTSIDE_THEME, CLAY_LOOK } from './themes/index.js';
@@ -102,7 +102,7 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
     const key = [q.treeFull, q.treeFurthest].join();
     if (key === treeKey) return;
     treeKey = key;
-    const drawn = landscape.setTrees?.({ fullUpTo: q.treeFull >= TREE_REACH ? Infinity : q.treeFull, atFurthest: q.treeFurthest / 100 });
+    const drawn = landscape.setTrees?.({ fullUpTo: q.treeFull >= TREE_REACH ? Infinity : q.treeFull, atFurthest: treeDetailOf(q.treeFurthest) });
     if (!drawn) return;
     shadows.redraw(); // the trees' shadows from their new shapes
     if (debug) console.info('[trees]', JSON.stringify(drawn));
