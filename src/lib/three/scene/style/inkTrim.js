@@ -1,108 +1,153 @@
 // The Graphics panel's Outline detail (settings/quality.js inkDetail): fewer triangles in the ink
-// pass's edge buffer (toon.js createOutline), the hidden ones first (the user, 2026-12-10: "we first
-// reduce what the user cant see ... the bushes are 3d, so not every part of the 3d is visible").
+// pass's edge buffer (toon.js createOutline), what the user cannot see first (the user, 2026-12-10:
+// "we first reduce what the user cant see ... the bushes are 3d, so not every part of the 3d is
+// visible"; "if the vines lose their lines then reduce others").
 //
-// Each plant mesh the ink pass draws gets an ink-only twin: the same vertex data (shared, so the wind
-// moves it the same), its triangles (or instances) in a new order, the ones least likely seen from
-// `eye` first to go. A part's place is how far it sits towards the eye from its own centre (its
-// leaf clump's `centre`, its copy's middle from `windRoot`, or the mesh's middle), times how far out
-// from that centre it is: the back of a clump goes first, then its inside, then its sides, the front
-// last. The twin draws the first share of that order, in place of its mesh, only while the edge
-// buffer is drawn; the picture itself is unchanged.
+// Each mesh the ink pass draws may get an ink-only twin: the same vertex data (shared, so the wind
+// moves it the same), its triangles (or instances) in a new order, and the twin draws the first part
+// of that order in place of its mesh, only while the edge buffer is drawn: the picture is unchanged.
+//
+// Every part (a triangle, a leaf card, an instance) gets a score; one threshold over all of them
+// keeps the slider's share, so the cut falls where it is least seen, whatever mesh that is in:
+// - past `farCut` metres from the eye (Light outlines: the lines have faded out by then), always cut;
+// - a plant's parts: how far towards the eye they sit from their clump's or copy's centre, times how
+//   far out from it (the back of a clump first, then its inside, its sides, its front), times how
+//   strong the lines are at their distance (they fade from FADE[0] to FADE[1] m): 0..1;
+// - the vines by the window: 1..2, so they lose theirs only after every other plant;
+// - solid things (the room, the furniture, the banks): never cut by the slider (SOLID).
 
 import * as THREE from 'three';
 
-const DEFAULT_NAME = /leaves/; // instanced meshes with this name are leaf cards (the vines)
+const FADE = [7, 26]; // m: where the ink's lines fade (toon.js `fade`)
+const SOLID = 10; // a solid thing's score: over any plant's, so the slider never takes them
+const VINES = /vine/; // a mesh under a group with this name is one of the vines by the window
+const PLANT = (mesh) => !!(mesh.geometry.attributes.centre || mesh.geometry.attributes.windRoot || (mesh.isInstancedMesh && /leaves/.test(mesh.name)));
 
-/** Whether the ink pass's trim applies to `mesh`: a plant's parts, not solid things (the room, the bridge). */
+/** Whether the ink pass's trim may take a twin of `mesh`. */
 function trimmable(mesh) {
-  if (!mesh.isMesh || mesh.name.includes('(lite)')) return false;
-  const a = mesh.geometry?.attributes;
-  if (!a?.position) return false;
-  if (mesh.isInstancedMesh) return DEFAULT_NAME.test(mesh.name);
-  return !!(a.centre || a.windRoot);
+  if (!mesh.isMesh || !mesh.layers.isEnabled(0) || mesh.name.includes('(lite)') || mesh.name.endsWith('(ink)')) return false;
+  const g = mesh.geometry;
+  if (!g?.attributes.position || Array.isArray(mesh.material) || g.groups.length > 0) return false;
+  return true;
 }
 
-const v = new THREE.Vector3(), c = new THREE.Vector3(), e = new THREE.Vector3();
+const isVine = (mesh) => {
+  for (let q = mesh.parent; q; q = q.parent) if (VINES.test(q.name)) return true;
+  return false;
+};
 
-/** Each part's score (higher: more likely seen), for `count` parts, from its point and its centre. */
-function scores(count, pointOf, centreOf, keyOf, eyeLocal) {
-  const s = new Float32Array(count);
+const v = new THREE.Vector3(), c = new THREE.Vector3(), e = new THREE.Vector3(), w = new THREE.Vector3();
+const smooth = (a, b, x) => {
+  const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+};
+
+/**
+ * A mesh's parts: their scores (higher: more seen) and distances from the eye (m), in its own
+ * order. `pointOf(i, out)` and `centreOf(i, out)` in the mesh's space; `keyOf(i)` groups the parts
+ * of one clump or copy.
+ */
+function partsOf(mesh, count, pointOf, centreOf, keyOf, eye) {
+  const score = new Float32Array(count);
+  const dist = new Float32Array(count);
   const out = new Float32Array(count);
-  const far = new Map(); // a centre's furthest part
+  const plant = PLANT(mesh);
+  const vine = plant && isVine(mesh);
+  const eyeLocal = mesh.worldToLocal(eye.clone());
+  const far = new Map();
   for (let i = 0; i < count; i++) {
     pointOf(i, v);
+    dist[i] = w.copy(v).applyMatrix4(mesh.matrixWorld).distanceTo(eye);
+    if (!plant) continue;
     centreOf(i, c);
     const d = v.distanceTo(c);
     out[i] = d;
     const k = keyOf(i);
     far.set(k, Math.max(far.get(k) ?? 0, d));
     e.copy(eyeLocal).sub(c).normalize();
-    s[i] = d > 1e-6 ? v.sub(c).normalize().dot(e) : 0;
+    score[i] = d > 1e-6 ? v.sub(c).normalize().dot(e) : 0;
   }
-  for (let i = 0; i < count; i++) s[i] *= out[i] / (far.get(keyOf(i)) || 1);
-  return s;
+  for (let i = 0; i < count; i++) {
+    if (!plant) {
+      score[i] = SOLID;
+      continue;
+    }
+    const facing = (score[i] * (out[i] / (far.get(keyOf(i)) || 1)) + 1) / 2; // 0 back .. 1 front
+    score[i] = vine ? 1 + facing : facing * (1 - smooth(FADE[0], FADE[1], dist[i]));
+  }
+  return { score, dist };
 }
 
-/** The part order, best first (a stable sort: a card's two triangles stay together). */
-const order = (s) => Uint32Array.from(s.keys()).sort((a, b) => s[b] - s[a] || a - b);
-
-function twinOf(mesh, eye) {
+/** A mesh's parts measured, sorted best first: { mesh, source, n, order, score, dist } (sorted). */
+function measure(mesh, eye) {
   const g = mesh.geometry;
   const a = g.attributes;
-  mesh.updateMatrixWorld(true);
-  const eyeLocal = mesh.worldToLocal(new THREE.Vector3(...eye));
-  const geo = new THREE.BufferGeometry();
-  let twin;
+  let parts;
   if (mesh.isInstancedMesh) {
-    const n = mesh.count;
     const m = new THREE.Matrix4();
     if (!mesh.boundingSphere) mesh.computeBoundingSphere();
     const mid = mesh.boundingSphere.center;
-    const s = scores(n, (i, out) => out.setFromMatrixPosition(mesh.getMatrixAt(i, m)), (i, out) => out.copy(mid), () => 0, eyeLocal);
-    const o = order(s);
-    for (const [name, attr] of Object.entries(a)) {
+    parts = partsOf(mesh, mesh.count, (i, out) => out.setFromMatrixPosition(mesh.getMatrixAt(i, m)), (i, out) => out.copy(mid), () => 0, eye);
+  } else {
+    const index = g.index ? g.index.array : null;
+    const at = (t, k) => (index ? index[t * 3 + k] : t * 3 + k);
+    const tris = (index ? index.length : a.position.count) / 3;
+    const P = a.position, C = a.centre, R = a.windRoot;
+    if (!g.boundingSphere) g.computeBoundingSphere();
+    const mid = g.boundingSphere.center;
+    parts = partsOf(
+      mesh,
+      tris,
+      // A card's corners share its point; any other triangle sits at its middle.
+      (t, out) => (C ? out.fromBufferAttribute(P, at(t, 0)) : out.fromBufferAttribute(P, at(t, 0)).add(c.fromBufferAttribute(P, at(t, 1))).add(c.fromBufferAttribute(P, at(t, 2))).divideScalar(3)),
+      (t, out) => (C ? out.fromBufferAttribute(C, at(t, 0)) : R ? out.set(R.getX(at(t, 0)), R.getY(at(t, 0)) + R.getW(at(t, 0)) * 0.5, R.getZ(at(t, 0))) : out.copy(mid)),
+      (t) => (C ? `${C.getX(at(t, 0))},${C.getY(at(t, 0))},${C.getZ(at(t, 0))}` : R ? `${R.getX(at(t, 0))},${R.getZ(at(t, 0))}` : ''),
+      eye,
+    );
+  }
+  const n = parts.score.length;
+  // A stable sort, best first: a card's two triangles (one score) stay together.
+  const order = Uint32Array.from({ length: n }, (_, i) => i).sort((x, y) => parts.score[y] - parts.score[x] || x - y);
+  return { mesh, source: g, count: mesh.isInstancedMesh ? mesh.count : null, n, order, score: Float32Array.from(order, (i) => parts.score[i]), dist: Float32Array.from(order, (i) => parts.dist[i]), twin: null, list: null };
+}
+
+/** The ink-only twin of a measured mesh, its parts in `keep` (a list of part numbers, best first). */
+function twinOf(rec, keep) {
+  const { mesh } = rec;
+  const g = mesh.geometry;
+  const geo = new THREE.BufferGeometry();
+  let twin;
+  const n = keep.length;
+  if (mesh.isInstancedMesh) {
+    for (const [name, attr] of Object.entries(g.attributes)) {
       if (!attr.isInstancedBufferAttribute) {
         geo.setAttribute(name, attr);
         continue;
       }
-      const copy = new THREE.InstancedBufferAttribute(new attr.array.constructor(attr.array.length), attr.itemSize, attr.normalized, attr.meshPerAttribute);
-      for (let k = 0; k < n; k++) copy.array.set(attr.array.subarray(o[k] * attr.itemSize, (o[k] + 1) * attr.itemSize), k * attr.itemSize);
+      const copy = new THREE.InstancedBufferAttribute(new attr.array.constructor(Math.max(1, n) * attr.itemSize), attr.itemSize, attr.normalized, attr.meshPerAttribute);
+      keep.forEach((i, k) => copy.array.set(attr.array.subarray(i * attr.itemSize, (i + 1) * attr.itemSize), k * attr.itemSize));
       geo.setAttribute(name, copy);
     }
-    geo.index = g.index;
-    twin = new THREE.InstancedMesh(geo, mesh.material, n);
-    for (let k = 0; k < n; k++) twin.setMatrixAt(k, mesh.getMatrixAt(o[k], m));
+    if (g.index) geo.setIndex(g.index);
+    twin = new THREE.InstancedMesh(geo, mesh.material, Math.max(1, n));
+    const m = new THREE.Matrix4();
+    keep.forEach((i, k) => twin.setMatrixAt(k, mesh.getMatrixAt(i, m)));
     if (mesh.instanceColor) {
-      twin.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3);
-      for (let k = 0; k < n; k++) twin.instanceColor.array.set(mesh.instanceColor.array.subarray(o[k] * 3, o[k] * 3 + 3), k * 3);
+      twin.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(Math.max(1, n) * 3), 3);
+      keep.forEach((i, k) => twin.instanceColor.array.set(mesh.instanceColor.array.subarray(i * 3, i * 3 + 3), k * 3));
     }
-    twin.userData.parts = n;
+    twin.count = n;
   } else {
-    for (const [name, attr] of Object.entries(a)) geo.setAttribute(name, attr);
-    const index = g.index ? g.index.array : Uint32Array.from({ length: a.position.count }, (_, i) => i);
-    const tris = index.length / 3;
-    const P = a.position, C = a.centre, R = a.windRoot;
-    if (!g.boundingSphere) g.computeBoundingSphere();
-    const mid = g.boundingSphere.center;
-    const first = (t) => index[t * 3];
-    const s = scores(
-      tris,
-      (t, out) => {
-        const [i, j, k] = [index[t * 3], index[t * 3 + 1], index[t * 3 + 2]];
-        // A card's corners share its point; a solid part's triangle sits at its middle.
-        return C ? out.fromBufferAttribute(P, i) : out.fromBufferAttribute(P, i).add(c.fromBufferAttribute(P, j)).add(c.fromBufferAttribute(P, k)).divideScalar(3);
-      },
-      (t, out) => (C ? out.fromBufferAttribute(C, first(t)) : R ? out.set(R.getX(first(t)), R.getY(first(t)) + R.getW(first(t)) * 0.5, R.getZ(first(t))) : out.copy(mid)),
-      (t) => (C ? `${C.getX(first(t))},${C.getY(first(t))},${C.getZ(first(t))}` : R ? `${R.getX(first(t))},${R.getZ(first(t))}` : ''),
-      eyeLocal,
-    );
-    const o = order(s);
-    const sorted = new (tris * 3 > 65535 ? Uint32Array : index.constructor === Uint16Array ? Uint16Array : Uint32Array)(tris * 3);
-    for (let k = 0; k < tris; k++) sorted.set(index.subarray(o[k] * 3, o[k] * 3 + 3), k * 3);
-    geo.setIndex(new THREE.BufferAttribute(sorted, 1));
+    for (const [name, attr] of Object.entries(g.attributes)) geo.setAttribute(name, attr);
+    const index = g.index?.array;
+    const big = (index ? index.length : g.attributes.position.count) > 65535;
+    const out = new (big ? Uint32Array : Uint16Array)(Math.max(3, n * 3));
+    keep.forEach((t, k) => {
+      for (let j = 0; j < 3; j++) out[k * 3 + j] = index ? index[t * 3 + j] : t * 3 + j;
+    });
+    geo.setIndex(new THREE.BufferAttribute(out, 1));
+    geo.setDrawRange(0, n * 3);
     twin = new THREE.Mesh(geo, mesh.material);
-    twin.userData.parts = tris;
   }
   geo.boundingSphere = g.boundingSphere?.clone() ?? null;
   geo.boundingBox = g.boundingBox?.clone() ?? null;
@@ -111,88 +156,122 @@ function twinOf(mesh, eye) {
   twin.frustumCulled = mesh.frustumCulled;
   twin.layers.mask = mesh.layers.mask;
   twin.onBeforeRender = mesh.onBeforeRender;
-  twin.customDepthMaterial = mesh.customDepthMaterial;
   twin.visible = false;
-  twin.userData.source = g;
-  twin.userData.sourceCount = mesh.isInstancedMesh ? mesh.count : null;
   return twin;
 }
 
 /**
- * The ink trim for the meshes under `roots`, as seen from `eye` ([x, y, z], world). set(amount):
- * 0..1 of each trimmed mesh's parts kept in the edge buffer (1: all, no twins drawn). The outline
- * calls swap(true) before drawing its edge buffer and swap(false) after. Twins are made when first
- * needed and again when a mesh's geometry was swapped (the trees' detail: vegetation/stylised.js
- * setTrees). Returns { set, swap, stats, dispose }.
+ * The ink trim for the meshes under `roots`, as seen from `eye` ([x, y, z], world).
+ * set({ amount, farCut }): `amount` 0..1 of the plants' parts kept in the edge buffer, the least
+ * seen going first (1: all); `farCut` (m, or Infinity) the distance past which every part is left
+ * out. The outline calls swap(true) before drawing its edge buffer and swap(false) after. Meshes are
+ * measured when first needed and again when their geometry was swapped (the trees' detail:
+ * vegetation/stylised.js setTrees). Returns { set, swap, stats, dispose }.
  */
 export function createInkTrim(roots, eye) {
+  const E = new THREE.Vector3(...eye);
   let amount = 1;
-  const twins = new Map(); // mesh → twin
-  const stats = { meshes: 0, parts: 0, kept: 0 };
-  const meshes = () => {
-    const list = [];
-    for (const root of roots) root?.traverse((o) => trimmable(o) && list.push(o));
-    return list;
-  };
-  let list = null;
-  const twinFor = (mesh) => {
-    let t = twins.get(mesh);
-    if (t && (t.userData.source !== mesh.geometry || (mesh.isInstancedMesh && t.userData.sourceCount !== mesh.count))) {
-      t.removeFromParent();
-      t.geometry.dispose();
-      t = null;
+  let farCut = Infinity;
+  let recs = null; // [measure()]
+  let threshold = -Infinity; // the plants' parts scoring at or under it are cut
+  let dirty = true;
+  const sphere = new THREE.Sphere();
+  const stats = { meshes: 0, parts: 0, kept: 0, twins: 0 };
+
+  const refresh = () => {
+    if (!recs) {
+      recs = [];
+      for (const root of roots) root?.updateMatrixWorld(true);
+      for (const root of roots) root?.traverse((o) => trimmable(o) && recs.push({ mesh: o, source: null }));
     }
-    if (!t) {
-      t = twinOf(mesh, eye);
-      mesh.parent.add(t);
-      twins.set(mesh, t);
+    for (let r = 0; r < recs.length; r++) {
+      const rec = recs[r];
+      if (rec.source === rec.mesh.geometry && (!rec.mesh.isInstancedMesh || rec.count === rec.mesh.count)) continue;
+      rec.twin?.removeFromParent();
+      rec.twin?.geometry.dispose();
+      // Wholly past farCut: left out whole. A solid thing wholly within it: kept whole. Else measured.
+      const { mesh } = rec;
+      if (mesh.isInstancedMesh) {
+        if (!mesh.boundingSphere) mesh.computeBoundingSphere();
+        sphere.copy(mesh.boundingSphere);
+      } else {
+        if (!mesh.geometry.boundingSphere) mesh.geometry.computeBoundingSphere();
+        sphere.copy(mesh.geometry.boundingSphere);
+      }
+      sphere.applyMatrix4(mesh.matrixWorld);
+      const d = sphere.center.distanceTo(E);
+      const whole = { mesh, source: mesh.geometry, count: mesh.isInstancedMesh ? mesh.count : null, n: 0, twin: null };
+      if (d - sphere.radius > farCut) recs[r] = { ...whole, hide: true };
+      else if (!PLANT(mesh) && d + sphere.radius <= farCut) recs[r] = whole;
+      else recs[r] = measure(mesh, E);
     }
-    return t;
+    // One threshold for all the plants' parts within farCut: the slider's share of them kept.
+    const all = [];
+    for (const rec of recs) for (let i = 0; i < rec.n; i++) if (rec.score[i] < SOLID && rec.dist[i] <= farCut) all.push(rec.score[i]);
+    all.sort((a, b) => b - a);
+    const keep = Math.round(all.length * amount);
+    threshold = amount >= 1 || !all.length ? -Infinity : keep > 0 ? all[keep - 1] - 1e-6 : Infinity;
+    let parts = 0, kept = 0, twins = 0;
+    for (const rec of recs) {
+      if (!rec.order) continue;
+      const list = [];
+      for (let k = 0; k < rec.n; k++) if (rec.dist[k] <= farCut && (rec.score[k] >= SOLID || rec.score[k] > threshold)) list.push(rec.order[k]);
+      parts += rec.n;
+      kept += list.length;
+      rec.twin?.removeFromParent();
+      rec.twin?.geometry.dispose();
+      rec.twin = null;
+      if (list.length < rec.n) {
+        rec.twin = twinOf(rec, list);
+        rec.mesh.parent?.add(rec.twin);
+        twins++;
+      }
+    }
+    Object.assign(stats, { meshes: recs.length, parts, kept, twins });
+    dirty = false;
   };
+
   const shown = [];
   return {
     stats,
-    set(f) {
-      amount = Math.min(1, Math.max(0, f));
-      if (amount < 1 && !list) list = meshes();
-      stats.meshes = list?.length ?? 0;
+    set({ amount: a = 1, farCut: f = Infinity } = {}) {
+      a = Math.min(1, Math.max(0, a));
+      if (a === amount && f === farCut) return;
+      amount = a;
+      farCut = f;
+      dirty = true;
     },
     swap(on) {
       if (!on) {
         for (const [mesh, twin] of shown) {
-          twin.visible = false;
+          if (twin) twin.visible = false;
           mesh.visible = true;
         }
         shown.length = 0;
         return;
       }
-      if (amount >= 1 || !list) return;
-      let parts = 0, kept = 0;
-      for (const mesh of list) {
-        if (!mesh.visible || !mesh.parent) continue;
-        const twin = twinFor(mesh);
-        const n = twin.userData.parts;
-        const keep = Math.round(n * amount);
-        if (twin.isInstancedMesh) twin.count = keep;
-        else twin.geometry.setDrawRange(0, keep * 3);
+      if (amount >= 1 && farCut === Infinity) return;
+      if (dirty || recs.some((r) => r.source && r.source !== r.mesh.geometry)) refresh();
+      for (const rec of recs) {
+        const { mesh, twin } = rec;
+        if (rec.hide && mesh.visible) {
+          mesh.visible = false;
+          shown.push([mesh, null]);
+          continue;
+        }
+        if (!twin || !mesh.visible || !mesh.parent) continue;
         twin.matrix.copy(mesh.matrix);
         twin.matrixWorld.copy(mesh.matrixWorld);
-        twin.matrixWorldNeedsUpdate = true;
-        twin.visible = keep > 0;
+        twin.visible = (twin.isInstancedMesh ? twin.count : twin.geometry.drawRange.count) > 0;
         mesh.visible = false;
         shown.push([mesh, twin]);
-        parts += n;
-        kept += keep;
       }
-      stats.parts = parts;
-      stats.kept = kept;
     },
     dispose() {
-      for (const t of twins.values()) {
-        t.removeFromParent();
-        t.geometry.dispose();
+      for (const rec of recs ?? []) {
+        rec.twin?.removeFromParent();
+        rec.twin?.geometry.dispose();
       }
-      twins.clear();
     },
   };
 }

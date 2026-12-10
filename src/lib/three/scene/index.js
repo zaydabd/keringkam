@@ -98,9 +98,12 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
   // (Outlines Light), the trees past the ink's fade are left out of the edge buffer: their lines
   // were 0 there anyway.
   let treeKey = null;
+  const INK_FAR = 34; // m from the window: the ink's lines fade out by 26 m (toon.js fade), with room for the eye moving round the room
   function applyTrees(q) {
     post.outline.setSkip(OUTLINES[q.outlines]?.farInk === 0 ? landscape.farInkMeshes?.() ?? [] : []);
-    inkTrim.set(q.inkDetail / 100); // Outline detail: the hidden parts of the plants first (style/inkTrim.js)
+    // Outline detail (style/inkTrim.js): the plants' least seen parts first; with no ink on the view
+    // outside (Light), every part past INK_FAR m, where the lines have faded out, is left out too.
+    inkTrim.set({ amount: q.inkDetail / 100, farCut: OUTLINES[q.outlines]?.farInk === 0 ? INK_FAR : Infinity });
     if (landscape.setBlobs?.(q.blobTrees === 'on')) outside.repaint(); // their painted shadows go with them
     const key = [q.treeFull, q.treeFurthest, q.keptTrees, q.bushDetail].join();
     if (key === treeKey) return;
