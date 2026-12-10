@@ -293,6 +293,7 @@ export function createOutline(renderer, scene, camera, { layer = INK_LAYER, ink 
 
   let lines = true;
   let skip = []; // setSkip
+  let trim = null; // setTrim
   let size = [1, 1];
   return {
     material,
@@ -304,6 +305,13 @@ export function createOutline(renderer, scene, camera, { layer = INK_LAYER, ink 
      */
     setSkip(meshes = []) {
       skip = meshes;
+    },
+    /**
+     * The Outline detail's trim (style/inkTrim.js), or null: its twins stand in for their meshes
+     * while the edges are drawn (not the masks after them, so what a mask hides stays hidden).
+     */
+    setTrim(t) {
+      trim = t;
     },
     /** The lines on or off. Off: the edge buffer is not drawn (render() does nothing) and shrinks to 1x1. */
     setLines(on) {
@@ -343,7 +351,9 @@ export function createOutline(renderer, scene, camera, { layer = INK_LAYER, ink 
       renderer.setRenderTarget(target);
       renderer.setClearColor(0x000000, 0);
       renderer.clear();
+      trim?.swap(true);
       renderer.render(scene, camera);
+      trim?.swap(false);
       if (masks.length) {
         const autoClear = renderer.autoClear;
         renderer.autoClear = false;

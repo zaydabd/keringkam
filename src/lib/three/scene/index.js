@@ -51,6 +51,8 @@ import { INTERIOR_THEME, OUTSIDE_THEME, CLAY_LOOK } from './themes/index.js';
 import { PLAN } from './world/plan.js';
 import { floraMode } from '../vegetation/stylised.js';
 import { applyOutsideLook } from './style/outside.js';
+import { createInkTrim } from './style/inkTrim.js';
+import { WINDOW_EYE } from './world/site.js';
 import { loadLook } from './settings/look.js';
 import { applyWind } from './wind/index.js';
 import { createLeafBits } from './effects/leafBits.js';
@@ -97,7 +99,8 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
   // were 0 there anyway.
   let treeKey = null;
   function applyTrees(q) {
-    post.outline.setSkip(OUTLINES[q.outlines]?.farInk === 0 ? landscape.farTreeMeshes ?? [] : []);
+    post.outline.setSkip(OUTLINES[q.outlines]?.farInk === 0 ? landscape.farInkMeshes?.() ?? [] : []);
+    inkTrim.set(q.inkDetail / 100); // Outline detail: the hidden parts of the plants first (style/inkTrim.js)
     if (landscape.setBlobs?.(q.blobTrees === 'on')) outside.repaint(); // their painted shadows go with them
     const key = [q.treeFull, q.treeFurthest, q.keptTrees, q.bushDetail].join();
     if (key === treeKey) return;
@@ -290,6 +293,9 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
 
   // Post-processing (post/post.js).
   const post = own(createPost(renderer, scene, camera, { theme: THEME, outsideGrade: looks.mix ? OUTSIDE_THEME.grade : null, quality: Q, params, off, debug, clay, stage, seed, inkMask: house.inkMask, sun, sky: landscape.group.getObjectByName('sky') }));
+  // Outline detail (quality.js inkDetail): the ink pass's trimmed plants, seen from the window.
+  const inkTrim = own(createInkTrim([scene], WINDOW_EYE));
+  post.outline.setTrim(inkTrim);
   applyTrees(Q); // after the post: it sets the ink pass's skipped trees
   wind?.patchOverrides(post.outline.overrides); // the ink's lines move with what they outline
   // The sun's effects (effects/index.js): dust in the beams, the curtains' glow, the floor's

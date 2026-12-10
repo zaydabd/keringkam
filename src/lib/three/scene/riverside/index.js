@@ -82,7 +82,7 @@ const SKY_KEY = OUTSIDE_THEME.air.skyKey;
 // m from the window where the far trees' leaf clumps start to grow, the step and the most (a
 // factor on the entry's own `leaves`): judged in the window view (2026-12-09).
 const FAR_LEAVES = { from: 170, step: 0.25, max: 2 };
-// m from the window beyond which the Kuching trees may skip the ink pass (farTreeMeshes): the
+// m from the window beyond which the view's meshes may skip the ink pass (farInkMeshes): the
 // ink's lines fade out by 26 m (style/toon.js fade), with room for the eye moving round the room.
 const INK_CLEAR = 40;
 
@@ -479,14 +479,29 @@ export function createRiverside({ gradientMap, seed = 0, fog, haze = OUTSIDE_THE
       return stylised?.setBlobs(on) ?? false;
     },
     /**
-     * The Kuching trees' meshes wholly further than INK_CLEAR m from the window (the ink pass
-     * leaves them out at Light outlines), or []. '(lite)' marks the mirror's.
+     * The view's meshes the ink pass draws (layer 0) that lie wholly further than INK_CLEAR m from
+     * the window: the ink pass leaves them out at Light outlines, where their lines were 0 (the
+     * trees, the pedada, the bridge...). Worked out on each call, from where they are now.
      */
-    farTreeMeshes: stylised?.group.children.filter((m) => {
-      if (!m.isMesh || !m.name.startsWith('kuchingTree|') || m.name.includes('(lite)')) return false;
-      const { center, radius } = m.geometry.boundingSphere;
-      return Math.hypot(center.x - WINDOW_EYE[0], center.y - WINDOW_EYE[1], center.z - WINDOW_EYE[2]) - radius > INK_CLEAR;
-    }) ?? [],
+    farInkMeshes() {
+      group.updateMatrixWorld(true);
+      const out = [];
+      const sphere = new THREE.Sphere();
+      group.traverse((m) => {
+        if (!m.isMesh || !m.layers.isEnabled(0) || m.name.includes('(lite)')) return;
+        if (m.isInstancedMesh) {
+          if (!m.boundingSphere) m.computeBoundingSphere();
+          sphere.copy(m.boundingSphere);
+        } else {
+          if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere();
+          sphere.copy(m.geometry.boundingSphere);
+        }
+        sphere.applyMatrix4(m.matrixWorld);
+        const { center, radius } = sphere;
+        if (Number.isFinite(radius) && Math.hypot(center.x - WINDOW_EYE[0], center.y - WINDOW_EYE[1], center.z - WINDOW_EYE[2]) - radius > INK_CLEAR) out.push(m);
+      });
+      return out;
+    },
     /** Moves the water and what floats on it. t in seconds (dt unused). */
     update(t) {
       water.tick(t);
