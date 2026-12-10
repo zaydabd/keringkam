@@ -139,7 +139,7 @@ function copiesOf(entries, eye) {
  * object returned gives its `variant` (a named design, where the plant has them: kuchingTree).
  * `trees` ({ ids, bushes, from: [x, z], keep(copy) }, or null): the Graphics panel's tree detail
  * for the near copies of the plants in `ids` and `bushes` that take a `detail` (setTrees, below):
- * the trees by their distance, the ones `keep` names and the ones `nearAlways` forced at one
+ * the trees by their distance (the ones `nearAlways` forced too), the ones `keep` names at one
  * detail of their own (`kept`), the bushes at theirs.
  */
 export function buildFloraStylised(entries, { eye = null, layer, potColour = 'white', shadow = null, chunk = 0, nearAlways = null, trees = null } = {}) {
@@ -168,7 +168,7 @@ export function buildFloraStylised(entries, { eye = null, layer, potColour = 'wh
       models.set(key, { result, lite, make, top: box.max.y, spread: Math.max(box.max.x - box.min.x, box.max.z - box.min.z) / 2, list: [] });
     }
     // The tree detail's group (setTrees): a bush, a kept tree, or one by its distance.
-    if (trees) c.detailGroup = trees.bushes?.includes(c.plant.id) ? 'bush' : forced || trees.keep?.(c) ? 'kept' : 'far';
+    if (trees) c.detailGroup = trees.bushes?.includes(c.plant.id) ? 'bush' : trees.keep?.(c) ? 'kept' : 'far';
     models.get(key).list.push(c);
   }
 

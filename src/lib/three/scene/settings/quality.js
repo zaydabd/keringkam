@@ -110,15 +110,15 @@ export const SLIDERS = {
   // The Kuching trees' falloff (vegetation/stylised.js setTrees), the user's ask (2026-12-09: "the
   // further it is the less detail it has, on a linear gradient"): full detail up to treeFull m from
   // the window, then a straight line down to treeFurthest % at the furthest tree (50: the river's
-  // lite copy; below it lower still, the user's ask "make the slider go lower": treeDetailOf). The trees by the stairs and the pink ones always full. `release`: applied when the
+  // lite copy; below it lower still, the user's ask "make the slider go lower": treeDetailOf). The far pink trees too (the user, 2026-12-10); not the trees by the stairs and our verge. `release`: applied when the
   // slider is let go (the trees are baked again), not while it is dragged.
   // The ink pass's plants (style/inkTrim.js), the user's ask (2026-12-10): the share of their parts
   // outlined, the ones hidden from the window first (the back and inside of each clump), the front last.
   inkDetail: { label: 'Outline detail', min: 0, max: 100, step: 10, note: (v) => (v === 100 ? 'Every part outlined.' : v > 0 ? `${v}% of the plants' parts, the hidden ones go first.` : 'No plant outlines.') },
   treeFull: { label: 'Full-detail trees up to', min: 0, max: TREE_REACH, step: 10, release: true, note: (v) => (v >= TREE_REACH ? 'Every tree full.' : `${v} m from the window.`) },
-  // The trees left out of the falloff (by the stairs, our verge, the pink ones) and the bushes,
+  // The trees left out of the falloff (by the stairs, our verge) and the bushes,
   // each at one detail (the same scale; the user, 2026-12-09: "make sliders first").
-  keptTrees: { label: 'Stair and pink trees', min: 0, max: 100, step: 10, release: true, note: (v) => detailNote(v) },
+  keptTrees: { label: 'Stair and near trees', min: 0, max: 100, step: 10, release: true, note: (v) => detailNote(v) },
   bushDetail: { label: 'Bush detail', min: 0, max: 100, step: 10, release: true, note: (v) => detailNote(v) },
   treeFurthest: { label: 'Detail at the furthest', min: 0, max: 100, step: 10, release: true, note: (v) => (v === 50 ? "The river's copy at the furthest tree." : v > 0 ? `${v}% at the furthest tree.` : 'The lowest at the furthest tree.') },
 };

@@ -395,8 +395,9 @@ export function createRiverside({ gradientMap, seed = 0, fog, haze = OUTSIDE_THE
     // Their crowns like the rain trees' (treeStudies.js tabebuiaDense), so the pink holds far off.
     nearAlways: (c, seed) => c.plant.id === 'kuchingTree' && DESIGN_BY_SEED[(seed - 1) % DESIGN_BY_SEED.length] === 'tabebuia' && !/behind the house/.test(c.group) && { variant: 'tabebuiaDense' },
     // The Graphics panel's tree detail (setTrees): detail by distance from the window; the trees
-    // by the stairs and our side's verge trees (the nearest) and the pink ones above at their own
-    // slider, the bushes at theirs (the user, 2026-12-09).
+    // by the stairs and our side's verge trees (the nearest) at their own slider, the bushes at
+    // theirs (the user, 2026-12-09). The far pink ones above go by distance with the rest (the user,
+    // 2026-12-10: "include them with the other trees in the sliders").
     trees: { ids: ['kuchingTree'], bushes: ['oakBush'], from: [WINDOW_EYE[0], WINDOW_EYE[2]], keep: (c) => /by the stairs|near verge/.test(c.group) },
   }) : null;
   if (stylised) group.add(stylised.group);
