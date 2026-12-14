@@ -1,0 +1,4358 @@
+{
+ "ms": 52031,
+ "renders": 7321,
+ "copies": [
+  {
+   "key": "satinPothos|-2.85,1.26,-5.52",
+   "id": "satinPothos",
+   "at": [
+    -2.85,
+    1.26,
+    -5.52
+   ],
+   "tris": 3202,
+   "max": 39716,
+   "where": "left window yaw 0",
+   "size": [
+    0.4112532138824463,
+    1.1355963945388794,
+    0.46715402603149414
+   ],
+   "names": [
+    "satinPothos|2|near|1 stems",
+    "satinPothos|2|near|1 leaves"
+   ]
+  },
+  {
+   "key": "satinPothos|-2.54,1.26,-5.52",
+   "id": "satinPothos",
+   "at": [
+    -2.54,
+    1.26,
+    -5.52
+   ],
+   "tris": 3606,
+   "max": 60576,
+   "where": "left window yaw -30",
+   "size": [
+    0.5750696659088135,
+    1.0169981718063354,
+    0.5068717002868652
+   ],
+   "names": [
+    "satinPothos|3|near|1 stems",
+    "satinPothos|3|near|1 leaves"
+   ]
+  },
+  {
+   "key": "aglaonema|-1.72,0.25,-5.20",
+   "id": "aglaonema",
+   "at": [
+    -1.72,
+    0.25,
+    -5.2
+   ],
+   "tris": 12246,
+   "max": 81532,
+   "where": "left window sitting yaw 90",
+   "size": [
+    0.9389587640762329,
+    0.7651376277208328,
+    0.8604793548583984
+   ],
+   "names": [
+    "aglaonema|5|near|1 aglaonema near"
+   ]
+  },
+  {
+   "key": "schismatoglottis|-1.15,0.58,-4.30",
+   "id": "schismatoglottis",
+   "at": [
+    -1.15,
+    0.58,
+    -4.3
+   ],
+   "tris": 36576,
+   "max": 31071,
+   "where": "middle window sitting yaw -90",
+   "size": [
+    0.4193074107170105,
+    0.2254229485988617,
+    0.43871593475341797
+   ],
+   "names": [
+    "schismatoglottis|4|near|1 pot and petioles",
+    "schismatoglottis|4|near|1 leaves"
+   ]
+  },
+  {
+   "key": "satinPothos|-2.37,0.57,-4.60",
+   "id": "satinPothos",
+   "at": [
+    -2.37,
+    0.57,
+    -4.6
+   ],
+   "tris": 3348,
+   "max": 6430,
+   "where": "middle window yaw -60",
+   "size": [
+    0.40621018409729004,
+    1.0387334823608398,
+    0.5546212196350098
+   ],
+   "names": [
+    "satinPothos|1|near|1 stems",
+    "satinPothos|1|near|1 leaves"
+   ]
+  },
+  {
+   "key": "kuchingTree|-178.26,0.62,-331.78",
+   "id": "kuchingTree",
+   "at": [
+    -178.26,
+    0.62,
+    -331.78
+   ],
+   "tris": 4078,
+   "max": 0,
+   "where": null,
+   "size": [
+    13.5670166015625,
+    9.394031465053558,
+    14.343658447265625
+   ],
+   "names": [
+    "kuchingTree|1|far|2 branches [-3,-6]",
+    "kuchingTree|1|far|2 crown [-3,-6]"
+   ]
+  },
+  {
+   "key": "kuchingTree|-137.56,-0.17,-324.19",
+   "id": "kuchingTree",
+   "at": [
+    -137.56,
+    -0.17,
+    -324.19
+   ],
+   "tris": 4078,
+   "max": 211,
+   "where": "side window yaw -60",
+   "size": [
+    22.201995849609375,
+    17.980934023857117,
+    22.82720947265625
+   ],
+   "names": [
+    "kuchingTree|1|far|2 branches [-3,-6]",
+    "kuchingTree|1|far|2 crown [-3,-6]"
+   ]
+  },
+  {
+   "key": "kuchingTree|-140.80,-0.56,-299.62",
+   "id": "kuchingTree",
+   "at": [
+    -140.8,
+    -0.56,
+    -299.62
+   ],
+   "tris": 4078,
+   "max": 44,
+   "where": "side window yaw -60",
+   "size": [
+    20.215988159179688,
+    12.63524180650711,
+    22.042724609375
+   ],
+   "names": [
+    "kuchingTree|1|far|2 branches [-3,-5]",
+    "kuchingTree|1|far|2 crown [-3,-5]"
+   ]
+  },
+  {
+   "key": "kuchingTree|-201.50,1.28,-362.64",
+   "id": "kuchingTree",
+   "at": [
+    -201.5,
+    1.28,
+    -362.64
+   ],
+   "tris": 4078,
+   "max": 37,
+   "where": "middle window yaw -60",
+   "size": [
+    25.761383056640625,
+    14.363881945610046,
+    28.235321044921875
+   ],
+   "names": [
+    "kuchingTree|1|far|2 branches [-4,-7]",
+    "kuchingTree|1|far|2 crown [-4,-7]"
+   ]
+  },
+  {
+   "key": "kuchingTree|-212.44,0.49,-351.63",
+   "id": "kuchingTree",
+   "at": [
+    -212.44,
+    0.49,
+    -351.63
+   ],
+   "tris": 3835,
+   "max": 0,
+   "where": null,
+   "size": [
+    9.0765380859375,
+    12.590164691209793,
+    10.00543212890625
+   ],
+   "names": [
+    "kuchingTree|2|far|2 branches [-4,-6]",
+    "kuchingTree|2|far|2 crown [-4,-6]"
+   ]
+  },
+  {
+   "key": "kuchingTree|-189.69,1.32,-351.90",
+   "id": "kuchingTree",
+   "at": [
+    -189.69,
+    1.32,
+    -351.9
+   ],
+   "tris": 3835,
+   "max": 28,
+   "where": "left window yaw -60",
+   "size": [
+    15.385025024414062,
+    16.90939724445343,
+    14.257720947265625
+   ],
+   "names": [
+    "kuchingTree|2|far|2 branches [-4,-6]",
+    "kuchingTree|2|far|2 crown [-4,-6]"
+   ]
+  },
+  {
+   "key": "kuchingTree|-166.71,-0.57,-308.78",
+   "id": "kuchingTree",
+   "at": [
+    -166.71,
+    -0.57,
+    -308.78
+   ],
+   "tris": 3835,
+   "max": 0,
+   "where": null,
+   "size": [
+    10.717422485351562,
+    11.616041660308838,
+    10.6824951171875
+   ],
+   "names": [
+    "kuchingTree|2|far|2 branches [-3,-6]",
+    "kuchingTree|2|far|2 crown [-3,-6]"
+   ]
+  },
+  {
+   "key": "kuchingTree|-124.99,0.60,-314.32",
+   "id": "kuchingTree",
+   "at": [
+    -124.99,
+    0.6,
+    -314.32
+   ],
+   "tris": 3835,
+   "max": 82,
+   "where": "side window yaw -60",
+   "size": [
+    12.556144714355469,
+    11.5267573595047,
+    11.68389892578125
+   ],
+   "names": [
+    "kuchingTree|2|far|2 branches [-3,-6]",
+    "kuchingTree|2|far|2 crown [-3,-6]"
+   ]
+  },
+  {
+   "key": "kuchingTree|-159.45,-0.60,-305.51",
+   "id": "kuchingTree",
+   "at": [
+    -159.45,
+    -0.6,
+    -305.51
+   ],
+   "tris": 35399,
+   "max": 4,
+   "where": "middle window yaw 0",
+   "size": [
+    11.212448120117188,
+    10.109754204750061,
+    11.22528076171875
+   ],
+   "names": [
+    "kuchingTree|3|near|2|tabebuiaDense branches [-3,-6]",
+    "kuchingTree|3|near|2|tabebuiaDense leaves [-3,-6]"
+   ]
+  },
+  {
+   "key": "kuchingTree|-167.90,1.30,-360.50",
+   "id": "kuchingTree",
+   "at": [
+    -167.9,
+    1.3,
+    -360.5
+   ],
+   "tris": 35399,
+   "max": 0,
+   "where": null,
+   "size": [
+    10.68988037109375,
+    12.4278963804245,
+    11.39569091796875
+   ],
+   "names": [
+    "kuchingTree|3|near|2|tabebuiaDense branches [-3,-7]",
+    "kuchingTree|3|near|2|tabebuiaDense leaves [-3,-7]"
+   ]
+  },
+  {
+   "key": "kuchingTree|-98.22,2.39,-328.95",
+   "id": "kuchingTree",
+   "at": [
+    -98.22,
+    2.39,
+    -328.95
+   ],
+   "tris": 2424,
+   "max": 0,
+   "where": null,
+   "size": [
+    17.061111450195312,
+    13.940313339233398,
+    17.491851806640625
+   ],
+   "names": [
+    "kuchingTree|3|near|2|tabebuiaDense leaves [-2,-6]"
+   ]
+  },
+  {
+   "key": "kuchingTree|-189.51,0.36,-333.35",
+   "id": "kuchingTree",
+   "at": [
+    -189.51,
+    0.36,
+    -333.35
+   ],
+   "tris": 3838,
+   "max": 7,
+   "where": "middle window yaw 0",
+   "size": [
+    16.098129272460938,
+    11.50221237540245,
+    13.50372314453125
+   ],
+   "names": [
+    "kuchingTree|4|far|2 branches [-4,-6]",
+    "kuchingTree|4|far|2 crown [-4,-6]"
+   ]
+  },
+  {
+   "key": "kuchingTree|-151.17,-0.48,-305.59",
+   "id": "kuchingTree",
+   "at": [
+    -151.17,
+    -0.48,
+    -305.59
+   ],
+   "tris": 3838,
+   "max": 0,
+   "where": null,
+   "size": [
+    11.653152465820312,
+    10.025460481643677,
+    10.364013671875
+   ],
+   "names": [
+    "kuchingTree|4|far|2 branches [-3,-6]",
+    "kuchingTree|4|far|2 crown [-3,-6]"
+   ]
+  },
+  {
+   "key": "kuchingTree|-162.67,0.02,-339.61",
+   "id": "kuchingTree",
+   "at": [
+    -162.67,
+    0.02,
+    -339.61
+   ],
+   "tris": 3838,
+   "max": 35,
+   "where": "middle window yaw -60",
+   "size": [
+    18.314163208007812,
+    11.300111502408981,
+    14.6834716796875
+   ],
+   "names": [
+    "kuchingTree|4|far|2 branches [-3,-6]",
+    "kuchingTree|4|far|2 crown [-3,-6]"
+   ]
+  },
+  {
+   "key": "kuchingTree|-190.49,0.30,-321.17",
+   "id": "kuchingTree",
+   "at": [
+    -190.49,
+    0.3,
+    -321.17
+   ],
+   "tris": 2480,
+   "max": 117,
+   "where": "middle window yaw 0",
+   "size": [
+    9.704971313476562,
+    8.68157958984375,
+    9.535430908203125
+   ],
+   "names": [
+    "kuchingTree|5|far|2 crown [-4,-6]"
+   ]
+  },
+  {
+   "key": "kuchingTree|-143.91,-0.34,-306.63",
+   "id": "kuchingTree",
+   "at": [
+    -143.91,
+    -0.34,
+    -306.63
+   ],
+   "tris": 3624,
+   "max": 0,
+   "where": null,
+   "size": [
+    8.8079833984375,
+    11.505846470594406,
+    8.632781982421875
+   ],
+   "names": [
+    "kuchingTree|5|far|2 branches [-3,-6]",
+    "kuchingTree|5|far|2 crown [-3,-6]"
+   ]
+  },
+  {
+   "key": "kuchingTree|-139.90,-0.13,-350.40",
+   "id": "kuchingTree",
+   "at": [
+    -139.9,
+    -0.13,
+    -350.4
+   ],
+   "tris": 3624,
+   "max": 0,
+   "where": null,
+   "size": [
+    7.8556060791015625,
+    14.121654763817787,
+    7.73907470703125
+   ],
+   "names": [
+    "kuchingTree|5|far|2 branches [-3,-6]",
+    "kuchingTree|5|far|2 crown [-3,-6]"
+   ]
+  },
+  {
+   "key": "kuchingTree|-126.60,-0.17,-291.06",
+   "id": "kuchingTree",
+   "at": [
+    -126.6,
+    -0.17,
+    -291.06
+   ],
+   "tris": 3835,
+   "max": 141,
+   "where": "seat standing yaw -60",
+   "size": [
+    9.5701904296875,
+    10.418471783399582,
+    9.59429931640625
+   ],
+   "names": [
+    "kuchingTree|2|far|1.75 branches [-3,-5]",
+    "kuchingTree|2|far|1.75 crown [-3,-5]"
+   ]
+  },
+  {
+   "key": "kuchingTree|-86.36,-0.45,-267.42",
+   "id": "kuchingTree",
+   "at": [
+    -86.36,
+    -0.45,
+    -267.42
+   ],
+   "tris": 3835,
+   "max": 365,
+   "where": "left window yaw -60",
+   "size": [
+    12.759544372558594,
+    11.772991061210632,
+    13.120635986328125
+   ],
+   "names": [
+    "kuchingTree|2|far|1.75 branches [-2,-5]",
+    "kuchingTree|2|far|1.75 crown [-2,-5]"
+   ]
+  },
+  {
+   "key": "kuchingTree|-59.29,0.60,-281.09",
+   "id": "kuchingTree",
+   "at": [
+    -59.29,
+    0.6,
+    -281.09
+   ],
+   "tris": 3835,
+   "max": 90,
+   "where": "middle window yaw 30",
+   "size": [
+    17.507568359375,
+    14.62557989358902,
+    16.159942626953125
+   ],
+   "names": [
+    "kuchingTree|2|far|1.75 branches [-1,-5]",
+    "kuchingTree|2|far|1.75 crown [-1,-5]"
+   ]
+  },
+  {
+   "key": "kuchingTree|-119.42,-0.18,-293.35",
+   "id": "kuchingTree",
+   "at": [
+    -119.42,
+    -0.18,
+    -293.35
+   ],
+   "tris": 35399,
+   "max": 44,
+   "where": "side window yaw -60",
+   "size": [
+    14.280891418457031,
+    14.013538509607315,
+    10.936920166015625
+   ],
+   "names": [
+    "kuchingTree|3|near|1.75|tabebuiaDense branches [-2,-5]",
+    "kuchingTree|3|near|1.75|tabebuiaDense leaves [-2,-5]"
+   ]
+  },
+  {
+   "key": "kuchingTree|-113.72,-0.22,-292.75",
+   "id": "kuchingTree",
+   "at": [
+    -113.72,
+    -0.22,
+    -292.75
+   ],
+   "tris": 3838,
+   "max": 90,
+   "where": "window shot yaw -60",
+   "size": [
+    8.755722045898438,
+    8.515491366386414,
+    8.775726318359375
+   ],
+   "names": [
+    "kuchingTree|4|far|1.75 branches [-2,-5]",
+    "kuchingTree|4|far|1.75 crown [-2,-5]"
+   ]
+  },
+  {
+   "key": "kuchingTree|-99.54,1.10,-304.24",
+   "id": "kuchingTree",
+   "at": [
+    -99.54,
+    1.1,
+    -304.24
+   ],
+   "tris": 3838,
+   "max": 178,
+   "where": "middle window yaw -60",
+   "size": [
+    19.65093994140625,
+    16.15683352947235,
+    24.417999267578125
+   ],
+   "names": [
+    "kuchingTree|4|far|1.75 branches [-2,-6]",
+    "kuchingTree|4|far|1.75 crown [-2,-6]"
+   ]
+  },
+  {
+   "key": "kuchingTree|-106.31,-0.12,-290.12",
+   "id": "kuchingTree",
+   "at": [
+    -106.31,
+    -0.12,
+    -290.12
+   ],
+   "tris": 3624,
+   "max": 0,
+   "where": null,
+   "size": [
+    7.1259002685546875,
+    9.360150784254074,
+    6.725128173828125
+   ],
+   "names": [
+    "kuchingTree|5|far|1.75 branches [-2,-5]",
+    "kuchingTree|5|far|1.75 crown [-2,-5]"
+   ]
+  },
+  {
+   "key": "kuchingTree|-86.03,0.51,-292.49",
+   "id": "kuchingTree",
+   "at": [
+    -86.03,
+    0.51,
+    -292.49
+   ],
+   "tris": 3624,
+   "max": 305,
+   "where": "middle window yaw -60",
+   "size": [
+    10.226409912109375,
+    14.340969890356064,
+    10.74798583984375
+   ],
+   "names": [
+    "kuchingTree|5|far|1.75 branches [-2,-5]",
+    "kuchingTree|5|far|1.75 crown [-2,-5]"
+   ]
+  },
+  {
+   "key": "kuchingTree|-90.59,-0.22,-274.32",
+   "id": "kuchingTree",
+   "at": [
+    -90.59,
+    -0.22,
+    -274.32
+   ],
+   "tris": 4078,
+   "max": 0,
+   "where": null,
+   "size": [
+    21.699806213378906,
+    13.27878189086914,
+    24.228546142578125
+   ],
+   "names": [
+    "kuchingTree|1|far|1.75 branches [-2,-5]",
+    "kuchingTree|1|far|1.75 crown [-2,-5]"
+   ]
+  },
+  {
+   "key": "kuchingTree|-69.87,0.14,-288.78",
+   "id": "kuchingTree",
+   "at": [
+    -69.87,
+    0.14,
+    -288.78
+   ],
+   "tris": 4078,
+   "max": 382,
+   "where": "left window yaw 30",
+   "size": [
+    23.462528228759766,
+    13.642441425472498,
+    25.6141357421875
+   ],
+   "names": [
+    "kuchingTree|1|far|1.75 branches [-2,-5]",
+    "kuchingTree|1|far|1.75 crown [-2,-5]"
+   ]
+  },
+  {
+   "key": "kuchingTree|-48.08,1.15,-269.52",
+   "id": "kuchingTree",
+   "at": [
+    -48.08,
+    1.15,
+    -269.52
+   ],
+   "tris": 37385,
+   "max": 1,
+   "where": "window shot yaw 0",
+   "size": [
+    20.682628631591797,
+    18.57009220123291,
+    16.872161865234375
+   ],
+   "names": [
+    "kuchingTree|3|near|1.5|tabebuiaDense branches [-1,-5]",
+    "kuchingTree|3|near|1.5|tabebuiaDense leaves [-1,-5]"
+   ]
+  },
+  {
+   "key": "kuchingTree|-35.52,1.31,-260.86",
+   "id": "kuchingTree",
+   "at": [
+    -35.52,
+    1.31,
+    -260.86
+   ],
+   "tris": 3838,
+   "max": 285,
+   "where": "right window yaw 30",
+   "size": [
+    17.186019897460938,
+    12.835655570030212,
+    13.561538696289062
+   ],
+   "names": [
+    "kuchingTree|4|far|1.5 branches [-1,-5]",
+    "kuchingTree|4|far|1.5 crown [-1,-5]"
+   ]
+  },
+  {
+   "key": "kuchingTree|-5.02,2.15,-269.14",
+   "id": "kuchingTree",
+   "at": [
+    -5.02,
+    2.15,
+    -269.14
+   ],
+   "tris": 3624,
+   "max": 4,
+   "where": "left window yaw 0",
+   "size": [
+    11.958242416381836,
+    18.033388137817383,
+    11.220001220703125
+   ],
+   "names": [
+    "kuchingTree|5|far|1.5 branches [-1,-5]",
+    "kuchingTree|5|far|1.5 crown [-1,-5]"
+   ]
+  },
+  {
+   "key": "kuchingTree|-45.05,0.40,-248.07",
+   "id": "kuchingTree",
+   "at": [
+    -45.05,
+    0.4,
+    -248.07
+   ],
+   "tris": 4078,
+   "max": 68,
+   "where": "middle window yaw 30",
+   "size": [
+    18.31615447998047,
+    12.561582237482071,
+    19.42010498046875
+   ],
+   "names": [
+    "kuchingTree|1|far|1.5 branches [-1,-5]",
+    "kuchingTree|1|far|1.5 crown [-1,-5]"
+   ]
+  },
+  {
+   "key": "kuchingTree|-47.16,0.11,-231.05",
+   "id": "kuchingTree",
+   "at": [
+    -47.16,
+    0.11,
+    -231.05
+   ],
+   "tris": 3835,
+   "max": 266,
+   "where": "middle window yaw 30",
+   "size": [
+    9.9571533203125,
+    11.55306476354599,
+    10.562652587890625
+   ],
+   "names": [
+    "kuchingTree|2|far|1.25 branches [-1,-4]",
+    "kuchingTree|2|far|1.25 crown [-1,-4]"
+   ]
+  },
+  {
+   "key": "kuchingTree|20.37,1.35,-213.60",
+   "id": "kuchingTree",
+   "at": [
+    20.37,
+    1.35,
+    -213.6
+   ],
+   "tris": 3835,
+   "max": 60,
+   "where": "right window yaw -30",
+   "size": [
+    14.649150848388672,
+    17.76933443546295,
+    15.7557373046875
+   ],
+   "names": [
+    "kuchingTree|2|far|1.25 branches [0,-4]",
+    "kuchingTree|2|far|1.25 crown [0,-4]"
+   ]
+  },
+  {
+   "key": "kuchingTree|-34.35,0.65,-230.96",
+   "id": "kuchingTree",
+   "at": [
+    -34.35,
+    0.65,
+    -230.96
+   ],
+   "tris": 38005,
+   "max": 0,
+   "where": null,
+   "size": [
+    9.392866134643555,
+    10.887368977069855,
+    10.400970458984375
+   ],
+   "names": [
+    "kuchingTree|3|near|1.25|tabebuiaDense branches [-1,-4]",
+    "kuchingTree|3|near|1.25|tabebuiaDense leaves [-1,-4]"
+   ]
+  },
+  {
+   "key": "kuchingTree|-47.51,-1.64,-205.68",
+   "id": "kuchingTree",
+   "at": [
+    -47.51,
+    -1.64,
+    -205.68
+   ],
+   "tris": 38005,
+   "max": 38,
+   "where": "window shot yaw 30",
+   "size": [
+    5.853492736816406,
+    6.992217302322388,
+    6.280548095703125
+   ],
+   "names": [
+    "kuchingTree|3|near|1.25|tabebuiaDense branches [-1,-4]",
+    "kuchingTree|3|near|1.25|tabebuiaDense leaves [-1,-4]"
+   ]
+  },
+  {
+   "key": "kuchingTree|-16.63,1.13,-209.24",
+   "id": "kuchingTree",
+   "at": [
+    -16.63,
+    1.13,
+    -209.24
+   ],
+   "tris": 3838,
+   "max": 107,
+   "where": "left window yaw 30",
+   "size": [
+    10.39283561706543,
+    11.1526118516922,
+    8.952789306640625
+   ],
+   "names": [
+    "kuchingTree|4|far|1.25 branches [-1,-4]",
+    "kuchingTree|4|far|1.25 crown [-1,-4]"
+   ]
+  },
+  {
+   "key": "kuchingTree|-4.91,1.35,-199.68",
+   "id": "kuchingTree",
+   "at": [
+    -4.91,
+    1.35,
+    -199.68
+   ],
+   "tris": 3624,
+   "max": 18,
+   "where": "right window yaw 30",
+   "size": [
+    9.802527412772179,
+    12.551376700401306,
+    10.336700439453125
+   ],
+   "names": [
+    "kuchingTree|5|far|1.25 branches [-1,-4]",
+    "kuchingTree|5|far|1.25 crown [-1,-4]"
+   ]
+  },
+  {
+   "key": "kuchingTree|8.23,1.62,-192.11",
+   "id": "kuchingTree",
+   "at": [
+    8.23,
+    1.62,
+    -192.11
+   ],
+   "tris": 4078,
+   "max": 32,
+   "where": "middle window yaw 0",
+   "size": [
+    12.815064907073975,
+    11.817202091217041,
+    14.913482666015625
+   ],
+   "names": [
+    "kuchingTree|1|far|1 branches [0,-4]",
+    "kuchingTree|1|far|1 crown [0,-4]"
+   ]
+  },
+  {
+   "key": "kuchingTree|16.20,1.30,-167.02",
+   "id": "kuchingTree",
+   "at": [
+    16.2,
+    1.3,
+    -167.02
+   ],
+   "tris": 3835,
+   "max": 75,
+   "where": "window shot yaw 0",
+   "size": [
+    14.602542877197266,
+    12.571906566619873,
+    15.779266357421875
+   ],
+   "names": [
+    "kuchingTree|2|far|1 branches [0,-3]",
+    "kuchingTree|2|far|1 crown [0,-3]"
+   ]
+  },
+  {
+   "key": "kuchingTree|30.90,0.62,-155.27",
+   "id": "kuchingTree",
+   "at": [
+    30.9,
+    0.62,
+    -155.27
+   ],
+   "tris": 50269,
+   "max": 246,
+   "where": "right window yaw -30",
+   "size": [
+    14.98440933227539,
+    16.479744732379913,
+    11.960678100585938
+   ],
+   "names": [
+    "kuchingTree|3|near|0.65|tabebuiaDense branches [0,-3]",
+    "kuchingTree|3|near|0.65|tabebuiaDense leaves [0,-3]"
+   ]
+  },
+  {
+   "key": "kuchingTree|-5.66,0.46,-230.53",
+   "id": "kuchingTree",
+   "at": [
+    -5.66,
+    0.46,
+    -230.53
+   ],
+   "tris": 4078,
+   "max": 34,
+   "where": "right window yaw 30",
+   "size": [
+    16.551827907562256,
+    10.70308005809784,
+    14.56658935546875
+   ],
+   "names": [
+    "kuchingTree|1|far|1.25 branches [-1,-4]",
+    "kuchingTree|1|far|1.25 crown [-1,-4]"
+   ]
+  },
+  {
+   "key": "kuchingTree|23.41,2.18,-184.26",
+   "id": "kuchingTree",
+   "at": [
+    23.41,
+    2.18,
+    -184.26
+   ],
+   "tris": 41373,
+   "max": 24,
+   "where": "left window yaw 30",
+   "size": [
+    12.437719345092773,
+    15.57511043548584,
+    13.989425659179688
+   ],
+   "names": [
+    "kuchingTree|3|near|1|tabebuiaDense branches [0,-4]",
+    "kuchingTree|3|near|1|tabebuiaDense leaves [0,-4]"
+   ]
+  },
+  {
+   "key": "kuchingTree|-8.00,-1.85,-10.30",
+   "id": "kuchingTree",
+   "at": [
+    -8,
+    -1.85,
+    -10.3
+   ],
+   "tris": 41373,
+   "max": 24072,
+   "where": "left window yaw 0",
+   "size": [
+    5.592779159545898,
+    6.9971219301223755,
+    5.946045398712158
+   ],
+   "names": [
+    "kuchingTree|3|near|1|tabebuiaDense branches [-1,-1]",
+    "kuchingTree|3|near|1|tabebuiaDense leaves [-1,-1]"
+   ]
+  },
+  {
+   "key": "pedada|-160.68,-1.33,-292.66",
+   "id": "pedada",
+   "at": [
+    -160.68,
+    -1.33,
+    -292.66
+   ],
+   "tris": 4049,
+   "max": 0,
+   "where": null,
+   "size": [
+    11.777603149414062,
+    11.839195966720581,
+    9.881866455078125
+   ],
+   "names": [
+    "pedada|4|far|1 branches [-3,-5]",
+    "pedada|4|far|1 leaves [-3,-5]"
+   ]
+  },
+  {
+   "key": "pedada|-102.55,-1.79,-250.06",
+   "id": "pedada",
+   "at": [
+    -102.55,
+    -1.79,
+    -250.06
+   ],
+   "tris": 4049,
+   "max": 12,
+   "where": "middle window yaw -60",
+   "size": [
+    5.924736022949219,
+    10.435919880867004,
+    7.6936492919921875
+   ],
+   "names": [
+    "pedada|4|far|1 branches [-2,-5]",
+    "pedada|4|far|1 leaves [-2,-5]"
+   ]
+  },
+  {
+   "key": "pedada|-48.64,-1.46,-219.21",
+   "id": "pedada",
+   "at": [
+    -48.64,
+    -1.46,
+    -219.21
+   ],
+   "tris": 1005,
+   "max": 37,
+   "where": "middle window yaw 30",
+   "size": [
+    9.579338073730469,
+    10.803707122802734,
+    10.876007080078125
+   ],
+   "names": [
+    "pedada|4|far|1 branches [-1,-4]"
+   ]
+  },
+  {
+   "key": "pedada|-142.58,-1.66,-279.83",
+   "id": "pedada",
+   "at": [
+    -142.58,
+    -1.66,
+    -279.83
+   ],
+   "tris": 3963,
+   "max": 4,
+   "where": "middle window yaw -60",
+   "size": [
+    6.31451416015625,
+    9.09431004524231,
+    5.473907470703125
+   ],
+   "names": [
+    "pedada|5|far|1 branches [-3,-5]",
+    "pedada|5|far|1 leaves [-3,-5]"
+   ]
+  },
+  {
+   "key": "pedada|-94.93,-1.46,-252.14",
+   "id": "pedada",
+   "at": [
+    -94.93,
+    -1.46,
+    -252.14
+   ],
+   "tris": 3963,
+   "max": 9,
+   "where": "left window yaw -60",
+   "size": [
+    6.377510070800781,
+    8.23415756225586,
+    6.85357666015625
+   ],
+   "names": [
+    "pedada|5|far|1 branches [-2,-5]",
+    "pedada|5|far|1 leaves [-2,-5]"
+   ]
+  },
+  {
+   "key": "pedada|-31.79,-1.74,-192.13",
+   "id": "pedada",
+   "at": [
+    -31.79,
+    -1.74,
+    -192.13
+   ],
+   "tris": 3963,
+   "max": 7,
+   "where": "left window yaw 0",
+   "size": [
+    3.8847084045410156,
+    6.937543153762817,
+    4.4898834228515625
+   ],
+   "names": [
+    "pedada|5|far|1 branches [-1,-4]",
+    "pedada|5|far|1 leaves [-1,-4]"
+   ]
+  },
+  {
+   "key": "pedada|-137.52,-1.66,-277.92",
+   "id": "pedada",
+   "at": [
+    -137.52,
+    -1.66,
+    -277.92
+   ],
+   "tris": 3695,
+   "max": 5,
+   "where": "side window yaw -60",
+   "size": [
+    4.6874237060546875,
+    6.211674213409424,
+    4.46868896484375
+   ],
+   "names": [
+    "pedada|1|far|1 branches [-3,-5]",
+    "pedada|1|far|1 leaves [-3,-5]"
+   ]
+  },
+  {
+   "key": "pedada|-82.45,-1.70,-238.19",
+   "id": "pedada",
+   "at": [
+    -82.45,
+    -1.7,
+    -238.19
+   ],
+   "tris": 3695,
+   "max": 10,
+   "where": "left window yaw -60",
+   "size": [
+    4.536216735839844,
+    6.364156723022461,
+    5.10858154296875
+   ],
+   "names": [
+    "pedada|1|far|1 branches [-2,-4]",
+    "pedada|1|far|1 leaves [-2,-4]"
+   ]
+  },
+  {
+   "key": "pedada|-21.30,-1.18,-188.83",
+   "id": "pedada",
+   "at": [
+    -21.3,
+    -1.18,
+    -188.83
+   ],
+   "tris": 3695,
+   "max": 26,
+   "where": "right window yaw 30",
+   "size": [
+    7.061573028564453,
+    10.858051061630249,
+    6.74627685546875
+   ],
+   "names": [
+    "pedada|1|far|1 branches [-1,-4]",
+    "pedada|1|far|1 leaves [-1,-4]"
+   ]
+  },
+  {
+   "key": "pedada|-117.00,-1.74,-266.10",
+   "id": "pedada",
+   "at": [
+    -117,
+    -1.74,
+    -266.1
+   ],
+   "tris": 4045,
+   "max": 7,
+   "where": "side window yaw -60",
+   "size": [
+    7.762062072753906,
+    7.9575018882751465,
+    7.67291259765625
+   ],
+   "names": [
+    "pedada|2|far|1 branches [-2,-5]",
+    "pedada|2|far|1 leaves [-2,-5]"
+   ]
+  },
+  {
+   "key": "pedada|-77.60,-1.65,-235.46",
+   "id": "pedada",
+   "at": [
+    -77.6,
+    -1.65,
+    -235.46
+   ],
+   "tris": 4045,
+   "max": 20,
+   "where": "room middle yaw -60",
+   "size": [
+    7.031455993652344,
+    10.08670437335968,
+    7.11444091796875
+   ],
+   "names": [
+    "pedada|2|far|1 branches [-2,-4]",
+    "pedada|2|far|1 leaves [-2,-4]"
+   ]
+  },
+  {
+   "key": "pedada|-167.59,-1.72,-291.15",
+   "id": "pedada",
+   "at": [
+    -167.59,
+    -1.72,
+    -291.15
+   ],
+   "tris": 3803,
+   "max": 5,
+   "where": "middle window yaw -60",
+   "size": [
+    5.9611053466796875,
+    7.04610812664032,
+    6.5150146484375
+   ],
+   "names": [
+    "pedada|3|far|1 branches [-3,-5]",
+    "pedada|3|far|1 leaves [-3,-5]"
+   ]
+  },
+  {
+   "key": "pedada|-112.34,-1.73,-263.29",
+   "id": "pedada",
+   "at": [
+    -112.34,
+    -1.73,
+    -263.29
+   ],
+   "tris": 3803,
+   "max": 7,
+   "where": "left window yaw 0",
+   "size": [
+    4.469856262207031,
+    6.9653273820877075,
+    4.127532958984375
+   ],
+   "names": [
+    "pedada|3|far|1 branches [-2,-5]",
+    "pedada|3|far|1 leaves [-2,-5]"
+   ]
+  },
+  {
+   "key": "pedada|-141.70,-0.28,-334.20",
+   "id": "pedada",
+   "at": [
+    -141.7,
+    -0.28,
+    -334.2
+   ],
+   "tris": 3803,
+   "max": 0,
+   "where": null,
+   "size": [
+    5.1325836181640625,
+    7.145921856164932,
+    5.602783203125
+   ],
+   "names": [
+    "pedada|3|far|1 branches [-3,-6]",
+    "pedada|3|far|1 leaves [-3,-6]"
+   ]
+  },
+  {
+   "key": "bougainvillea|16.34,-1.66,-113.82",
+   "id": "bougainvillea",
+   "at": [
+    16.34,
+    -1.66,
+    -113.82
+   ],
+   "tris": 2279,
+   "max": 2,
+   "where": "left window yaw 0",
+   "size": [
+    3.6753435134887695,
+    2.619721829891205,
+    4.023590087890625
+   ],
+   "names": [
+    "bougainvillea|5|far|1 stems [0,-2]",
+    "bougainvillea|5|far|1 leaves and bracts [0,-2]"
+   ]
+  },
+  {
+   "key": "bougainvillea|31.28,-1.67,-91.21",
+   "id": "bougainvillea",
+   "at": [
+    31.28,
+    -1.67,
+    -91.21
+   ],
+   "tris": 2279,
+   "max": 2,
+   "where": "left window yaw 0",
+   "size": [
+    4.641719818115234,
+    2.619721829891205,
+    4.5185394287109375
+   ],
+   "names": [
+    "bougainvillea|5|far|1 stems [0,-2]",
+    "bougainvillea|5|far|1 leaves and bracts [0,-2]"
+   ]
+  },
+  {
+   "key": "bougainvillea|42.62,0.05,-88.19",
+   "id": "bougainvillea",
+   "at": [
+    42.62,
+    0.05,
+    -88.19
+   ],
+   "tris": 2279,
+   "max": 2,
+   "where": "left window yaw 0",
+   "size": [
+    4.471485137939453,
+    2.619721829891205,
+    4.634208679199219
+   ],
+   "names": [
+    "bougainvillea|5|far|1 stems [0,-2]",
+    "bougainvillea|5|far|1 leaves and bracts [0,-2]"
+   ]
+  },
+  {
+   "key": "bougainvillea|36.10,1.37,-114.80",
+   "id": "bougainvillea",
+   "at": [
+    36.1,
+    1.37,
+    -114.8
+   ],
+   "tris": 2279,
+   "max": 2,
+   "where": "left window yaw 0",
+   "size": [
+    4.077972412109375,
+    2.61972177028656,
+    3.5694351196289062
+   ],
+   "names": [
+    "bougainvillea|5|far|1 stems [0,-2]",
+    "bougainvillea|5|far|1 leaves and bracts [0,-2]"
+   ]
+  },
+  {
+   "key": "oakBush|17.47,-1.65,-111.77",
+   "id": "oakBush",
+   "at": [
+    17.47,
+    -1.65,
+    -111.77
+   ],
+   "tris": 5434,
+   "max": 4,
+   "where": "left window yaw -30",
+   "size": [
+    1.4251537322998047,
+    1.165172815322876,
+    1.3754501342773438
+   ],
+   "names": [
+    "oakBush|2|near|1 branches [0,-2]",
+    "oakBush|2|near|1 leaves [0,-2]"
+   ]
+  },
+  {
+   "key": "oakBush|36.76,-1.46,-86.09",
+   "id": "oakBush",
+   "at": [
+    36.76,
+    -1.46,
+    -86.09
+   ],
+   "tris": 5434,
+   "max": 2,
+   "where": "left window yaw 0",
+   "size": [
+    2.0740318298339844,
+    1.8732639998197556,
+    2.641754150390625
+   ],
+   "names": [
+    "oakBush|2|near|1 branches [0,-2]",
+    "oakBush|2|near|1 leaves [0,-2]"
+   ]
+  },
+  {
+   "key": "oakBush|45.62,0.49,-86.84",
+   "id": "oakBush",
+   "at": [
+    45.62,
+    0.49,
+    -86.84
+   ],
+   "tris": 5434,
+   "max": 11,
+   "where": "left window yaw 0",
+   "size": [
+    2.67120361328125,
+    2.1965121179819107,
+    2.2203445434570312
+   ],
+   "names": [
+    "oakBush|2|near|1 branches [0,-2]",
+    "oakBush|2|near|1 leaves [0,-2]"
+   ]
+  },
+  {
+   "key": "oakBush|17.05,-0.93,-123.14",
+   "id": "oakBush",
+   "at": [
+    17.05,
+    -0.93,
+    -123.14
+   ],
+   "tris": 5434,
+   "max": 4,
+   "where": "left window yaw -30",
+   "size": [
+    2.072019577026367,
+    1.7207366824150085,
+    2.4717025756835938
+   ],
+   "names": [
+    "oakBush|2|near|1 branches [0,-3]",
+    "oakBush|2|near|1 leaves [0,-3]"
+   ]
+  },
+  {
+   "key": "oakBush|2.40,0.94,-170.90",
+   "id": "oakBush",
+   "at": [
+    2.4,
+    0.94,
+    -170.9
+   ],
+   "tris": 5434,
+   "max": 4,
+   "where": "left window yaw -30",
+   "size": [
+    2.720801889896393,
+    2.1896092891693115,
+    2.094696044921875
+   ],
+   "names": [
+    "oakBush|2|near|1 branches [0,-3]",
+    "oakBush|2|near|1 leaves [0,-3]"
+   ]
+  },
+  {
+   "key": "oakBush|2.40,-1.30,-145.90",
+   "id": "oakBush",
+   "at": [
+    2.4,
+    -1.3,
+    -145.9
+   ],
+   "tris": 5434,
+   "max": 4,
+   "where": "left window yaw -30",
+   "size": [
+    2.342558264732361,
+    2.07436665892601,
+    2.3888397216796875
+   ],
+   "names": [
+    "oakBush|2|near|1 branches [0,-3]",
+    "oakBush|2|near|1 leaves [0,-3]"
+   ]
+  },
+  {
+   "key": "oakBush|7.40,0.92,-165.90",
+   "id": "oakBush",
+   "at": [
+    7.4,
+    0.92,
+    -165.9
+   ],
+   "tris": 5434,
+   "max": 4,
+   "where": "left window yaw -30",
+   "size": [
+    1.837437629699707,
+    2.0743667483329773,
+    2.484527587890625
+   ],
+   "names": [
+    "oakBush|2|near|1 branches [0,-3]",
+    "oakBush|2|near|1 leaves [0,-3]"
+   ]
+  },
+  {
+   "key": "oakBush|7.40,-1.10,-140.90",
+   "id": "oakBush",
+   "at": [
+    7.4,
+    -1.1,
+    -140.9
+   ],
+   "tris": 5434,
+   "max": 4,
+   "where": "left window yaw -30",
+   "size": [
+    2.7311272621154785,
+    2.1896092891693115,
+    1.98992919921875
+   ],
+   "names": [
+    "oakBush|2|near|1 branches [0,-3]",
+    "oakBush|2|near|1 leaves [0,-3]"
+   ]
+  },
+  {
+   "key": "oakBush|12.40,0.43,-155.90",
+   "id": "oakBush",
+   "at": [
+    12.4,
+    0.43,
+    -155.9
+   ],
+   "tris": 5434,
+   "max": 4,
+   "where": "left window yaw -30",
+   "size": [
+    1.794534683227539,
+    1.6133963316679,
+    1.89306640625
+   ],
+   "names": [
+    "oakBush|2|near|1 branches [0,-3]",
+    "oakBush|2|near|1 leaves [0,-3]"
+   ]
+  },
+  {
+   "key": "oakBush|-17.60,0.46,-195.90",
+   "id": "oakBush",
+   "at": [
+    -17.6,
+    0.46,
+    -195.9
+   ],
+   "tris": 5434,
+   "max": 4,
+   "where": "left window yaw -30",
+   "size": [
+    1.7884082794189453,
+    2.1896092295646667,
+    2.6466064453125
+   ],
+   "names": [
+    "oakBush|2|near|1 branches [-1,-4]",
+    "oakBush|2|near|1 leaves [-1,-4]"
+   ]
+  },
+  {
+   "key": "oakBush|-12.60,1.07,-195.90",
+   "id": "oakBush",
+   "at": [
+    -12.6,
+    1.07,
+    -195.9
+   ],
+   "tris": 5434,
+   "max": 4,
+   "where": "left window yaw -30",
+   "size": [
+    2.2813940048217773,
+    1.8438815474510193,
+    1.8397064208984375
+   ],
+   "names": [
+    "oakBush|2|near|1 branches [-1,-4]",
+    "oakBush|2|near|1 leaves [-1,-4]"
+   ]
+  },
+  {
+   "key": "oakBush|-7.60,-0.62,-165.90",
+   "id": "oakBush",
+   "at": [
+    -7.6,
+    -0.62,
+    -165.9
+   ],
+   "tris": 5434,
+   "max": 4,
+   "where": "left window yaw -30",
+   "size": [
+    2.384183883666992,
+    2.0743667483329773,
+    2.326873779296875
+   ],
+   "names": [
+    "oakBush|2|near|1 branches [-1,-3]",
+    "oakBush|2|near|1 leaves [-1,-3]"
+   ]
+  },
+  {
+   "key": "oakBush|-2.60,-0.26,-160.90",
+   "id": "oakBush",
+   "at": [
+    -2.6,
+    -0.26,
+    -160.9
+   ],
+   "tris": 5434,
+   "max": 4,
+   "where": "left window yaw -30",
+   "size": [
+    1.3464425802230835,
+    1.613396316766739,
+    1.9448394775390625
+   ],
+   "names": [
+    "oakBush|2|near|1 branches [-1,-3]",
+    "oakBush|2|near|1 leaves [-1,-3]"
+   ]
+  },
+  {
+   "key": "oakBush|-51.10,-1.08,-8.05",
+   "id": "oakBush",
+   "at": [
+    -51.1,
+    -1.08,
+    -8.05
+   ],
+   "tris": 5434,
+   "max": 0,
+   "where": null,
+   "size": [
+    1.5883750915527344,
+    1.3669492304325104,
+    1.3099522590637207
+   ],
+   "names": [
+    "oakBush|2|near|1 branches [-1,-1]",
+    "oakBush|2|near|1 leaves [-1,-1]"
+   ]
+  },
+  {
+   "key": "oakBush|-39.21,-1.21,-8.31",
+   "id": "oakBush",
+   "at": [
+    -39.21,
+    -1.21,
+    -8.31
+   ],
+   "tris": 5434,
+   "max": 0,
+   "where": null,
+   "size": [
+    1.2936897277832031,
+    1.0974637866020203,
+    0.8905653953552246
+   ],
+   "names": [
+    "oakBush|2|near|1 branches [-1,-1]",
+    "oakBush|2|near|1 leaves [-1,-1]"
+   ]
+  },
+  {
+   "key": "oakBush|-27.60,-1.25,-8.40",
+   "id": "oakBush",
+   "at": [
+    -27.6,
+    -1.25,
+    -8.4
+   ],
+   "tris": 5434,
+   "max": 0,
+   "where": null,
+   "size": [
+    1.4811534881591797,
+    1.2001580595970154,
+    1.130570411682129
+   ],
+   "names": [
+    "oakBush|2|near|1 branches [-1,-1]",
+    "oakBush|2|near|1 leaves [-1,-1]"
+   ]
+  },
+  {
+   "key": "oakBush|-16.59,-1.30,-8.50",
+   "id": "oakBush",
+   "at": [
+    -16.59,
+    -1.3,
+    -8.5
+   ],
+   "tris": 5434,
+   "max": 4,
+   "where": "left window yaw -30",
+   "size": [
+    1.6287660598754883,
+    1.4501184523105621,
+    1.8554930686950684
+   ],
+   "names": [
+    "oakBush|2|near|1 branches [-1,-1]",
+    "oakBush|2|near|1 leaves [-1,-1]"
+   ]
+  },
+  {
+   "key": "oakBush|-4.90,-1.29,-8.48",
+   "id": "oakBush",
+   "at": [
+    -4.9,
+    -1.29,
+    -8.48
+   ],
+   "tris": 5434,
+   "max": 47,
+   "where": "side window yaw -90",
+   "size": [
+    1.2182860374450684,
+    1.393919549882412,
+    1.5623650550842285
+   ],
+   "names": [
+    "oakBush|2|near|1 branches [-1,-1]",
+    "oakBush|2|near|1 leaves [-1,-1]"
+   ]
+  },
+  {
+   "key": "oakBush|47.10,2.06,-188.60",
+   "id": "oakBush",
+   "at": [
+    47.1,
+    2.06,
+    -188.6
+   ],
+   "tris": 5092,
+   "max": 4,
+   "where": "left window yaw -30",
+   "size": [
+    1.8138961791992188,
+    1.6347216367721558,
+    1.766265869140625
+   ],
+   "names": [
+    "oakBush|3|near|1 branches [0,-4]",
+    "oakBush|3|near|1 leaves [0,-4]"
+   ]
+  },
+  {
+   "key": "oakBush|7.40,1.61,-185.90",
+   "id": "oakBush",
+   "at": [
+    7.4,
+    1.61,
+    -185.9
+   ],
+   "tris": 5092,
+   "max": 4,
+   "where": "left window yaw -30",
+   "size": [
+    1.8498320579528809,
+    1.525740146636963,
+    1.3806304931640625
+   ],
+   "names": [
+    "oakBush|3|near|1 branches [0,-4]",
+    "oakBush|3|near|1 leaves [0,-4]"
+   ]
+  },
+  {
+   "key": "oakBush|-17.60,-0.16,-190.90",
+   "id": "oakBush",
+   "at": [
+    -17.6,
+    -0.16,
+    -190.9
+   ],
+   "tris": 5092,
+   "max": 4,
+   "where": "left window yaw -30",
+   "size": [
+    2.149168014526367,
+    1.9616659879684448,
+    2.1254730224609375
+   ],
+   "names": [
+    "oakBush|3|near|1 branches [-1,-4]",
+    "oakBush|3|near|1 leaves [-1,-4]"
+   ]
+  },
+  {
+   "key": "oakBush|-12.60,0.85,-190.90",
+   "id": "oakBush",
+   "at": [
+    -12.6,
+    0.85,
+    -190.9
+   ],
+   "tris": 5092,
+   "max": 4,
+   "where": "left window yaw -30",
+   "size": [
+    2.001166343688965,
+    1.9616661071777344,
+    2.30609130859375
+   ],
+   "names": [
+    "oakBush|3|near|1 branches [-1,-4]",
+    "oakBush|3|near|1 leaves [-1,-4]"
+   ]
+  },
+  {
+   "key": "oakBush|-7.60,-1.08,-160.90",
+   "id": "oakBush",
+   "at": [
+    -7.6,
+    -1.08,
+    -160.9
+   ],
+   "tris": 5092,
+   "max": 4,
+   "where": "left window yaw -30",
+   "size": [
+    2.2285709381103516,
+    1.8526846170425415,
+    1.67742919921875
+   ],
+   "names": [
+    "oakBush|3|near|1 branches [-1,-3]",
+    "oakBush|3|near|1 leaves [-1,-3]"
+   ]
+  },
+  {
+   "key": "oakBush|-2.60,-0.84,-155.90",
+   "id": "oakBush",
+   "at": [
+    -2.6,
+    -0.84,
+    -155.9
+   ],
+   "tris": 5092,
+   "max": 4,
+   "where": "left window yaw -30",
+   "size": [
+    2.1064798831939697,
+    1.9616660475730896,
+    2.1856842041015625
+   ],
+   "names": [
+    "oakBush|3|near|1 branches [-1,-3]",
+    "oakBush|3|near|1 leaves [-1,-3]"
+   ]
+  },
+  {
+   "key": "oakBush|2.40,0.88,-165.90",
+   "id": "oakBush",
+   "at": [
+    2.4,
+    0.88,
+    -165.9
+   ],
+   "tris": 5092,
+   "max": 4,
+   "where": "left window yaw -30",
+   "size": [
+    2.0540181398391724,
+    1.9616660475730896,
+    2.24957275390625
+   ],
+   "names": [
+    "oakBush|3|near|1 branches [0,-3]",
+    "oakBush|3|near|1 leaves [0,-3]"
+   ]
+  },
+  {
+   "key": "oakBush|7.40,0.77,-160.90",
+   "id": "oakBush",
+   "at": [
+    7.4,
+    0.77,
+    -160.9
+   ],
+   "tris": 5092,
+   "max": 4,
+   "where": "left window yaw -30",
+   "size": [
+    1.9413738250732422,
+    1.852684736251831,
+    2.1095428466796875
+   ],
+   "names": [
+    "oakBush|3|near|1 branches [0,-3]",
+    "oakBush|3|near|1 leaves [0,-3]"
+   ]
+  },
+  {
+   "key": "oakBush|12.40,1.69,-175.90",
+   "id": "oakBush",
+   "at": [
+    12.4,
+    1.69,
+    -175.9
+   ],
+   "tris": 5092,
+   "max": 4,
+   "where": "left window yaw -30",
+   "size": [
+    2.208601951599121,
+    2.070647358894348,
+    2.3385467529296875
+   ],
+   "names": [
+    "oakBush|3|near|1 branches [0,-3]",
+    "oakBush|3|near|1 leaves [0,-3]"
+   ]
+  },
+  {
+   "key": "oakBush|22.40,1.13,-165.90",
+   "id": "oakBush",
+   "at": [
+    22.4,
+    1.13,
+    -165.9
+   ],
+   "tris": 5092,
+   "max": 4,
+   "where": "left window yaw -30",
+   "size": [
+    2.2529735565185547,
+    1.8526846170425415,
+    1.675689697265625
+   ],
+   "names": [
+    "oakBush|3|near|1 branches [0,-3]",
+    "oakBush|3|near|1 leaves [0,-3]"
+   ]
+  },
+  {
+   "key": "oakBush|-48.44,-1.20,-8.30",
+   "id": "oakBush",
+   "at": [
+    -48.44,
+    -1.2,
+    -8.3
+   ],
+   "tris": 5092,
+   "max": 0,
+   "where": null,
+   "size": [
+    1.1326522827148438,
+    1.3226558659225702,
+    1.488466739654541
+   ],
+   "names": [
+    "oakBush|3|near|1 branches [-1,-1]",
+    "oakBush|3|near|1 leaves [-1,-1]"
+   ]
+  },
+  {
+   "key": "oakBush|-36.80,-1.35,-8.59",
+   "id": "oakBush",
+   "at": [
+    -36.8,
+    -1.35,
+    -8.59
+   ],
+   "tris": 5092,
+   "max": 0,
+   "where": null,
+   "size": [
+    1.1414222717285156,
+    1.0778482258319855,
+    1.3048515319824219
+   ],
+   "names": [
+    "oakBush|3|near|1 branches [-1,-1]",
+    "oakBush|3|near|1 leaves [-1,-1]"
+   ]
+  },
+  {
+   "key": "oakBush|-25.75,-1.21,-8.32",
+   "id": "oakBush",
+   "at": [
+    -25.75,
+    -1.21,
+    -8.32
+   ],
+   "tris": 5092,
+   "max": 0,
+   "where": null,
+   "size": [
+    1.0247058868408203,
+    0.9826240837574005,
+    1.3214726448059082
+   ],
+   "names": [
+    "oakBush|3|near|1 branches [-1,-1]",
+    "oakBush|3|near|1 leaves [-1,-1]"
+   ]
+  },
+  {
+   "key": "oakBush|-14.27,-1.01,-7.93",
+   "id": "oakBush",
+   "at": [
+    -14.27,
+    -1.01,
+    -7.93
+   ],
+   "tris": 5092,
+   "max": 4,
+   "where": "left window yaw -30",
+   "size": [
+    1.1770706176757812,
+    1.2039040252566338,
+    1.1321215629577637
+   ],
+   "names": [
+    "oakBush|3|near|1 branches [-1,-1]",
+    "oakBush|3|near|1 leaves [-1,-1]"
+   ]
+  },
+  {
+   "key": "oakBush|-2.84,-1.17,-8.23",
+   "id": "oakBush",
+   "at": [
+    -2.84,
+    -1.17,
+    -8.23
+   ],
+   "tris": 5092,
+   "max": 123,
+   "where": "room middle yaw -60",
+   "size": [
+    1.4962804317474365,
+    1.4048185274004936,
+    1.450455665588379
+   ],
+   "names": [
+    "oakBush|3|near|1 branches [-1,-1]",
+    "oakBush|3|near|1 leaves [-1,-1]"
+   ]
+  },
+  {
+   "key": "bougainvillea|18.90,-1.65,-110.13",
+   "id": "bougainvillea",
+   "at": [
+    18.9,
+    -1.65,
+    -110.13
+   ],
+   "tris": 2837,
+   "max": 6,
+   "where": "middle window yaw 0",
+   "size": [
+    3.240365982055664,
+    2.197074741125107,
+    3.7313003540039062
+   ],
+   "names": [
+    "bougainvillea|4|far|1 stems [0,-2]",
+    "bougainvillea|4|far|1 leaves and bracts [0,-2]"
+   ]
+  },
+  {
+   "key": "bougainvillea|39.03,-1.21,-84.44",
+   "id": "bougainvillea",
+   "at": [
+    39.03,
+    -1.21,
+    -84.44
+   ],
+   "tris": 2837,
+   "max": 6,
+   "where": "middle window yaw 0",
+   "size": [
+    4.425975799560547,
+    2.1970747113227844,
+    4.4352264404296875
+   ],
+   "names": [
+    "bougainvillea|4|far|1 stems [0,-2]",
+    "bougainvillea|4|far|1 leaves and bracts [0,-2]"
+   ]
+  },
+  {
+   "key": "bougainvillea|44.99,0.95,-91.11",
+   "id": "bougainvillea",
+   "at": [
+    44.99,
+    0.95,
+    -91.11
+   ],
+   "tris": 2837,
+   "max": 28,
+   "where": "middle window yaw 0",
+   "size": [
+    4.187408447265625,
+    2.197074592113495,
+    4.836761474609375
+   ],
+   "names": [
+    "bougainvillea|4|far|1 stems [0,-2]",
+    "bougainvillea|4|far|1 leaves and bracts [0,-2]"
+   ]
+  },
+  {
+   "key": "bougainvillea|20.74,-0.18,-121.56",
+   "id": "bougainvillea",
+   "at": [
+    20.74,
+    -0.18,
+    -121.56
+   ],
+   "tris": 2837,
+   "max": 10,
+   "where": "right window yaw -30",
+   "size": [
+    3.550394058227539,
+    2.1970746964216232,
+    3.1275558471679688
+   ],
+   "names": [
+    "bougainvillea|4|far|1 stems [0,-3]",
+    "bougainvillea|4|far|1 leaves and bracts [0,-3]"
+   ]
+  },
+  {
+   "key": "bougainvillea|31.90,1.37,-121.20",
+   "id": "bougainvillea",
+   "at": [
+    31.9,
+    1.37,
+    -121.2
+   ],
+   "tris": 2837,
+   "max": 18,
+   "where": "left window yaw 60",
+   "size": [
+    3.9909286499023438,
+    2.1970746517181396,
+    4.63031005859375
+   ],
+   "names": [
+    "bougainvillea|4|far|1 stems [0,-3]",
+    "bougainvillea|4|far|1 leaves and bracts [0,-3]"
+   ]
+  },
+  {
+   "key": "oakBush|16.40,-1.47,-117.25",
+   "id": "oakBush",
+   "at": [
+    16.4,
+    -1.47,
+    -117.25
+   ],
+   "tris": 3804,
+   "max": 10,
+   "where": "right window yaw -30",
+   "size": [
+    2.2622385025024414,
+    1.4199593216180801,
+    2.0965118408203125
+   ],
+   "names": [
+    "oakBush|1|near|1 branches [0,-2]",
+    "oakBush|1|near|1 leaves [0,-2]"
+   ]
+  },
+  {
+   "key": "oakBush|39.46,-0.74,-87.23",
+   "id": "oakBush",
+   "at": [
+    39.46,
+    -0.74,
+    -87.23
+   ],
+   "tris": 3804,
+   "max": 10,
+   "where": "middle window yaw 0",
+   "size": [
+    1.9409027099609375,
+    1.7868856191635132,
+    1.6720733642578125
+   ],
+   "names": [
+    "oakBush|1|near|1 branches [0,-2]",
+    "oakBush|1|near|1 leaves [0,-2]"
+   ]
+  },
+  {
+   "key": "oakBush|21.21,-0.15,-124.76",
+   "id": "oakBush",
+   "at": [
+    21.21,
+    -0.15,
+    -124.76
+   ],
+   "tris": 3804,
+   "max": 10,
+   "where": "left window yaw -30",
+   "size": [
+    1.6261482238769531,
+    1.7205362021923065,
+    1.8535842895507812
+   ],
+   "names": [
+    "oakBush|1|near|1 branches [0,-3]",
+    "oakBush|1|near|1 leaves [0,-3]"
+   ]
+  },
+  {
+   "key": "oakBush|48.40,1.88,-179.40",
+   "id": "oakBush",
+   "at": [
+    48.4,
+    1.88,
+    -179.4
+   ],
+   "tris": 3804,
+   "max": 10,
+   "where": "right window yaw -30",
+   "size": [
+    2.243144989013672,
+    1.9734444618225098,
+    2.579437255859375
+   ],
+   "names": [
+    "oakBush|1|near|1 branches [0,-3]",
+    "oakBush|1|near|1 leaves [0,-3]"
+   ]
+  },
+  {
+   "key": "oakBush|2.40,-0.79,-150.90",
+   "id": "oakBush",
+   "at": [
+    2.4,
+    -0.79,
+    -150.9
+   ],
+   "tris": 3804,
+   "max": 10,
+   "where": "left window yaw -30",
+   "size": [
+    2.2152329683303833,
+    1.7541728615760803,
+    2.310791015625
+   ],
+   "names": [
+    "oakBush|1|near|1 branches [0,-3]",
+    "oakBush|1|near|1 leaves [0,-3]"
+   ]
+  },
+  {
+   "key": "oakBush|7.40,1.11,-170.90",
+   "id": "oakBush",
+   "at": [
+    7.4,
+    1.11,
+    -170.9
+   ],
+   "tris": 3804,
+   "max": 10,
+   "where": "left window yaw -30",
+   "size": [
+    2.493648052215576,
+    2.083080232143402,
+    2.7478790283203125
+   ],
+   "names": [
+    "oakBush|1|near|1 branches [0,-3]",
+    "oakBush|1|near|1 leaves [0,-3]"
+   ]
+  },
+  {
+   "key": "oakBush|7.40,-0.74,-145.90",
+   "id": "oakBush",
+   "at": [
+    7.4,
+    -0.74,
+    -145.9
+   ],
+   "tris": 3804,
+   "max": 10,
+   "where": "left window yaw -30",
+   "size": [
+    2.563683032989502,
+    1.8638085722923279,
+    2.1963043212890625
+   ],
+   "names": [
+    "oakBush|1|near|1 branches [0,-3]",
+    "oakBush|1|near|1 leaves [0,-3]"
+   ]
+  },
+  {
+   "key": "oakBush|12.40,0.79,-160.90",
+   "id": "oakBush",
+   "at": [
+    12.4,
+    0.79,
+    -160.9
+   ],
+   "tris": 3804,
+   "max": 10,
+   "where": "left window yaw -30",
+   "size": [
+    2.0253372192382812,
+    1.6445369720458984,
+    2.2173309326171875
+   ],
+   "names": [
+    "oakBush|1|near|1 branches [0,-3]",
+    "oakBush|1|near|1 leaves [0,-3]"
+   ]
+  },
+  {
+   "key": "oakBush|25.30,2.22,-184.70",
+   "id": "oakBush",
+   "at": [
+    25.3,
+    2.22,
+    -184.7
+   ],
+   "tris": 3804,
+   "max": 10,
+   "where": "left window yaw -30",
+   "size": [
+    3.0276527404785156,
+    2.192716360092163,
+    2.6566162109375
+   ],
+   "names": [
+    "oakBush|1|near|1 branches [0,-4]",
+    "oakBush|1|near|1 leaves [0,-4]"
+   ]
+  },
+  {
+   "key": "oakBush|2.40,1.42,-185.90",
+   "id": "oakBush",
+   "at": [
+    2.4,
+    1.42,
+    -185.9
+   ],
+   "tris": 3804,
+   "max": 11,
+   "where": "left window yaw -30",
+   "size": [
+    2.5818164348602295,
+    1.8638086318969727,
+    2.2086639404296875
+   ],
+   "names": [
+    "oakBush|1|near|1 branches [0,-4]",
+    "oakBush|1|near|1 leaves [0,-4]"
+   ]
+  },
+  {
+   "key": "oakBush|-17.60,-1.62,-175.90",
+   "id": "oakBush",
+   "at": [
+    -17.6,
+    -1.62,
+    -175.9
+   ],
+   "tris": 3804,
+   "max": 10,
+   "where": "left window yaw -30",
+   "size": [
+    2.1261157989501953,
+    1.5349012613296509,
+    1.8419189453125
+   ],
+   "names": [
+    "oakBush|1|near|1 branches [-1,-3]",
+    "oakBush|1|near|1 leaves [-1,-3]"
+   ]
+  },
+  {
+   "key": "oakBush|-2.60,0.24,-165.90",
+   "id": "oakBush",
+   "at": [
+    -2.6,
+    0.24,
+    -165.9
+   ],
+   "tris": 3804,
+   "max": 10,
+   "where": "left window yaw -30",
+   "size": [
+    2.1916052103042603,
+    1.8638086691498756,
+    2.4595947265625
+   ],
+   "names": [
+    "oakBush|1|near|1 branches [-1,-3]",
+    "oakBush|1|near|1 leaves [-1,-3]"
+   ]
+  },
+  {
+   "key": "oakBush|-7.60,1.31,-190.90",
+   "id": "oakBush",
+   "at": [
+    -7.6,
+    1.31,
+    -190.9
+   ],
+   "tris": 3804,
+   "max": 10,
+   "where": "left window yaw -30",
+   "size": [
+    2.3953614234924316,
+    1.8638086318969727,
+    2.380126953125
+   ],
+   "names": [
+    "oakBush|1|near|1 branches [-1,-4]",
+    "oakBush|1|near|1 leaves [-1,-4]"
+   ]
+  },
+  {
+   "key": "oakBush|-53.41,-1.16,-8.22",
+   "id": "oakBush",
+   "at": [
+    -53.41,
+    -1.16,
+    -8.22
+   ],
+   "tris": 3804,
+   "max": 0,
+   "where": null,
+   "size": [
+    1.4109420776367188,
+    1.0554344654083252,
+    1.6038613319396973
+   ],
+   "names": [
+    "oakBush|1|near|1 branches [-1,-1]",
+    "oakBush|1|near|1 leaves [-1,-1]"
+   ]
+  },
+  {
+   "key": "oakBush|-41.55,-1.20,-8.29",
+   "id": "oakBush",
+   "at": [
+    -41.55,
+    -1.2,
+    -8.29
+   ],
+   "tris": 3804,
+   "max": 0,
+   "where": null,
+   "size": [
+    1.4592056274414062,
+    1.4154107943177223,
+    1.6916542053222656
+   ],
+   "names": [
+    "oakBush|1|near|1 branches [-1,-1]",
+    "oakBush|1|near|1 leaves [-1,-1]"
+   ]
+  },
+  {
+   "key": "oakBush|-30.42,-0.99,-7.87",
+   "id": "oakBush",
+   "at": [
+    -30.42,
+    -0.99,
+    -7.87
+   ],
+   "tris": 3804,
+   "max": 3,
+   "where": "seat standing yaw -30",
+   "size": [
+    1.8476886749267578,
+    1.279638186097145,
+    1.7066335678100586
+   ],
+   "names": [
+    "oakBush|1|near|1 branches [-1,-1]",
+    "oakBush|1|near|1 leaves [-1,-1]"
+   ]
+  },
+  {
+   "key": "oakBush|-18.46,-1.08,-8.05",
+   "id": "oakBush",
+   "at": [
+    -18.46,
+    -1.08,
+    -8.05
+   ],
+   "tris": 3804,
+   "max": 10,
+   "where": "left window yaw -30",
+   "size": [
+    1.5291633605957031,
+    1.2574490159749985,
+    1.4845705032348633
+   ],
+   "names": [
+    "oakBush|1|near|1 branches [-1,-1]",
+    "oakBush|1|near|1 leaves [-1,-1]"
+   ]
+  },
+  {
+   "key": "oakBush|-7.35,-1.14,-8.17",
+   "id": "oakBush",
+   "at": [
+    -7.35,
+    -1.14,
+    -8.17
+   ],
+   "tris": 3804,
+   "max": 10,
+   "where": "left window yaw -30",
+   "size": [
+    1.616471767425537,
+    1.113270826637745,
+    1.5826725959777832
+   ],
+   "names": [
+    "oakBush|1|near|1 branches [-1,-1]",
+    "oakBush|1|near|1 leaves [-1,-1]"
+   ]
+  },
+  {
+   "key": "bougainvillea|15.77,-1.32,-119.82",
+   "id": "bougainvillea",
+   "at": [
+    15.77,
+    -1.32,
+    -119.82
+   ],
+   "tris": 2195,
+   "max": 13,
+   "where": "window shot yaw -30",
+   "size": [
+    4.703642845153809,
+    1.998151421546936,
+    4.2968597412109375
+   ],
+   "names": [
+    "bougainvillea|3|far|1 stems [0,-2]",
+    "bougainvillea|3|far|1 leaves and bracts [0,-2]"
+   ]
+  },
+  {
+   "key": "bougainvillea|24.39,0.78,-122.56",
+   "id": "bougainvillea",
+   "at": [
+    24.39,
+    0.78,
+    -122.56
+   ],
+   "tris": 2195,
+   "max": 12,
+   "where": "left window yaw -30",
+   "size": [
+    4.068180084228516,
+    1.9981514811515808,
+    4.3948974609375
+   ],
+   "names": [
+    "bougainvillea|3|far|1 stems [0,-3]",
+    "bougainvillea|3|far|1 leaves and bracts [0,-3]"
+   ]
+  },
+  {
+   "key": "oakBush|18.89,-0.71,-119.40",
+   "id": "oakBush",
+   "at": [
+    18.89,
+    -0.71,
+    -119.4
+   ],
+   "tris": 4914,
+   "max": 10,
+   "where": "left window yaw -30",
+   "size": [
+    1.886983871459961,
+    1.7918096780776978,
+    2.1280746459960938
+   ],
+   "names": [
+    "oakBush|5|near|1 branches [0,-2]",
+    "oakBush|5|near|1 leaves [0,-2]"
+   ]
+  },
+  {
+   "key": "oakBush|24.90,2.15,-189.10",
+   "id": "oakBush",
+   "at": [
+    24.9,
+    2.15,
+    -189.1
+   ],
+   "tris": 4914,
+   "max": 10,
+   "where": "left window yaw -30",
+   "size": [
+    1.9363040924072266,
+    2.0527873039245605,
+    2.7107696533203125
+   ],
+   "names": [
+    "oakBush|5|near|1 branches [0,-4]",
+    "oakBush|5|near|1 leaves [0,-4]"
+   ]
+  },
+  {
+   "key": "oakBush|2.40,1.43,-190.90",
+   "id": "oakBush",
+   "at": [
+    2.4,
+    1.43,
+    -190.9
+   ],
+   "tris": 4914,
+   "max": 10,
+   "where": "left window yaw -30",
+   "size": [
+    1.7125258445739746,
+    1.8246997594833374,
+    2.309234619140625
+   ],
+   "names": [
+    "oakBush|5|near|1 branches [0,-4]",
+    "oakBush|5|near|1 leaves [0,-4]"
+   ]
+  },
+  {
+   "key": "oakBush|50.80,1.76,-175.60",
+   "id": "oakBush",
+   "at": [
+    50.8,
+    1.76,
+    -175.6
+   ],
+   "tris": 4914,
+   "max": 6,
+   "where": "left window yaw 0",
+   "size": [
+    2.5953750610351562,
+    2.2808748483657837,
+    2.4434967041015625
+   ],
+   "names": [
+    "oakBush|5|near|1 branches [0,-3]",
+    "oakBush|5|near|1 leaves [0,-3]"
+   ]
+  },
+  {
+   "key": "oakBush|2.40,-0.13,-155.90",
+   "id": "oakBush",
+   "at": [
+    2.4,
+    -0.13,
+    -155.9
+   ],
+   "tris": 4914,
+   "max": 10,
+   "where": "left window yaw -30",
+   "size": [
+    2.7214139103889465,
+    2.0527873933315277,
+    1.9405975341796875
+   ],
+   "names": [
+    "oakBush|5|near|1 branches [0,-3]",
+    "oakBush|5|near|1 leaves [0,-3]"
+   ]
+  },
+  {
+   "key": "oakBush|7.40,1.38,-175.90",
+   "id": "oakBush",
+   "at": [
+    7.4,
+    1.38,
+    -175.9
+   ],
+   "tris": 4914,
+   "max": 10,
+   "where": "left window yaw -30",
+   "size": [
+    2.304255485534668,
+    2.166831135749817,
+    2.585357666015625
+   ],
+   "names": [
+    "oakBush|5|near|1 branches [0,-3]",
+    "oakBush|5|near|1 leaves [0,-3]"
+   ]
+  },
+  {
+   "key": "oakBush|7.40,-0.23,-150.90",
+   "id": "oakBush",
+   "at": [
+    7.4,
+    -0.23,
+    -150.9
+   ],
+   "tris": 4914,
+   "max": 10,
+   "where": "left window yaw -30",
+   "size": [
+    2.069525718688965,
+    2.166831076145172,
+    2.6906280517578125
+   ],
+   "names": [
+    "oakBush|5|near|1 branches [0,-3]",
+    "oakBush|5|near|1 leaves [0,-3]"
+   ]
+  },
+  {
+   "key": "oakBush|12.40,1.13,-165.90",
+   "id": "oakBush",
+   "at": [
+    12.4,
+    1.13,
+    -165.9
+   ],
+   "tris": 4914,
+   "max": 10,
+   "where": "left window yaw -30",
+   "size": [
+    3.040041923522949,
+    2.2808749079704285,
+    2.1567535400390625
+   ],
+   "names": [
+    "oakBush|5|near|1 branches [0,-3]",
+    "oakBush|5|near|1 leaves [0,-3]"
+   ]
+  },
+  {
+   "key": "oakBush|-17.60,-1.33,-180.90",
+   "id": "oakBush",
+   "at": [
+    -17.6,
+    -1.33,
+    -180.9
+   ],
+   "tris": 4914,
+   "max": 10,
+   "where": "left window yaw -30",
+   "size": [
+    2.0223426818847656,
+    2.166831076145172,
+    2.7744598388671875
+   ],
+   "names": [
+    "oakBush|5|near|1 branches [-1,-4]",
+    "oakBush|5|near|1 leaves [-1,-4]"
+   ]
+  },
+  {
+   "key": "oakBush|-7.60,1.37,-195.90",
+   "id": "oakBush",
+   "at": [
+    -7.6,
+    1.37,
+    -195.9
+   ],
+   "tris": 4914,
+   "max": 10,
+   "where": "left window yaw -30",
+   "size": [
+    2.248600959777832,
+    1.7106561660766602,
+    1.612640380859375
+   ],
+   "names": [
+    "oakBush|5|near|1 branches [-1,-4]",
+    "oakBush|5|near|1 leaves [-1,-4]"
+   ]
+  },
+  {
+   "key": "oakBush|-2.60,1.46,-190.90",
+   "id": "oakBush",
+   "at": [
+    -2.6,
+    1.46,
+    -190.9
+   ],
+   "tris": 4914,
+   "max": 10,
+   "where": "left window yaw -30",
+   "size": [
+    2.2489486932754517,
+    2.0527873039245605,
+    2.382537841796875
+   ],
+   "names": [
+    "oakBush|5|near|1 branches [-1,-4]",
+    "oakBush|5|near|1 leaves [-1,-4]"
+   ]
+  },
+  {
+   "key": "kuchingTree|-34.55,-1.71,-190.96",
+   "id": "kuchingTree",
+   "at": [
+    -34.55,
+    -1.71,
+    -190.96
+   ],
+   "tris": 3838,
+   "max": 277,
+   "where": "window shot yaw 30",
+   "size": [
+    8.05021858215332,
+    7.799442768096924,
+    7.207672119140625
+   ],
+   "names": [
+    "kuchingTree|4|far|1 branches [-1,-4]",
+    "kuchingTree|4|far|1 crown [-1,-4]"
+   ]
+  },
+  {
+   "key": "kuchingTree|-21.94,-1.77,-171.45",
+   "id": "kuchingTree",
+   "at": [
+    -21.94,
+    -1.77,
+    -171.45
+   ],
+   "tris": 3624,
+   "max": 147,
+   "where": "right window yaw 30",
+   "size": [
+    4.8018951416015625,
+    5.813897967338562,
+    4.5766448974609375
+   ],
+   "names": [
+    "kuchingTree|5|far|1 branches [-1,-3]",
+    "kuchingTree|5|far|1 crown [-1,-3]"
+   ]
+  },
+  {
+   "key": "kuchingTree|15.16,-1.12,-127.31",
+   "id": "kuchingTree",
+   "at": [
+    15.16,
+    -1.12,
+    -127.31
+   ],
+   "tris": 34548,
+   "max": 10,
+   "where": "left window yaw -30",
+   "size": [
+    13.973814010620117,
+    10.822041392326355,
+    14.307533264160156
+   ],
+   "names": [
+    "kuchingTree|1|near|0.65 branches [0,-3]",
+    "kuchingTree|1|near|0.65 leaves [0,-3]"
+   ]
+  },
+  {
+   "key": "kuchingTree|25.34,0.11,-149.49",
+   "id": "kuchingTree",
+   "at": [
+    25.34,
+    0.11,
+    -149.49
+   ],
+   "tris": 34548,
+   "max": 75,
+   "where": "window shot yaw -30",
+   "size": [
+    12.679788589477539,
+    10.712087377905846,
+    14.357467651367188
+   ],
+   "names": [
+    "kuchingTree|1|near|0.65 branches [0,-3]",
+    "kuchingTree|1|near|0.65 leaves [0,-3]"
+   ]
+  },
+  {
+   "key": "kuchingTree|15.89,-0.72,-135.71",
+   "id": "kuchingTree",
+   "at": [
+    15.89,
+    -0.72,
+    -135.71
+   ],
+   "tris": 17272,
+   "max": 10,
+   "where": "left window yaw -30",
+   "size": [
+    16.035653114318848,
+    10.24893844127655,
+    19.777236938476562
+   ],
+   "names": [
+    "kuchingTree|1|near|1.6 branches [0,-3]",
+    "kuchingTree|1|near|1.6 leaves [0,-3]"
+   ]
+  },
+  {
+   "key": "kuchingTree|10.43,-1.64,-123.77",
+   "id": "kuchingTree",
+   "at": [
+    10.43,
+    -1.64,
+    -123.77
+   ],
+   "tris": 17272,
+   "max": 2938,
+   "where": "left window yaw -30",
+   "size": [
+    24.066741704940796,
+    15.834879636764526,
+    25.14178466796875
+   ],
+   "names": [
+    "kuchingTree|1|near|1.6 branches [0,-3]",
+    "kuchingTree|1|near|1.6 leaves [0,-3]"
+   ]
+  },
+  {
+   "key": "kuchingTree|-7.24,-1.58,-155.02",
+   "id": "kuchingTree",
+   "at": [
+    -7.24,
+    -1.58,
+    -155.02
+   ],
+   "tris": 17272,
+   "max": 71,
+   "where": "right window yaw -30",
+   "size": [
+    15.069322019815445,
+    10.49424695968628,
+    17.633148193359375
+   ],
+   "names": [
+    "kuchingTree|1|near|1.6 branches [-1,-3]",
+    "kuchingTree|1|near|1.6 leaves [-1,-3]"
+   ]
+  },
+  {
+   "key": "kuchingTree|13.90,1.89,-183.60",
+   "id": "kuchingTree",
+   "at": [
+    13.9,
+    1.89,
+    -183.6
+   ],
+   "tris": 17272,
+   "max": 10,
+   "where": "left window yaw -30",
+   "size": [
+    20.496031522750854,
+    13.657843708992004,
+    23.943222045898438
+   ],
+   "names": [
+    "kuchingTree|1|near|1.6 branches [0,-4]",
+    "kuchingTree|1|near|1.6 leaves [0,-4]"
+   ]
+  },
+  {
+   "key": "kuchingTree|35.00,2.29,-183.00",
+   "id": "kuchingTree",
+   "at": [
+    35,
+    2.29,
+    -183
+   ],
+   "tris": 17272,
+   "max": 76,
+   "where": "left window yaw -30",
+   "size": [
+    20.27448081970215,
+    12.281471967697144,
+    18.6495361328125
+   ],
+   "names": [
+    "kuchingTree|1|near|1.6 branches [0,-4]",
+    "kuchingTree|1|near|1.6 leaves [0,-4]"
+   ]
+  },
+  {
+   "key": "kuchingTree|23.39,-0.37,-129.85",
+   "id": "kuchingTree",
+   "at": [
+    23.39,
+    -0.37,
+    -129.85
+   ],
+   "tris": 18198,
+   "max": 10,
+   "where": "left window yaw -30",
+   "size": [
+    12.27446174621582,
+    9.343614131212234,
+    13.21697998046875
+   ],
+   "names": [
+    "kuchingTree|4|near|1.6 branches [0,-3]",
+    "kuchingTree|4|near|1.6 leaves [0,-3]"
+   ]
+  },
+  {
+   "key": "kuchingTree|20.99,-0.37,-141.51",
+   "id": "kuchingTree",
+   "at": [
+    20.99,
+    -0.37,
+    -141.51
+   ],
+   "tris": 18198,
+   "max": 258,
+   "where": "left window yaw -30",
+   "size": [
+    17.669572830200195,
+    14.5623939037323,
+    17.443206787109375
+   ],
+   "names": [
+    "kuchingTree|4|near|1.6 branches [0,-3]",
+    "kuchingTree|4|near|1.6 leaves [0,-3]"
+   ]
+  },
+  {
+   "key": "kuchingTree|10.31,-1.63,-125.30",
+   "id": "kuchingTree",
+   "at": [
+    10.31,
+    -1.63,
+    -125.3
+   ],
+   "tris": 18198,
+   "max": 258,
+   "where": "left window yaw -30",
+   "size": [
+    14.536738634109497,
+    12.645242094993591,
+    11.807014465332031
+   ],
+   "names": [
+    "kuchingTree|4|near|1.6 branches [0,-3]",
+    "kuchingTree|4|near|1.6 leaves [0,-3]"
+   ]
+  },
+  {
+   "key": "kuchingTree|10.89,-0.72,-135.71",
+   "id": "kuchingTree",
+   "at": [
+    10.89,
+    -0.72,
+    -135.71
+   ],
+   "tris": 18198,
+   "max": 275,
+   "where": "left window yaw -30",
+   "size": [
+    11.089311122894287,
+    8.336224436759949,
+    10.660781860351562
+   ],
+   "names": [
+    "kuchingTree|4|near|1.6 branches [0,-3]",
+    "kuchingTree|4|near|1.6 leaves [0,-3]"
+   ]
+  },
+  {
+   "key": "kuchingTree|-27.49,-1.80,-190.09",
+   "id": "kuchingTree",
+   "at": [
+    -27.49,
+    -1.8,
+    -190.09
+   ],
+   "tris": 18198,
+   "max": 264,
+   "where": "left window yaw -30",
+   "size": [
+    12.723642349243164,
+    9.134228825569153,
+    10.572616577148438
+   ],
+   "names": [
+    "kuchingTree|4|near|1.6 branches [-1,-4]",
+    "kuchingTree|4|near|1.6 leaves [-1,-4]"
+   ]
+  },
+  {
+   "key": "kuchingTree|-7.65,-1.56,-156.39",
+   "id": "kuchingTree",
+   "at": [
+    -7.65,
+    -1.56,
+    -156.39
+   ],
+   "tris": 18198,
+   "max": 258,
+   "where": "left window yaw -30",
+   "size": [
+    9.5953049659729,
+    9.167491674423218,
+    11.66973876953125
+   ],
+   "names": [
+    "kuchingTree|4|near|1.6 branches [-1,-3]",
+    "kuchingTree|4|near|1.6 leaves [-1,-3]"
+   ]
+  },
+  {
+   "key": "kuchingTree|-6.50,-1.59,-154.16",
+   "id": "kuchingTree",
+   "at": [
+    -6.5,
+    -1.59,
+    -154.16
+   ],
+   "tris": 18198,
+   "max": 292,
+   "where": "window shot yaw -30",
+   "size": [
+    12.639825344085693,
+    11.682158708572388,
+    13.59246826171875
+   ],
+   "names": [
+    "kuchingTree|4|near|1.6 branches [-1,-3]",
+    "kuchingTree|4|near|1.6 leaves [-1,-3]"
+   ]
+  },
+  {
+   "key": "kuchingTree|11.97,-0.81,-138.90",
+   "id": "kuchingTree",
+   "at": [
+    11.97,
+    -0.81,
+    -138.9
+   ],
+   "tris": 36196,
+   "max": 285,
+   "where": "left window yaw -30",
+   "size": [
+    11.983612060546875,
+    11.370573341846466,
+    10.812545776367188
+   ],
+   "names": [
+    "kuchingTree|4|near|0.65 branches [0,-3]",
+    "kuchingTree|4|near|0.65 leaves [0,-3]"
+   ]
+  },
+  {
+   "key": "kuchingTree|27.06,-0.67,-137.44",
+   "id": "kuchingTree",
+   "at": [
+    27.06,
+    -0.67,
+    -137.44
+   ],
+   "tris": 67120,
+   "max": 515,
+   "where": "left window yaw -30",
+   "size": [
+    14.995594024658203,
+    12.056990087032318,
+    13.433746337890625
+   ],
+   "names": [
+    "kuchingTree|2|near|0.65 branches [0,-3]",
+    "kuchingTree|2|near|0.65 leaves [0,-3]"
+   ]
+  },
+  {
+   "key": "kuchingTree|-226.95,-1.65,-323.78",
+   "id": "kuchingTree",
+   "at": [
+    -226.95,
+    -1.65,
+    -323.78
+   ],
+   "tris": 2096,
+   "max": 258,
+   "where": "left window yaw -30",
+   "size": [
+    11.758621215820312,
+    12.24137258529663,
+    11.9632568359375
+   ],
+   "names": [
+    "kuchingTree|2|near|4.8 leaves [-4,-6]"
+   ]
+  },
+  {
+   "key": "kuchingTree|-220.70,-1.64,-320.19",
+   "id": "kuchingTree",
+   "at": [
+    -220.7,
+    -1.64,
+    -320.19
+   ],
+   "tris": 2096,
+   "max": 258,
+   "where": "left window yaw -30",
+   "size": [
+    15.814193725585938,
+    15.609084129333496,
+    17.272369384765625
+   ],
+   "names": [
+    "kuchingTree|2|near|4.8 leaves [-4,-6]"
+   ]
+  },
+  {
+   "key": "kuchingTree|-208.27,-1.56,-313.09",
+   "id": "kuchingTree",
+   "at": [
+    -208.27,
+    -1.56,
+    -313.09
+   ],
+   "tris": 2096,
+   "max": 258,
+   "where": "left window yaw -30",
+   "size": [
+    10.507904052734375,
+    12.571008443832397,
+    11.525970458984375
+   ],
+   "names": [
+    "kuchingTree|2|near|4.8 leaves [-4,-6]"
+   ]
+  },
+  {
+   "key": "kuchingTree|-199.71,-1.53,-308.79",
+   "id": "kuchingTree",
+   "at": [
+    -199.71,
+    -1.53,
+    -308.79
+   ],
+   "tris": 2096,
+   "max": 258,
+   "where": "left window yaw -30",
+   "size": [
+    11.661880493164062,
+    13.81543493270874,
+    13.28790283203125
+   ],
+   "names": [
+    "kuchingTree|2|near|4.8 leaves [-4,-6]"
+   ]
+  },
+  {
+   "key": "kuchingTree|-196.27,-1.56,-306.31",
+   "id": "kuchingTree",
+   "at": [
+    -196.27,
+    -1.56,
+    -306.31
+   ],
+   "tris": 2096,
+   "max": 258,
+   "where": "left window yaw -30",
+   "size": [
+    13.290115356445312,
+    15.399645805358887,
+    14.533355712890625
+   ],
+   "names": [
+    "kuchingTree|2|near|4.8 leaves [-4,-6]"
+   ]
+  },
+  {
+   "key": "kuchingTree|-189.30,-1.65,-303.24",
+   "id": "kuchingTree",
+   "at": [
+    -189.3,
+    -1.65,
+    -303.24
+   ],
+   "tris": 2096,
+   "max": 258,
+   "where": "left window yaw -30",
+   "size": [
+    11.447952270507812,
+    12.370734214782715,
+    10.927947998046875
+   ],
+   "names": [
+    "kuchingTree|2|near|4.8 leaves [-4,-6]"
+   ]
+  },
+  {
+   "key": "kuchingTree|-177.21,-1.71,-296.11",
+   "id": "kuchingTree",
+   "at": [
+    -177.21,
+    -1.71,
+    -296.11
+   ],
+   "tris": 21160,
+   "max": 258,
+   "where": "left window yaw -30",
+   "size": [
+    13.310409545898438,
+    13.117197513580322,
+    12.38262939453125
+   ],
+   "names": [
+    "kuchingTree|2|near|4.8 branches [-3,-5]",
+    "kuchingTree|2|near|4.8 leaves [-3,-5]"
+   ]
+  },
+  {
+   "key": "kuchingTree|-164.38,-1.65,-288.88",
+   "id": "kuchingTree",
+   "at": [
+    -164.38,
+    -1.65,
+    -288.88
+   ],
+   "tris": 21160,
+   "max": 258,
+   "where": "left window yaw -30",
+   "size": [
+    13.026077270507812,
+    11.341981649398804,
+    11.56671142578125
+   ],
+   "names": [
+    "kuchingTree|2|near|4.8 branches [-3,-5]",
+    "kuchingTree|2|near|4.8 leaves [-3,-5]"
+   ]
+  },
+  {
+   "key": "kuchingTree|-171.53,-1.73,-292.99",
+   "id": "kuchingTree",
+   "at": [
+    -171.53,
+    -1.73,
+    -292.99
+   ],
+   "tris": 11938,
+   "max": 258,
+   "where": "left window yaw -30",
+   "size": [
+    15.439910888671875,
+    11.496267557144165,
+    19.38726806640625
+   ],
+   "names": [
+    "kuchingTree|4|near|3.2 branches [-3,-5]",
+    "kuchingTree|4|near|3.2 leaves [-3,-5]"
+   ]
+  },
+  {
+   "key": "kuchingTree|-158.85,-1.65,-285.16",
+   "id": "kuchingTree",
+   "at": [
+    -158.85,
+    -1.65,
+    -285.16
+   ],
+   "tris": 12110,
+   "max": 258,
+   "where": "left window yaw -30",
+   "size": [
+    16.988815307617188,
+    15.600465774536133,
+    21.2144775390625
+   ],
+   "names": [
+    "kuchingTree|1|near|3.2 branches [-3,-5]",
+    "kuchingTree|1|near|3.2 leaves [-3,-5]"
+   ]
+  },
+  {
+   "key": "pedada|-152.00,-1.71,-281.54",
+   "id": "pedada",
+   "at": [
+    -152,
+    -1.71,
+    -281.54
+   ],
+   "tris": 33467,
+   "max": 258,
+   "where": "left window yaw -30",
+   "size": [
+    5.737396240234375,
+    7.337355017662048,
+    5.451263427734375
+   ],
+   "names": [
+    "pedada|4|near|1.6 branches [-3,-5]",
+    "pedada|4|near|1.6 leaves [-3,-5]"
+   ]
+  },
+  {
+   "key": "kuchingTree|-146.09,-1.73,-278.34",
+   "id": "kuchingTree",
+   "at": [
+    -146.09,
+    -1.73,
+    -278.34
+   ],
+   "tris": 12136,
+   "max": 258,
+   "where": "left window yaw -30",
+   "size": [
+    14.9534912109375,
+    13.46045708656311,
+    14.16973876953125
+   ],
+   "names": [
+    "kuchingTree|4|near|2.8000000000000003 branches [-3,-5]",
+    "kuchingTree|4|near|2.8000000000000003 leaves [-3,-5]"
+   ]
+  },
+  {
+   "key": "kuchingTree|-72.90,0.49,-275.90",
+   "id": "kuchingTree",
+   "at": [
+    -72.9,
+    0.49,
+    -275.9
+   ],
+   "tris": 3676,
+   "max": 258,
+   "where": "left window yaw -30",
+   "size": [
+    13.878288269042969,
+    12.632200241088867,
+    14.551422119140625
+   ],
+   "names": [
+    "kuchingTree|4|near|2.8000000000000003 leaves [-2,-5]"
+   ]
+  },
+  {
+   "key": "kuchingTree|-65.80,-0.06,-293.60",
+   "id": "kuchingTree",
+   "at": [
+    -65.8,
+    -0.06,
+    -293.6
+   ],
+   "tris": 3676,
+   "max": 258,
+   "where": "left window yaw -30",
+   "size": [
+    17.404296875,
+    13.327550768852234,
+    13.89312744140625
+   ],
+   "names": [
+    "kuchingTree|4|near|2.8000000000000003 leaves [-2,-5]"
+   ]
+  },
+  {
+   "key": "kuchingTree|-139.40,-1.82,-274.82",
+   "id": "kuchingTree",
+   "at": [
+    -139.4,
+    -1.82,
+    -274.82
+   ],
+   "tris": 12554,
+   "max": 258,
+   "where": "left window yaw -30",
+   "size": [
+    20.074691772460938,
+    13.467469692230225,
+    17.82940673828125
+   ],
+   "names": [
+    "kuchingTree|1|near|2.8000000000000003 branches [-3,-5]",
+    "kuchingTree|1|near|2.8000000000000003 leaves [-3,-5]"
+   ]
+  },
+  {
+   "key": "kuchingTree|-133.00,-1.82,-270.44",
+   "id": "kuchingTree",
+   "at": [
+    -133,
+    -1.82,
+    -270.44
+   ],
+   "tris": 12554,
+   "max": 258,
+   "where": "left window yaw -30",
+   "size": [
+    16.84125518798828,
+    12.805726528167725,
+    16.69207763671875
+   ],
+   "names": [
+    "kuchingTree|1|near|2.8000000000000003 branches [-3,-5]",
+    "kuchingTree|1|near|2.8000000000000003 leaves [-3,-5]"
+   ]
+  },
+  {
+   "key": "kuchingTree|-127.41,-1.84,-267.61",
+   "id": "kuchingTree",
+   "at": [
+    -127.41,
+    -1.84,
+    -267.61
+   ],
+   "tris": 12554,
+   "max": 258,
+   "where": "left window yaw -30",
+   "size": [
+    19.721343994140625,
+    14.123374462127686,
+    19.616424560546875
+   ],
+   "names": [
+    "kuchingTree|1|near|2.8000000000000003 branches [-3,-5]",
+    "kuchingTree|1|near|2.8000000000000003 leaves [-3,-5]"
+   ]
+  },
+  {
+   "key": "kuchingTree|74.90,1.87,-294.40",
+   "id": "kuchingTree",
+   "at": [
+    74.9,
+    1.87,
+    -294.4
+   ],
+   "tris": 12554,
+   "max": 275,
+   "where": "window shot yaw -30",
+   "size": [
+    16.561508178710938,
+    12.643584966659546,
+    19.008331298828125
+   ],
+   "names": [
+    "kuchingTree|1|near|2.8000000000000003 branches [1,-5]",
+    "kuchingTree|1|near|2.8000000000000003 leaves [1,-5]"
+   ]
+  },
+  {
+   "key": "kuchingTree|-70.00,0.35,-282.70",
+   "id": "kuchingTree",
+   "at": [
+    -70,
+    0.35,
+    -282.7
+   ],
+   "tris": 4054,
+   "max": 258,
+   "where": "left window yaw -30",
+   "size": [
+    15.958038330078125,
+    12.166468858718872,
+    18.300262451171875
+   ],
+   "names": [
+    "kuchingTree|1|near|2.8000000000000003 leaves [-2,-5]"
+   ]
+  },
+  {
+   "key": "kuchingTree|-78.10,0.48,-286.50",
+   "id": "kuchingTree",
+   "at": [
+    -78.1,
+    0.48,
+    -286.5
+   ],
+   "tris": 4054,
+   "max": 258,
+   "where": "left window yaw -30",
+   "size": [
+    22.150680541992188,
+    16.460516929626465,
+    21.166229248046875
+   ],
+   "names": [
+    "kuchingTree|1|near|2.8000000000000003 leaves [-2,-5]"
+   ]
+  },
+  {
+   "key": "kuchingTree|-80.50,0.38,-278.30",
+   "id": "kuchingTree",
+   "at": [
+    -80.5,
+    0.38,
+    -278.3
+   ],
+   "tris": 4054,
+   "max": 258,
+   "where": "left window yaw -30",
+   "size": [
+    17.5673828125,
+    12.524306416511536,
+    15.728485107421875
+   ],
+   "names": [
+    "kuchingTree|1|near|2.8000000000000003 leaves [-2,-5]"
+   ]
+  },
+  {
+   "key": "kuchingTree|-121.84,-1.84,-263.74",
+   "id": "kuchingTree",
+   "at": [
+    -121.84,
+    -1.84,
+    -263.74
+   ],
+   "tris": 34437,
+   "max": 264,
+   "where": "left window yaw -30",
+   "size": [
+    11.272354125976562,
+    9.95095694065094,
+    8.65826416015625
+   ],
+   "names": [
+    "kuchingTree|3|near|2.8000000000000003|tabebuiaDense branches [-3,-5]",
+    "kuchingTree|3|near|2.8000000000000003|tabebuiaDense leaves [-3,-5]"
+   ]
+  },
+  {
+   "key": "kuchingTree|-115.23,-1.81,-259.04",
+   "id": "kuchingTree",
+   "at": [
+    -115.23,
+    -1.81,
+    -259.04
+   ],
+   "tris": 22360,
+   "max": 264,
+   "where": "left window yaw -30",
+   "size": [
+    11.282615661621094,
+    11.230531692504883,
+    12.10443115234375
+   ],
+   "names": [
+    "kuchingTree|2|near|4.2 branches [-2,-5]",
+    "kuchingTree|2|near|4.2 leaves [-2,-5]"
+   ]
+  },
+  {
+   "key": "kuchingTree|-108.92,-1.79,-255.55",
+   "id": "kuchingTree",
+   "at": [
+    -108.92,
+    -1.79,
+    -255.55
+   ],
+   "tris": 13382,
+   "max": 258,
+   "where": "left window yaw -30",
+   "size": [
+    12.300003051757812,
+    11.864566802978516,
+    13.742141723632812
+   ],
+   "names": [
+    "kuchingTree|4|near|2.4000000000000004 branches [-2,-5]",
+    "kuchingTree|4|near|2.4000000000000004 leaves [-2,-5]"
+   ]
+  },
+  {
+   "key": "kuchingTree|-86.09,-1.67,-241.28",
+   "id": "kuchingTree",
+   "at": [
+    -86.09,
+    -1.67,
+    -241.28
+   ],
+   "tris": 13382,
+   "max": 291,
+   "where": "left window yaw -30",
+   "size": [
+    20.394493103027344,
+    12.832286357879639,
+    18.450531005859375
+   ],
+   "names": [
+    "kuchingTree|4|near|2.4000000000000004 branches [-2,-5]",
+    "kuchingTree|4|near|2.4000000000000004 leaves [-2,-5]"
+   ]
+  },
+  {
+   "key": "kuchingTree|-38.70,0.40,-236.30",
+   "id": "kuchingTree",
+   "at": [
+    -38.7,
+    0.4,
+    -236.3
+   ],
+   "tris": 13382,
+   "max": 265,
+   "where": "left window yaw -30",
+   "size": [
+    12.590877532958984,
+    10.786258600652218,
+    14.015716552734375
+   ],
+   "names": [
+    "kuchingTree|4|near|2.4000000000000004 branches [-1,-4]",
+    "kuchingTree|4|near|2.4000000000000004 leaves [-1,-4]"
+   ]
+  },
+  {
+   "key": "kuchingTree|-105.39,-1.80,-253.65",
+   "id": "kuchingTree",
+   "at": [
+    -105.39,
+    -1.8,
+    -253.65
+   ],
+   "tris": 22960,
+   "max": 258,
+   "where": "left window yaw -30",
+   "size": [
+    14.588127136230469,
+    14.488114595413208,
+    14.897979736328125
+   ],
+   "names": [
+    "kuchingTree|2|near|3.5999999999999996 branches [-2,-5]",
+    "kuchingTree|2|near|3.5999999999999996 leaves [-2,-5]"
+   ]
+  },
+  {
+   "key": "kuchingTree|-96.38,-1.73,-248.02",
+   "id": "kuchingTree",
+   "at": [
+    -96.38,
+    -1.73,
+    -248.02
+   ],
+   "tris": 22960,
+   "max": 267,
+   "where": "window shot yaw -30",
+   "size": [
+    10.307846069335938,
+    12.582796335220337,
+    10.956375122070312
+   ],
+   "names": [
+    "kuchingTree|2|near|3.5999999999999996 branches [-2,-5]",
+    "kuchingTree|2|near|3.5999999999999996 leaves [-2,-5]"
+   ]
+  },
+  {
+   "key": "kuchingTree|-70.46,-1.70,-230.51",
+   "id": "kuchingTree",
+   "at": [
+    -70.46,
+    -1.7,
+    -230.51
+   ],
+   "tris": 3896,
+   "max": 258,
+   "where": "left window yaw -30",
+   "size": [
+    11.977275848388672,
+    14.79925012588501,
+    13.806686401367188
+   ],
+   "names": [
+    "kuchingTree|2|near|3.5999999999999996 leaves [-2,-4]"
+   ]
+  },
+  {
+   "key": "kuchingTree|-89.12,-1.67,-243.20",
+   "id": "kuchingTree",
+   "at": [
+    -89.12,
+    -1.67,
+    -243.2
+   ],
+   "tris": 25048,
+   "max": 285,
+   "where": "left window yaw -30",
+   "size": [
+    14.729881286621094,
+    14.690563321113586,
+    14.5113525390625
+   ],
+   "names": [
+    "kuchingTree|5|near|3.75 branches [-2,-5]",
+    "kuchingTree|5|near|3.75 leaves [-2,-5]"
+   ]
+  },
+  {
+   "key": "kuchingTree|-50.26,-1.80,-215.15",
+   "id": "kuchingTree",
+   "at": [
+    -50.26,
+    -1.8,
+    -215.15
+   ],
+   "tris": 25584,
+   "max": 280,
+   "where": "left window yaw -30",
+   "size": [
+    16.21099853515625,
+    12.328719854354858,
+    15.740219116210938
+   ],
+   "names": [
+    "kuchingTree|2|near|3 branches [-1,-4]",
+    "kuchingTree|2|near|3 leaves [-1,-4]"
+   ]
+  },
+  {
+   "key": "kuchingTree|-45.14,-1.76,-209.92",
+   "id": "kuchingTree",
+   "at": [
+    -45.14,
+    -1.76,
+    -209.92
+   ],
+   "tris": 25584,
+   "max": 282,
+   "where": "window shot yaw -30",
+   "size": [
+    12.426582336425781,
+    11.300527334213257,
+    11.102981567382812
+   ],
+   "names": [
+    "kuchingTree|2|near|3 branches [-1,-4]",
+    "kuchingTree|2|near|3 leaves [-1,-4]"
+   ]
+  },
+  {
+   "key": "kuchingTree|-38.05,-1.74,-203.13",
+   "id": "kuchingTree",
+   "at": [
+    -38.05,
+    -1.74,
+    -203.13
+   ],
+   "tris": 14838,
+   "max": 290,
+   "where": "left window yaw -30",
+   "size": [
+    15.726482391357422,
+    12.108994126319885,
+    15.431961059570312
+   ],
+   "names": [
+    "kuchingTree|1|near|2 branches [-1,-4]",
+    "kuchingTree|1|near|2 leaves [-1,-4]"
+   ]
+  },
+  {
+   "key": "kuchingTree|-23.95,-1.78,-184.57",
+   "id": "kuchingTree",
+   "at": [
+    -23.95,
+    -1.78,
+    -184.57
+   ],
+   "tris": 36561,
+   "max": 291,
+   "where": "left window yaw -30",
+   "size": [
+    8.363485336303711,
+    9.280583143234253,
+    8.846481323242188
+   ],
+   "names": [
+    "kuchingTree|3|near|1.6|tabebuiaDense branches [-1,-4]",
+    "kuchingTree|3|near|1.6|tabebuiaDense leaves [-1,-4]"
+   ]
+  },
+  {
+   "key": "kuchingTree|19.00,2.03,-188.60",
+   "id": "kuchingTree",
+   "at": [
+    19,
+    2.03,
+    -188.6
+   ],
+   "tris": 32238,
+   "max": 280,
+   "where": "left window yaw -30",
+   "size": [
+    12.514189720153809,
+    12.438066959381104,
+    11.50958251953125
+   ],
+   "names": [
+    "kuchingTree|2|near|1.6 branches [0,-4]",
+    "kuchingTree|2|near|1.6 leaves [0,-4]"
+   ]
+  },
+  {
+   "key": "oakBush|22.50,2.02,-192.80",
+   "id": "oakBush",
+   "at": [
+    22.5,
+    2.02,
+    -192.8
+   ],
+   "tris": 3610,
+   "max": 280,
+   "where": "left window yaw -30",
+   "size": [
+    2.148195266723633,
+    1.9770909547805786,
+    2.009979248046875
+   ],
+   "names": [
+    "oakBush|4|near|1 branches [0,-4]",
+    "oakBush|4|near|1 leaves [0,-4]"
+   ]
+  },
+  {
+   "key": "oakBush|2.40,1.49,-195.90",
+   "id": "oakBush",
+   "at": [
+    2.4,
+    1.49,
+    -195.9
+   ],
+   "tris": 3610,
+   "max": 280,
+   "where": "left window yaw -30",
+   "size": [
+    2.1271620988845825,
+    2.081148386001587,
+    2.2049407958984375
+   ],
+   "names": [
+    "oakBush|4|near|1 branches [0,-4]",
+    "oakBush|4|near|1 leaves [0,-4]"
+   ]
+  },
+  {
+   "key": "oakBush|7.40,1.63,-180.90",
+   "id": "oakBush",
+   "at": [
+    7.4,
+    1.63,
+    -180.9
+   ],
+   "tris": 3610,
+   "max": 280,
+   "where": "left window yaw -30",
+   "size": [
+    2.262864112854004,
+    1.8730335235595703,
+    1.816314697265625
+   ],
+   "names": [
+    "oakBush|4|near|1 branches [0,-4]",
+    "oakBush|4|near|1 leaves [0,-4]"
+   ]
+  },
+  {
+   "key": "oakBush|53.30,1.80,-171.80",
+   "id": "oakBush",
+   "at": [
+    53.3,
+    1.8,
+    -171.8
+   ],
+   "tris": 3610,
+   "max": 6,
+   "where": "left window yaw 0",
+   "size": [
+    1.8126792907714844,
+    1.560861349105835,
+    1.4477386474609375
+   ],
+   "names": [
+    "oakBush|4|near|1 branches [0,-3]",
+    "oakBush|4|near|1 leaves [0,-3]"
+   ]
+  },
+  {
+   "key": "oakBush|2.40,0.50,-160.90",
+   "id": "oakBush",
+   "at": [
+    2.4,
+    0.5,
+    -160.9
+   ],
+   "tris": 3610,
+   "max": 280,
+   "where": "left window yaw -30",
+   "size": [
+    1.4362787008285522,
+    1.4568038284778595,
+    1.7063751220703125
+   ],
+   "names": [
+    "oakBush|4|near|1 branches [0,-3]",
+    "oakBush|4|near|1 leaves [0,-3]"
+   ]
+  },
+  {
+   "key": "oakBush|7.40,0.44,-155.90",
+   "id": "oakBush",
+   "at": [
+    7.4,
+    0.44,
+    -155.9
+   ],
+   "tris": 3610,
+   "max": 280,
+   "where": "left window yaw -30",
+   "size": [
+    1.455392837524414,
+    1.4568038582801819,
+    1.5959625244140625
+   ],
+   "names": [
+    "oakBush|4|near|1 branches [0,-3]",
+    "oakBush|4|near|1 leaves [0,-3]"
+   ]
+  },
+  {
+   "key": "oakBush|12.40,1.43,-170.90",
+   "id": "oakBush",
+   "at": [
+    12.4,
+    1.43,
+    -170.9
+   ],
+   "tris": 3610,
+   "max": 280,
+   "where": "left window yaw -30",
+   "size": [
+    1.9724273681640625,
+    1.9770909547805786,
+    2.258880615234375
+   ],
+   "names": [
+    "oakBush|4|near|1 branches [0,-3]",
+    "oakBush|4|near|1 leaves [0,-3]"
+   ]
+  },
+  {
+   "key": "oakBush|22.40,-0.13,-145.90",
+   "id": "oakBush",
+   "at": [
+    22.4,
+    -0.13,
+    -145.9
+   ],
+   "tris": 3610,
+   "max": 280,
+   "where": "left window yaw -30",
+   "size": [
+    2.1558494567871094,
+    1.768976166844368,
+    1.7334747314453125
+   ],
+   "names": [
+    "oakBush|4|near|1 branches [0,-3]",
+    "oakBush|4|near|1 leaves [0,-3]"
+   ]
+  },
+  {
+   "key": "oakBush|-17.60,-0.77,-185.90",
+   "id": "oakBush",
+   "at": [
+    -17.6,
+    -0.77,
+    -185.9
+   ],
+   "tris": 3610,
+   "max": 280,
+   "where": "left window yaw -30",
+   "size": [
+    1.7293891906738281,
+    1.6649187207221985,
+    1.7364044189453125
+   ],
+   "names": [
+    "oakBush|4|near|1 branches [-1,-4]",
+    "oakBush|4|near|1 leaves [-1,-4]"
+   ]
+  },
+  {
+   "key": "oakBush|-12.60,0.33,-185.90",
+   "id": "oakBush",
+   "at": [
+    -12.6,
+    0.33,
+    -185.9
+   ],
+   "tris": 3610,
+   "max": 280,
+   "where": "left window yaw -30",
+   "size": [
+    1.9285497665405273,
+    1.9770911037921906,
+    2.3574676513671875
+   ],
+   "names": [
+    "oakBush|4|near|1 branches [-1,-4]",
+    "oakBush|4|near|1 leaves [-1,-4]"
+   ]
+  },
+  {
+   "key": "oakBush|-2.60,1.43,-195.90",
+   "id": "oakBush",
+   "at": [
+    -2.6,
+    1.43,
+    -195.9
+   ],
+   "tris": 3610,
+   "max": 280,
+   "where": "left window yaw -30",
+   "size": [
+    1.8659111261367798,
+    1.560861349105835,
+    1.4927215576171875
+   ],
+   "names": [
+    "oakBush|4|near|1 branches [-1,-4]",
+    "oakBush|4|near|1 leaves [-1,-4]"
+   ]
+  },
+  {
+   "key": "oakBush|-58.00,-1.09,-8.09",
+   "id": "oakBush",
+   "at": [
+    -58,
+    -1.09,
+    -8.09
+   ],
+   "tris": 3610,
+   "max": 0,
+   "where": null,
+   "size": [
+    1.0732269287109375,
+    1.1338687539100647,
+    1.0309691429138184
+   ],
+   "names": [
+    "oakBush|4|near|1 branches [-1,-1]",
+    "oakBush|4|near|1 leaves [-1,-1]"
+   ]
+  },
+  {
+   "key": "oakBush|-46.56,-1.32,-8.54",
+   "id": "oakBush",
+   "at": [
+    -46.56,
+    -1.32,
+    -8.54
+   ],
+   "tris": 3610,
+   "max": 0,
+   "where": null,
+   "size": [
+    1.552276611328125,
+    1.1794870644807816,
+    1.2731208801269531
+   ],
+   "names": [
+    "oakBush|4|near|1 branches [-1,-1]",
+    "oakBush|4|near|1 leaves [-1,-1]"
+   ]
+  },
+  {
+   "key": "oakBush|-34.79,-1.35,-8.61",
+   "id": "oakBush",
+   "at": [
+    -34.79,
+    -1.35,
+    -8.61
+   ],
+   "tris": 3610,
+   "max": 88,
+   "where": "seat standing yaw -30",
+   "size": [
+    1.4460716247558594,
+    1.1833621859550476,
+    1.299051284790039
+   ],
+   "names": [
+    "oakBush|4|near|1 branches [-1,-1]",
+    "oakBush|4|near|1 leaves [-1,-1]"
+   ]
+  },
+  {
+   "key": "oakBush|-23.45,-1.20,-8.31",
+   "id": "oakBush",
+   "at": [
+    -23.45,
+    -1.2,
+    -8.31
+   ],
+   "tris": 3610,
+   "max": 88,
+   "where": "seat standing yaw -30",
+   "size": [
+    1.2425670623779297,
+    1.1180107593536377,
+    1.2376618385314941
+   ],
+   "names": [
+    "oakBush|4|near|1 branches [-1,-1]",
+    "oakBush|4|near|1 leaves [-1,-1]"
+   ]
+  },
+  {
+   "key": "oakBush|-11.81,-1.30,-8.49",
+   "id": "oakBush",
+   "at": [
+    -11.81,
+    -1.3,
+    -8.49
+   ],
+   "tris": 3610,
+   "max": 280,
+   "where": "left window yaw -30",
+   "size": [
+    1.1013803482055664,
+    1.2241692394018173,
+    1.370821475982666
+   ],
+   "names": [
+    "oakBush|4|near|1 branches [-1,-1]",
+    "oakBush|4|near|1 leaves [-1,-1]"
+   ]
+  },
+  {
+   "key": "oakBush|-0.37,-1.28,-8.47",
+   "id": "oakBush",
+   "at": [
+    -0.37,
+    -1.28,
+    -8.47
+   ],
+   "tris": 3610,
+   "max": 280,
+   "where": "left window yaw -30",
+   "size": [
+    0.937351580709219,
+    1.062655359506607,
+    1.0772614479064941
+   ],
+   "names": [
+    "oakBush|4|near|1 branches [-1,-1]",
+    "oakBush|4|near|1 leaves [-1,-1]"
+   ]
+  },
+  {
+   "key": "kuchingTree|69.90,2.22,-281.70",
+   "id": "kuchingTree",
+   "at": [
+    69.9,
+    2.22,
+    -281.7
+   ],
+   "tris": 25584,
+   "max": 280,
+   "where": "left window yaw -30",
+   "size": [
+    14.858009338378906,
+    13.202248215675354,
+    15.176544189453125
+   ],
+   "names": [
+    "kuchingTree|2|near|2.8000000000000003 branches [1,-5]",
+    "kuchingTree|2|near|2.8000000000000003 leaves [1,-5]"
+   ]
+  },
+  {
+   "key": "kuchingTree|67.10,2.12,-290.30",
+   "id": "kuchingTree",
+   "at": [
+    67.1,
+    2.12,
+    -290.3
+   ],
+   "tris": 25584,
+   "max": 308,
+   "where": "left window yaw -30",
+   "size": [
+    14.647815704345703,
+    12.99101209640503,
+    14.925689697265625
+   ],
+   "names": [
+    "kuchingTree|2|near|2.8000000000000003 branches [1,-5]",
+    "kuchingTree|2|near|2.8000000000000003 leaves [1,-5]"
+   ]
+  },
+  {
+   "key": "kuchingTree|-118.80,-0.45,-283.10",
+   "id": "kuchingTree",
+   "at": [
+    -118.8,
+    -0.45,
+    -283.1
+   ],
+   "tris": 25584,
+   "max": 292,
+   "where": "left window yaw -30",
+   "size": [
+    15.40704345703125,
+    13.624719977378845,
+    15.623687744140625
+   ],
+   "names": [
+    "kuchingTree|2|near|2.8000000000000003 branches [-2,-5]",
+    "kuchingTree|2|near|2.8000000000000003 leaves [-2,-5]"
+   ]
+  }
+ ]
+}

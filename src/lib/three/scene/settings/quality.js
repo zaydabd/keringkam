@@ -91,6 +91,9 @@ export const OPTIONS = {
   // The far Kuching trees with blob crowns (vegetation/farTree.js), behind the shore row: off
   // hides them in the view and the river (the user, 2026-12-09; on by default).
   blobTrees: { label: 'Blob trees', values: { off: 'Off', on: 'On' }, live: true },
+  // The trees and bushes never seen from inside the house (riverside/hiddenPlants.js): on leaves
+  // them out of the view; their reflections stay (the user, 2026-12-14: "make this a on off button").
+  hiddenTrees: { label: 'Remove hidden trees', values: { off: 'Off', on: 'On' }, live: true },
 };
 
 /**
@@ -131,9 +134,9 @@ export const SLIDERS = {
  * of the sharpness at 2x, measured).
  */
 export const PRESETS = {
-  low: { label: 'Low', resolution: '720p', ao: 'off', shadows: 'low', movingShadows: 'off', outlines: 'off', aa: 'auto', textures: 'low', reflectTrees: 50, reflectGrass: 50, grassDetail: 'low', grassDensity: 50, inkDetail: 100, treeFull: 0, treeFurthest: 0, keptTrees: 50, bushDetail: 50, blobTrees: 'on' },
-  medium: { label: 'Medium', resolution: '1080p', ao: 'half', shadows: 'high', movingShadows: 'on', outlines: 'light', aa: 'auto', textures: 'high', reflectTrees: 100, reflectGrass: 100, grassDetail: 'low', grassDensity: 100, inkDetail: 100, treeFull: 150, treeFurthest: 75, keptTrees: 100, bushDetail: 100, blobTrees: 'on' },
-  high: { label: 'High', resolution: '1080p', ao: 'auto', shadows: 'high', movingShadows: 'on', outlines: 'light', aa: 'auto', textures: 'high', reflectTrees: 100, reflectGrass: 100, grassDetail: 'high', grassDensity: 100, inkDetail: 100, treeFull: TREE_REACH, treeFurthest: 100, keptTrees: 100, bushDetail: 100, blobTrees: 'on' },
+  low: { label: 'Low', resolution: '720p', ao: 'off', shadows: 'low', movingShadows: 'off', outlines: 'off', aa: 'auto', textures: 'low', reflectTrees: 50, reflectGrass: 50, grassDetail: 'low', grassDensity: 50, inkDetail: 100, treeFull: 0, treeFurthest: 0, keptTrees: 50, bushDetail: 50, blobTrees: 'on', hiddenTrees: 'on' },
+  medium: { label: 'Medium', resolution: '1080p', ao: 'half', shadows: 'high', movingShadows: 'on', outlines: 'light', aa: 'auto', textures: 'high', reflectTrees: 100, reflectGrass: 100, grassDetail: 'low', grassDensity: 100, inkDetail: 100, treeFull: 150, treeFurthest: 75, keptTrees: 100, bushDetail: 100, blobTrees: 'on', hiddenTrees: 'on' },
+  high: { label: 'High', resolution: '1080p', ao: 'auto', shadows: 'high', movingShadows: 'on', outlines: 'light', aa: 'auto', textures: 'high', reflectTrees: 100, reflectGrass: 100, grassDetail: 'high', grassDensity: 100, inkDetail: 100, treeFull: TREE_REACH, treeFurthest: 100, keptTrees: 100, bushDetail: 100, blobTrees: 'on', hiddenTrees: 'on' },
 };
 export const DEFAULT_PRESET = 'high';
 

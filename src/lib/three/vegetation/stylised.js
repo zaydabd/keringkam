@@ -141,8 +141,10 @@ function copiesOf(entries, eye) {
  * for the near copies of the plants in `ids` and `bushes` that take a `detail` (setTrees, below):
  * the trees by their distance (the ones `nearAlways` forced too), the ones `keep` names at one
  * detail of their own (`kept`), the bushes at theirs.
+ * `hidden` ([[plant id, x, z]], or null): the copies standing there (within 5 cm) that setHidden
+ * leaves out of the view; their mirror copies stay.
  */
-export function buildFloraStylised(entries, { eye = null, layer, potColour = 'white', shadow = null, chunk = 0, nearAlways = null, trees = null } = {}) {
+export function buildFloraStylised(entries, { eye = null, layer, potColour = 'white', shadow = null, chunk = 0, nearAlways = null, trees = null, hidden = null } = {}) {
   const root = new THREE.Group();
   root.name = 'flora-stylised';
   if (shadow) labelShadow(root, shadow);
@@ -187,8 +189,12 @@ export function buildFloraStylised(entries, { eye = null, layer, potColour = 'wh
   const mirrorMeshes = [];
   const blobMeshes = []; // the far Kuching trees' meshes, the view's and the mirror's (setBlobs)
   let blobsOn = true;
-  // The tree falloff's meshes (setTrees): { mesh, model, part, copies, levels }.
+  // The tree falloff's meshes (setTrees): { mesh, model, part, copies, levels, rec }.
   const treeMeshes = [];
+  // Every view mesh (setHidden): { mesh, copies, ends, gone, full, cut, twin, both }. `gone`: which
+  // copies setHidden leaves out; `full` the geometry with every copy, `cut` without those.
+  const viewRecs = [];
+  const isHidden = (c) => !!hidden?.some(([id, x, z]) => id === c.plant.id && Math.abs(c.at[0] - x) < 0.05 && Math.abs(c.at[2] - z) < 0.05);
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), rot = new THREE.Matrix3();
   // One copy of a model's part, placed and sized (`top`: the model's height, from its full detail).
   const bakeCopy = (c, part, id, top) => {
@@ -256,8 +262,10 @@ export function buildFloraStylised(entries, { eye = null, layer, potColour = 'wh
       }
       else if (shows === 'both' && layer != null) mesh.layers.enable(layer);
       if (isBlob(key)) blobMeshes.push({ mesh, mirror: shows === 'mirror' });
+      const rec = shows === 'mirror' ? null : { mesh, copies, ends, gone: copies.map(isHidden), full: geometry, cut: null, twin: null, both: shows === 'both' && layer != null };
+      if (rec?.gone.some(Boolean)) viewRecs.push(rec);
       // A tuned tree's view mesh: setTrees bakes its copies again at their detail.
-      if (make && shows !== 'mirror') treeMeshes.push({ mesh, model, part: part.name, copies, levels: copies.map(() => 1) });
+      if (make && shows !== 'mirror') treeMeshes.push({ mesh, model, part: part.name, copies, levels: copies.map(() => 1), rec });
       root.add(mesh);
       disposables.push(geometry);
       stats.triangles += (geometry.index ? geometry.index.count : geometry.attributes.position.count) / 3;
@@ -310,6 +318,60 @@ export function buildFloraStylised(entries, { eye = null, layer, potColour = 'wh
     for (const p of placed) if (p.blob) p.hidden = !on;
     return true;
   };
+  /**
+   * The Graphics panel's Hidden trees (quality.js): on, the copies `hidden` names are left out of
+   * the view (their meshes draw a geometry without them, sharing its vertices); a mesh that also
+   * draws the mirror keeps them there in a mirror-only twin. Returns whether it changed.
+   */
+  let hiddenOn = false;
+  const applyHidden = (rec) => {
+    if (!rec.gone.some(Boolean)) return;
+    if (hiddenOn && !rec.cut) {
+      const { full, ends, gone } = rec;
+      const src = full.index ? full.index.array : null;
+      const Arr = full.attributes.position.count > 65535 ? Uint32Array : Uint16Array;
+      const kept = [], left = [];
+      ends.forEach((end, i) => {
+        for (let k = i ? ends[i - 1] : 0; k < end; k++) (gone[i] ? left : kept).push(src ? src[k] : k);
+      });
+      const part = (list) => {
+        const g = new THREE.BufferGeometry();
+        for (const [name, a] of Object.entries(full.attributes)) g.setAttribute(name, a);
+        g.setIndex(new THREE.BufferAttribute(Arr.from(list), 1));
+        g.boundingSphere = full.boundingSphere.clone();
+        return g;
+      };
+      rec.cut = part(kept);
+      if (rec.both) {
+        rec.twin = new THREE.Mesh(part(left), rec.mesh.material);
+        rec.twin.name = `${rec.mesh.name} (hidden, mirror)`;
+        rec.twin.layers.set(layer);
+        rec.twin.castShadow = false;
+        rec.twin.receiveShadow = rec.mesh.receiveShadow;
+        root.add(rec.twin);
+      }
+    }
+    rec.mesh.geometry = hiddenOn ? rec.cut : rec.full;
+    if (rec.twin) rec.twin.visible = hiddenOn;
+  };
+  // A view mesh's geometry with every copy, baked again (setTrees): the cut one is made again when needed.
+  const replaceFull = (rec, geometry, ends) => {
+    rec.full.dispose();
+    rec.cut?.dispose();
+    if (rec.twin) {
+      rec.twin.removeFromParent();
+      rec.twin.geometry.dispose();
+    }
+    Object.assign(rec, { full: geometry, ends, cut: null, twin: null });
+    rec.mesh.geometry = geometry;
+    applyHidden(rec);
+  };
+  const setHidden = (on) => {
+    if (on === hiddenOn || !hidden) return false;
+    hiddenOn = on;
+    for (const rec of viewRecs) applyHidden(rec);
+    return true;
+  };
   // The tuned copies' distances from `trees.from` (m; the kept trees -1, the bushes -2): the falloff
   // ends at the furthest.
   const from = trees && new THREE.Vector2(...trees.from);
@@ -359,9 +421,8 @@ export function buildFloraStylised(entries, { eye = null, layer, potColour = 'wh
           model.group.traverse((o) => o.isMesh && o.name === t.part && (part ??= o));
           return bakeCopy(c, part, key.split('|')[0], t.model.top);
         });
-        const old = t.mesh.geometry;
-        t.mesh.geometry = merged(baked).geometry;
-        old.dispose();
+        const { geometry, ends } = merged(baked);
+        replaceFull(t.rec, geometry, ends);
         t.levels = levels;
         rebuilt++;
       }
@@ -376,10 +437,14 @@ export function buildFloraStylised(entries, { eye = null, layer, potColour = 'wh
     return { triangles: Math.round(triangles), rebuilt, models: levelModels.size, ms: Math.round(performance.now() - t0) };
   };
   return {
-    group: root, stats, placed, setMirrorAmount, setBlobs, setTrees,
+    group: root, stats, placed, setMirrorAmount, setBlobs, setTrees, setHidden,
     dispose: () => {
       disposables.forEach((d) => d.dispose());
-      for (const t of treeMeshes) t.mesh.geometry.dispose();
+      for (const t of treeMeshes) t.rec.full.dispose();
+      for (const rec of viewRecs) {
+        rec.cut?.dispose();
+        rec.twin?.geometry.dispose();
+      }
       for (const made of levelModels.values()) made.dispose();
     },
   };
