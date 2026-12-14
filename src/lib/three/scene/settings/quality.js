@@ -91,8 +91,9 @@ export const OPTIONS = {
   // The far Kuching trees with blob crowns (vegetation/farTree.js), behind the shore row: off
   // hides them in the view and the river (the user, 2026-12-09; on by default).
   blobTrees: { label: 'Blob trees', values: { off: 'Off', on: 'On' }, live: true },
-  // The trees and bushes never seen from inside the house (riverside/hiddenPlants.js): on leaves
-  // them out of the view; their reflections stay (the user, 2026-12-14: "make this a on off button").
+  // The trees and bushes never seen from inside the house (riverside/hiddenPlants.js) and the
+  // bridge's unseen parts (riverside/bridgeSeen.js): on leaves them out of the view; their
+  // reflections stay (the user, 2026-12-14: "make this a on off button").
   hiddenTrees: { label: 'Remove hidden trees', values: { off: 'Off', on: 'On' }, live: true },
 };
 

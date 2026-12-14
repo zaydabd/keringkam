@@ -339,11 +339,13 @@ export function createRiverside({ gradientMap, seed = 0, fog, haze = OUTSIDE_THE
   // The bridge (bridge.js): the user's model, its own mesh with its painted albedo. Loaded from its
   // file, so it is added after the budget (about 52,000 triangles; stats.bridge once loaded).
   let bridgePending = false;
+  let setBridgeHidden = null; // the bridge's setHidden (bridge.js)
   if (want('bridge')) {
     const splash = { time: water.material.uniforms.uTime, wind: water.material.uniforms.uWindStrength, flow: FLOW.dir, color: water.material.uniforms.uFoam.value.toArray() };
     const bridge = createBridge({ place: S.bridge, water: S.water, bankY: S.ground, material: toon({ side: THREE.DoubleSide }), flagMaterial: toon({ side: THREE.DoubleSide }), painted: !mode, sun, splash });
     disposables.push(bridge);
     group.add(bridge.mesh);
+    setBridgeHidden = bridge.setHidden;
     bridgePending = true;
     bridge.ready
       .then((r) => {
@@ -478,9 +480,14 @@ export function createRiverside({ gradientMap, seed = 0, fog, haze = OUTSIDE_THE
     setTrees(settings) {
       return stylised?.setTrees(settings) ?? null;
     },
-    /** The plants never seen from inside the house (hiddenPlants.js) left out of the view or not (the Graphics panel's Hidden trees). Returns whether that changed. */
+    /**
+     * The plants never seen from inside the house (hiddenPlants.js) and the bridge's unseen triangles
+     * (bridgeSeen.js) left out of the view or not (the Graphics panel's Remove hidden trees). Returns whether that changed.
+     */
     setHidden(on) {
-      return stylised?.setHidden(on) ?? false;
+      const plants = stylised?.setHidden(on) ?? false;
+      const bridge = setBridgeHidden?.(on) ?? false;
+      return plants || bridge;
     },
     /** The far Kuching trees (blob crowns) shown or not (the Graphics panel's Blob trees). Returns whether that changed. */
     setBlobs(on) {

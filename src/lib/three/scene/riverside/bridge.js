@@ -29,6 +29,7 @@ import { rgb } from '../world/site.js';
 import { sub, cross } from '../../../utils/vec3.js';
 import { BRIDGE, bridgePoint, bridgePiers, inRiver } from './bridgePlace.js';
 import { labelWind } from '../../windLabel.js';
+import { BRIDGE_SEEN } from './bridgeSeen.js';
 
 export { BRIDGE, bridgePoint, bridgePiers, inRiver };
 
@@ -432,6 +433,38 @@ export function createBridge({ place, water, bankY, material, flagMaterial = nul
   // nothing is built, so no geometry is made after dispose() has freed the rest.
   const abort = new AbortController();
   let disposed = false;
+  // setHidden: the view's meshes without the triangles never seen from the house (bridgeSeen.js);
+  // the whole bridge stays in the mirror, in a mirror-only twin. { mesh, full, cut, twin }.
+  let hiddenOn = false;
+  let cuts = [];
+  const cutOf = (mesh) => {
+    const data = BRIDGE_SEEN[mesh.name];
+    const full = mesh.geometry;
+    const n = full.attributes.position.count;
+    if (!data || data.triangles !== n / 3) return null; // another model than the one measured: left whole
+    const index = [];
+    for (let i = 0; i < data.seen.length; i += 2) for (let t = data.seen[i]; t < data.seen[i] + data.seen[i + 1]; t++) index.push(t * 3, t * 3 + 1, t * 3 + 2);
+    const cut = new THREE.BufferGeometry();
+    for (const [name, a] of Object.entries(full.attributes)) cut.setAttribute(name, a);
+    cut.setIndex(new (n > 65535 ? THREE.Uint32BufferAttribute : THREE.Uint16BufferAttribute)(index, 1));
+    cut.boundingSphere = full.boundingSphere.clone();
+    const twin = new THREE.Mesh(full, mesh.material);
+    twin.name = `${mesh.name} (mirror)`;
+    twin.layers.set(MIRROR_LAYER);
+    twin.castShadow = false;
+    twin.receiveShadow = mesh.receiveShadow;
+    twin.visible = false;
+    group.add(twin);
+    return { mesh, full, cut, twin };
+  };
+  const applyHidden = () => {
+    for (const c of cuts) {
+      c.mesh.geometry = hiddenOn ? c.cut : c.full;
+      if (hiddenOn) c.mesh.layers.disable(MIRROR_LAYER);
+      else c.mesh.layers.enable(MIRROR_LAYER);
+      c.twin.visible = hiddenOn;
+    }
+  };
   const ready = fetch(modelUrl, { signal: abort.signal })
     .then((r) => {
       if (!r.ok) throw new Error(`bridge model: ${r.status}`);
@@ -448,6 +481,8 @@ export function createBridge({ place, water, bankY, material, flagMaterial = nul
       };
       set(inked, bridgeGeometry(parts, at, colors, INKED));
       set(soft, bridgeGeometry(parts, at, colors, SOFT));
+      cuts = [inked, soft].map(cutOf).filter(Boolean);
+      applyHidden();
       const footprints = pierFootprints(parts, place);
       let splashCount = 0;
       if (splashes) {
@@ -478,9 +513,20 @@ export function createBridge({ place, water, bankY, material, flagMaterial = nul
   return {
     mesh: group,
     ready,
+    /** The Graphics panel's Remove hidden trees: on, the triangles never seen from the house are left out of the view (bridgeSeen.js). Returns whether it changed. */
+    setHidden(on) {
+      if (on === hiddenOn) return false;
+      hiddenOn = on;
+      applyHidden();
+      return cuts.length > 0;
+    },
     dispose() {
       disposed = true;
       abort.abort();
+      for (const c of cuts) {
+        c.mesh.geometry = c.full;
+        c.cut.dispose();
+      }
       splashMat?.dispose();
       lineMaterial.dispose();
       lines.geometry.dispose();
