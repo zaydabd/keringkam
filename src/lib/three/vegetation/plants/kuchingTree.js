@@ -17,13 +17,15 @@ export const plant = {
   // `leaves`: a factor on the near crown's leaf clumps (radius and card size). `variant`: force a design.
   // `lite`: the near tree with fewer triangles, for the river's reflection (tree.js LITE);
   // `detail` (0..1): the steps between (tree.js createTree, the Graphics panel's tree falloff).
+  // `branchPx`: the branches by their size on screen (tree.js BRANCH_PX, the panel's Branch detail).
   lite: true,
-  create: ({ seed = 1, lod = 'near', leaves = 1, variant, lite = false, detail } = {}) => {
+  branchPx: true,
+  create: ({ seed = 1, lod = 'near', leaves = 1, variant, lite = false, detail, branchPx } = {}) => {
     const name = variant && TREE_STUDIES[variant] ? variant : DESIGN_BY_SEED[(seed - 1) % DESIGN_BY_SEED.length];
     const base = TREE_STUDIES[name];
     const F = base.foliage;
     const species = leaves === 1 ? base : { ...base, foliage: { ...F, radius: F.radius * leaves, card: F.card * leaves } };
-    const tree = lod === 'far' ? createFar(seed, base) : createTree({ seed, kind: name, species, lite, detail });
+    const tree = lod === 'far' ? createFar(seed, base) : createTree({ seed, kind: name, species, lite, detail, branchPx });
     tree.group.name = `${name} (${lod})`;
     tree.stats.kind = name;
     tree.stats.lod = lod;

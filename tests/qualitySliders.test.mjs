@@ -37,6 +37,8 @@ test('tree settings: High draws every tree full, with the blob trees; values are
   assert.equal(high.blobTrees, 'on');
   assert.equal(high.keptTrees, 100);
   assert.equal(high.bushDetail, 100);
+  assert.equal(high.branchDetail, 0); // the Kuching trees' branches by their size on screen (the user, 2026-12-15)
+  assert.equal(normalise({ branchDetail: 47 }).branchDetail, 50);
   assert.equal(high.inkDetail, 100);
   assert.equal(normalise({ treeFurthest: -5 }).treeFurthest, 0);
   assert.equal(normalise({ treeFull: 9999 }).treeFull, TREE_REACH);

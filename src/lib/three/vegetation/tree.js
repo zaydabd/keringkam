@@ -504,7 +504,7 @@ export function clumpCentres(branches, species) {
 
 /**
  * Writes the branches as tubes into `writer` with the species' bark colours; UVs scaled for its
- * bark pattern. `radial(level)` overrides the sides per level. Returns the triangle count.
+ * bark pattern. `radial(level, branch)` overrides the sides per level (or per branch). Returns the triangle count.
  */
 export function writeBranches(writer, branches, species, { radial } = {}) {
   const pattern = species.barkPattern ?? 'plates';
@@ -524,7 +524,7 @@ export function writeBranches(writer, branches, species, { radial } = {}) {
         }
       : undefined;
     tris += addTube(writer, b.points, b.radii, {
-      radial: radial ? radial(b.level) : spec.radial,
+      radial: radial ? radial(b.level, b) : spec.radial,
       colorAt: (v, u, t) => species.bark(v, u, t, b.level),
       closeStart: b.level === 0,
       uRepeat: barkRepeat(pattern, b.radii[Math.min(b.radii.length - 1, 2)]),
@@ -552,9 +552,19 @@ export function writeBranches(writer, branches, species, { radial } = {}) {
  * DETAIL_STEPS.thinner they keep every third ring and lose the level under the twigs too.
  */
 export const LITE = { sides: 0.25, minSides: 3, card: 2.2 };
+/**
+ * `branchPx` ({ perM, amount }, or null): the branches by their size on screen, for the Graphics
+ * panel's Branch detail (vegetation/stylised.js setTrees); the leaves are not touched. `perM`: the
+ * pixels a metre covers where the copy stands (BRANCH_PX.perMAt1m / distance), `amount` (0..1): 0
+ * changes nothing, 1 the most. At `amount` 1 a limb thinner than BRANCH_PX.cut px is left out (with
+ * what grows on it: the twigs, inside the leaf clumps), one thinner than BRANCH_PX.rings px keeps
+ * every other ring, and each limb gets about one side per BRANCH_PX.side px round it (at least
+ * LITE.minSides, at most its own); lower amounts scale the three. Design choices (2026-12-15).
+ */
+export const BRANCH_PX = { perMAt1m: 1060, cut: 2, rings: 6, side: 3 }; // perMAt1m: 1080 px over the window shot's 54° (stage/shots.js)
 export const DETAIL_STEPS = { rings: 0.7, halfRings: 0.3, twigs: 0.4, thinner: -0.5 };
 const LOWEST = { cards: 12, card: 2, sides: 0.5 }; // at detail -1, against the lite tree (LITE)
-export function createTree({ seed = 1, kind = 'birch', species: given = TREE_SPECIES[kind], lite = false, detail = lite ? 0 : 1 } = {}) {
+export function createTree({ seed = 1, kind = 'birch', species: given = TREE_SPECIES[kind], lite = false, detail = lite ? 0 : 1, branchPx = null } = {}) {
   const t = Math.min(1, Math.max(-1, detail));
   const u = Math.max(0, -t); // how far below the lite tree
   const cardGrow = t >= 0 ? 1 + (LITE.card - 1) * (1 - t) : LITE.card * (1 + (LOWEST.card - 1) * u);
@@ -580,10 +590,29 @@ export function createTree({ seed = 1, kind = 'birch', species: given = TREE_SPE
     br.points = br.points.filter(keep);
     br.radii = br.radii.filter(keep);
   }
-  const radial = t < 1 ? (level) => Math.max(LITE.minSides, Math.round(species.levels[level].radial * sides)) : undefined;
+  const byLevel = t < 1 ? (level) => Math.max(LITE.minSides, Math.round(species.levels[level].radial * sides)) : (level) => species.levels[level].radial;
   const finest = species.levels.length - 1;
   const cut = t < DETAIL_STEPS.thinner && finest >= 3 ? finest - 1 : t < DETAIL_STEPS.twigs && finest >= 2 ? finest : Infinity;
-  stats.triangles.stems += writeBranches(stems, branches.filter((br) => br.level < cut), species, { radial });
+  let kept = branches.filter((br) => br.level < cut);
+  let radial = t < 1 ? byLevel : undefined;
+  if (branchPx?.amount > 0) {
+    // Branch detail: each limb by its width on screen (BRANCH_PX); the trunk is always drawn.
+    const { perM, amount } = branchPx;
+    const px = new Map(branches.map((br) => [br, 2 * Math.max(...br.radii) * perM]));
+    const gone = new Set();
+    branches.forEach((br, i) => {
+      if (br.level > 0 && (gone.has(br.parent) || px.get(br) < BRANCH_PX.cut * amount)) gone.add(i);
+    });
+    kept = kept.filter((br) => !gone.has(branches.indexOf(br)));
+    for (const br of kept) {
+      if (br.level === 0 || br.points.length <= 3 || px.get(br) >= BRANCH_PX.rings * amount) continue;
+      const keep = (_, i, all) => i % 2 === 0 || i === all.length - 1;
+      br.points = br.points.filter(keep);
+      br.radii = br.radii.filter(keep);
+    }
+    radial = (level, br) => Math.min(byLevel(level), Math.max(LITE.minSides, Math.round((Math.PI * px.get(br)) / (BRANCH_PX.side * amount))));
+  }
+  stats.triangles.stems += writeBranches(stems, kept, species, { radial });
 
   // ---- Foliage, after the branches are final (method: research/CREDITS.md, "Stylised foliage").
   // A few large clumps sit at the ends of the outer twigs; close ones merge. Each clump is a

@@ -1,0 +1,16 @@
+// Before/after of the window view: both frames side by side, then the far bank's trees enlarged.
+// node research/kuching-budget/compare.mjs <before.png> <after.png> <out.png>
+import sharp from 'sharp';
+const [a, b, out] = process.argv.slice(2);
+const crop = { left: 400, top: 470, width: 1160, height: 240 };
+const label = (t, w, h) => Buffer.from(`<svg width="${w}" height="${h}"><rect x="8" y="8" width="${t.length * 13 + 20}" height="34" rx="6" fill="rgba(0,0,0,0.6)"/><text x="18" y="32" font-family="Arial" font-size="22" fill="white">${t}</text></svg>`);
+const full = async (f, t) => sharp(await sharp(f).resize(960, 540).toBuffer()).composite([{ input: label(t, 960, 540), top: 0, left: 0 }]).png().toBuffer();
+const zoom = async (f, t) => sharp(await sharp(f).extract(crop).resize(1920, Math.round(1920 * crop.height / crop.width), { kernel: 'nearest' }).toBuffer()).composite([{ input: label(t, 1920, 397), top: 0, left: 0 }]).png().toBuffer();
+const zh = Math.round(1920 * crop.height / crop.width);
+await sharp({ create: { width: 1920, height: 540 + 2 * zh, channels: 3, background: '#000' } })
+  .composite([
+    { input: await full(a, 'Before: Branch detail 100'), top: 0, left: 0 },
+    { input: await full(b, 'After: Branch detail 0'), top: 0, left: 960 },
+    { input: await zoom(a, 'Before (enlarged)'), top: 540, left: 0 },
+    { input: await zoom(b, 'After (enlarged)'), top: 540 + zh, left: 0 },
+  ]).png().toFile(out);

@@ -106,10 +106,10 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
     inkTrim.set({ amount: q.inkDetail / 100, farCut: OUTLINES[q.outlines]?.farInk === 0 ? INK_FAR : Infinity });
     if (landscape.setBlobs?.(q.blobTrees === 'on')) outside.repaint(); // their painted shadows go with them
     if (landscape.setHidden?.(q.hiddenTrees === 'on')) shadows.redraw(); // the plants no one sees from the house (riverside/hiddenPlants.js)
-    const key = [q.treeFull, q.treeFurthest, q.keptTrees, q.bushDetail].join();
+    const key = [q.treeFull, q.treeFurthest, q.keptTrees, q.bushDetail, q.branchDetail].join();
     if (key === treeKey) return;
     treeKey = key;
-    const drawn = landscape.setTrees?.({ fullUpTo: q.treeFull >= TREE_REACH ? Infinity : q.treeFull, atFurthest: treeDetailOf(q.treeFurthest), kept: treeDetailOf(q.keptTrees), bushes: treeDetailOf(q.bushDetail) });
+    const drawn = landscape.setTrees?.({ fullUpTo: q.treeFull >= TREE_REACH ? Infinity : q.treeFull, atFurthest: treeDetailOf(q.treeFurthest), kept: treeDetailOf(q.keptTrees), bushes: treeDetailOf(q.bushDetail), branches: q.branchDetail / 100 });
     if (!drawn) return;
     shadows.redraw(); // the trees' shadows from their new shapes
     if (debug) console.info('[trees]', JSON.stringify(drawn));

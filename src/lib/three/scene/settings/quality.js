@@ -125,6 +125,11 @@ export const SLIDERS = {
   keptTrees: { label: 'Stair and near trees', min: 0, max: 100, step: 10, release: true, note: (v) => detailNote(v) },
   bushDetail: { label: 'Bush detail', min: 0, max: 100, step: 10, release: true, note: (v) => detailNote(v) },
   treeFurthest: { label: 'Detail at the furthest', min: 0, max: 100, step: 10, release: true, note: (v) => (v === 50 ? "The river's copy at the furthest tree." : v > 0 ? `${v}% at the furthest tree.` : 'The lowest at the furthest tree.') },
+  // The Kuching trees' branches by their size on screen (tree.js BRANCH_PX, vegetation/stylised.js setTrees), the
+  // user's ask (2026-12-15: "make slider for branches then set it to zero"): 100 every branch as
+  // modelled; lower leaves out the limbs and twigs under a pixel or two wide and gives the rest
+  // fewer sides and rings, by their width on screen; 0 the most. The leaves are not touched.
+  branchDetail: { label: 'Branch detail', min: 0, max: 100, step: 10, release: true, note: (v) => (v === 100 ? 'Every branch as modelled.' : v > 0 ? `${v}%: the thinnest branches on screen go.` : 'Only the branches you can see.') },
 };
 
 /**
@@ -135,9 +140,9 @@ export const SLIDERS = {
  * of the sharpness at 2x, measured).
  */
 export const PRESETS = {
-  low: { label: 'Low', resolution: '720p', ao: 'off', shadows: 'low', movingShadows: 'off', outlines: 'off', aa: 'auto', textures: 'low', reflectTrees: 50, reflectGrass: 50, grassDetail: 'low', grassDensity: 50, inkDetail: 100, treeFull: 0, treeFurthest: 0, keptTrees: 50, bushDetail: 50, blobTrees: 'on', hiddenTrees: 'on' },
-  medium: { label: 'Medium', resolution: '1080p', ao: 'half', shadows: 'high', movingShadows: 'on', outlines: 'light', aa: 'auto', textures: 'high', reflectTrees: 100, reflectGrass: 100, grassDetail: 'low', grassDensity: 100, inkDetail: 100, treeFull: 150, treeFurthest: 75, keptTrees: 100, bushDetail: 100, blobTrees: 'on', hiddenTrees: 'on' },
-  high: { label: 'High', resolution: '1080p', ao: 'auto', shadows: 'high', movingShadows: 'on', outlines: 'light', aa: 'auto', textures: 'high', reflectTrees: 100, reflectGrass: 100, grassDetail: 'high', grassDensity: 100, inkDetail: 100, treeFull: TREE_REACH, treeFurthest: 100, keptTrees: 100, bushDetail: 100, blobTrees: 'on', hiddenTrees: 'on' },
+  low: { label: 'Low', resolution: '720p', ao: 'off', shadows: 'low', movingShadows: 'off', outlines: 'off', aa: 'auto', textures: 'low', reflectTrees: 50, reflectGrass: 50, grassDetail: 'low', grassDensity: 50, inkDetail: 100, treeFull: 0, treeFurthest: 0, keptTrees: 50, bushDetail: 50, branchDetail: 0, blobTrees: 'on', hiddenTrees: 'on' },
+  medium: { label: 'Medium', resolution: '1080p', ao: 'half', shadows: 'high', movingShadows: 'on', outlines: 'light', aa: 'auto', textures: 'high', reflectTrees: 100, reflectGrass: 100, grassDetail: 'low', grassDensity: 100, inkDetail: 100, treeFull: 150, treeFurthest: 75, keptTrees: 100, bushDetail: 100, branchDetail: 0, blobTrees: 'on', hiddenTrees: 'on' },
+  high: { label: 'High', resolution: '1080p', ao: 'auto', shadows: 'high', movingShadows: 'on', outlines: 'light', aa: 'auto', textures: 'high', reflectTrees: 100, reflectGrass: 100, grassDetail: 'high', grassDensity: 100, inkDetail: 100, treeFull: TREE_REACH, treeFurthest: 100, keptTrees: 100, bushDetail: 100, branchDetail: 0, blobTrees: 'on', hiddenTrees: 'on' },
 };
 export const DEFAULT_PRESET = 'high';
 

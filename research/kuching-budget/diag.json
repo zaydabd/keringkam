@@ -1,0 +1,2164 @@
+{
+ "list": [
+  {
+   "at": [
+    -223.24884033203125,
+    -346.2958984375
+   ],
+   "seed": 1,
+   "lod": "far",
+   "name": "kuchingTree|1|far|2",
+   "branches": 398,
+   "leaves": 0,
+   "crown": 3680,
+   "d": 408
+  },
+  {
+   "at": [
+    -137.55941772460938,
+    -324.1922302246094
+   ],
+   "seed": 1,
+   "lod": "far",
+   "name": "kuchingTree|1|far|2",
+   "branches": 398,
+   "leaves": 0,
+   "crown": 3680,
+   "d": 348
+  },
+  {
+   "at": [
+    -140.79592895507812,
+    -299.62322998046875
+   ],
+   "seed": 1,
+   "lod": "far",
+   "name": "kuchingTree|1|far|2",
+   "branches": 398,
+   "leaves": 0,
+   "crown": 3680,
+   "d": 327
+  },
+  {
+   "at": [
+    -201.50303649902344,
+    -362.639892578125
+   ],
+   "seed": 1,
+   "lod": "far",
+   "name": "kuchingTree|1|far|2",
+   "branches": 398,
+   "leaves": 0,
+   "crown": 3680,
+   "d": 411
+  },
+  {
+   "at": [
+    -189.69427490234375,
+    -351.9040222167969
+   ],
+   "seed": 2,
+   "lod": "far",
+   "name": "kuchingTree|2|far|2",
+   "branches": 1115,
+   "leaves": 0,
+   "crown": 2720,
+   "d": 395
+  },
+  {
+   "at": [
+    -124.98892974853516,
+    -314.32379150390625
+   ],
+   "seed": 2,
+   "lod": "far",
+   "name": "kuchingTree|2|far|2",
+   "branches": 1115,
+   "leaves": 0,
+   "crown": 2720,
+   "d": 334
+  },
+  {
+   "at": [
+    -211.1705322265625,
+    -337.96142578125
+   ],
+   "seed": 3,
+   "lod": "near",
+   "name": "kuchingTree|3|near|2|tabebuiaDense",
+   "branches": 32975,
+   "leaves": 2424,
+   "crown": 0,
+   "d": 394
+  },
+  {
+   "at": [
+    -167.89871215820312,
+    -360.49810791015625
+   ],
+   "seed": 3,
+   "lod": "near",
+   "name": "kuchingTree|3|near|2|tabebuiaDense",
+   "branches": 32975,
+   "leaves": 2424,
+   "crown": 0,
+   "d": 393
+  },
+  {
+   "at": [
+    -98.22300720214844,
+    -328.9541015625
+   ],
+   "seed": 3,
+   "lod": "near",
+   "name": "kuchingTree|3|near|2|tabebuiaDense",
+   "branches": 32975,
+   "leaves": 2424,
+   "crown": 0,
+   "d": 339
+  },
+  {
+   "at": [
+    -189.514404296875,
+    -333.3529052734375
+   ],
+   "seed": 4,
+   "lod": "far",
+   "name": "kuchingTree|4|far|2",
+   "branches": 398,
+   "leaves": 0,
+   "crown": 3440,
+   "d": 379
+  },
+  {
+   "at": [
+    -162.6745147705078,
+    -339.6054992675781
+   ],
+   "seed": 4,
+   "lod": "far",
+   "name": "kuchingTree|4|far|2",
+   "branches": 398,
+   "leaves": 0,
+   "crown": 3440,
+   "d": 372
+  },
+  {
+   "at": [
+    -190.48643493652344,
+    -321.1664123535156
+   ],
+   "seed": 5,
+   "lod": "far",
+   "name": "kuchingTree|5|far|2",
+   "branches": 1144,
+   "leaves": 0,
+   "crown": 2480,
+   "d": 369
+  },
+  {
+   "at": [
+    -139.8982391357422,
+    -350.3987121582031
+   ],
+   "seed": 5,
+   "lod": "far",
+   "name": "kuchingTree|5|far|2",
+   "branches": 1144,
+   "leaves": 0,
+   "crown": 2480,
+   "d": 373
+  },
+  {
+   "at": [
+    -126.60320281982422,
+    -291.06439208984375
+   ],
+   "seed": 2,
+   "lod": "far",
+   "name": "kuchingTree|2|far|1.75",
+   "branches": 1115,
+   "leaves": 0,
+   "crown": 2720,
+   "d": 313
+  },
+  {
+   "at": [
+    -86.3623046875,
+    -267.4212646484375
+   ],
+   "seed": 2,
+   "lod": "far",
+   "name": "kuchingTree|2|far|1.75",
+   "branches": 1115,
+   "leaves": 0,
+   "crown": 2720,
+   "d": 276
+  },
+  {
+   "at": [
+    -59.290191650390625,
+    -281.09271240234375
+   ],
+   "seed": 2,
+   "lod": "far",
+   "name": "kuchingTree|2|far|1.75",
+   "branches": 1115,
+   "leaves": 0,
+   "crown": 2720,
+   "d": 283
+  },
+  {
+   "at": [
+    -119.42391967773438,
+    -293.3517150878906
+   ],
+   "seed": 3,
+   "lod": "near",
+   "name": "kuchingTree|3|near|1.75|tabebuiaDense",
+   "branches": 32975,
+   "leaves": 2424,
+   "crown": 0,
+   "d": 312
+  },
+  {
+   "at": [
+    -113.72187042236328,
+    -292.75
+   ],
+   "seed": 4,
+   "lod": "far",
+   "name": "kuchingTree|4|far|1.75",
+   "branches": 398,
+   "leaves": 0,
+   "crown": 3440,
+   "d": 310
+  },
+  {
+   "at": [
+    -99.5445556640625,
+    -304.2407531738281
+   ],
+   "seed": 4,
+   "lod": "far",
+   "name": "kuchingTree|4|far|1.75",
+   "branches": 398,
+   "leaves": 0,
+   "crown": 3440,
+   "d": 316
+  },
+  {
+   "at": [
+    -86.02820587158203,
+    -292.4912414550781
+   ],
+   "seed": 5,
+   "lod": "far",
+   "name": "kuchingTree|5|far|1.75",
+   "branches": 1144,
+   "leaves": 0,
+   "crown": 2480,
+   "d": 300
+  },
+  {
+   "at": [
+    -90.59051513671875,
+    -274.32208251953125
+   ],
+   "seed": 1,
+   "lod": "far",
+   "name": "kuchingTree|1|far|1.75",
+   "branches": 398,
+   "leaves": 0,
+   "crown": 3680,
+   "d": 284
+  },
+  {
+   "at": [
+    -69.87223815917969,
+    -288.7814636230469
+   ],
+   "seed": 1,
+   "lod": "far",
+   "name": "kuchingTree|1|far|1.75",
+   "branches": 398,
+   "leaves": 0,
+   "crown": 3680,
+   "d": 293
+  },
+  {
+   "at": [
+    -75.82230377197266,
+    -269.327880859375
+   ],
+   "seed": 3,
+   "lod": "near",
+   "name": "kuchingTree|3|near|1.5|tabebuiaDense",
+   "branches": 32975,
+   "leaves": 4410,
+   "crown": 0,
+   "d": 275
+  },
+  {
+   "at": [
+    -48.082889556884766,
+    -269.5204772949219
+   ],
+   "seed": 3,
+   "lod": "near",
+   "name": "kuchingTree|3|near|1.5|tabebuiaDense",
+   "branches": 32975,
+   "leaves": 4410,
+   "crown": 0,
+   "d": 269
+  },
+  {
+   "at": [
+    -69.86917877197266,
+    -265.3636474609375
+   ],
+   "seed": 4,
+   "lod": "far",
+   "name": "kuchingTree|4|far|1.5",
+   "branches": 398,
+   "leaves": 0,
+   "crown": 3440,
+   "d": 270
+  },
+  {
+   "at": [
+    -35.522911071777344,
+    -260.85687255859375
+   ],
+   "seed": 4,
+   "lod": "far",
+   "name": "kuchingTree|4|far|1.5",
+   "branches": 398,
+   "leaves": 0,
+   "crown": 3440,
+   "d": 259
+  },
+  {
+   "at": [
+    -60.576995849609375,
+    -243.12838745117188
+   ],
+   "seed": 5,
+   "lod": "far",
+   "name": "kuchingTree|5|far|1.5",
+   "branches": 1144,
+   "leaves": 0,
+   "crown": 2480,
+   "d": 246
+  },
+  {
+   "at": [
+    -5.017431735992432,
+    -269.1421813964844
+   ],
+   "seed": 5,
+   "lod": "far",
+   "name": "kuchingTree|5|far|1.5",
+   "branches": 1144,
+   "leaves": 0,
+   "crown": 2480,
+   "d": 265
+  },
+  {
+   "at": [
+    -45.05440139770508,
+    -248.07176208496094
+   ],
+   "seed": 1,
+   "lod": "far",
+   "name": "kuchingTree|1|far|1.5",
+   "branches": 398,
+   "leaves": 0,
+   "crown": 3680,
+   "d": 247
+  },
+  {
+   "at": [
+    -47.16383361816406,
+    -231.0481719970703
+   ],
+   "seed": 2,
+   "lod": "far",
+   "name": "kuchingTree|2|far|1.25",
+   "branches": 1115,
+   "leaves": 0,
+   "crown": 2720,
+   "d": 231
+  },
+  {
+   "at": [
+    20.374582290649414,
+    -213.5961456298828
+   ],
+   "seed": 2,
+   "lod": "far",
+   "name": "kuchingTree|2|far|1.25",
+   "branches": 1115,
+   "leaves": 0,
+   "crown": 2720,
+   "d": 210
+  },
+  {
+   "at": [
+    -60.1900520324707,
+    -216.82627868652344
+   ],
+   "seed": 2,
+   "lod": "far",
+   "name": "kuchingTree|2|far|1.25",
+   "branches": 1115,
+   "leaves": 0,
+   "crown": 2720,
+   "d": 220
+  },
+  {
+   "at": [
+    -47.51053237915039,
+    -205.68385314941406
+   ],
+   "seed": 3,
+   "lod": "near",
+   "name": "kuchingTree|3|near|1.25|tabebuiaDense",
+   "branches": 32975,
+   "leaves": 5030,
+   "crown": 0,
+   "d": 206
+  },
+  {
+   "at": [
+    -16.63271713256836,
+    -209.24374389648438
+   ],
+   "seed": 4,
+   "lod": "far",
+   "name": "kuchingTree|4|far|1.25",
+   "branches": 398,
+   "leaves": 0,
+   "crown": 3440,
+   "d": 205
+  },
+  {
+   "at": [
+    -4.910620212554932,
+    -199.67550659179688
+   ],
+   "seed": 5,
+   "lod": "far",
+   "name": "kuchingTree|5|far|1.25",
+   "branches": 1144,
+   "leaves": 0,
+   "crown": 2480,
+   "d": 195
+  },
+  {
+   "at": [
+    8.227825164794922,
+    -192.11048889160156
+   ],
+   "seed": 1,
+   "lod": "far",
+   "name": "kuchingTree|1|far|1",
+   "branches": 398,
+   "leaves": 0,
+   "crown": 3680,
+   "d": 188
+  },
+  {
+   "at": [
+    16.19764518737793,
+    -167.01966857910156
+   ],
+   "seed": 2,
+   "lod": "far",
+   "name": "kuchingTree|2|far|1",
+   "branches": 1115,
+   "leaves": 0,
+   "crown": 2720,
+   "d": 163
+  },
+  {
+   "at": [
+    30.90223503112793,
+    -155.27455139160156
+   ],
+   "seed": 3,
+   "lod": "near",
+   "name": "kuchingTree|3|near|0.65|tabebuiaDense",
+   "branches": 32975,
+   "leaves": 17294,
+   "crown": 0,
+   "d": 154
+  },
+  {
+   "at": [
+    -5.662745475769043,
+    -230.52647399902344
+   ],
+   "seed": 1,
+   "lod": "far",
+   "name": "kuchingTree|1|far|1.25",
+   "branches": 398,
+   "leaves": 0,
+   "crown": 3680,
+   "d": 226
+  },
+  {
+   "at": [
+    23.405162811279297,
+    -184.261962890625
+   ],
+   "seed": 3,
+   "lod": "near",
+   "name": "kuchingTree|3|near|1|tabebuiaDense",
+   "branches": 32975,
+   "leaves": 8398,
+   "crown": 0,
+   "d": 181
+  },
+  {
+   "at": [
+    -8,
+    -10.300000190734863
+   ],
+   "seed": 3,
+   "lod": "near",
+   "name": "kuchingTree|3|near|1|tabebuiaDense",
+   "branches": 32975,
+   "leaves": 8398,
+   "crown": 0,
+   "d": 9
+  },
+  {
+   "at": [
+    -34.5519905090332,
+    -190.95846557617188
+   ],
+   "seed": 4,
+   "lod": "far",
+   "name": "kuchingTree|4|far|1",
+   "branches": 398,
+   "leaves": 0,
+   "crown": 3440,
+   "d": 189
+  },
+  {
+   "at": [
+    -21.935415267944336,
+    -171.45481872558594
+   ],
+   "seed": 5,
+   "lod": "far",
+   "name": "kuchingTree|5|far|1",
+   "branches": 1144,
+   "leaves": 0,
+   "crown": 2480,
+   "d": 168
+  },
+  {
+   "at": [
+    15.163783073425293,
+    -127.30668640136719
+   ],
+   "seed": 1,
+   "lod": "near",
+   "name": "kuchingTree|1|near|0.65",
+   "branches": 8500,
+   "leaves": 26048,
+   "crown": 0,
+   "d": 124
+  },
+  {
+   "at": [
+    25.34073257446289,
+    -149.48985290527344
+   ],
+   "seed": 1,
+   "lod": "near",
+   "name": "kuchingTree|1|near|0.65",
+   "branches": 8500,
+   "leaves": 26048,
+   "crown": 0,
+   "d": 147
+  },
+  {
+   "at": [
+    15.89054012298584,
+    -135.70709228515625
+   ],
+   "seed": 1,
+   "lod": "near",
+   "name": "kuchingTree|1|near|1.6",
+   "branches": 8500,
+   "leaves": 8772,
+   "crown": 0,
+   "d": 132
+  },
+  {
+   "at": [
+    10.426774024963379,
+    -123.77301025390625
+   ],
+   "seed": 1,
+   "lod": "near",
+   "name": "kuchingTree|1|near|1.6",
+   "branches": 8500,
+   "leaves": 8772,
+   "crown": 0,
+   "d": 120
+  },
+  {
+   "at": [
+    -7.239222526550293,
+    -155.0190887451172
+   ],
+   "seed": 1,
+   "lod": "near",
+   "name": "kuchingTree|1|near|1.6",
+   "branches": 8500,
+   "leaves": 8772,
+   "crown": 0,
+   "d": 151
+  },
+  {
+   "at": [
+    37.7086296081543,
+    -81.71663665771484
+   ],
+   "seed": 1,
+   "lod": "near",
+   "name": "kuchingTree|1|near|1.6",
+   "branches": 8500,
+   "leaves": 8772,
+   "crown": 0,
+   "d": 86
+  },
+  {
+   "at": [
+    53.466514587402344,
+    -66.57779693603516
+   ],
+   "seed": 1,
+   "lod": "near",
+   "name": "kuchingTree|1|near|1.6",
+   "branches": 8500,
+   "leaves": 8772,
+   "crown": 0,
+   "d": 82
+  },
+  {
+   "at": [
+    57.69227600097656,
+    -52.051124572753906
+   ],
+   "seed": 1,
+   "lod": "near",
+   "name": "kuchingTree|1|near|1.6",
+   "branches": 8500,
+   "leaves": 8772,
+   "crown": 0,
+   "d": 75
+  },
+  {
+   "at": [
+    13.899999618530273,
+    -183.60000610351562
+   ],
+   "seed": 1,
+   "lod": "near",
+   "name": "kuchingTree|1|near|1.6",
+   "branches": 8500,
+   "leaves": 8772,
+   "crown": 0,
+   "d": 180
+  },
+  {
+   "at": [
+    35,
+    -183
+   ],
+   "seed": 1,
+   "lod": "near",
+   "name": "kuchingTree|1|near|1.6",
+   "branches": 8500,
+   "leaves": 8772,
+   "crown": 0,
+   "d": 182
+  },
+  {
+   "at": [
+    96.19999694824219,
+    -72.19999694824219
+   ],
+   "seed": 1,
+   "lod": "near",
+   "name": "kuchingTree|1|near|1.6",
+   "branches": 8500,
+   "leaves": 8772,
+   "crown": 0,
+   "d": 118
+  },
+  {
+   "at": [
+    132.39999389648438,
+    -93.80000305175781
+   ],
+   "seed": 1,
+   "lod": "near",
+   "name": "kuchingTree|1|near|1.6",
+   "branches": 8500,
+   "leaves": 8772,
+   "crown": 0,
+   "d": 160
+  },
+  {
+   "at": [
+    23.387134552001953,
+    -129.85121154785156
+   ],
+   "seed": 4,
+   "lod": "near",
+   "name": "kuchingTree|4|near|1.6",
+   "branches": 8460,
+   "leaves": 9738,
+   "crown": 0,
+   "d": 127
+  },
+  {
+   "at": [
+    20.990596771240234,
+    -141.5082550048828
+   ],
+   "seed": 4,
+   "lod": "near",
+   "name": "kuchingTree|4|near|1.6",
+   "branches": 8460,
+   "leaves": 9738,
+   "crown": 0,
+   "d": 139
+  },
+  {
+   "at": [
+    10.30864143371582,
+    -125.29940795898438
+   ],
+   "seed": 4,
+   "lod": "near",
+   "name": "kuchingTree|4|near|1.6",
+   "branches": 8460,
+   "leaves": 9738,
+   "crown": 0,
+   "d": 121
+  },
+  {
+   "at": [
+    10.890541076660156,
+    -135.7104034423828
+   ],
+   "seed": 4,
+   "lod": "near",
+   "name": "kuchingTree|4|near|1.6",
+   "branches": 8460,
+   "leaves": 9738,
+   "crown": 0,
+   "d": 132
+  },
+  {
+   "at": [
+    -27.49318504333496,
+    -190.08827209472656
+   ],
+   "seed": 4,
+   "lod": "near",
+   "name": "kuchingTree|4|near|1.6",
+   "branches": 8460,
+   "leaves": 9738,
+   "crown": 0,
+   "d": 187
+  },
+  {
+   "at": [
+    -7.6487836837768555,
+    -156.38710021972656
+   ],
+   "seed": 4,
+   "lod": "near",
+   "name": "kuchingTree|4|near|1.6",
+   "branches": 8460,
+   "leaves": 9738,
+   "crown": 0,
+   "d": 152
+  },
+  {
+   "at": [
+    -6.503521919250488,
+    -154.15869140625
+   ],
+   "seed": 4,
+   "lod": "near",
+   "name": "kuchingTree|4|near|1.6",
+   "branches": 8460,
+   "leaves": 9738,
+   "crown": 0,
+   "d": 150
+  },
+  {
+   "at": [
+    41.4866943359375,
+    -74.70243835449219
+   ],
+   "seed": 4,
+   "lod": "near",
+   "name": "kuchingTree|4|near|1.6",
+   "branches": 8460,
+   "leaves": 9738,
+   "crown": 0,
+   "d": 82
+  },
+  {
+   "at": [
+    46.715267181396484,
+    -79.21918487548828
+   ],
+   "seed": 4,
+   "lod": "near",
+   "name": "kuchingTree|4|near|1.6",
+   "branches": 8460,
+   "leaves": 9738,
+   "crown": 0,
+   "d": 88
+  },
+  {
+   "at": [
+    54.75382995605469,
+    -42.13187789916992
+   ],
+   "seed": 4,
+   "lod": "near",
+   "name": "kuchingTree|4|near|1.6",
+   "branches": 8460,
+   "leaves": 9738,
+   "crown": 0,
+   "d": 67
+  },
+  {
+   "at": [
+    91.30000305175781,
+    -67
+   ],
+   "seed": 4,
+   "lod": "near",
+   "name": "kuchingTree|4|near|1.6",
+   "branches": 8460,
+   "leaves": 9738,
+   "crown": 0,
+   "d": 111
+  },
+  {
+   "at": [
+    125,
+    -95.5999984741211
+   ],
+   "seed": 4,
+   "lod": "near",
+   "name": "kuchingTree|4|near|1.6",
+   "branches": 8460,
+   "leaves": 9738,
+   "crown": 0,
+   "d": 155
+  },
+  {
+   "at": [
+    11.974946022033691,
+    -138.9015655517578
+   ],
+   "seed": 4,
+   "lod": "near",
+   "name": "kuchingTree|4|near|0.65",
+   "branches": 8460,
+   "leaves": 27736,
+   "crown": 0,
+   "d": 135
+  },
+  {
+   "at": [
+    27.063793182373047,
+    -137.43649291992188
+   ],
+   "seed": 2,
+   "lod": "near",
+   "name": "kuchingTree|2|near|0.65",
+   "branches": 19064,
+   "leaves": 48056,
+   "crown": 0,
+   "d": 136
+  },
+  {
+   "at": [
+    -226.95030212402344,
+    -323.7800598144531
+   ],
+   "seed": 2,
+   "lod": "near",
+   "name": "kuchingTree|2|near|4.8",
+   "branches": 19064,
+   "leaves": 2096,
+   "crown": 0,
+   "d": 391
+  },
+  {
+   "at": [
+    -220.70382690429688,
+    -320.1946105957031
+   ],
+   "seed": 2,
+   "lod": "near",
+   "name": "kuchingTree|2|near|4.8",
+   "branches": 19064,
+   "leaves": 2096,
+   "crown": 0,
+   "d": 385
+  },
+  {
+   "at": [
+    -208.27001953125,
+    -313.08502197265625
+   ],
+   "seed": 2,
+   "lod": "near",
+   "name": "kuchingTree|2|near|4.8",
+   "branches": 19064,
+   "leaves": 2096,
+   "crown": 0,
+   "d": 372
+  },
+  {
+   "at": [
+    -199.7120361328125,
+    -308.78790283203125
+   ],
+   "seed": 2,
+   "lod": "near",
+   "name": "kuchingTree|2|near|4.8",
+   "branches": 19064,
+   "leaves": 2096,
+   "crown": 0,
+   "d": 364
+  },
+  {
+   "at": [
+    -196.26522827148438,
+    -306.3123474121094
+   ],
+   "seed": 2,
+   "lod": "near",
+   "name": "kuchingTree|2|near|4.8",
+   "branches": 19064,
+   "leaves": 2096,
+   "crown": 0,
+   "d": 360
+  },
+  {
+   "at": [
+    -189.296875,
+    -303.24127197265625
+   ],
+   "seed": 2,
+   "lod": "near",
+   "name": "kuchingTree|2|near|4.8",
+   "branches": 19064,
+   "leaves": 2096,
+   "crown": 0,
+   "d": 353
+  },
+  {
+   "at": [
+    -177.20584106445312,
+    -296.1139221191406
+   ],
+   "seed": 2,
+   "lod": "near",
+   "name": "kuchingTree|2|near|4.8",
+   "branches": 19064,
+   "leaves": 2096,
+   "crown": 0,
+   "d": 341
+  },
+  {
+   "at": [
+    -164.37779235839844,
+    -288.8785400390625
+   ],
+   "seed": 2,
+   "lod": "near",
+   "name": "kuchingTree|2|near|4.8",
+   "branches": 19064,
+   "leaves": 2096,
+   "crown": 0,
+   "d": 328
+  },
+  {
+   "at": [
+    -215.36355590820312,
+    -317.5998840332031
+   ],
+   "seed": 3,
+   "lod": "near",
+   "name": "kuchingTree|3|near|3.2|tabebuiaDense",
+   "branches": 0,
+   "leaves": 1078,
+   "crown": 0,
+   "d": 380
+  },
+  {
+   "at": [
+    -171.5330047607422,
+    -292.9918518066406
+   ],
+   "seed": 4,
+   "lod": "near",
+   "name": "kuchingTree|4|near|3.2",
+   "branches": 8460,
+   "leaves": 3478,
+   "crown": 0,
+   "d": 335
+  },
+  {
+   "at": [
+    -158.8519744873047,
+    -285.1594543457031
+   ],
+   "seed": 1,
+   "lod": "near",
+   "name": "kuchingTree|1|near|3.2",
+   "branches": 8500,
+   "leaves": 3610,
+   "crown": 0,
+   "d": 322
+  },
+  {
+   "at": [
+    -146.0948944091797,
+    -278.3410949707031
+   ],
+   "seed": 4,
+   "lod": "near",
+   "name": "kuchingTree|4|near|2.8000000000000003",
+   "branches": 8460,
+   "leaves": 3676,
+   "crown": 0,
+   "d": 310
+  },
+  {
+   "at": [
+    86.69999694824219,
+    -296.1000061035156
+   ],
+   "seed": 4,
+   "lod": "near",
+   "name": "kuchingTree|4|near|2.8000000000000003",
+   "branches": 8460,
+   "leaves": 3676,
+   "crown": 0,
+   "d": 304
+  },
+  {
+   "at": [
+    82.19999694824219,
+    -302.79998779296875
+   ],
+   "seed": 4,
+   "lod": "near",
+   "name": "kuchingTree|4|near|2.8000000000000003",
+   "branches": 8460,
+   "leaves": 3676,
+   "crown": 0,
+   "d": 309
+  },
+  {
+   "at": [
+    -72.9000015258789,
+    -275.8999938964844
+   ],
+   "seed": 4,
+   "lod": "near",
+   "name": "kuchingTree|4|near|2.8000000000000003",
+   "branches": 8460,
+   "leaves": 3676,
+   "crown": 0,
+   "d": 281
+  },
+  {
+   "at": [
+    -65.80000305175781,
+    -293.6000061035156
+   ],
+   "seed": 4,
+   "lod": "near",
+   "name": "kuchingTree|4|near|2.8000000000000003",
+   "branches": 8460,
+   "leaves": 3676,
+   "crown": 0,
+   "d": 296
+  },
+  {
+   "at": [
+    -139.4023895263672,
+    -274.8237609863281
+   ],
+   "seed": 1,
+   "lod": "near",
+   "name": "kuchingTree|1|near|2.8000000000000003",
+   "branches": 8500,
+   "leaves": 4054,
+   "crown": 0,
+   "d": 304
+  },
+  {
+   "at": [
+    -133.00323486328125,
+    -270.43743896484375
+   ],
+   "seed": 1,
+   "lod": "near",
+   "name": "kuchingTree|1|near|2.8000000000000003",
+   "branches": 8500,
+   "leaves": 4054,
+   "crown": 0,
+   "d": 297
+  },
+  {
+   "at": [
+    -127.4057846069336,
+    -267.61279296875
+   ],
+   "seed": 1,
+   "lod": "near",
+   "name": "kuchingTree|1|near|2.8000000000000003",
+   "branches": 8500,
+   "leaves": 4054,
+   "crown": 0,
+   "d": 292
+  },
+  {
+   "at": [
+    74.9000015258789,
+    -294.3999938964844
+   ],
+   "seed": 1,
+   "lod": "near",
+   "name": "kuchingTree|1|near|2.8000000000000003",
+   "branches": 8500,
+   "leaves": 4054,
+   "crown": 0,
+   "d": 299
+  },
+  {
+   "at": [
+    -70,
+    -282.70001220703125
+   ],
+   "seed": 1,
+   "lod": "near",
+   "name": "kuchingTree|1|near|2.8000000000000003",
+   "branches": 8500,
+   "leaves": 4054,
+   "crown": 0,
+   "d": 287
+  },
+  {
+   "at": [
+    -78.0999984741211,
+    -286.5
+   ],
+   "seed": 1,
+   "lod": "near",
+   "name": "kuchingTree|1|near|2.8000000000000003",
+   "branches": 8500,
+   "leaves": 4054,
+   "crown": 0,
+   "d": 292
+  },
+  {
+   "at": [
+    -80.5,
+    -278.29998779296875
+   ],
+   "seed": 1,
+   "lod": "near",
+   "name": "kuchingTree|1|near|2.8000000000000003",
+   "branches": 8500,
+   "leaves": 4054,
+   "crown": 0,
+   "d": 285
+  },
+  {
+   "at": [
+    -121.8375473022461,
+    -263.7396545410156
+   ],
+   "seed": 3,
+   "lod": "near",
+   "name": "kuchingTree|3|near|2.8000000000000003|tabebuiaDense",
+   "branches": 32975,
+   "leaves": 1462,
+   "crown": 0,
+   "d": 286
+  },
+  {
+   "at": [
+    -115.2293930053711,
+    -259.0413513183594
+   ],
+   "seed": 2,
+   "lod": "near",
+   "name": "kuchingTree|2|near|4.2",
+   "branches": 19064,
+   "leaves": 3296,
+   "crown": 0,
+   "d": 279
+  },
+  {
+   "at": [
+    -108.92074584960938,
+    -255.5485076904297
+   ],
+   "seed": 4,
+   "lod": "near",
+   "name": "kuchingTree|4|near|2.4000000000000004",
+   "branches": 8460,
+   "leaves": 4922,
+   "crown": 0,
+   "d": 273
+  },
+  {
+   "at": [
+    -86.09122467041016,
+    -241.277099609375
+   ],
+   "seed": 4,
+   "lod": "near",
+   "name": "kuchingTree|4|near|2.4000000000000004",
+   "branches": 8460,
+   "leaves": 4922,
+   "crown": 0,
+   "d": 252
+  },
+  {
+   "at": [
+    -38.70000076293945,
+    -236.3000030517578
+   ],
+   "seed": 4,
+   "lod": "near",
+   "name": "kuchingTree|4|near|2.4000000000000004",
+   "branches": 8460,
+   "leaves": 4922,
+   "crown": 0,
+   "d": 235
+  },
+  {
+   "at": [
+    -105.39376831054688,
+    -253.64593505859375
+   ],
+   "seed": 2,
+   "lod": "near",
+   "name": "kuchingTree|2|near|3.5999999999999996",
+   "branches": 19064,
+   "leaves": 3896,
+   "crown": 0,
+   "d": 270
+  },
+  {
+   "at": [
+    -96.3758773803711,
+    -248.01597595214844
+   ],
+   "seed": 2,
+   "lod": "near",
+   "name": "kuchingTree|2|near|3.5999999999999996",
+   "branches": 19064,
+   "leaves": 3896,
+   "crown": 0,
+   "d": 262
+  },
+  {
+   "at": [
+    -70.45552825927734,
+    -230.50946044921875
+   ],
+   "seed": 2,
+   "lod": "near",
+   "name": "kuchingTree|2|near|3.5999999999999996",
+   "branches": 19064,
+   "leaves": 3896,
+   "crown": 0,
+   "d": 236
+  },
+  {
+   "at": [
+    -89.11589050292969,
+    -243.20440673828125
+   ],
+   "seed": 5,
+   "lod": "near",
+   "name": "kuchingTree|5|near|3.75",
+   "branches": 22360,
+   "leaves": 2688,
+   "crown": 0,
+   "d": 255
+  },
+  {
+   "at": [
+    -64.4886245727539,
+    -226.74639892578125
+   ],
+   "seed": 2,
+   "lod": "near",
+   "name": "kuchingTree|2|near|3",
+   "branches": 19064,
+   "leaves": 6520,
+   "crown": 0,
+   "d": 231
+  },
+  {
+   "at": [
+    -50.25615310668945,
+    -215.14727783203125
+   ],
+   "seed": 2,
+   "lod": "near",
+   "name": "kuchingTree|2|near|3",
+   "branches": 19064,
+   "leaves": 6520,
+   "crown": 0,
+   "d": 216
+  },
+  {
+   "at": [
+    -45.14399719238281,
+    -209.92166137695312
+   ],
+   "seed": 2,
+   "lod": "near",
+   "name": "kuchingTree|2|near|3",
+   "branches": 19064,
+   "leaves": 6520,
+   "crown": 0,
+   "d": 210
+  },
+  {
+   "at": [
+    -38.046409606933594,
+    -203.13482666015625
+   ],
+   "seed": 1,
+   "lod": "near",
+   "name": "kuchingTree|1|near|2",
+   "branches": 8500,
+   "leaves": 6338,
+   "crown": 0,
+   "d": 202
+  },
+  {
+   "at": [
+    -23.953449249267578,
+    -184.5663299560547
+   ],
+   "seed": 3,
+   "lod": "near",
+   "name": "kuchingTree|3|near|1.6|tabebuiaDense",
+   "branches": 32975,
+   "leaves": 3586,
+   "crown": 0,
+   "d": 181
+  },
+  {
+   "at": [
+    51.85019302368164,
+    -49.862281799316406
+   ],
+   "seed": 2,
+   "lod": "near",
+   "name": "kuchingTree|2|near|2.4",
+   "branches": 19064,
+   "leaves": 8050,
+   "crown": 0,
+   "d": 69
+  },
+  {
+   "at": [
+    58.90485763549805,
+    -29.666202545166016
+   ],
+   "seed": 2,
+   "lod": "near",
+   "name": "kuchingTree|2|near|2.4",
+   "branches": 19064,
+   "leaves": 8050,
+   "crown": 0,
+   "d": 64
+  },
+  {
+   "at": [
+    61.435054779052734,
+    -22.585195541381836
+   ],
+   "seed": 2,
+   "lod": "near",
+   "name": "kuchingTree|2|near|2.4",
+   "branches": 19064,
+   "leaves": 8050,
+   "crown": 0,
+   "d": 64
+  },
+  {
+   "at": [
+    69.69239044189453,
+    -4.852319717407227
+   ],
+   "seed": 2,
+   "lod": "near",
+   "name": "kuchingTree|2|near|2.4",
+   "branches": 19064,
+   "leaves": 8050,
+   "crown": 0,
+   "d": 70
+  },
+  {
+   "at": [
+    61.71870040893555,
+    -41.162811279296875
+   ],
+   "seed": 2,
+   "lod": "near",
+   "name": "kuchingTree|2|near|2.4",
+   "branches": 19064,
+   "leaves": 8050,
+   "crown": 0,
+   "d": 72
+  },
+  {
+   "at": [
+    68.08509826660156,
+    -25.743844985961914
+   ],
+   "seed": 2,
+   "lod": "near",
+   "name": "kuchingTree|2|near|2.4",
+   "branches": 19064,
+   "leaves": 8050,
+   "crown": 0,
+   "d": 72
+  },
+  {
+   "at": [
+    77.09501647949219,
+    -5.666579246520996
+   ],
+   "seed": 2,
+   "lod": "near",
+   "name": "kuchingTree|2|near|2.4",
+   "branches": 19064,
+   "leaves": 8050,
+   "crown": 0,
+   "d": 78
+  },
+  {
+   "at": [
+    19,
+    -188.60000610351562
+   ],
+   "seed": 2,
+   "lod": "near",
+   "name": "kuchingTree|2|near|1.6",
+   "branches": 19064,
+   "leaves": 13174,
+   "crown": 0,
+   "d": 185
+  },
+  {
+   "at": [
+    132.1999969482422,
+    -100.9000015258789
+   ],
+   "seed": 2,
+   "lod": "near",
+   "name": "kuchingTree|2|near|1.6",
+   "branches": 19064,
+   "leaves": 13174,
+   "crown": 0,
+   "d": 164
+  },
+  {
+   "at": [
+    69.9000015258789,
+    -281.70001220703125
+   ],
+   "seed": 2,
+   "lod": "near",
+   "name": "kuchingTree|2|near|2.8000000000000003",
+   "branches": 19064,
+   "leaves": 6520,
+   "crown": 0,
+   "d": 286
+  },
+  {
+   "at": [
+    67.0999984741211,
+    -290.29998779296875
+   ],
+   "seed": 2,
+   "lod": "near",
+   "name": "kuchingTree|2|near|2.8000000000000003",
+   "branches": 19064,
+   "leaves": 6520,
+   "crown": 0,
+   "d": 294
+  },
+  {
+   "at": [
+    93,
+    -305.1000061035156
+   ],
+   "seed": 2,
+   "lod": "near",
+   "name": "kuchingTree|2|near|2.8000000000000003",
+   "branches": 19064,
+   "leaves": 6520,
+   "crown": 0,
+   "d": 315
+  },
+  {
+   "at": [
+    -118.80000305175781,
+    -283.1000061035156
+   ],
+   "seed": 2,
+   "lod": "near",
+   "name": "kuchingTree|2|near|2.8000000000000003",
+   "branches": 19064,
+   "leaves": 6520,
+   "crown": 0,
+   "d": 303
+  },
+  {
+   "at": [
+    85.80000305175781,
+    -313
+   ],
+   "seed": 2,
+   "lod": "near",
+   "name": "kuchingTree|2|near|3.2",
+   "branches": 19064,
+   "leaves": 5016,
+   "crown": 0,
+   "d": 320
+  },
+  {
+   "at": [
+    98.5,
+    -318.79998779296875
+   ],
+   "seed": 2,
+   "lod": "near",
+   "name": "kuchingTree|2|near|3.2",
+   "branches": 19064,
+   "leaves": 5016,
+   "crown": 0,
+   "d": 329
+  },
+  {
+   "at": [
+    28,
+    -10.300000190734863
+   ],
+   "seed": 4,
+   "lod": "near",
+   "name": "kuchingTree|4|near|1",
+   "branches": 0,
+   "leaves": 18340,
+   "crown": 0,
+   "d": 29
+  },
+  {
+   "at": [
+    -32,
+    -10.300000190734863
+   ],
+   "seed": 1,
+   "lod": "near",
+   "name": "kuchingTree|1|near|1",
+   "branches": 8500,
+   "leaves": 15680,
+   "crown": 0,
+   "d": 32
+  },
+  {
+   "at": [
+    -20,
+    -10.300000190734863
+   ],
+   "seed": 2,
+   "lod": "near",
+   "name": "kuchingTree|2|near|1",
+   "branches": 19064,
+   "leaves": 25434,
+   "crown": 0,
+   "d": 20
+  }
+ ],
+ "designs": {
+  "rainRoadside": {
+   "0": {
+    "stems": 1032,
+    "leaves": 3542,
+    "total": 4574,
+    "levels": [
+     1,
+     4,
+     28,
+     140
+    ],
+    "cards": 1771,
+    "clumps": 58
+   },
+   "1": {
+    "stems": 8500,
+    "leaves": 15680,
+    "total": 24180,
+    "levels": [
+     1,
+     4,
+     28,
+     140
+    ],
+    "cards": 7840,
+    "clumps": 58
+   },
+   "0.8": {
+    "stems": 7716,
+    "leaves": 10504,
+    "total": 18220,
+    "levels": [
+     1,
+     4,
+     28,
+     140
+    ],
+    "cards": 5252,
+    "clumps": 58
+   },
+   "0.6": {
+    "stems": 6512,
+    "leaves": 7060,
+    "total": 13572,
+    "levels": [
+     1,
+     4,
+     28,
+     140
+    ],
+    "cards": 3530,
+    "clumps": 58
+   },
+   "0.4": {
+    "stems": 5928,
+    "leaves": 5642,
+    "total": 11570,
+    "levels": [
+     1,
+     4,
+     28,
+     140
+    ],
+    "cards": 2821,
+    "clumps": 58
+   },
+   "0.2": {
+    "stems": 1140,
+    "leaves": 4446,
+    "total": 5586,
+    "levels": [
+     1,
+     4,
+     28,
+     140
+    ],
+    "cards": 2223,
+    "clumps": 58
+   },
+   "-0.5": {
+    "stems": 1008,
+    "leaves": 2088,
+    "total": 3096,
+    "levels": [
+     1,
+     4,
+     28,
+     140
+    ],
+    "cards": 1044,
+    "clumps": 58
+   },
+   "-1": {
+    "stems": 204,
+    "leaves": 1392,
+    "total": 1596,
+    "levels": [
+     1,
+     4,
+     28,
+     140
+    ],
+    "cards": 696,
+    "clumps": 58
+   }
+  },
+  "kapokOld": {
+   "0": {
+    "stems": 2540,
+    "leaves": 5164,
+    "total": 7704,
+    "levels": [
+     1,
+     15,
+     75,
+     300
+    ],
+    "cards": 2582,
+    "clumps": 55
+   },
+   "1": {
+    "stems": 19064,
+    "leaves": 25434,
+    "total": 44498,
+    "levels": [
+     1,
+     15,
+     75,
+     300
+    ],
+    "cards": 12717,
+    "clumps": 55
+   },
+   "0.8": {
+    "stems": 16992,
+    "leaves": 17588,
+    "total": 34580,
+    "levels": [
+     1,
+     15,
+     75,
+     300
+    ],
+    "cards": 8794,
+    "clumps": 55
+   },
+   "0.6": {
+    "stems": 12914,
+    "leaves": 12828,
+    "total": 25742,
+    "levels": [
+     1,
+     15,
+     75,
+     300
+    ],
+    "cards": 6414,
+    "clumps": 55
+   },
+   "0.4": {
+    "stems": 11486,
+    "leaves": 8994,
+    "total": 20480,
+    "levels": [
+     1,
+     15,
+     75,
+     300
+    ],
+    "cards": 4497,
+    "clumps": 55
+   },
+   "0.2": {
+    "stems": 2963,
+    "leaves": 7114,
+    "total": 10077,
+    "levels": [
+     1,
+     15,
+     75,
+     300
+    ],
+    "cards": 3557,
+    "clumps": 55
+   },
+   "-0.5": {
+    "stems": 2464,
+    "leaves": 2468,
+    "total": 4932,
+    "levels": [
+     1,
+     15,
+     75,
+     300
+    ],
+    "cards": 1234,
+    "clumps": 55
+   },
+   "-1": {
+    "stems": 595,
+    "leaves": 1478,
+    "total": 2073,
+    "levels": [
+     1,
+     15,
+     75,
+     300
+    ],
+    "cards": 739,
+    "clumps": 55
+   }
+  },
+  "tabebuia": {
+   "0": {
+    "stems": 4389,
+    "leaves": 2576,
+    "total": 6965,
+    "levels": [
+     1,
+     7,
+     42,
+     210,
+     840
+    ],
+    "cards": 1288,
+    "clumps": 46
+   },
+   "1": {
+    "stems": 32975,
+    "leaves": 11806,
+    "total": 44781,
+    "levels": [
+     1,
+     7,
+     42,
+     210,
+     840
+    ],
+    "cards": 5903,
+    "clumps": 46
+   },
+   "0.8": {
+    "stems": 31896,
+    "leaves": 7632,
+    "total": 39528,
+    "levels": [
+     1,
+     7,
+     42,
+     210,
+     840
+    ],
+    "cards": 3816,
+    "clumps": 46
+   },
+   "0.6": {
+    "stems": 26593,
+    "leaves": 5252,
+    "total": 31845,
+    "levels": [
+     1,
+     7,
+     42,
+     210,
+     840
+    ],
+    "cards": 2626,
+    "clumps": 46
+   },
+   "0.4": {
+    "stems": 25844,
+    "leaves": 4014,
+    "total": 29858,
+    "levels": [
+     1,
+     7,
+     42,
+     210,
+     840
+    ],
+    "cards": 2007,
+    "clumps": 46
+   },
+   "0.2": {
+    "stems": 4445,
+    "leaves": 3130,
+    "total": 7575,
+    "levels": [
+     1,
+     7,
+     42,
+     210,
+     840
+    ],
+    "cards": 1565,
+    "clumps": 46
+   },
+   "-0.5": {
+    "stems": 4389,
+    "leaves": 1656,
+    "total": 6045,
+    "levels": [
+     1,
+     7,
+     42,
+     210,
+     840
+    ],
+    "cards": 828,
+    "clumps": 46
+   },
+   "-1": {
+    "stems": 903,
+    "leaves": 1104,
+    "total": 2007,
+    "levels": [
+     1,
+     7,
+     42,
+     210,
+     840
+    ],
+    "cards": 552,
+    "clumps": 46
+   }
+  },
+  "kapokTall": {
+   "0": {
+    "stems": 3240,
+    "leaves": 6008,
+    "total": 9248,
+    "levels": [
+     1,
+     18,
+     108,
+     432
+    ],
+    "cards": 3004,
+    "clumps": 58
+   },
+   "1": {
+    "stems": 22360,
+    "leaves": 28972,
+    "total": 51332,
+    "levels": [
+     1,
+     18,
+     108,
+     432
+    ],
+    "cards": 14486,
+    "clumps": 58
+   },
+   "0.8": {
+    "stems": 19750,
+    "leaves": 18208,
+    "total": 37958,
+    "levels": [
+     1,
+     18,
+     108,
+     432
+    ],
+    "cards": 9104,
+    "clumps": 58
+   },
+   "0.6": {
+    "stems": 15954,
+    "leaves": 13524,
+    "total": 29478,
+    "levels": [
+     1,
+     18,
+     108,
+     432
+    ],
+    "cards": 6762,
+    "clumps": 58
+   },
+   "0.4": {
+    "stems": 14988,
+    "leaves": 9296,
+    "total": 24284,
+    "levels": [
+     1,
+     18,
+     108,
+     432
+    ],
+    "cards": 4648,
+    "clumps": 58
+   },
+   "0.2": {
+    "stems": 3450,
+    "leaves": 7308,
+    "total": 10758,
+    "levels": [
+     1,
+     18,
+     108,
+     432
+    ],
+    "cards": 3654,
+    "clumps": 58
+   },
+   "-0.5": {
+    "stems": 3156,
+    "leaves": 2656,
+    "total": 5812,
+    "levels": [
+     1,
+     18,
+     108,
+     432
+    ],
+    "cards": 1328,
+    "clumps": 58
+   },
+   "-1": {
+    "stems": 696,
+    "leaves": 1610,
+    "total": 2306,
+    "levels": [
+     1,
+     18,
+     108,
+     432
+    ],
+    "cards": 805,
+    "clumps": 58
+   }
+  },
+  "tabebuiaDense": {
+   "0": {
+    "stems": 4389,
+    "leaves": 1840,
+    "total": 6229,
+    "levels": [
+     1,
+     7,
+     42,
+     210,
+     840
+    ],
+    "cards": 920,
+    "clumps": 29
+   },
+   "1": {
+    "stems": 32975,
+    "leaves": 8398,
+    "total": 41373,
+    "levels": [
+     1,
+     7,
+     42,
+     210,
+     840
+    ],
+    "cards": 4199,
+    "clumps": 29
+   },
+   "0.8": {
+    "stems": 31896,
+    "leaves": 5036,
+    "total": 36932,
+    "levels": [
+     1,
+     7,
+     42,
+     210,
+     840
+    ],
+    "cards": 2518,
+    "clumps": 29
+   },
+   "0.6": {
+    "stems": 26593,
+    "leaves": 3958,
+    "total": 30551,
+    "levels": [
+     1,
+     7,
+     42,
+     210,
+     840
+    ],
+    "cards": 1979,
+    "clumps": 29
+   },
+   "0.4": {
+    "stems": 25844,
+    "leaves": 2962,
+    "total": 28806,
+    "levels": [
+     1,
+     7,
+     42,
+     210,
+     840
+    ],
+    "cards": 1481,
+    "clumps": 29
+   },
+   "0.2": {
+    "stems": 4445,
+    "leaves": 2304,
+    "total": 6749,
+    "levels": [
+     1,
+     7,
+     42,
+     210,
+     840
+    ],
+    "cards": 1152,
+    "clumps": 29
+   },
+   "-0.5": {
+    "stems": 4389,
+    "leaves": 1048,
+    "total": 5437,
+    "levels": [
+     1,
+     7,
+     42,
+     210,
+     840
+    ],
+    "cards": 524,
+    "clumps": 29
+   },
+   "-1": {
+    "stems": 903,
+    "leaves": 696,
+    "total": 1599,
+    "levels": [
+     1,
+     7,
+     42,
+     210,
+     840
+    ],
+    "cards": 348,
+    "clumps": 29
+   }
+  }
+ }
+}
