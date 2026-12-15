@@ -86,6 +86,25 @@ const POINTS = ['position', 'centre'];
 const DIRECTIONS = ['normal', 'proxyNormal', 'tanU', 'tanV', 'face', 'tangent'];
 const SCALED = ['corner'];
 const JOINTS = ['windLimb', 'windTwig'];
+// Memory (the user, 2026-12-15: "do 1 and two"): once a baked mesh's vertex data is on the graphics
+// card, the page's own copy of it is dropped, except what is read again on the page: the points,
+// the card centres and the copies' bases (the reflection and outline trims score their triangles
+// from these: style/mirrorTrim.js, style/inkTrim.js), and the index (setHidden and the trims).
+const CPU_KEEP = new Set(['position', 'centre', 'windRoot']);
+function dropArray() {
+  this.array = null;
+}
+/** Empties a model's geometries (its materials and textures stay: the baked meshes draw with them). */
+function stripModel(model) {
+  model?.group.traverse((o) => {
+    const g = o.geometry;
+    if (!g) return;
+    g.dispose();
+    for (const name of Object.keys(g.attributes)) g.deleteAttribute(name);
+    g.morphAttributes = {};
+    g.setIndex(null);
+  });
+}
 
 function bake(geometry, matrix, rotation, scale) {
   const g = geometry.clone();
@@ -234,6 +253,7 @@ export function buildFloraStylised(entries, { eye = null, layer, potColour = 'wh
     let reach = 0;
     if (corner) for (let i = 0; i < corner.array.length; i++) reach = Math.max(reach, Math.abs(corner.array[i]));
     geometry.boundingSphere.radius += reach * Math.SQRT2 + WIND_REACH;
+    for (const [name, a] of Object.entries(geometry.attributes)) if (!CPU_KEEP.has(name)) a.onUpload(dropArray);
     return { geometry, ends };
   };
   for (const [key, model] of models) {
@@ -279,6 +299,11 @@ export function buildFloraStylised(entries, { eye = null, layer, potColour = 'wh
     }
     disposables.push(result); // its materials (and its own geometries)
     if (lite) disposables.push(lite);
+    // The models are not drawn, only baked from: their geometries are emptied now, and setTrees
+    // makes a model again when it needs one (memory, the user, 2026-12-15: "do 1 and two").
+    stripModel(result);
+    stripModel(lite);
+    model.dropped = true;
   }
 
   // Planters and the plant stand: plain boxes, the neutral grey of unglazed pots.
@@ -422,7 +447,8 @@ export function buildFloraStylised(entries, { eye = null, layer, potColour = 'wh
       const key = t.mesh.name.split(' ')[0];
       // Each copy's model: `${detail}|${band}` (band empty: its branches as modelled).
       const levels = t.dists.map((d, i) => `${levelOf(d).toFixed(1)}|${amount > 0 && t.bands ? `${t.bands[i]}~${amount}` : ''}`);
-      const own = (s) => s !== '1.0|';
+      // A level other than the full model's needs a model of its own; so does the full model's, emptied after the first bake.
+      const own = (s) => s !== '1.0|' || t.model.dropped;
       for (const s of levels) if (own(s)) used.add(`${key}@${s}`);
       if (levels.some((s, i) => s !== t.levels[i])) {
         const baked = t.copies.map((c, i) => {
@@ -451,12 +477,12 @@ export function buildFloraStylised(entries, { eye = null, layer, potColour = 'wh
       const g = t.mesh.geometry;
       triangles += (g.index ? g.index.count : g.attributes.position.count) / 3;
     }
-    // The models no copy uses now are freed.
-    for (const [k, made] of levelModels) if (!used.has(k)) {
-      made.dispose();
-      levelModels.delete(k);
-    }
-    return { triangles: Math.round(triangles), rebuilt, models: levelModels.size, ms: Math.round(performance.now() - t0) };
+    // Every model is freed once baked from (memory, the user, 2026-12-15): the next call makes again
+    // the ones it needs, for the meshes whose copies change level.
+    const models = levelModels.size;
+    for (const made of levelModels.values()) made.dispose();
+    levelModels.clear();
+    return { triangles: Math.round(triangles), rebuilt, models, ms: Math.round(performance.now() - t0) };
   };
   return {
     group: root, stats, placed, setMirrorAmount, setBlobs, setTrees, setHidden,

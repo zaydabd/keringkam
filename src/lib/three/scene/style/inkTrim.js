@@ -17,6 +17,7 @@
 // - solid things (the room, the furniture, the banks): never cut by the slider (SOLID).
 
 import * as THREE from 'three';
+import { disposeTwinGeometry } from '../shared/twinGeometry.js';
 
 const FADE = [7, 26]; // m: where the ink's lines fade (toon.js `fade`)
 const SOLID = 10; // a solid thing's score: over any plant's, so the slider never takes them
@@ -188,7 +189,7 @@ export function createInkTrim(roots, eye) {
       const rec = recs[r];
       if (rec.source === rec.mesh.geometry && (!rec.mesh.isInstancedMesh || rec.count === rec.mesh.count)) continue;
       rec.twin?.removeFromParent();
-      rec.twin?.geometry.dispose();
+      disposeTwinGeometry(rec.twin?.geometry, rec.source);
       // Wholly past farCut: left out whole. A solid thing wholly within it: kept whole. Else measured.
       const { mesh } = rec;
       if (mesh.isInstancedMesh) {
@@ -219,7 +220,7 @@ export function createInkTrim(roots, eye) {
       parts += rec.n;
       kept += list.length;
       rec.twin?.removeFromParent();
-      rec.twin?.geometry.dispose();
+      disposeTwinGeometry(rec.twin?.geometry, rec.source);
       rec.twin = null;
       if (list.length < rec.n) {
         rec.twin = twinOf(rec, list);
@@ -270,7 +271,7 @@ export function createInkTrim(roots, eye) {
     dispose() {
       for (const rec of recs ?? []) {
         rec.twin?.removeFromParent();
-        rec.twin?.geometry.dispose();
+        disposeTwinGeometry(rec.twin?.geometry, rec.source);
       }
     },
   };

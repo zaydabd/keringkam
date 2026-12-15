@@ -489,7 +489,10 @@ export function createRiverside({ gradientMap, seed = 0, fog, haze = OUTSIDE_THE
      * verge and pink trees, `bushes` the bushes (vegetation/stylised.js setTrees). Returns { triangles, rebuilt, models, ms }, or null without the plants.
      */
     setTrees(settings) {
-      return stylised?.setTrees(settings) ?? null;
+      const drawn = stylised?.setTrees(settings) ?? null;
+      // The reflection's trim shares the old geometries' vertex data, now freed: it is worked out again.
+      if (drawn?.rebuilt) mirrorTrim.dirty();
+      return drawn;
     },
     /**
      * The plants never seen from inside the house (hiddenPlants.js) and the bridge's unseen triangles

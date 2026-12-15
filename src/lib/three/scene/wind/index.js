@@ -129,7 +129,7 @@ export function applyWind({ roots, room = null, indoors = null, curtains, valanc
         for (let a = o; a; a = a.parent) path = `${a.name || a.type}/${path}`;
         const m = [o.material].flat()[0];
         const g = o.geometry?.attributes ?? {};
-        const attrs = ['windRoot', 'windLimb', 'windTwig', 'windFree', 'windCode'].map((k) => (g[k] ? `${k}:${fnv(Array.from(g[k].array, (v) => v.toFixed(4)).join())}` : '')).filter(Boolean).join(' ');
+        const attrs = ['windRoot', 'windLimb', 'windTwig', 'windFree', 'windCode'].map((k) => (g[k] ? `${k}:${g[k].array ? fnv(Array.from(g[k].array, (v) => v.toFixed(4)).join()) : 'on the GPU only'}` : '')).filter(Boolean).join(' ');
         rows.push(`${path} | ${o.userData.windKind} | ${JSON.stringify(seen.get(m))} | ${attrs} | shader ${m.userData.windShader ?? '-'} | noAO ${!!o.userData.noAO}`);
       }
       return rows.sort();

@@ -429,7 +429,7 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
   }
   frame = requestAnimationFrame(tick);
 
-  return {
+  const api = {
     setShot: (name, immediate) => void rig.setShot(name, immediate),
     getShot: () => rig.shot,
     /** The page's room for a fabric view's floating cloth: a DOMRect-like box in CSS pixels (house/fabricFloat.js). */
@@ -488,4 +488,6 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
       for (const x of owned.reverse()) x.dispose();
     },
   };
+  if (window.__interior) window.__interior.setQuality = api.setQuality; // scripts move the Graphics settings (research/memory/)
+  return api;
 }

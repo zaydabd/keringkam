@@ -20,6 +20,7 @@
 // Instanced meshes (the far grass, which has its own amount) are left as they are.
 
 import * as THREE from 'three';
+import { disposeTwinGeometry } from '../shared/twinGeometry.js';
 
 const SOLID_FROM = 0.5; // m: a piece whose triangles are this wide or more is kept whole (design choice)
 const SOLID = 10; // its score: over any other
@@ -159,7 +160,7 @@ export function createMirrorTrim(root, { layer, eye }) {
     let total = 0;
     for (const [mesh, rec] of recs) {
       if (!mesh.parent) {
-        rec.twin?.geometry.dispose();
+        disposeTwinGeometry(rec.twin?.geometry, rec.source);
         recs.delete(mesh);
         continue;
       }
@@ -233,7 +234,7 @@ export function createMirrorTrim(root, { layer, eye }) {
     dispose() {
       for (const rec of recs.values()) {
         rec.twin?.removeFromParent();
-        rec.twin?.geometry.dispose();
+        disposeTwinGeometry(rec.twin?.geometry, rec.source);
       }
     },
   };
