@@ -488,6 +488,19 @@ export function createRiverside({ compactPlants = false, gradientMap, seed = 0, 
      * window, then a straight line down to `atFurthest` (-1..1) at the furthest; `kept` the stair,
      * verge and pink trees, `bushes` the bushes (vegetation/stylised.js setTrees). Returns { triangles, rebuilt, models, ms }, or null without the plants.
      */
+    /**
+     * After the Graphics settings are applied at load: the plants' undrawn meshes go, the
+     * reflection's trim scores what is left, and the plants' vertex data leaves the page once it is
+     * on the graphics card (vegetation/stylised.js prune, release). The outline trim must have scored first.
+     */
+    prune() {
+      stylised?.prune();
+    },
+    release(draw) {
+      mirrorTrim.dirty();
+      mirrorTrim.update();
+      stylised?.release(draw);
+    },
     setTrees(settings) {
       const drawn = stylised?.setTrees(settings) ?? null;
       // The reflection's trim shares the old geometries' vertex data, now freed: it is worked out again.

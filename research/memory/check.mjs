@@ -30,7 +30,7 @@ const mem = async () => {
 };
 const report = { load: await mem() };
 await page.screenshot({ path: `research/memory/${name}-a.png` });
-if (args.moves !== '0' && (await page.evaluate(() => !!window.__interior.setQuality))) {
+if (args.moves === '1' && (await page.evaluate(() => !!window.__interior.setQuality))) { // --moves=1: from before the settings were applied at load only (setQuality now only says a reload is needed)
   const steps = [
     { inkDetail: 50 }, { reflectDetail: 20 }, { hiddenTrees: 'off' }, { treeFull: 100 }, { branchDetail: 50 }, { bushDetail: 50, keptTrees: 50 }, { treeFurthest: 0 },
     {}, // High again

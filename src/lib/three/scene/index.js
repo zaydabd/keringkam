@@ -44,7 +44,7 @@ import { createRiverside, OBJECTS } from './riverside/index.js';
 import { createHouse } from './house/index.js';
 import { createMeter } from './post/meter.js';
 import { createExposure } from './settings/exposure.js';
-import { OPTIONS, OUTLINES, SHADOWS, TEXTURES, TREE_REACH, needsReload, normalise, treeDetailOf } from './settings/quality.js';
+import { OUTLINES, SHADOWS, TEXTURES, TREE_REACH, normalise, treeDetailOf } from './settings/quality.js';
 import { createPerfRun } from './shared/perf.js';
 import { createMetrics } from './shared/metrics.js';
 import { INTERIOR_THEME, OUTSIDE_THEME, CLAY_LOOK } from './themes/index.js';
@@ -302,6 +302,13 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
   const inkTrim = own(createInkTrim([scene], WINDOW_EYE));
   post.outline.setTrim(inkTrim);
   applyTrees(Q); // after the post: it sets the ink pass's skipped trees
+  // The settings stay as they are until the page loads again (the Graphics panel's Save reloads):
+  // what they leave undrawn goes, both trims score the plants now, and the plants' vertex data then
+  // leaves the page once it is on the graphics card (riverside/index.js prune, release).
+  landscape.prune?.();
+  inkTrim.swap(true);
+  inkTrim.swap(false);
+  landscape.release?.({ renderer, scene, camera });
   wind?.patchOverrides(post.outline.overrides); // the ink's lines move with what they outline
   // The sun's effects (effects/index.js): dust in the beams, the curtains' glow, the floor's
   // bounce, the sun's disc and the clouds' shade.
@@ -429,7 +436,7 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
   }
   frame = requestAnimationFrame(tick);
 
-  const api = {
+  return {
     setShot: (name, immediate) => void rig.setShot(name, immediate),
     getShot: () => rig.shot,
     /** The page's room for a fabric view's floating cloth: a DOMRect-like box in CSS pixels (house/fabricFloat.js). */
@@ -457,29 +464,10 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
      * reload for them: the texture detail is made at load.
      */
     setQuality(next) {
+      // The settings are applied at load only (the user, 2026-12-15: "settings should only be on
+      // save then you apply then reload the page"): the panel saves them and reloads.
       const n = normalise(next);
-      landscape.setReflection?.({ trees: n.reflectTrees / 100, grass: n.reflectGrass / 100, detail: n.reflectDetail / 100 }); // Graphics: the reflection's sliders
-      applyGrass(n);
-      applyTrees(n);
-      // Only the sliders (or a live setting) moved: nothing else to redo (they change as they are dragged).
-      if (Object.keys(OPTIONS).every((k) => OPTIONS[k].live || n[k] === Q[k])) {
-        Object.assign(Q, n);
-        return { reload: false };
-      }
-      const reload = needsReload(Q, n);
-      const shadowsChanged = n.shadows !== Q.shadows;
-      Object.assign(Q, n);
-      post.applyQuality();
-      if (shadowsChanged) {
-        const S = shadowSize();
-        sun.shadow.mapSize.setScalar(S.sun);
-        sky.shadow.mapSize.setScalar(S.sky);
-        side.shadow.mapSize.setScalar(S.side);
-        shadows.redraw(); // three.js resizes each map on its next draw (WebGLShadowMap)
-      }
-      shadows.setMoving(Q.movingShadows === 'on');
-      resolution.resize(true); // every pass again: resolution, AO buffer, anti-aliasing
-      return { reload };
+      return { reload: Object.keys(n).some((k) => n[k] !== Q[k]) };
     },
     destroy() {
       destroyed = true;
@@ -488,6 +476,4 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
       for (const x of owned.reverse()) x.dispose();
     },
   };
-  if (window.__interior) window.__interior.setQuality = api.setQuality; // scripts move the Graphics settings (research/memory/)
-  return api;
 }

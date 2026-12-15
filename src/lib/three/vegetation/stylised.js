@@ -86,14 +86,14 @@ const POINTS = ['position', 'centre'];
 const DIRECTIONS = ['normal', 'proxyNormal', 'tanU', 'tanV', 'face', 'tangent'];
 const SCALED = ['corner'];
 const JOINTS = ['windLimb', 'windTwig'];
-// Memory (the user, 2026-12-15: "do 1 and two"): once a baked mesh's vertex data is on the graphics
-// card, the page's own copy of it is dropped, except what is read again on the page: the points,
-// the card centres and the copies' bases (the reflection and outline trims score their triangles
-// from these: style/mirrorTrim.js, style/inkTrim.js), and the index (setHidden and the trims).
-const CPU_KEEP = new Set(['position', 'centre', 'windRoot']);
-function dropArray() {
-  this.gpuBytes = this.array.byteLength; // for the measuring scripts (research/memory/)
-  this.array = null;
+// Memory (the user, 2026-12-15: "settings should only be on save then you apply then reload the
+// page ... we want to save memory"): the Graphics settings are applied once, at load. After that
+// (release, below) nothing reads the baked plants' vertex data on the page again, so each mesh's
+// copy is dropped once it is on the graphics card; only the index stays (the reflection's trim
+// picks its triangles from it when the bridge arrives: style/mirrorTrim.js).
+function dropArray(a) {
+  a.gpuBytes = a.array.byteLength; // for the measuring scripts (research/memory/)
+  a.array = null;
 }
 // Compact plant data (quality.js compactPlants): how each attribute is packed. Directions in -1..1
 // as signed bytes; colour and shade in 0..1 as bytes (above 1: half floats); a texture spot in 0..1
@@ -266,6 +266,11 @@ export function buildFloraStylised(entries, { compact = false, eye = null, layer
     return g;
   };
   // The copies' geometries in one, with each copy's end in its index (`ends`).
+  let released = false;
+  function onUploaded() {
+    if (released) dropArray(this);
+    else this.uploaded = true;
+  }
   const merged = (baked) => {
     const ends = [];
     for (const g of baked) ends.push((ends.at(-1) ?? 0) + (g.index ? g.index.count : g.attributes.position.count));
@@ -280,7 +285,8 @@ export function buildFloraStylised(entries, { compact = false, eye = null, layer
     if (corner) for (let i = 0; i < corner.array.length; i++) reach = Math.max(reach, Math.abs(corner.array[i]));
     geometry.boundingSphere.radius += reach * Math.SQRT2 + WIND_REACH;
     if (compact) packAttributes(geometry);
-    for (const [name, a] of Object.entries(geometry.attributes)) if (!CPU_KEEP.has(name)) a.onUpload(dropArray);
+    // On the graphics card: dropped from the page, once released (release, below).
+    for (const a of Object.values(geometry.attributes)) a.onUpload(onUploaded);
     return { geometry, ends };
   };
   for (const [key, model] of models) {
@@ -415,6 +421,9 @@ export function buildFloraStylised(entries, { compact = false, eye = null, layer
   };
   // A view mesh's geometry with every copy, baked again (setTrees): the cut one is made again when needed.
   const replaceFull = (rec, geometry, ends) => {
+    // Let go of the old one (disposables held the first bake's, its vertex data, for good); dispose() frees the new one through treeMeshes.
+    const was = disposables.indexOf(rec.full);
+    if (was >= 0) disposables.splice(was, 1);
     rec.full.dispose();
     rec.cut?.dispose();
     if (rec.twin) {
@@ -513,6 +522,53 @@ export function buildFloraStylised(entries, { compact = false, eye = null, layer
   };
   return {
     group: root, stats, placed, setMirrorAmount, setBlobs, setTrees, setHidden,
+    /**
+     * Once the settings are applied (at load: they are not changed while the page runs): the
+     * meshes they leave undrawn are taken out (the reflection's copies the amount, Blob trees or
+     * Reflected branches leave out), and every baked mesh's vertex data leaves the page once it is
+     * on the graphics card (dropArray). The trims must have scored the plants first.
+     */
+    prune() {
+      for (let i = mirrorMeshes.length - 1; i >= 0; i--) {
+        const { mesh, ranks, blob, branches } = mirrorMeshes[i];
+        const drawn = ranks.some((r) => r < mirrorAmount) && (!blob || blobsOn) && (!branches || mirrorBranches);
+        if (drawn) continue;
+        mesh.removeFromParent();
+        mesh.geometry.dispose();
+        mirrorMeshes.splice(i, 1);
+      }
+      for (let i = blobMeshes.length - 1; i >= 0; i--) {
+        const { mesh } = blobMeshes[i];
+        if (blobsOn || !mesh.parent) continue;
+        mesh.removeFromParent();
+        if (!mirrorMeshes.some((m) => m.mesh === mesh)) mesh.geometry.dispose();
+        blobMeshes.splice(i, 1);
+      }
+    },
+    // `draw` ({ renderer, scene, camera }, optional): the scene drawn once, unseen (into a 1 px
+    // target, every layer, no culling of the plants), so every drawn plant mesh is on the graphics
+    // card now and its page copy can go, not only the ones the first frames happen to draw.
+    release(draw = null) {
+      released = true;
+      if (draw) {
+        const { renderer, scene, camera } = draw;
+        const target = new THREE.WebGLRenderTarget(1, 1);
+        const cam = camera.clone();
+        cam.layers.enableAll();
+        const culled = [];
+        root.traverse((o) => o.isMesh && o.frustumCulled && (culled.push(o), (o.frustumCulled = false)));
+        const was = renderer.getRenderTarget();
+        renderer.setRenderTarget(target);
+        renderer.render(scene, cam);
+        renderer.setRenderTarget(was);
+        for (const o of culled) o.frustumCulled = true;
+        target.dispose();
+      }
+      root.traverse((o) => {
+        if (!o.isMesh) return;
+        for (const a of Object.values(o.geometry.attributes)) if (a.uploaded && a.array) dropArray(a);
+      });
+    },
     /**
      * The Graphics panel's Reflected branches (quality.js): off leaves the branches of the trees and
      * bushes with a lite copy (the Kuching trees, the pedada, the oak bushes) out of the river; their

@@ -2,7 +2,7 @@
   import { onMount } from 'svelte';
   import { fade } from 'svelte/transition';
   import { createScene } from '../three/scene/index.js';
-  import { loadQuality, saveQuality, loadShowFps, saveShowFps, loadWalk, saveWalk, normalise, needsReload } from '../three/scene/settings/quality.js';
+  import { loadQuality, saveQuality, loadShowFps, saveShowFps, loadWalk, saveWalk, normalise } from '../three/scene/settings/quality.js';
   import GraphicsPanel from './interior/GraphicsPanel.svelte';
   import ViewMenus from './interior/ViewMenus.svelte';
   import FabricPanel from './interior/FabricPanel.svelte';
@@ -47,12 +47,13 @@
     if (LOOK[key]?.reload) reloadWithOption('mix', null);
     else scene?.setLook(next);
   }
+  // The Graphics panel's Save: the settings are kept and the page loads again with them (the user,
+  // 2026-12-15: "settings should only be on save then you apply then reload the page"): nothing is
+  // kept in memory to change them while it runs.
   function applyQuality(next) {
-    const reload = needsReload(quality, next);
     quality = next;
     saveQuality(next);
-    if (reload) window.location.reload();
-    else scene?.setQuality(next);
+    window.location.reload();
   }
 
   // Export / Import (the Look panel's buttons): every Look and Graphics setting in one JSON file.
@@ -87,12 +88,8 @@
     }
     if (data.graphics && typeof data.graphics === 'object') {
       const next = normalise({ ...$state.snapshot(quality), ...data.graphics });
-      if (needsReload(quality, next) || look.mix !== mix) {
-        saveQuality(next);
-        window.location.reload();
-        return;
-      }
       applyQuality(next);
+      return;
     }
     if (look.mix !== mix) reloadWithOption('mix', null);
     else scene?.setLook($state.snapshot(look));

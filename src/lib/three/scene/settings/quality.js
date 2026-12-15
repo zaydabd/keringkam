@@ -102,12 +102,9 @@ export const OPTIONS = {
   // The outside plants' vertex data in fewer bytes (vegetation/stylised.js packAttributes): colour
   // and shade in 1 byte a number, facing in 1, the texture spot and card corner in 2, instead of 4;
   // the points and the wind's joints stay as they are. Less memory, very slightly less exact (the
-  // user, 2026-12-15: "make it a on off to see the difference"). Made at load: changing it reloads.
+  // user, 2026-12-15: "make it a on off to see the difference").
   compactPlants: { label: 'Compact plant data', values: { off: 'Off', on: 'On' }, reload: true },
 };
-
-/** Whether going from settings `a` to `b` needs the page loaded again (a setting made at load changed). */
-export const needsReload = (a, b) => Object.keys(OPTIONS).some((k) => OPTIONS[k].reload && a[k] !== b[k]);
 
 /**
  * The panel's sliders, in percent: how much of the river's reflection is drawn (riverside/index.js
