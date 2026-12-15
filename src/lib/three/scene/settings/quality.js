@@ -112,6 +112,10 @@ export const treeDetailOf = (v) => v / 50 - 1;
 const detailNote = (v) => (v === 100 ? 'Full detail.' : v === 50 ? "The river's copy." : v > 0 ? `${v}%.` : 'The lowest.');
 export const SLIDERS = {
   reflectTrees: { label: 'Reflected trees and bushes', min: 0, max: 100, step: 5, note: (v) => (v > 0 ? `${v}% in the river.` : 'None in the river.') },
+  // The share of the reflection's triangles drawn (style/mirrorTrim.js), the user's ask (2026-12-15:
+  // "take out the items starting with the inside then out ... keep what resembles the item"): the
+  // insides and backs of the plants' clumps and the thin poles go first; the solid pieces stay.
+  reflectDetail: { label: 'Reflection detail', min: 0, max: 100, step: 1, release: true, note: (v) => (v === 100 ? 'The whole reflection.' : `${v}% of the reflection's triangles, the hidden ones first.`) },
   reflectGrass: { label: 'Reflected grass', min: 0, max: 100, step: 5, note: (v) => (v > 0 ? `${v}% in the river.` : 'None in the river.') },
   // The far bank's grass in the view (riverside/fur.js farFurGrass), the user's ask (2026-12-08).
   grassDensity: { label: 'Grass density', min: 0, max: 100, step: 5, note: (v) => (v > 0 ? `${v}% of the blades.` : 'No blades.') },
@@ -144,9 +148,9 @@ export const SLIDERS = {
  * of the sharpness at 2x, measured).
  */
 export const PRESETS = {
-  low: { label: 'Low', resolution: '720p', ao: 'off', shadows: 'low', movingShadows: 'off', outlines: 'off', aa: 'auto', textures: 'low', reflectTrees: 50, reflectGrass: 50, grassDetail: 'low', grassDensity: 50, inkDetail: 100, treeFull: 0, treeFurthest: 0, keptTrees: 50, bushDetail: 50, branchDetail: 0, blobTrees: 'on', hiddenTrees: 'on', mirrorBranches: 'off' },
-  medium: { label: 'Medium', resolution: '1080p', ao: 'half', shadows: 'high', movingShadows: 'on', outlines: 'light', aa: 'auto', textures: 'high', reflectTrees: 100, reflectGrass: 100, grassDetail: 'low', grassDensity: 100, inkDetail: 100, treeFull: 150, treeFurthest: 75, keptTrees: 100, bushDetail: 100, branchDetail: 0, blobTrees: 'on', hiddenTrees: 'on', mirrorBranches: 'off' },
-  high: { label: 'High', resolution: '1080p', ao: 'auto', shadows: 'high', movingShadows: 'on', outlines: 'light', aa: 'auto', textures: 'high', reflectTrees: 100, reflectGrass: 100, grassDetail: 'high', grassDensity: 100, inkDetail: 100, treeFull: TREE_REACH, treeFurthest: 100, keptTrees: 100, bushDetail: 100, branchDetail: 0, blobTrees: 'on', hiddenTrees: 'on', mirrorBranches: 'off' },
+  low: { label: 'Low', resolution: '720p', ao: 'off', shadows: 'low', movingShadows: 'off', outlines: 'off', aa: 'auto', textures: 'low', reflectTrees: 50, reflectGrass: 50, reflectDetail: 5, grassDetail: 'low', grassDensity: 50, inkDetail: 100, treeFull: 0, treeFurthest: 0, keptTrees: 50, bushDetail: 50, branchDetail: 0, blobTrees: 'on', hiddenTrees: 'on', mirrorBranches: 'off' },
+  medium: { label: 'Medium', resolution: '1080p', ao: 'half', shadows: 'high', movingShadows: 'on', outlines: 'light', aa: 'auto', textures: 'high', reflectTrees: 100, reflectGrass: 100, reflectDetail: 5, grassDetail: 'low', grassDensity: 100, inkDetail: 100, treeFull: 150, treeFurthest: 75, keptTrees: 100, bushDetail: 100, branchDetail: 0, blobTrees: 'on', hiddenTrees: 'on', mirrorBranches: 'off' },
+  high: { label: 'High', resolution: '1080p', ao: 'auto', shadows: 'high', movingShadows: 'on', outlines: 'light', aa: 'auto', textures: 'high', reflectTrees: 100, reflectGrass: 100, reflectDetail: 5, grassDetail: 'high', grassDensity: 100, inkDetail: 100, treeFull: TREE_REACH, treeFurthest: 100, keptTrees: 100, bushDetail: 100, branchDetail: 0, blobTrees: 'on', hiddenTrees: 'on', mirrorBranches: 'off' },
 };
 export const DEFAULT_PRESET = 'high';
 

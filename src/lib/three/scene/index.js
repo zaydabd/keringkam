@@ -263,7 +263,7 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
   shadows.add(house.group);
   shadows.setWind(!!wind && looks.wind);
   shadows.setMoving(Q.movingShadows === 'on'); // Graphics: Moving shadows (quality.js)
-  landscape.setReflection?.({ trees: Q.reflectTrees / 100, grass: Q.reflectGrass / 100 }); // Graphics: the reflection's sliders (quality.js SLIDERS)
+  landscape.setReflection?.({ trees: Q.reflectTrees / 100, grass: Q.reflectGrass / 100, detail: Q.reflectDetail / 100 }); // Graphics: the reflection's sliders (quality.js SLIDERS)
   applyGrass(Q);
   console.info('[shadows]', JSON.stringify(shadows.stats));
   // ?windcensus: every moving part, a few seconds in (after the fabrics and the first compiles).
@@ -458,7 +458,7 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
      */
     setQuality(next) {
       const n = normalise(next);
-      landscape.setReflection?.({ trees: n.reflectTrees / 100, grass: n.reflectGrass / 100 }); // Graphics: the reflection's sliders
+      landscape.setReflection?.({ trees: n.reflectTrees / 100, grass: n.reflectGrass / 100, detail: n.reflectDetail / 100 }); // Graphics: the reflection's sliders
       applyGrass(n);
       applyTrees(n);
       // Only the sliders (or a live setting) moved: nothing else to redo (they change as they are dragged).

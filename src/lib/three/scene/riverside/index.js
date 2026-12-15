@@ -53,6 +53,7 @@ import { createBridge } from './bridge.js';
 import { createWater, fresnelF0, WAVES, FLOW, WIND } from './water.js';
 import { createHyacinth } from './hyacinth.js';
 import { NO_INK_LAYER, MIRROR_LAYER } from '../shared/layers.js';
+import { createMirrorTrim } from '../style/mirrorTrim.js';
 import { clayMaterial, FLAT_GREY } from '../shared/debugMaterials.js';
 import { labelWind } from '../../windLabel.js';
 
@@ -439,9 +440,16 @@ export function createRiverside({ gradientMap, seed = 0, fog, haze = OUTSIDE_THE
     cel: furMaterial?.isShaderMaterial ? [furMaterial] : [],
   };
 
+  // The Graphics panel's Reflection detail (style/mirrorTrim.js): the mirror's triangles cut, the
+  // insides and backs of the plants and the thin poles first; scored from the window's eye under the water.
+  const mirrorTrim = createMirrorTrim(group, { layer: MIRROR_LAYER, eye: [WINDOW_EYE[0], 2 * S.water - WINDOW_EYE[1], WINDOW_EYE[2]] });
+  let bridgeWas = bridgePending; // the bridge loads later: the trim takes it in then
+
   return {
     group,
     reports,
+    /** The Reflection detail's last cut: { meshes, triangles, kept, ms } (style/mirrorTrim.js). */
+    mirrorTrim: mirrorTrim.stats,
     stats,
     /** The blend's shadow casters ({ kind, at, ... }, scene/style/blend.js shadowShapes). */
     casters,
@@ -459,11 +467,14 @@ export function createRiverside({ gradientMap, seed = 0, fog, haze = OUTSIDE_THE
     floraStats: stylised?.stats ?? null,
     /**
      * How much of the river's reflection is drawn (the Graphics panel, quality.js): `trees` the lite
-     * trees and bushes, `grass` the far bank's grass, each 0 (none) .. 1 (all).
+     * trees and bushes, `grass` the far bank's grass, each 0 (none) .. 1 (all); `detail` the share
+     * of the reflection's triangles kept (style/mirrorTrim.js; the grass's blades too), 1 all.
      */
-    setReflection({ trees = 1, grass = 1 } = {}) {
+    setReflection({ trees = 1, grass = 1, detail = 1 } = {}) {
       stylised?.setMirrorAmount(trees);
-      furMirror?.userData.setAmount(grass);
+      furMirror?.userData.setAmount(grass * detail);
+      mirrorTrim.set(detail);
+      mirrorTrim.dirty();
     },
     /**
      * The far bank's grass in the view (the Graphics panel, quality.js): density 0..1 of the built
@@ -487,15 +498,20 @@ export function createRiverside({ gradientMap, seed = 0, fog, haze = OUTSIDE_THE
     setHidden(on) {
       const plants = stylised?.setHidden(on) ?? false;
       const bridge = setBridgeHidden?.(on) ?? false;
+      if (plants || bridge) mirrorTrim.dirty();
       return plants || bridge;
     },
     /** The far Kuching trees (blob crowns) shown or not (the Graphics panel's Blob trees). Returns whether that changed. */
     setBlobs(on) {
-      return stylised?.setBlobs(on) ?? false;
+      const changed = stylised?.setBlobs(on) ?? false;
+      if (changed) mirrorTrim.dirty();
+      return changed;
     },
     /** The trees' and bushes' branches in the river or not (the Graphics panel's Reflected branches). Returns whether that changed. */
     setMirrorBranches(on) {
-      return stylised?.setMirrorBranches(on) ?? false;
+      const changed = stylised?.setMirrorBranches(on) ?? false;
+      if (changed) mirrorTrim.dirty();
+      return changed;
     },
     /**
      * The view's meshes the ink pass draws (layer 0) that lie wholly further than INK_CLEAR m from
@@ -536,12 +552,18 @@ export function createRiverside({ gradientMap, seed = 0, fog, haze = OUTSIDE_THE
     windUniforms: { uWind: water.material.uniforms.uWind, uWindStrength: water.material.uniforms.uWindStrength, uWindTime: water.material.uniforms.uWindTime },
     /** Draws the river's mirror image. Call each frame before the scene is drawn. */
     renderMirror(renderer, scene, camera) {
+      if (bridgeWas !== bridgePending) {
+        bridgeWas = bridgePending;
+        mirrorTrim.dirty();
+      }
+      mirrorTrim.update();
       if (hasRiver && group.visible) water.renderMirror(renderer, scene, camera);
     },
     setWaterView(v) {
       water.material.uniforms.uView.value = v;
     },
     dispose() {
+      mirrorTrim.dispose();
       group.traverse((o) => o.geometry?.dispose());
       for (const d of disposables) d.dispose();
       stylised?.dispose();

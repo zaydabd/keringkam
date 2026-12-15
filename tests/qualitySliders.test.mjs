@@ -39,6 +39,7 @@ test('tree settings: High draws every tree full, with the blob trees; values are
   assert.equal(high.bushDetail, 100);
   assert.equal(high.branchDetail, 0); // the Kuching trees' branches by their size on screen (the user, 2026-12-15)
   assert.equal(high.mirrorBranches, 'off'); // no tree branches in the river (the user, 2026-12-15)
+  assert.equal(high.reflectDetail, 5); // about 50k triangles in the river (the user, 2026-12-15)
   assert.equal(normalise({ branchDetail: 47 }).branchDetail, 50);
   assert.equal(high.inkDetail, 100);
   assert.equal(normalise({ treeFurthest: -5 }).treeFurthest, 0);

@@ -1,0 +1,224 @@
+// The Graphics panel's Reflection detail (settings/quality.js reflectDetail): fewer triangles in the
+// river's mirror, nothing new drawn in their place (the user, 2026-12-15: "dont make new ones take
+// out the items starting with the inside then out ... prioritize keep in what resembles the item; for
+// the bridge get rid of most of the small poles and even big poles ... keep the column").
+//
+// Each mesh the mirror draws (MIRROR_LAYER) gets a mirror-only twin, its child: the same vertex data
+// (shared, so the wind moves it the same) and material, and an index with only the triangles kept;
+// the mesh itself leaves the mirror layer. The view is unchanged.
+//
+// Every triangle gets a score; one threshold over all of them keeps the slider's share:
+// - a plant's (a leaf card, a blob crown's face): how far out from its clump's or copy's centre it
+//   sits, towards the mirror's eye (the window's eye under the water): the inside and the back of
+//   each clump go first, the front of its shell, which makes its shape, last: 0..1 (as inkTrim.js);
+// - anything else, by how wide the piece it is part of is made (its triangles joined by shared
+//   corners): the middle of its triangles' widths (a triangle's height over its longest side; round a
+//   pole that is its sides' width, so a thin pole or a frame of them scores low, a wall or a deck
+//   high): thin poles, rails and ticks go first, the thicker poles after; a piece made of triangles
+//   SOLID_FROM m wide or more (the bridge's column and deck, the banks, the buildings) is never cut.
+// Instanced meshes (the far grass, which has its own amount) are left as they are.
+
+import * as THREE from 'three';
+
+const SOLID_FROM = 0.5; // m: a piece whose triangles are this wide or more is kept whole (design choice)
+const SOLID = 10; // its score: over any other
+const THIN = 0.5; // the score of a piece just under SOLID_FROM: thinner ones less, below the plants' fronts
+const SNAP = 1e3; // corners within 1 mm are one corner (flat-shaded meshes repeat them)
+const PLANT = (g) => !!(g.attributes.centre || g.attributes.windRoot);
+
+const v = new THREE.Vector3(), c = new THREE.Vector3(), e = new THREE.Vector3();
+
+/** The scores of a geometry's triangles, in its index order. `eye` in the mesh's own space. */
+function scoresOf(g, eye) {
+  const index = g.index ? g.index.array : null;
+  const n = (index ? index.length : g.attributes.position.count) / 3;
+  const at = (t, k) => (index ? index[t * 3 + k] : t * 3 + k);
+  const P = g.attributes.position;
+  const score = new Float32Array(n);
+  if (PLANT(g)) {
+    const C = g.attributes.centre, R = g.attributes.windRoot;
+    const out = new Float32Array(n);
+    const keyOf = (t) => (C ? `${C.getX(at(t, 0))},${C.getY(at(t, 0))},${C.getZ(at(t, 0))}` : `${R.getX(at(t, 0))},${R.getZ(at(t, 0))}`);
+    const far = new Map();
+    for (let t = 0; t < n; t++) {
+      // A card's corners share its point; any other triangle sits at its middle.
+      if (C) v.fromBufferAttribute(P, at(t, 0));
+      else v.fromBufferAttribute(P, at(t, 0)).add(c.fromBufferAttribute(P, at(t, 1))).add(c.fromBufferAttribute(P, at(t, 2))).divideScalar(3);
+      if (C) c.fromBufferAttribute(C, at(t, 0));
+      else c.set(R.getX(at(t, 0)), R.getY(at(t, 0)) + R.getW(at(t, 0)) * 0.5, R.getZ(at(t, 0)));
+      const d = v.distanceTo(c);
+      out[t] = d;
+      const k = keyOf(t);
+      far.set(k, Math.max(far.get(k) ?? 0, d));
+      e.copy(eye).sub(c).normalize();
+      score[t] = d > 1e-6 ? v.sub(c).normalize().dot(e) : 0;
+    }
+    for (let t = 0; t < n; t++) score[t] = (score[t] * (out[t] / (far.get(keyOf(t)) || 1)) + 1) / 2; // 0 back and inside .. 1 front
+    return score;
+  }
+  // Pieces: corners joined (union-find over snapped positions), then each piece's box.
+  const ids = new Map();
+  const corner = new Int32Array(index ? index.length : n * 3);
+  for (let i = 0; i < corner.length; i++) {
+    const p = index ? index[i] : i;
+    const key = `${Math.round(P.getX(p) * SNAP)},${Math.round(P.getY(p) * SNAP)},${Math.round(P.getZ(p) * SNAP)}`;
+    let id = ids.get(key);
+    if (id === undefined) ids.set(key, (id = ids.size));
+    corner[i] = id;
+  }
+  const up = new Int32Array(ids.size).map((_, i) => i);
+  const find = (a) => {
+    while (up[a] !== a) a = up[a] = up[up[a]];
+    return a;
+  };
+  for (let t = 0; t < n; t++) {
+    const a = find(corner[t * 3]);
+    for (let k = 1; k < 3; k++) {
+      const b = find(corner[t * 3 + k]);
+      if (a !== b) up[b] = a;
+    }
+  }
+  const widths = new Map(); // piece → its triangles' widths
+  const a = new THREE.Vector3(), b = new THREE.Vector3(), d = new THREE.Vector3();
+  for (let t = 0; t < n; t++) {
+    a.fromBufferAttribute(P, at(t, 0));
+    b.fromBufferAttribute(P, at(t, 1));
+    d.fromBufferAttribute(P, at(t, 2));
+    const longest = Math.max(a.distanceTo(b), b.distanceTo(d), d.distanceTo(a));
+    const area = c.subVectors(b, a).cross(e.subVectors(d, a)).length() / 2;
+    const r = find(corner[t * 3]);
+    if (!widths.has(r)) widths.set(r, []);
+    widths.get(r).push(longest > 0 ? (2 * area) / longest : 0);
+  }
+  const thick = new Map();
+  for (const [r, list] of widths) {
+    list.sort((x, y) => x - y);
+    const w = list[list.length >> 1];
+    thick.set(r, w >= SOLID_FROM ? SOLID : (THIN * w) / SOLID_FROM);
+  }
+  for (let t = 0; t < n; t++) score[t] = thick.get(find(corner[t * 3]));
+  return score;
+}
+
+/**
+ * The mirror trim of the meshes under `root` drawn on `layer`, scored from `eye` ([x, y, z], world:
+ * the mirror's eye). set(amount): 0..1 of the triangles kept (1: all, nothing changed). dirty(): a
+ * mesh was added, shown, hidden, swapped or drawn in part (the other reflection settings): update()
+ * (called before each mirror render) works it out again. Returns { set, dirty, update, stats, dispose }.
+ */
+export function createMirrorTrim(root, { layer, eye }) {
+  const E = new THREE.Vector3(...eye);
+  const recs = new Map(); // mesh → { mesh, source, score, range, twin, had }
+  let amount = 1;
+  let due = true;
+  const stats = { meshes: 0, triangles: 0, kept: 0, ms: 0 };
+
+  const scan = () => {
+    root.updateMatrixWorld(true);
+    root.traverse((o) => {
+      if (!o.isMesh || o.isInstancedMesh || o.userData.mirrorTwin || recs.has(o) || !o.layers.isEnabled(layer)) return;
+      const g = o.geometry;
+      if (!g?.attributes.position || Array.isArray(o.material) || g.groups.length > 0) return;
+      recs.set(o, { mesh: o, source: null, score: null, range: '', twin: null, had: true });
+    });
+  };
+  const restore = () => {
+    for (const rec of recs.values()) {
+      rec.mesh.layers.enable(layer);
+      if (rec.twin) rec.twin.visible = false;
+    }
+  };
+  const update = () => {
+    if (!due) return;
+    due = false;
+    const t0 = performance.now();
+    if (amount >= 1) {
+      restore();
+      Object.assign(stats, { kept: stats.triangles, ms: 0 });
+      return;
+    }
+    scan();
+    // Each mesh's scores (again if its geometry was swapped), over the part it draws now.
+    const all = [];
+    let total = 0;
+    for (const [mesh, rec] of recs) {
+      if (!mesh.parent) {
+        rec.twin?.geometry.dispose();
+        recs.delete(mesh);
+        continue;
+      }
+      const g = mesh.geometry;
+      if (rec.source !== g) {
+        rec.source = g;
+        rec.score = scoresOf(g, mesh.worldToLocal(E.clone()));
+      }
+      const n = rec.score.length;
+      const from = Math.floor(g.drawRange.start / 3), to = Math.min(n, Math.floor((g.drawRange.start + Math.min(g.drawRange.count, n * 3)) / 3));
+      rec.from = from;
+      rec.to = to;
+      let visible = true;
+      for (let p = mesh; p; p = p.parent) if (!p.visible) visible = false;
+      if (!visible) continue;
+      all.push(rec.score.subarray(from, to));
+      total += to - from;
+    }
+    // The threshold: the score of the last triangle kept, the best first.
+    const keep = Math.round(total * amount);
+    const merged = new Float32Array(total);
+    let o = 0;
+    for (const s of all) {
+      merged.set(s, o);
+      o += s.length;
+    }
+    merged.sort();
+    const threshold = keep > 0 ? Math.min(SOLID, merged[total - keep]) : SOLID;
+    let kept = 0;
+    for (const [mesh, rec] of recs) {
+      const g = mesh.geometry;
+      const index = g.index ? g.index.array : null;
+      const list = [];
+      for (let t = rec.from; t < rec.to; t++) if (rec.score[t] >= threshold) for (let k = 0; k < 3; k++) list.push(index ? index[t * 3 + k] : t * 3 + k);
+      kept += list.length / 3;
+      if (!rec.twin) {
+        const geo = new THREE.BufferGeometry();
+        rec.twin = new THREE.Mesh(geo, mesh.material);
+        rec.twin.name = `${mesh.name} (mirror trim)`;
+        rec.twin.userData.mirrorTwin = true;
+        rec.twin.layers.set(layer);
+        rec.twin.castShadow = false;
+        rec.twin.receiveShadow = mesh.receiveShadow;
+        rec.twin.onBeforeRender = mesh.onBeforeRender;
+        rec.twin.frustumCulled = mesh.frustumCulled;
+        mesh.add(rec.twin); // its child: the mesh's place, and hidden with it
+      }
+      const geo = rec.twin.geometry;
+      for (const name of Object.keys(geo.attributes)) if (!g.attributes[name]) geo.deleteAttribute(name);
+      for (const [name, attr] of Object.entries(g.attributes)) geo.setAttribute(name, attr);
+      const big = g.attributes.position.count > 65535;
+      geo.setIndex(new THREE.BufferAttribute(big ? Uint32Array.from(list) : Uint16Array.from(list), 1));
+      if (!g.boundingSphere) g.computeBoundingSphere();
+      geo.boundingSphere = g.boundingSphere.clone();
+      rec.twin.visible = list.length > 0;
+      mesh.layers.disable(layer);
+    }
+    Object.assign(stats, { meshes: recs.size, triangles: total, kept, ms: Math.round(performance.now() - t0) });
+  };
+  return {
+    stats,
+    set(next) {
+      if (next === amount) return;
+      amount = next;
+      due = true;
+    },
+    dirty() {
+      due = true;
+    },
+    update,
+    dispose() {
+      for (const rec of recs.values()) {
+        rec.twin?.removeFromParent();
+        rec.twin?.geometry.dispose();
+      }
+    },
+  };
+}
