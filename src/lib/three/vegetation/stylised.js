@@ -59,6 +59,8 @@ const PLANT_OF = [
 // scales the leaf and bract cards: the bougainvillea's 11 cm bracts (its session's own size) grew
 // to 18 cm, which the user saw as roses too big.
 const NATURAL_SIZE = new Set([satinPothos.id, schismatoglottis.id, bougainvillea.id]);
+// Plants left out of the river's reflection (the user, 2026-12-15: "get rid of bougainvillea reflections").
+const NO_MIRROR = new Set([bougainvillea.id]);
 // Plants that bring their own pot: they stand on the named planter's base, and its box is not drawn.
 const OWN_POT = [[/^proposed: Chinese evergreen \(table\)$/, /^proposed: table pot/]];
 // A `faceEye` entry is turned so its lit side (the plants shade the side towards FOLIAGE_SUN
@@ -264,9 +266,9 @@ export function buildFloraStylised(entries, { eye = null, layer, potColour = 'wh
         mesh.layers.set(layer);
         mirrorMeshes.push({ mesh, ranks: copies.map(copyRank), ends, blob: isBlob(key), branches: part.name === 'branches' });
       }
-      else if (shows === 'both' && layer != null) mesh.layers.enable(layer);
+      else if (shows === 'both' && layer != null && !NO_MIRROR.has(id)) mesh.layers.enable(layer);
       if (isBlob(key)) blobMeshes.push({ mesh, mirror: shows === 'mirror' });
-      const rec = shows === 'mirror' ? null : { mesh, copies, ends, gone: copies.map(isHidden), full: geometry, cut: null, twin: null, both: shows === 'both' && layer != null };
+      const rec = shows === 'mirror' ? null : { mesh, copies, ends, gone: copies.map(isHidden), full: geometry, cut: null, twin: null, both: shows === 'both' && layer != null && !NO_MIRROR.has(id) };
       if (rec?.gone.some(Boolean)) viewRecs.push(rec);
       // A tuned tree's view mesh: setTrees bakes its copies again at their detail.
       if (make && shows !== 'mirror') treeMeshes.push({ mesh, model, part: part.name, copies, levels: copies.map(() => '1.0|'), rec });
