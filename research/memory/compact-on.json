@@ -1,0 +1,57 @@
+{
+ "load": {
+  "jsObjectsMB": 176,
+  "buffersMB": 583,
+  "totalMB": 759
+ },
+ "moves": [
+  {
+   "step": "{\"inkDetail\":50}",
+   "ms": 2,
+   "errors": 1
+  },
+  {
+   "step": "{\"reflectDetail\":20}",
+   "ms": 2,
+   "errors": 1
+  },
+  {
+   "step": "{\"hiddenTrees\":\"off\"}",
+   "ms": 8,
+   "errors": 1
+  },
+  {
+   "step": "{\"treeFull\":100}",
+   "ms": 3,
+   "errors": 1
+  },
+  {
+   "step": "{\"branchDetail\":50}",
+   "ms": 671,
+   "errors": 1
+  },
+  {
+   "step": "{\"bushDetail\":50,\"keptTrees\":50}",
+   "ms": 558,
+   "errors": 1
+  },
+  {
+   "step": "{\"treeFurthest\":0}",
+   "ms": 453,
+   "errors": 1
+  },
+  {
+   "step": "{}",
+   "ms": 3270,
+   "errors": 1
+  }
+ ],
+ "after": {
+  "jsObjectsMB": 177,
+  "buffersMB": 757,
+  "totalMB": 935
+ },
+ "errors": [
+  "Failed to load resource: the server responded with a status of 404 (Not Found)"
+ ]
+}

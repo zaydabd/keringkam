@@ -13,7 +13,11 @@ const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
 const errors = [];
 page.on('pageerror', (e) => errors.push(`pageerror ${e.message}`));
 page.on('console', (m) => (m.type() === 'error' || /GL_INVALID|WebGL/.test(m.text())) && errors.push(m.text()));
-await page.goto(`${base}/?debug=1&quality=high`, { waitUntil: 'domcontentloaded' });
+// LS='{"compactPlants":"on"}': settings over High, stored before the page loads (in place of ?quality=high).
+const over = process.env.LS ? JSON.parse(process.env.LS) : null;
+const HIGH = { resolution: '1080p', ao: 'auto', shadows: 'high', movingShadows: 'on', outlines: 'light', aa: 'auto', textures: 'high', reflectTrees: 100, reflectGrass: 100, reflectDetail: 5, grassDetail: 'high', grassDensity: 100, inkDetail: 100, treeFull: 400, treeFurthest: 100, keptTrees: 100, bushDetail: 100, branchDetail: 0, blobTrees: 'on', hiddenTrees: 'on', mirrorBranches: 'off', compactPlants: 'off', ...over };
+if (over) await page.addInitScript((v) => localStorage.setItem('keringkam.graphics', v), JSON.stringify(HIGH));
+await page.goto(`${base}/?debug=1${over ? '' : '&quality=high'}`, { waitUntil: 'domcontentloaded' });
 await page.waitForFunction(() => window.__interior && !document.querySelector('.veil'), null, { timeout: 600000, polling: 500 });
 await page.evaluate(() => window.__interior.setShot('window', true));
 await page.waitForTimeout(8000);
@@ -34,12 +38,12 @@ if (args.moves !== '0' && (await page.evaluate(() => !!window.__interior.setQual
   report.moves = [];
   for (const s of steps) {
     const t0 = Date.now();
-    await page.evaluate((s) => {
-      const high = { resolution: '1080p', ao: 'auto', shadows: 'high', movingShadows: 'on', outlines: 'light', aa: 'auto', textures: 'high', reflectTrees: 100, reflectGrass: 100, reflectDetail: 5, grassDetail: 'high', grassDensity: 100, inkDetail: 100, treeFull: 400, treeFurthest: 100, keptTrees: 100, bushDetail: 100, branchDetail: 0, blobTrees: 'on', hiddenTrees: 'on', mirrorBranches: 'off' };
+    await page.evaluate(([s, h]) => {
+      const high = h;
       window.__q = { ...(window.__q ?? high), ...s };
       if (!Object.keys(s).length) window.__q = high;
       window.__interior.setQuality(window.__q);
-    }, s);
+    }, [s, HIGH]);
     const ms = Date.now() - t0;
     await page.waitForTimeout(1500);
     report.moves.push({ step: JSON.stringify(s), ms, errors: errors.length });

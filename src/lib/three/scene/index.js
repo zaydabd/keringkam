@@ -44,7 +44,7 @@ import { createRiverside, OBJECTS } from './riverside/index.js';
 import { createHouse } from './house/index.js';
 import { createMeter } from './post/meter.js';
 import { createExposure } from './settings/exposure.js';
-import { OPTIONS, OUTLINES, SHADOWS, TEXTURES, TREE_REACH, normalise, treeDetailOf } from './settings/quality.js';
+import { OPTIONS, OUTLINES, SHADOWS, TEXTURES, TREE_REACH, needsReload, normalise, treeDetailOf } from './settings/quality.js';
 import { createPerfRun } from './shared/perf.js';
 import { createMetrics } from './shared/metrics.js';
 import { INTERIOR_THEME, OUTSIDE_THEME, CLAY_LOOK } from './themes/index.js';
@@ -233,7 +233,7 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
   // Outside: the Sarawak River at Kuching (riverside/index.js). ?off=outside hides it (the windows
   // then show plain daylight). ?debug=flat and ?debug=silhouette also apply to it.
   const outsideAt = performance.now();
-  const landscape = own(createRiverside({ gradientMap, seed, fog: scene.fog, haze: AIR.daylight, light: LIGHT, key: AIR.key, sun: sun.userData.toSun, mode: clay ? 'clay' : debug === 'flat' || debug === 'silhouette' ? debug : undefined, stage, flora, layout: params.get('layout'), grass: params.get('grass') }));
+  const landscape = own(createRiverside({ compactPlants: Q.compactPlants === 'on', gradientMap, seed, fog: scene.fog, haze: AIR.daylight, light: LIGHT, key: AIR.key, sun: sun.userData.toSun, mode: clay ? 'clay' : debug === 'flat' || debug === 'silhouette' ? debug : undefined, stage, flora, layout: params.get('layout'), grass: params.get('grass') }));
   const outsideMs = performance.now() - outsideAt;
   if (clay) scene.fog = null; // no haze
   landscape.group.visible = !off.has('outside');
@@ -466,7 +466,7 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
         Object.assign(Q, n);
         return { reload: false };
       }
-      const reload = n.textures !== Q.textures;
+      const reload = needsReload(Q, n);
       const shadowsChanged = n.shadows !== Q.shadows;
       Object.assign(Q, n);
       post.applyQuality();

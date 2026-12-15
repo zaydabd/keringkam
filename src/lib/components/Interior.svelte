@@ -2,7 +2,7 @@
   import { onMount } from 'svelte';
   import { fade } from 'svelte/transition';
   import { createScene } from '../three/scene/index.js';
-  import { loadQuality, saveQuality, loadShowFps, saveShowFps, loadWalk, saveWalk, normalise } from '../three/scene/settings/quality.js';
+  import { loadQuality, saveQuality, loadShowFps, saveShowFps, loadWalk, saveWalk, normalise, needsReload } from '../three/scene/settings/quality.js';
   import GraphicsPanel from './interior/GraphicsPanel.svelte';
   import ViewMenus from './interior/ViewMenus.svelte';
   import FabricPanel from './interior/FabricPanel.svelte';
@@ -48,7 +48,7 @@
     else scene?.setLook(next);
   }
   function applyQuality(next) {
-    const reload = next.textures !== quality.textures;
+    const reload = needsReload(quality, next);
     quality = next;
     saveQuality(next);
     if (reload) window.location.reload();
@@ -87,7 +87,7 @@
     }
     if (data.graphics && typeof data.graphics === 'object') {
       const next = normalise({ ...$state.snapshot(quality), ...data.graphics });
-      if (next.textures !== quality.textures || look.mix !== mix) {
+      if (needsReload(quality, next) || look.mix !== mix) {
         saveQuality(next);
         window.location.reload();
         return;

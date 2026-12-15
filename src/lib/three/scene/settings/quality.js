@@ -99,7 +99,15 @@ export const OPTIONS = {
   // setMirrorBranches): off leaves them out, the leaves stay (the user, 2026-12-15: "cut like
   // branches from the tree cut completely").
   mirrorBranches: { label: 'Reflected branches', values: { off: 'Off', on: 'On' }, live: true },
+  // The outside plants' vertex data in fewer bytes (vegetation/stylised.js packAttributes): colour
+  // and shade in 1 byte a number, facing in 1, the texture spot and card corner in 2, instead of 4;
+  // the points and the wind's joints stay as they are. Less memory, very slightly less exact (the
+  // user, 2026-12-15: "make it a on off to see the difference"). Made at load: changing it reloads.
+  compactPlants: { label: 'Compact plant data', values: { off: 'Off', on: 'On' }, reload: true },
 };
+
+/** Whether going from settings `a` to `b` needs the page loaded again (a setting made at load changed). */
+export const needsReload = (a, b) => Object.keys(OPTIONS).some((k) => OPTIONS[k].reload && a[k] !== b[k]);
 
 /**
  * The panel's sliders, in percent: how much of the river's reflection is drawn (riverside/index.js
@@ -148,9 +156,9 @@ export const SLIDERS = {
  * of the sharpness at 2x, measured).
  */
 export const PRESETS = {
-  low: { label: 'Low', resolution: '720p', ao: 'off', shadows: 'low', movingShadows: 'off', outlines: 'off', aa: 'auto', textures: 'low', reflectTrees: 50, reflectGrass: 50, reflectDetail: 5, grassDetail: 'low', grassDensity: 50, inkDetail: 100, treeFull: 0, treeFurthest: 0, keptTrees: 50, bushDetail: 50, branchDetail: 0, blobTrees: 'on', hiddenTrees: 'on', mirrorBranches: 'off' },
-  medium: { label: 'Medium', resolution: '1080p', ao: 'half', shadows: 'high', movingShadows: 'on', outlines: 'light', aa: 'auto', textures: 'high', reflectTrees: 100, reflectGrass: 100, reflectDetail: 5, grassDetail: 'low', grassDensity: 100, inkDetail: 100, treeFull: 150, treeFurthest: 75, keptTrees: 100, bushDetail: 100, branchDetail: 0, blobTrees: 'on', hiddenTrees: 'on', mirrorBranches: 'off' },
-  high: { label: 'High', resolution: '1080p', ao: 'auto', shadows: 'high', movingShadows: 'on', outlines: 'light', aa: 'auto', textures: 'high', reflectTrees: 100, reflectGrass: 100, reflectDetail: 5, grassDetail: 'high', grassDensity: 100, inkDetail: 100, treeFull: TREE_REACH, treeFurthest: 100, keptTrees: 100, bushDetail: 100, branchDetail: 0, blobTrees: 'on', hiddenTrees: 'on', mirrorBranches: 'off' },
+  low: { label: 'Low', resolution: '720p', ao: 'off', shadows: 'low', movingShadows: 'off', outlines: 'off', aa: 'auto', textures: 'low', reflectTrees: 50, reflectGrass: 50, reflectDetail: 5, grassDetail: 'low', grassDensity: 50, inkDetail: 100, treeFull: 0, treeFurthest: 0, keptTrees: 50, bushDetail: 50, branchDetail: 0, blobTrees: 'on', hiddenTrees: 'on', mirrorBranches: 'off', compactPlants: 'off' },
+  medium: { label: 'Medium', resolution: '1080p', ao: 'half', shadows: 'high', movingShadows: 'on', outlines: 'light', aa: 'auto', textures: 'high', reflectTrees: 100, reflectGrass: 100, reflectDetail: 5, grassDetail: 'low', grassDensity: 100, inkDetail: 100, treeFull: 150, treeFurthest: 75, keptTrees: 100, bushDetail: 100, branchDetail: 0, blobTrees: 'on', hiddenTrees: 'on', mirrorBranches: 'off', compactPlants: 'off' },
+  high: { label: 'High', resolution: '1080p', ao: 'auto', shadows: 'high', movingShadows: 'on', outlines: 'light', aa: 'auto', textures: 'high', reflectTrees: 100, reflectGrass: 100, reflectDetail: 5, grassDetail: 'high', grassDensity: 100, inkDetail: 100, treeFull: TREE_REACH, treeFurthest: 100, keptTrees: 100, bushDetail: 100, branchDetail: 0, blobTrees: 'on', hiddenTrees: 'on', mirrorBranches: 'off', compactPlants: 'off' },
 };
 export const DEFAULT_PRESET = 'high';
 

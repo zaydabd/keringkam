@@ -92,7 +92,33 @@ const JOINTS = ['windLimb', 'windTwig'];
 // from these: style/mirrorTrim.js, style/inkTrim.js), and the index (setHidden and the trims).
 const CPU_KEEP = new Set(['position', 'centre', 'windRoot']);
 function dropArray() {
+  this.gpuBytes = this.array.byteLength; // for the measuring scripts (research/memory/)
   this.array = null;
+}
+// Compact plant data (quality.js compactPlants): how each attribute is packed. Directions in -1..1
+// as signed bytes; colour and shade in 0..1 as bytes (above 1: half floats); a texture spot in 0..1
+// as 16-bit steps (beyond it, the bark's repeats: left as it is, half floats would shift the bark);
+// the cards' corners and the small codes (kind, barkRep) as half floats. The rest stays 4 bytes.
+const PACK_DIRECTIONS = new Set(['normal', 'proxyNormal', 'tanU', 'tanV', 'face', 'tangent']);
+const PACK_BYTES = new Set(['color', 'ao']);
+const PACK_HALF = new Set(['corner', 'kind', 'barkRep', 'cell']);
+function packAttributes(geometry) {
+  for (const [name, a] of Object.entries(geometry.attributes)) {
+    if (a.isInterleavedBufferAttribute || !(a.array instanceof Float32Array)) continue;
+    let lo = Infinity, hi = -Infinity;
+    for (const v of a.array) {
+      if (v < lo) lo = v;
+      if (v > hi) hi = v;
+    }
+    const norm = (Arr, scale) => new THREE.BufferAttribute(Arr.from(a.array, (v) => Math.round(v * scale)), a.itemSize, true);
+    const half = () => new THREE.Float16BufferAttribute(Uint16Array.from(a.array, (v) => THREE.DataUtils.toHalfFloat(v)), a.itemSize);
+    let packed = null;
+    if (PACK_DIRECTIONS.has(name) && lo >= -1 && hi <= 1) packed = norm(Int8Array, 127);
+    else if (PACK_BYTES.has(name)) packed = lo >= 0 && hi <= 1 ? norm(Uint8Array, 255) : half();
+    else if (name === 'uv' && lo >= 0 && hi <= 1) packed = norm(Uint16Array, 65535);
+    else if (PACK_HALF.has(name)) packed = half();
+    if (packed) geometry.setAttribute(name, packed);
+  }
 }
 /** Empties a model's geometries (its materials and textures stay: the baked meshes draw with them). */
 function stripModel(model) {
@@ -168,7 +194,7 @@ function copiesOf(entries, eye) {
  * `hidden` ([[plant id, x, z]], or null): the copies standing there (within 5 cm) that setHidden
  * leaves out of the view; their mirror copies stay.
  */
-export function buildFloraStylised(entries, { eye = null, layer, potColour = 'white', shadow = null, chunk = 0, nearAlways = null, trees = null, hidden = null } = {}) {
+export function buildFloraStylised(entries, { compact = false, eye = null, layer, potColour = 'white', shadow = null, chunk = 0, nearAlways = null, trees = null, hidden = null } = {}) {
   const root = new THREE.Group();
   root.name = 'flora-stylised';
   if (shadow) labelShadow(root, shadow);
@@ -253,6 +279,7 @@ export function buildFloraStylised(entries, { eye = null, layer, potColour = 'wh
     let reach = 0;
     if (corner) for (let i = 0; i < corner.array.length; i++) reach = Math.max(reach, Math.abs(corner.array[i]));
     geometry.boundingSphere.radius += reach * Math.SQRT2 + WIND_REACH;
+    if (compact) packAttributes(geometry);
     for (const [name, a] of Object.entries(geometry.attributes)) if (!CPU_KEEP.has(name)) a.onUpload(dropArray);
     return { geometry, ends };
   };
