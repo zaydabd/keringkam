@@ -11,11 +11,12 @@
 // - a plant's (a leaf card, a blob crown's face): how far out from its clump's or copy's centre it
 //   sits, towards the mirror's eye (the window's eye under the water): the inside and the back of
 //   each clump go first, the front of its shell, which makes its shape, last: 0..1 (as inkTrim.js);
-// - anything else, by how wide the piece it is part of is made (its triangles joined by shared
+// - anything else, by how thick the piece it is part of is (its triangles joined by shared
 //   corners): the middle of its triangles' widths (a triangle's height over its longest side; round a
 //   pole that is its sides' width, so a thin pole or a frame of them scores low, a wall or a deck
 //   high): thin poles, rails and ticks go first, the thicker poles after; a piece made of triangles
-//   SOLID_FROM m wide or more (the bridge's column and deck, the banks, the buildings) is never cut.
+//   SOLID_FROM m wide or more, or a closed piece that thick (4 V / A: the bridge's column and its legs,
+//   made of small triangles), is never cut (the deck, the banks, the buildings).
 // Instanced meshes (the far grass, which has its own amount) are left as they are.
 
 import * as THREE from 'three';
@@ -78,7 +79,9 @@ function scoresOf(g, eye) {
       if (a !== b) up[b] = a;
     }
   }
-  const widths = new Map(); // piece → its triangles' widths
+  // Each piece: its triangles' widths, its area and the volume it closes (signed tetrahedra from
+  // the origin; for a closed piece 4 V / A is its thickness: a pole's diameter, a slab's twice its depth).
+  const widths = new Map(), areas = new Map(), volumes = new Map();
   const a = new THREE.Vector3(), b = new THREE.Vector3(), d = new THREE.Vector3();
   for (let t = 0; t < n; t++) {
     a.fromBufferAttribute(P, at(t, 0));
@@ -89,11 +92,24 @@ function scoresOf(g, eye) {
     const r = find(corner[t * 3]);
     if (!widths.has(r)) widths.set(r, []);
     widths.get(r).push(longest > 0 ? (2 * area) / longest : 0);
+    areas.set(r, (areas.get(r) ?? 0) + area);
+    volumes.set(r, (volumes.get(r) ?? 0) + a.dot(c.crossVectors(b, d)) / 6);
   }
+  // A piece is closed when each of its edges joins two triangles: only then does V mean anything.
+  const edges = new Map();
+  for (let t = 0; t < n; t++) for (let k = 0; k < 3; k++) {
+    const i = corner[t * 3 + k], j = corner[t * 3 + ((k + 1) % 3)];
+    const key = i < j ? `${i},${j}` : `${j},${i}`;
+    edges.set(key, (edges.get(key) ?? 0) + 1);
+  }
+  const open = new Set();
+  for (const [key, count] of edges) if (count === 1) open.add(find(Number(key.split(',')[0])));
+  // A piece's thickness: its triangles' middle width (an open sheet: the ground, a wall, a tick), or
+  // for a closed piece 4 V / A when larger (one made of small triangles: the bridge's column and its legs).
   const thick = new Map();
   for (const [r, list] of widths) {
     list.sort((x, y) => x - y);
-    const w = list[list.length >> 1];
+    const w = Math.max(list[list.length >> 1], open.has(r) ? 0 : (4 * Math.abs(volumes.get(r))) / (areas.get(r) || 1));
     thick.set(r, w >= SOLID_FROM ? SOLID : (THIN * w) / SOLID_FROM);
   }
   for (let t = 0; t < n; t++) score[t] = thick.get(find(corner[t * 3]));
