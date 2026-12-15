@@ -105,6 +105,7 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
     // outside (Light), every part past INK_FAR m, where the lines have faded out, is left out too.
     inkTrim.set({ amount: q.inkDetail / 100, farCut: OUTLINES[q.outlines]?.farInk === 0 ? INK_FAR : Infinity });
     if (landscape.setBlobs?.(q.blobTrees === 'on')) outside.repaint(); // their painted shadows go with them
+    landscape.setMirrorBranches?.(q.mirrorBranches === 'on'); // Reflected branches: the river only
     if (landscape.setHidden?.(q.hiddenTrees === 'on')) shadows.redraw(); // the plants no one sees from the house (riverside/hiddenPlants.js)
     const key = [q.treeFull, q.treeFurthest, q.keptTrees, q.bushDetail, q.branchDetail].join();
     if (key === treeKey) return;

@@ -262,7 +262,7 @@ export function buildFloraStylised(entries, { eye = null, layer, potColour = 'wh
       mesh.frustumCulled = true;
       if (shows === 'mirror') {
         mesh.layers.set(layer);
-        mirrorMeshes.push({ mesh, ranks: copies.map(copyRank), ends, blob: isBlob(key) });
+        mirrorMeshes.push({ mesh, ranks: copies.map(copyRank), ends, blob: isBlob(key), branches: part.name === 'branches' });
       }
       else if (shows === 'both' && layer != null) mesh.layers.enable(layer);
       if (isBlob(key)) blobMeshes.push({ mesh, mirror: shows === 'mirror' });
@@ -300,13 +300,14 @@ export function buildFloraStylised(entries, { eye = null, layer, potColour = 'wh
    * a lite version (both the view and the mirror) stay.
    */
   let mirrorAmount = 1;
+  let mirrorBranches = true; // setMirrorBranches
   const setMirrorAmount = (f) => {
     mirrorAmount = f;
-    for (const { mesh, ranks, ends, blob } of mirrorMeshes) {
+    for (const { mesh, ranks, ends, blob, branches } of mirrorMeshes) {
       let k = 0;
       while (k < ranks.length && ranks[k] < f) k++;
       mesh.geometry.setDrawRange(0, k ? ends[k - 1] : 0);
-      mesh.visible = k > 0 && (!blob || blobsOn);
+      mesh.visible = k > 0 && (!blob || blobsOn) && (!branches || mirrorBranches);
     }
   };
   /**
@@ -457,6 +458,17 @@ export function buildFloraStylised(entries, { eye = null, layer, potColour = 'wh
   };
   return {
     group: root, stats, placed, setMirrorAmount, setBlobs, setTrees, setHidden,
+    /**
+     * The Graphics panel's Reflected branches (quality.js): off leaves the branches of the trees and
+     * bushes with a lite copy (the Kuching trees, the pedada, the oak bushes) out of the river; their
+     * leaves stay. Returns whether it changed.
+     */
+    setMirrorBranches: (on) => {
+      if (on === mirrorBranches) return false;
+      mirrorBranches = on;
+      setMirrorAmount(mirrorAmount);
+      return true;
+    },
     dispose: () => {
       disposables.forEach((d) => d.dispose());
       for (const t of treeMeshes) t.rec.full.dispose();

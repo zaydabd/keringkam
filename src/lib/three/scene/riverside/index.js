@@ -493,6 +493,10 @@ export function createRiverside({ gradientMap, seed = 0, fog, haze = OUTSIDE_THE
     setBlobs(on) {
       return stylised?.setBlobs(on) ?? false;
     },
+    /** The trees' and bushes' branches in the river or not (the Graphics panel's Reflected branches). Returns whether that changed. */
+    setMirrorBranches(on) {
+      return stylised?.setMirrorBranches(on) ?? false;
+    },
     /**
      * The view's meshes the ink pass draws (layer 0) that lie wholly further than INK_CLEAR m from
      * the window: the ink pass leaves them out at Light outlines, where their lines were 0 (the

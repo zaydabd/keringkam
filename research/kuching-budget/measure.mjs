@@ -44,7 +44,7 @@ const result = await page.evaluate(() => {
     else if (geometry.isInstancedBufferGeometry) tris *= Math.min(geometry.instanceCount, geometry._maxInstanceCount ?? Infinity);
     const p = cam === camera ? phase : `${phase} (other camera)`;
     passes[p] = (passes[p] ?? 0) + tris;
-    if (p === 'scene' || p === 'ink') {
+    if (p === 'scene' || p === 'ink' || p.startsWith('mirror')) {
       const k = `${p}: ${object.name || '(unnamed)'}`;
       meshes[k] = (meshes[k] ?? 0) + tris;
     }
