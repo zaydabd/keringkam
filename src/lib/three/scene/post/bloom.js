@@ -7,10 +7,11 @@
 // curtains with the sun behind them. The view outside (its pixels carry scene/style/mix.js's mark) is
 // left out unless `outside` says otherwise: the sky is bright everywhere and would haze the
 // window (the user's "no haze").
-// The blur is the usual pyramid (the Call of Duty way, Jimenez 2014): the bright parts at half
-// size, halved again and again with a 4-tap box, then built back up with a 3 x 3 tent, each level
-// adding the one below; the number of levels follows the screen height, so the glow's size on
-// screen does not change with resolution. The alpha marks (the outside, the fabrics) pass through.
+// The blur is the usual pyramid (the Call of Duty way, Jimenez 2014), in quarter steps: the bright
+// parts at a quarter size, quartered again and again with a 4-tap box (four bilinear reads, 4 x 4
+// pixels), then built back up with a 3 x 3 tent, each level adding the one below (fewer levels than
+// halving: 6 draws, not 12; the user, 2026-12-16: "draws need to go under 150"); the number of
+// levels follows the screen height, so the glow's size on screen does not change with resolution. The alpha marks (the outside, the fabrics) pass through.
 // The Look panel's "Glow" slider sets its strength (0: the pass is skipped). Every number is a
 // design choice.
 
@@ -24,6 +25,7 @@ export const BLOOM = {
   strength: 0.6, // the glow added (at the slider's middle)
   spread: 0.85, // how much each wider level adds: higher, a wider glow
   smallest: 14, // px: the smallest level's height, which sets how many levels
+  step: 4, // each level this many times smaller across (4 x 4 pixels a box): a power of 2
   outside: 0, // the view outside's share (0: none)
 };
 
@@ -49,8 +51,9 @@ const EXTRACT = /* glsl */ `
     return c.rgb * (max(s, l - threshold) / max(l, 1e-5)) * mix(1.0, outside, out_);
   }
   void main() {
-    // Four taps over the 2 x 2 it halves (no single bright pixel flickers in and out).
-    vec2 h = texel * 0.5;
+    // Four bilinear taps, each over the 2 x 2 round it: the 4 x 4 it quarters (no single bright pixel
+    // flickers in and out).
+    vec2 h = texel;
     gl_FragColor = vec4(0.25 * (bright(vUv + vec2(-h.x, -h.y)) + bright(vUv + vec2(h.x, -h.y)) + bright(vUv + vec2(-h.x, h.y)) + bright(vUv + h)), 1.0);
   }`;
 
@@ -104,7 +107,7 @@ export function createBloom() {
     outside: { value: B.outside },
   });
   const down = shader(DOWN, { tDiffuse: { value: null }, texel: { value: new THREE.Vector2() } });
-  const up = shader(UP, { tDiffuse: { value: null }, tLevel: { value: null }, texel: { value: new THREE.Vector2() }, spread: { value: B.spread } });
+  const up = shader(UP, { tDiffuse: { value: null }, tLevel: { value: null }, texel: { value: new THREE.Vector2() }, spread: { value: 0 } });
   const add = shader(ADD, { tDiffuse: { value: null }, tBloom: { value: null }, strength: { value: 0 } });
   const quad = new FullScreenQuad(extract);
   const target = () => new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: false });
@@ -113,7 +116,10 @@ export function createBloom() {
   let strength = 0;
   // The levels add up to about 1 + spread + spread^2 ...: divided out, so the strength is the
   // glow's own share whatever the number of levels.
-  const norm = () => (1 - B.spread) / (1 - B.spread ** Math.max(1, downs.length));
+  // A level a quarter across stands for two halvings: its share is spread squared.
+  const spread = B.spread ** Math.log2(B.step);
+  up.uniforms.spread.value = spread;
+  const norm = () => (1 - spread) / (1 - spread ** Math.max(1, downs.length));
 
   const draw = (renderer, material, out) => {
     quad.material = material;
@@ -124,11 +130,12 @@ export function createBloom() {
   const pass = new (class extends Pass {
     setSize(w, h) {
       for (const t of [...downs, ...ups]) t.dispose();
-      const levels = Math.max(1, Math.floor(Math.log2(h / 2 / B.smallest)) + 1);
+      // As deep as halving down to `smallest` went, in quarter steps (the widest glow the same).
+      const levels = Math.max(1, Math.round(Math.log2(h / B.step / B.smallest) / Math.log2(B.step)) + 1);
       downs = [];
       for (let i = 0; i < levels; i++) {
         const t = target();
-        t.setSize(Math.max(1, Math.round(w / 2 ** (i + 1))), Math.max(1, Math.round(h / 2 ** (i + 1))));
+        t.setSize(Math.max(1, Math.round(w / B.step ** (i + 1))), Math.max(1, Math.round(h / B.step ** (i + 1))));
         t.texture.name = `glow ${i}`;
         downs.push(t);
       }
@@ -141,11 +148,11 @@ export function createBloom() {
     render(renderer, writeBuffer, readBuffer) {
       const src = readBuffer.texture;
       extract.uniforms.tDiffuse.value = src;
-      extract.uniforms.texel.value.set(1 / readBuffer.width, 1 / readBuffer.height);
+      extract.uniforms.texel.value.set(1 / readBuffer.width, 1 / readBuffer.height); // the taps 1 pixel out: a 4 x 4 box
       draw(renderer, extract, downs[0]);
       for (let i = 1; i < downs.length; i++) {
         down.uniforms.tDiffuse.value = downs[i - 1].texture;
-        down.uniforms.texel.value.set(0.5 / downs[i - 1].width, 0.5 / downs[i - 1].height);
+        down.uniforms.texel.value.set(1 / downs[i - 1].width, 1 / downs[i - 1].height);
         draw(renderer, down, downs[i]);
       }
       let below = downs.at(-1);
