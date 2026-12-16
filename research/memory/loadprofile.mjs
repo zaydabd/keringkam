@@ -8,7 +8,7 @@ await cdp.send('Profiler.enable');
 await cdp.send('Profiler.setSamplingInterval', { interval: 1000 });
 await cdp.send('Profiler.start');
 const URL = process.env.URL ?? 'http://localhost:5174';
-await page.goto(URL + '/', { waitUntil: 'domcontentloaded' });
+await page.goto(URL + '/' + (process.env.Q ?? ''), { waitUntil: 'domcontentloaded' });
 await page.waitForFunction(() => !document.querySelector('.veil'), null, { timeout: 180000, polling: 500 });
 const { profile } = await cdp.send('Profiler.stop');
 const byId = new Map(profile.nodes.map((n) => [n.id, n]));

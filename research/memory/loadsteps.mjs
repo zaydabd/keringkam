@@ -8,7 +8,7 @@ const log = [];
 page.on('console', (m) => log.push(`${((Date.now() - t0) / 1000).toFixed(1)}s ${m.text().slice(0, 110)}`));
 let reqs = 0, lastReq = 0;
 const late = []; page.on('requestfinished', (r) => { reqs++; lastReq = Date.now() - t0; if (lastReq > 6000) late.push(`${(lastReq / 1000).toFixed(1)}s ${r.url().replace('http://localhost:5174', '').slice(0, 90)}`); }); page.on('response', (r) => r.status() === 404 && late.push('404 ' + r.url()));
-await page.goto('http://localhost:5174/', { waitUntil: 'domcontentloaded' });
+await page.goto((process.env.URL ?? 'http://localhost:5174') + '/' + (process.env.Q ?? ''), { waitUntil: 'domcontentloaded' });
 log.push(`${((Date.now() - t0) / 1000).toFixed(1)}s DOMContentLoaded`);
 await page.waitForFunction(() => !document.querySelector('.veil'), null, { timeout: 180000, polling: 200 });
 log.push(`${((Date.now() - t0) / 1000).toFixed(1)}s veil gone; ${reqs} requests, last at ${(lastReq / 1000).toFixed(1)}s`);
