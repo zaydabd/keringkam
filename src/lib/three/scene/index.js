@@ -243,7 +243,7 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
   const outsideAt = performance.now();
   // The plants outside the tree falloff (the pedadas) with leaf cards as coarse as the furthest Kuching trees' (the square: their clumps are bigger too).
   const lowTrees = Q.treeGroups === 'on';
-  const landscape = own(createRiverside({ low: lowTrees, leafGrow: lowTrees ? cardGrowth(treeDetailOf(Q.treeFurthest)) ** 2 : 1, keepMirror: Q.reflection === 'kept', compactPlants: Q.compactPlants === 'on', branchReach: Q.branchReach >= TREE_REACH ? Infinity : Q.branchReach, gradientMap, seed, fog: scene.fog, haze: AIR.daylight, light: LIGHT, key: AIR.key, sun: sun.userData.toSun, mode: clay ? 'clay' : debug === 'flat' || debug === 'silhouette' ? debug : undefined, stage, flora, layout: params.get('layout'), grass: params.get('grass') }));
+  const landscape = own(createRiverside({ leafTight: Q.leafTight / 100, low: lowTrees, leafGrow: lowTrees ? cardGrowth(treeDetailOf(Q.treeFurthest)) ** 2 : 1, keepMirror: Q.reflection === 'kept', compactPlants: Q.compactPlants === 'on', branchReach: Q.branchReach >= TREE_REACH ? Infinity : Q.branchReach, gradientMap, seed, fog: scene.fog, haze: AIR.daylight, light: LIGHT, key: AIR.key, sun: sun.userData.toSun, mode: clay ? 'clay' : debug === 'flat' || debug === 'silhouette' ? debug : undefined, stage, flora, layout: params.get('layout'), grass: params.get('grass') }));
   const outsideMs = performance.now() - outsideAt;
   if (clay) scene.fog = null; // no haze
   landscape.group.visible = !off.has('outside');

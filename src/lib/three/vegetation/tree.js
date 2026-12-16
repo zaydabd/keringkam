@@ -592,13 +592,15 @@ const LOWEST = { cards: 12, card: 2, sides: 0.5 }; // at detail -1, against the 
 // createTree `low` (the Graphics panel's Tree groups, on the low presets): without it the lower
 // details are as before, so the normal presets look as they did (the user, 2026-12-16).
 const GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5));
+// The leaf shell at the most Leaf tightness (createTree `tight` 1), of the clump's radius: was 0.82-1. A design choice.
+const SHELL_TIGHT = { lo: 0.66, hi: 0.88 };
 const LOW_CARDS = { inset: 1, least: 0.25, card: 1.4, lowest: 1.3 };
 /** The near (not lite) tree's card size at `detail` (-1..1) against full detail, as createTree grows it. */
 export const cardGrowth = (detail) => {
   const t = Math.max(-1, Math.min(1, detail));
   return t >= 0 ? 1 + (LOW_CARDS.card - 1) * (1 - t) : LOW_CARDS.card * (1 + (LOW_CARDS.lowest - 1) * -t);
 };
-export function createTree({ seed = 1, kind = 'birch', species: given = TREE_SPECIES[kind], lite = false, detail = lite ? 0 : 1, branchPx = null, low = false } = {}) {
+export function createTree({ seed = 1, kind = 'birch', species: given = TREE_SPECIES[kind], lite = false, detail = lite ? 0 : 1, branchPx = null, low = false, tight = 0 } = {}) {
   const t = Math.min(1, Math.max(-1, detail));
   const u = Math.max(0, -t); // how far below the lite tree
   const newCards = low && !lite; // the low presets' cards (LOW_CARDS), in the view only
@@ -704,7 +706,13 @@ export function createTree({ seed = 1, kind = 'birch', species: given = TREE_SPE
       const sn = Math.sqrt(1 - zz * zz);
       n.set(sn * Math.cos(az), zz, sn * Math.sin(az));
       // Most leaves on the shell (a closed silhouette), a sparse fill inside so it never shows through.
-      const shell = rand() < 0.85 ? range(rand, 0.82, 1) : range(rand, 0.3, 0.82);
+      // `tight` (0..1, the Graphics panel's Leaf tightness; not the river's lite copy): the shell
+      // pulled in towards SHELL_TIGHT, so the outer cards overlap and none stands off the crown
+      // (the user, 2026-12-16: "the trees do look like abit floating ... put them a bit closer together").
+      const pull = lite ? 0 : tight;
+      const shellLo = 0.82 + (SHELL_TIGHT.lo - 0.82) * pull;
+      const shellHi = 1 + (SHELL_TIGHT.hi - 1) * pull;
+      const shell = rand() < 0.85 ? range(rand, shellLo, shellHi) : range(rand, 0.3, shellLo);
       const roll = range(rand, 0, Math.PI * 2);
       const cr = Math.cos(roll);
       const sr = Math.sin(roll);

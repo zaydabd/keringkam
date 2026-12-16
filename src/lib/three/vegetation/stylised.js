@@ -41,7 +41,7 @@ function copyRank(c) {
 }
 
 // `lite`: the same bush with fewer triangles, for the river's reflection (tree.js LITE).
-const oakBush = { id: 'oakBush', label: 'Oak bush', lite: true, create: ({ seed, lite = false, detail, low = false }) => createTree({ seed, kind: 'oakBush', lite, detail, low }), switchAt: Infinity };
+const oakBush = { id: 'oakBush', label: 'Oak bush', lite: true, create: ({ seed, lite = false, detail, low = false, tight = 0 }) => createTree({ seed, kind: 'oakBush', lite, detail, low, tight }), switchAt: Infinity };
 
 // Layout group → plant. Groups not listed (the rubber plant, trailing markers, grass, fern, the
 // window vines that already exist) get nothing.
@@ -212,7 +212,7 @@ const cellOfMesh = (o) => o.name.match(/\[(-?\d+),(-?\d+)\]$/)?.slice(1).map(Num
  * `branchReach` (m from `trees.from`, or `eye`): the copies further have no branches, their leaves
  * stay (the user, 2026-12-16: "priotize the brnaches only nearby.. and any far trees get cut").
  */
-export function buildFloraStylised(entries, { palette = null, branchReach = Infinity, compact = false, eye = null, layer, potColour = 'white', shadow = null, chunk = 0, nearAlways = null, trees = null, hidden = null, leafGrow = 1, removed = null, low = false } = {}) {
+export function buildFloraStylised(entries, { palette = null, branchReach = Infinity, compact = false, eye = null, layer, potColour = 'white', shadow = null, chunk = 0, nearAlways = null, trees = null, hidden = null, leafGrow = 1, removed = null, low = false, leafTight = 0 } = {}) {
   const root = new THREE.Group();
   root.name = 'flora-stylised';
   if (shadow) labelShadow(root, shadow);
@@ -226,7 +226,7 @@ export function buildFloraStylised(entries, { palette = null, branchReach = Infi
     const lod = c.lod ?? (forced ? 'near' : eyeV && eyeV.distanceTo(new THREE.Vector3(...c.at)) > c.plant.switchAt ? 'far' : 'near'); // an entry's own `lod` wins
     const key = `${c.plant.id}|${seed}|${lod}|${c.leaves ?? 1}${variant ? `|${variant}` : ''}`;
     if (!models.has(key)) {
-      const result = c.plant.create({ seed, lod, leaves: c.leaves, variant, grow: leafGrow, low }); // `low`: the low presets' leaf rules (kuchingTree.js); // `grow`: the untuned plants' leaf cards (pedada.js), the panel's lower details; `leaves`: a factor on the leaf clumps' size, where the plant takes one
+      const result = c.plant.create({ seed, lod, leaves: c.leaves, variant, grow: leafGrow, low, tight: leafTight }); // `tight`: Leaf tightness (tree.js); // `low`: the low presets' leaf rules (kuchingTree.js); // `grow`: the untuned plants' leaf cards (pedada.js), the panel's lower details; `leaves`: a factor on the leaf clumps' size, where the plant takes one
       result.group.updateMatrixWorld(true);
       const box = new THREE.Box3().setFromObject(result.group);
       // With a mirror layer, a plant that has a lite version (fewer triangles, kuchingTree.js) shows
@@ -235,7 +235,7 @@ export function buildFloraStylised(entries, { palette = null, branchReach = Infi
       const lite = layer != null && c.plant.lite ? c.plant.create({ seed, lod, leaves: c.leaves, variant, lite: true }) : null;
       // `make(detail)`: the same model at a lower detail (setTrees), for the tuned trees.
       const tuned = !!trees && [...trees.ids, ...(trees.bushes ?? [])].includes(c.plant.id) && !!c.plant.lite && lod === 'near';
-      const make = tuned ? (detail, branchPx, front) => c.plant.create({ seed, lod, leaves: c.leaves, variant, detail, branchPx, front, low }) : null;
+      const make = tuned ? (detail, branchPx, front) => c.plant.create({ seed, lod, leaves: c.leaves, variant, detail, branchPx, front, low, tight: leafTight }) : null;
       // `px`: its branches can also go by their size on screen (setTrees `branches`; kuchingTree.js).
       models.set(key, { result, lite, make, px: tuned && !!c.plant.branchPx, top: box.max.y, spread: Math.max(box.max.x - box.min.x, box.max.z - box.min.z) / 2, list: [] });
     }
