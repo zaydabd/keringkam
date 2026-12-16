@@ -94,16 +94,22 @@
     outline: 2px solid var(--cream);
     outline-offset: 3px;
   }
+  /* Phones: the three in a short stack at the bottom right, beside the About button
+     (Interior.svelte), smaller, and clear of the phone's own bar (safe-area). */
   @media (max-width: 700px) {
     .shot {
-      right: 20px;
-      bottom: 84px;
+      right: 12px;
+      bottom: calc(12px + env(safe-area-inset-bottom));
+      padding: 10px 14px;
     }
     .fabrics {
-      bottom: 132px;
+      bottom: calc(60px + env(safe-area-inset-bottom));
+    }
+    .fabrics select {
+      max-width: 9em;
     }
     .theme {
-      bottom: 180px;
+      bottom: calc(108px + env(safe-area-inset-bottom));
     }
   }
 </style>

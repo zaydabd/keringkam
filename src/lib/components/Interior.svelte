@@ -41,6 +41,10 @@
   // browser. The mix changes colours once, at load, so it reloads (dropping any ?mix= in the address).
   let look = $state(loadLook());
   let lookOpen = $state(false);
+  // Phones: Walk, Look and Graphics fold into one Menu button, so the top keeps clear.
+  let menuOpen = $state(false);
+  // Phones: the words about the room fold into an "About" button.
+  let aboutOpen = $state(false);
   function applyLook(next, key) {
     look = next;
     saveLook(next);
@@ -117,17 +121,20 @@
 
   <header>
     <a class="mark" href="#/">Keringkam</a>
-    <div class="tools">
+    <button class="settings-toggle menu" type="button" aria-expanded={menuOpen} aria-controls="tools" onclick={() => (menuOpen = !menuOpen)}>
+      {menuOpen ? 'Close' : 'Menu'}
+    </button>
+    <div class="tools" id="tools" class:open={menuOpen}>
       {#if showFps && frameRate}
         <span class="fps" aria-hidden="true">{frameRate.fps} fps · {frameRate.ms} ms</span>
       {/if}
       <button class="settings-toggle walk" type="button" aria-pressed={walking} title="Move with W A S D or the arrow keys; Shift is faster" onclick={toggleWalk}>
         Walk: {walking ? 'on' : 'off'}
       </button>
-      <button class="settings-toggle" type="button" aria-expanded={lookOpen} aria-controls="look" onclick={() => ((lookOpen = !lookOpen), (settingsOpen = false))}>
+      <button class="settings-toggle" type="button" aria-expanded={lookOpen} aria-controls="look" onclick={() => ((lookOpen = !lookOpen), (settingsOpen = false), (menuOpen = false))}>
         Look
       </button>
-      <button class="settings-toggle" type="button" aria-expanded={settingsOpen} aria-controls="graphics" onclick={() => ((settingsOpen = !settingsOpen), (lookOpen = false))}>
+      <button class="settings-toggle" type="button" aria-expanded={settingsOpen} aria-controls="graphics" onclick={() => ((settingsOpen = !settingsOpen), (lookOpen = false), (menuOpen = false))}>
         Graphics
       </button>
     </div>
@@ -142,7 +149,10 @@
   {:else}
     <ViewMenus {shot} onshot={(name) => scene?.setShot(name)} />
 
-    <p class="credit">
+    <button class="settings-toggle about" type="button" aria-expanded={aboutOpen} aria-controls="credit" onclick={() => (aboutOpen = !aboutOpen)}>
+      {aboutOpen ? 'Close' : 'About'}
+    </button>
+    <p class="credit" id="credit" class:open={aboutOpen}>
       A hand-drawn style rendition of a sitting room in a Sarawak Malay house, after a reference photo, with the
       Sarawak River, the Darul Hana Bridge and the State Legislative Assembly building outside. Sizes and positions
       are estimated; it is not a real viewpoint.
@@ -243,6 +253,10 @@
     text-shadow: 0 1px 4px rgba(40, 22, 12, 0.85);
     opacity: 0.9;
   }
+  .menu,
+  .about {
+    display: none;
+  }
   .veil {
     position: absolute;
     inset: 0;
@@ -271,9 +285,47 @@
     .fps {
       display: none;
     }
+    .menu {
+      display: block;
+    }
+    /* the three buttons open below Menu, one under another */
+    .tools {
+      position: absolute;
+      top: 58px;
+      right: 12px;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 8px;
+    }
+    .tools:not(.open) {
+      display: none;
+    }
+    .tools .settings-toggle {
+      padding: 10px 18px;
+      background: var(--panel-hover);
+      font-size: 14px;
+    }
+    .settings-toggle.about {
+      display: block;
+      color: var(--cream);
+      border-color: rgba(var(--cream-rgb), 0.7);
+      position: absolute;
+      left: 12px;
+      bottom: calc(12px + env(safe-area-inset-bottom));
+    }
     .credit {
-      left: 20px;
-      right: 20px;
+      left: 12px;
+      right: 12px;
+      bottom: calc(156px + env(safe-area-inset-bottom)); /* above the view buttons (ViewMenus.svelte) */
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: var(--panel-hover);
+      font-size: 12px;
+      line-height: 1.45;
+      text-shadow: none;
+    }
+    .credit:not(.open) {
+      display: none;
     }
   }
 </style>

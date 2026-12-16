@@ -14,6 +14,8 @@
   const MAX_DETAIL_COLUMNS = 4;
   const count = FABRIC_SHOWCASE.length;
   const two = (n) => String(n).padStart(2, '0');
+  // Phones: the cloth fills the screen and the cards fold down to the name; "More" opens them.
+  let more = $state(false);
   const go = (step) => onshot(FABRIC_SHOWCASE[(fabric.number - 1 + step + count) % count].shot);
 
   // Each photo's colours are read once, the first time its view opens.
@@ -49,12 +51,12 @@
       <button class="round" type="button" aria-label="Next fabric" onclick={() => go(1)}>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18l6-6-6-6" /></svg>
       </button>
-      <button class="back" type="button" onclick={() => onshot('seat')}>Back to the room</button>
+      <button class="back" type="button" onclick={() => onshot('seat')}>Back<span class="wide"> to the room</span></button>
     </nav>
   </div>
 
   {#key fabric.shot}
-    <div class="cards" in:fly={{ y: 16, duration: 600 }}>
+    <div class="cards" class:more in:fly={{ y: 16, duration: 600 }}>
       <article class="card main">
         <div class="top">
           <span class="label">{fabric.label}</span>
@@ -62,6 +64,10 @@
         </div>
         <h2>{fabric.title}</h2>
         {#if fabric.malay}<p class="malay">{fabric.malay}</p>{/if}
+        <button class="more-toggle" type="button" aria-expanded={more} onclick={() => (more = !more)}>
+          {more ? 'Less' : 'More about it'}
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d={more ? 'M6 9l6 6 6-6' : 'M6 15l6-6 6 6'} /></svg>
+        </button>
         <div class="rule" aria-hidden="true"><i></i><b>✦</b><i></i></div>
         <p class="story">{fabric.story}</p>
       </article>
@@ -289,46 +295,108 @@
     color: var(--text);
   }
 
-  /* Phones: the photo and arrows at the top, the cards in a sheet below */
+  .more-toggle {
+    display: none;
+  }
+
+  /* Phones: the cloth fills the screen; under it the arrows, then the cards folded down to the
+     name. "More about it" opens them over the lower half, and the cloth's box shrinks above them
+     (the ResizeObserver tells the scene). The phone's own bars are kept clear (safe-area). */
   @media (max-width: 700px) {
     .fabric {
       --edge: 12px;
       --cards-width: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      box-sizing: border-box;
+      padding: 60px var(--edge) calc(var(--edge) + env(safe-area-inset-bottom));
     }
     .stage {
-      top: 60px;
-      right: var(--edge);
-      bottom: auto;
-      height: calc(42% - 60px);
-      gap: 12px;
+      position: static;
+      flex: 1 1 auto;
+      min-height: 0;
+      gap: 10px;
     }
     .float {
-      width: 70%;
+      width: 100%;
     }
     nav {
       gap: 8px;
     }
     .round {
-      width: 38px;
-      height: 38px;
+      width: 44px;
+      height: 44px;
     }
     .count,
     .back {
-      padding: 8px 12px;
-      font-size: 12px;
+      padding: 11px 14px;
+      font-size: 13px;
     }
     .back {
       margin-left: 4px;
     }
+    .wide {
+      display: none;
+    }
     .cards {
-      top: auto;
-      left: var(--edge);
-      bottom: var(--edge);
+      position: static;
+      flex: none;
       width: auto;
-      max-height: 56%;
+      max-height: 58dvh;
+      overscroll-behavior: contain;
+      gap: 10px;
     }
     .main {
-      padding: 20px 22px 22px;
+      padding: 14px 18px 12px;
+    }
+    .main::before,
+    .main::after {
+      display: none;
+    }
+    h2 {
+      margin: 6px 0 2px;
+      font-size: 26px;
+    }
+    .malay {
+      font-size: 15px;
+    }
+    .more-toggle {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin: 6px 0 0 auto;
+      padding: 8px 2px 4px;
+      border: none;
+      background: none;
+      color: var(--accent);
+      font: 600 11px var(--fabric-sans);
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      cursor: pointer;
+    }
+    .more-toggle svg {
+      width: 16px;
+      height: 16px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 2;
+    }
+    /* open: Less sits top right, where the number was (the count under the cloth shows it) */
+    .more .more-toggle {
+      position: absolute;
+      top: 8px;
+      right: 16px;
+      margin: 0;
+    }
+    .more .number {
+      visibility: hidden;
+    }
+    .cards:not(.more) .rule,
+    .cards:not(.more) .story,
+    .cards:not(.more) .details,
+    .cards:not(.more) .pictures {
+      display: none;
     }
     .details {
       grid-template-columns: repeat(2, minmax(0, 1fr));
