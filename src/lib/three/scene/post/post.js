@@ -47,13 +47,14 @@ export function createPost(renderer, scene, camera, { theme, outsideGrade = null
   const composer = new EffectComposer(renderer);
   composer.addPass(new RenderPass(scene, camera));
   // The sun rays (sunRays.js): beams in the room's air, worked out from the scene's depth right
-  // after it is drawn, added in after the watercolour's pigment. Not in the clay theme, the stage or ?off=rays.
-  const rays = sun && !clay && !stage && !off.has('rays') ? createSunRays(composer, camera, sun) : null;
+  // after it is drawn, added in after the watercolour's pigment. Not with the Sun rays setting off
+  // (quality.js sunRays), in the clay theme, the stage or with ?off=rays.
+  const rays = sun && Q.sunRays !== 'off' && !clay && !stage && !off.has('rays') ? createSunRays(composer, camera, sun) : null;
   if (rays) composer.addPass(rays.march);
   // Takram's clouds and their rays (takramClouds.js), over the painted sky (`sky`, the dome). Not in
   // the clay theme, the stage, without the painted sky or with ?off=clouds. ?takramview=rays shows
   // the rays alone, ?takramview the clouds' shadow length.
-  const takram = sun && sky?.material?.map && !clay && !stage && !off.has('clouds') ? createTakramClouds(renderer, composer, camera, sun, params.get('takramview')) : null;
+  const takram = sun && sky?.material?.map && !clay && !stage && !off.has('clouds') ? createTakramClouds(renderer, composer, camera, sun, params.get('takramview'), Q.clouds === 'kept') : null;
   if (takram) composer.addPass(takram.pass);
   // Ambient occlusion (ao.js): darkens under the furniture and in the corners; before the ink.
   // The AO setting (quality.js AO): full is at most one AO pixel a CSS pixel, half is half that a

@@ -1,0 +1,17 @@
+// The window shot with post, a preset or query: node research/uhd620/shot.mjs out.png [--q=quality=lightest] [--url=http://localhost:5174] [--wait=6000] [--t=10]
+import { chromium } from 'playwright-core';
+const argv = process.argv.slice(2);
+const args = Object.fromEntries(argv.filter((a) => a.startsWith('--')).map((a) => { const i = a.indexOf('='); return [a.slice(2, i), a.slice(i + 1)]; }));
+const out = argv.find((a) => !a.startsWith('--'));
+const browser = await chromium.launch({ channel: 'chrome', headless: true, args: ['--ignore-gpu-blocklist', '--use-angle=d3d11', '--disable-background-timer-throttling', '--disable-renderer-backgrounding'] });
+const page = await browser.newPage({ viewport: { width: 1240, height: 894 } });
+const errors = [];
+page.on('pageerror', (e) => errors.push(e.message));
+page.on('console', (m) => m.type() === 'error' && !/404/.test(m.text()) && errors.push(m.text()));
+await page.goto(`${args.url ?? 'http://localhost:5174'}/?debug=1&t=${args.t ?? 10}&${args.q ?? 'quality=lightest'}`, { waitUntil: 'domcontentloaded' });
+await page.waitForFunction(() => window.__interior && !document.querySelector('.veil'), null, { timeout: 600000, polling: 500 });
+await page.evaluate(() => window.__interior.setShot('window', true));
+await page.waitForTimeout(Number(args.wait ?? 6000));
+await page.screenshot({ path: out });
+console.log(out, 'errors', JSON.stringify(errors));
+await browser.close();

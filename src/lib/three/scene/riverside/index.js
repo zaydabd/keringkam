@@ -88,7 +88,7 @@ const FAR_LEAVES = { from: 170, step: 0.25, max: 2 };
 // ink's lines fade out by 26 m (style/toon.js fade), with room for the eye moving round the room.
 const INK_CLEAR = 40;
 
-export function createRiverside({ branchReach = Infinity, compactPlants = false, gradientMap, seed = 0, fog, haze = OUTSIDE_THEME.air.daylight, light = 1, key = 1, sun, mode, stage, flora = null, layout = null, grass = null }) {
+export function createRiverside({ keepMirror = false, branchReach = Infinity, compactPlants = false, gradientMap, seed = 0, fog, haze = OUTSIDE_THEME.air.daylight, light = 1, key = 1, sun, mode, stage, flora = null, layout = null, grass = null }) {
   const group = new THREE.Group();
   const disposables = [];
   const S = SITE;
@@ -278,7 +278,7 @@ export function createRiverside({ branchReach = Infinity, compactPlants = false,
   // --- The river: one plane at the water level, under both banks' toes (water.js) --------------
   // It mirrors everything else out here: those meshes are also on MIRROR_LAYER, the water is not.
   const E = S.extent;
-  const water = createWater({ level: S.water, layer: MIRROR_LAYER, pale: haze, fog, light: light * SKY_KEY, key, sun });
+  const water = createWater({ keep: keepMirror, level: S.water, layer: MIRROR_LAYER, pale: haze, fog, light: light * SKY_KEY, key, sun });
   disposables.push(water);
   const wind = { strength: WIND.strength, dir: [...WIND.dir] }; // the one wind control (setWind below)
   water.setWind(wind.strength, wind.dir);
@@ -573,7 +573,7 @@ export function createRiverside({ branchReach = Infinity, compactPlants = false,
         bridgeWas = bridgePending;
         mirrorTrim.dirty();
       }
-      mirrorTrim.update();
+      if (mirrorTrim.update()) water.redraw(); // what the river shows changed: a kept image is drawn again
       if (hasRiver && group.visible) water.renderMirror(renderer, scene, camera);
     },
     setWaterView(v) {

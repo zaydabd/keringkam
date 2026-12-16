@@ -31,6 +31,10 @@ export const TAKRAM_CLOUDS = {
   // (times the sun's colour); the glow's lobes toward the sun: tight g, wide g, the wide one's
   // share; m: no rays on things nearer than x, all of them past y
   rays: { perKm: 0.6, dark: 0.35, glow: 0.8, lobes: [0.85, 0.5, 0.35], far: [300, 2000] },
+  // Kept clouds (the Clouds setting's "Kept while still", the Lightest preset): once the view holds
+  // still, takram works for `settle` frames (its quarter-size march fills in over its jittered
+  // frames), then it is held and faded in over `fadeS` s; the painted sky alone while the view moves.
+  kept: { settle: 16, fadeS: 0.6 },
 };
 
 const BASE = import.meta.env?.BASE_URL ?? '/';
@@ -58,6 +62,7 @@ const OVER = {
     uniform vec4 lobes; // the glow's tight lobe (g), the wide lobe (g), the wide lobe's share, -
     uniform vec3 sunColor;
     uniform vec3 toSun;
+    uniform float fade; // 0 the painted sky alone .. 1 the clouds and rays in full (kept clouds)
     uniform mat4 projectionInverse;
     uniform mat4 cameraWorld;
     varying vec2 vUv;
@@ -85,6 +90,7 @@ const OVER = {
         #endif
       }
       gl_FragColor = vec4(c.rgb * scale * keep + add, (1.0 - c.a) * keep);
+      gl_FragColor = vec4(gl_FragColor.rgb * fade, mix(1.0, gl_FragColor.a, fade));
       #ifdef SHOW_LENGTH
       gl_FragColor = vec4(hasShadowLength ? vec3(texture2D(tShadowLength, vUv).r / 4.0) : vec3(1.0, 0.0, 1.0), 0.0);
       #endif
@@ -109,9 +115,10 @@ const OUT = {
 /**
  * Takram's clouds for `camera`, under `sun` (its direction followed), drawn into the composer's
  * scene buffer right after the scene pass. `view`: 'rays' (the rays alone) or any other string (the
- * shadow length), for checks. Returns { pass, clouds, setCover(k), cover(), dispose() }.
+ * shadow length), for checks. `kept`: worked out only while the view holds still, then held
+ * (TAKRAM_CLOUDS.kept). Returns { pass, clouds, setCover(k), cover(), dispose() }.
  */
-export function createTakramClouds(renderer, composer, camera, sun, view = null) {
+export function createTakramClouds(renderer, composer, camera, sun, view = null, kept = false) {
   const T = TAKRAM_CLOUDS;
   const toSun = sun.userData.toSun ?? sun.position.clone().sub(sun.target.position).normalize();
   // Both composer buffers keep the scene's depth.
@@ -186,6 +193,7 @@ export function createTakramClouds(renderer, composer, camera, sun, view = null)
       sunColor: { value: sun.color },
       tOut: { value: null },
       toSun: { value: toSun },
+      fade: { value: 1 },
       projectionInverse: { value: camera.projectionMatrixInverse },
       cameraWorld: { value: camera.matrixWorld },
     },
@@ -213,6 +221,21 @@ export function createTakramClouds(renderer, composer, camera, sun, view = null)
 
   let depthSet = null;
   let on = true;
+  // Kept clouds: the view (camera matrixWorld, projection, the sun) they were worked out for, the
+  // frames worked out since it last changed, and when they were held.
+  const keptView = new Float64Array(35).fill(NaN);
+  let settled = 0;
+  let heldAt = 0;
+  const viewChanged = () => {
+    const e = camera.matrixWorld.elements, p = camera.projectionMatrix.elements;
+    let changed = false;
+    for (let i = 0; i < 35; i++) {
+      const v = i < 16 ? e[i] : i < 32 ? p[i - 16] : toSun.getComponent(i - 32);
+      if (keptView[i] !== v) changed = true;
+      keptView[i] = v;
+    }
+    return changed;
+  };
   class TakramPass extends Pass {
     constructor() {
       super();
@@ -224,6 +247,26 @@ export function createTakramClouds(renderer, composer, camera, sun, view = null)
     }
     render(renderer, writeBuffer, readBuffer, deltaTime = 0) {
       if (!on) return;
+      if (kept) {
+        if (viewChanged()) {
+          settled = 0; // moving: the painted sky alone
+          return;
+        }
+        if (settled < T.kept.settle) overMaterial.uniforms.fade.value = 0;
+        else {
+          // held: only the overlay, faded in
+          const u = overMaterial.uniforms;
+          u.fade.value = Math.min(1, (performance.now() - heldAt) / 1000 / T.kept.fadeS);
+          if (!u.tClouds.value) return;
+          const autoClear = renderer.autoClear;
+          renderer.autoClear = false;
+          renderer.setRenderTarget(readBuffer);
+          over.render(renderer);
+          renderer.autoClear = autoClear;
+          return;
+        }
+        if (++settled === T.kept.settle) heldAt = performance.now();
+      }
       if (depthSet !== readBuffer.depthTexture) {
         depthSet = readBuffer.depthTexture;
         clouds.setDepthTexture(depthSet, THREE.BasicDepthPacking);
@@ -245,7 +288,7 @@ export function createTakramClouds(renderer, composer, camera, sun, view = null)
       renderer.setRenderTarget(outTarget);
       outQuad.render(renderer);
       u.tOut.value = outTarget.texture;
-      if (u.tClouds.value) {
+      if (u.tClouds.value && u.fade.value > 0) {
         renderer.setRenderTarget(readBuffer);
         over.render(renderer);
       }
@@ -262,6 +305,7 @@ export function createTakramClouds(renderer, composer, camera, sun, view = null)
       const c = THREE.MathUtils.clamp(k, 0, 1);
       clouds.coverage = THREE.MathUtils.lerp(T.coverage[0], T.coverage[1], c);
       on = c > 0.01;
+      settled = 0; // kept clouds: worked out again
     },
     /** The clouds over the sun from the house (0..1): the scene's sun dims by it. */
     cover() {

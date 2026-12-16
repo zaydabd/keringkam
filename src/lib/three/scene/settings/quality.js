@@ -13,6 +13,8 @@ import { sceneOptions } from '../../../utils/urlOptions.js';
  * every device pixel (up to MAX_PIXEL_RATIO).
  */
 export const RESOLUTIONS = {
+  // the Lightest preset's, for weak integrated GPUs (Intel UHD 620): a quarter of 1080p
+  '540p': { label: '540p', pixels: 960 * 540 },
   '720p': { label: '720p', pixels: 1280 * 720 },
   '1080p': { label: '1080p', pixels: 1920 * 1080 },
   '1440p': { label: '1440p', pixels: 2560 * 1440 },
@@ -104,6 +106,14 @@ export const OPTIONS = {
   // the points and the wind's joints stay as they are. Less memory, very slightly less exact (the
   // user, 2026-12-15: "make it a on off to see the difference").
   compactPlants: { label: 'Compact plant data', values: { off: 'Off', on: 'On' }, reload: true },
+  // For weak integrated GPUs (the Lightest preset, Intel UHD 620; the user, 2026-12-16). Takram's
+  // clouds (post/takramClouds.js) cost the same at any resolution: kept, they are worked out only
+  // after the view stops, then held and faded in; the painted sky shows while the view moves.
+  clouds: { label: 'Clouds', values: { live: 'Every frame', kept: 'Kept while still' }, reload: true },
+  // The river's mirror image (riverside/water.js): kept, it is drawn again only when the view moves.
+  reflection: { label: 'River reflection', values: { live: 'Every frame', kept: 'Kept while still' }, reload: true },
+  // The beams of sunlight in the room's air (post/sunRays.js): two passes.
+  sunRays: { label: 'Sun rays', values: { off: 'Off', on: 'On' }, reload: true },
 };
 
 /**
@@ -155,9 +165,12 @@ export const SLIDERS = {
  * of the sharpness at 2x, measured).
  */
 export const PRESETS = {
-  low: { label: 'Low', resolution: '720p', ao: 'off', shadows: 'low', movingShadows: 'off', outlines: 'off', aa: 'auto', textures: 'low', reflectTrees: 50, reflectGrass: 50, reflectDetail: 5, grassDetail: 'low', grassDensity: 50, inkDetail: 100, treeFull: 0, treeFurthest: 0, keptTrees: 50, bushDetail: 50, branchDetail: 0, branchReach: 100, blobTrees: 'on', hiddenTrees: 'on', mirrorBranches: 'off', compactPlants: 'off' },
-  medium: { label: 'Medium', resolution: '1080p', ao: 'half', shadows: 'high', movingShadows: 'on', outlines: 'light', aa: 'auto', textures: 'high', reflectTrees: 100, reflectGrass: 100, reflectDetail: 5, grassDetail: 'low', grassDensity: 100, inkDetail: 100, treeFull: 150, treeFurthest: 75, keptTrees: 100, bushDetail: 100, branchDetail: 0, branchReach: 100, blobTrees: 'on', hiddenTrees: 'on', mirrorBranches: 'off', compactPlants: 'off' },
-  high: { label: 'High', resolution: '1080p', ao: 'auto', shadows: 'high', movingShadows: 'on', outlines: 'light', aa: 'auto', textures: 'high', reflectTrees: 100, reflectGrass: 100, reflectDetail: 5, grassDetail: 'high', grassDensity: 100, inkDetail: 100, treeFull: TREE_REACH, treeFurthest: 100, keptTrees: 100, bushDetail: 100, branchDetail: 0, branchReach: 100, blobTrees: 'on', hiddenTrees: 'on', mirrorBranches: 'off', compactPlants: 'off' },
+  // Lightest: Low for weak integrated GPUs (Intel UHD 620, 24 fps the aim): 540p, no anti-aliasing,
+  // the clouds and the river's mirror kept while the view holds still, no sun rays.
+  lightest: { label: 'Lightest', resolution: '540p', ao: 'off', shadows: 'low', movingShadows: 'off', outlines: 'off', aa: 'off', textures: 'low', reflectTrees: 50, reflectGrass: 50, reflectDetail: 5, grassDetail: 'low', grassDensity: 50, inkDetail: 100, treeFull: 0, treeFurthest: 0, keptTrees: 50, bushDetail: 50, branchDetail: 0, branchReach: 100, blobTrees: 'on', hiddenTrees: 'on', mirrorBranches: 'off', compactPlants: 'off', clouds: 'kept', reflection: 'kept', sunRays: 'off' },
+  low: { label: 'Low', resolution: '720p', ao: 'off', shadows: 'low', movingShadows: 'off', outlines: 'off', aa: 'auto', textures: 'low', reflectTrees: 50, reflectGrass: 50, reflectDetail: 5, grassDetail: 'low', grassDensity: 50, inkDetail: 100, treeFull: 0, treeFurthest: 0, keptTrees: 50, bushDetail: 50, branchDetail: 0, branchReach: 100, blobTrees: 'on', hiddenTrees: 'on', mirrorBranches: 'off', compactPlants: 'off', clouds: 'live', reflection: 'live', sunRays: 'on' },
+  medium: { label: 'Medium', resolution: '1080p', ao: 'half', shadows: 'high', movingShadows: 'on', outlines: 'light', aa: 'auto', textures: 'high', reflectTrees: 100, reflectGrass: 100, reflectDetail: 5, grassDetail: 'low', grassDensity: 100, inkDetail: 100, treeFull: 150, treeFurthest: 75, keptTrees: 100, bushDetail: 100, branchDetail: 0, branchReach: 100, blobTrees: 'on', hiddenTrees: 'on', mirrorBranches: 'off', compactPlants: 'off', clouds: 'live', reflection: 'live', sunRays: 'on' },
+  high: { label: 'High', resolution: '1080p', ao: 'auto', shadows: 'high', movingShadows: 'on', outlines: 'light', aa: 'auto', textures: 'high', reflectTrees: 100, reflectGrass: 100, reflectDetail: 5, grassDetail: 'high', grassDensity: 100, inkDetail: 100, treeFull: TREE_REACH, treeFurthest: 100, keptTrees: 100, bushDetail: 100, branchDetail: 0, branchReach: 100, blobTrees: 'on', hiddenTrees: 'on', mirrorBranches: 'off', compactPlants: 'off', clouds: 'live', reflection: 'live', sunRays: 'on' },
 };
 export const DEFAULT_PRESET = 'high';
 

@@ -126,7 +126,7 @@ function scoresOf(g, eye) {
  * The mirror trim of the meshes under `root` drawn on `layer`, scored from `eye` ([x, y, z], world:
  * the mirror's eye). set(amount): 0..1 of the triangles kept (1: all, nothing changed). dirty(): a
  * mesh was added, shown, hidden, swapped or drawn in part (the other reflection settings): update()
- * (called before each mirror render) works it out again. Returns { set, dirty, update, stats, dispose }.
+ * (called before each mirror render) works it out again; it returns whether it did. Returns { set, dirty, update, stats, dispose }.
  */
 export function createMirrorTrim(root, { layer, eye }) {
   const E = new THREE.Vector3(...eye);
@@ -263,7 +263,11 @@ export function createMirrorTrim(root, { layer, eye }) {
     dirty() {
       due = true;
     },
-    update,
+    update() {
+      const was = due;
+      update();
+      return was;
+    },
     dispose() {
       for (const rec of recs.values()) {
         rec.twin?.removeFromParent();
