@@ -4,7 +4,7 @@
 // (vegetation/stylised.js setTrees `zones`) sets each group's detail; nearer groups are never coarser.
 // [plant id, x, z, zone]: where the copy stands (m), matched within 5 cm. The few just outside a loop took the nearest copy's group.
 
-export const ZONES = ['best', 'second', 'third', 'worst'];
+export const ZONES = ['hero', 'best', 'second', 'third', 'worst'];
 
 export const TREE_ZONES = [
   ['kuchingTree', -223.25, -346.30, 'worst'], // rain tree (meadow line)
@@ -92,7 +92,7 @@ export const TREE_ZONES = [
   ['kuchingTree', -34.55, -190.96, 'second'], // rain tree (street)
   ['kuchingTree', -21.94, -171.45, 'best'], // rain tree (street)
   ['kuchingTree', 15.16, -127.31, 'best'], // rain tree (by the stairs)
-  ['kuchingTree', 15.89, -135.71, 'best'], // rain tree (by the stairs)
+  ['kuchingTree', 15.89, -135.71, 'hero'], // the big rain tree in front at the left stair (the user, 2026-12-16: "that one tree that is right in front keep at 70") // rain tree (by the stairs)
   ['kuchingTree', 23.39, -129.85, 'best'], // rain tree (by the stairs)
   ['kuchingTree', 11.97, -138.90, 'best'], // rain tree (by the stairs)
   ['kuchingTree', 20.99, -141.51, 'best'], // rain tree (by the stairs)

@@ -589,6 +589,7 @@ const LOWEST = { cards: 12, card: 2, sides: 0.5 }; // at detail -1, against the 
 // the river's `lite` copy) the cards grow less as the detail drops, to `card` times at detail 0
 // and `lowest` times that at -1 (LITE.card and LOWEST.card in the river), so the low trees are not
 // a few big blots (the user: "it looks too bulk on low poly"). Design choices.
+const GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5));
 const LOW_CARDS = { inset: 1, least: 0.25, card: 1.4, lowest: 1.3 };
 /** The near (not lite) tree's card size at `detail` (-1..1) against full detail, as createTree grows it. */
 export const cardGrowth = (detail) => {
@@ -688,8 +689,15 @@ export function createTree({ seed = 1, kind = 'birch', species: given = TREE_SPE
     const clumpAo = 0.6 + 0.25 * depth + 0.15 * away;
     for (let k = 0; k < count; k++) {
       // Uniform direction, radius biased towards the shell.
-      const zz = range(rand, -1, 1);
-      const az = range(rand, 0, Math.PI * 2);
+      let zz = range(rand, -1, 1);
+      let az = range(rand, 0, Math.PI * 2);
+      // Below full detail the fewer, bigger cards spread evenly over the clump (a golden spiral, nudged
+      // by the same random draws), so they leave no holes where random ones bunch (the user,
+      // 2026-12-16: "there are hole in the trees make them closer up"). The draws stay the same.
+      if (t < 1) {
+        zz = Math.max(-1, Math.min(1, 1 - (2 * (k + 0.5)) / count + (zz / count) * 0.6));
+        az = k * GOLDEN_ANGLE + az / count;
+      }
       const sn = Math.sqrt(1 - zz * zz);
       n.set(sn * Math.cos(az), zz, sn * Math.sin(az));
       // Most leaves on the shell (a closed silhouette), a sparse fill inside so it never shows through.

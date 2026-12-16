@@ -533,7 +533,7 @@ export function buildFloraStylised(entries, { palette = null, branchReach = Infi
   // The tuned copies' distances from `trees.from` (m; the kept trees -1, the bushes -2): the falloff
   // ends at the furthest.
   const from = trees && new THREE.Vector2(...trees.from);
-  const ZONE_CODE = { best: -10, second: -11, third: -12, worst: -13 }; // a zoned copy's `dist`
+  const ZONE_CODE = { best: -10, second: -11, third: -12, worst: -13, hero: -14 }; // a zoned copy's `dist`
   const distOf = (c) => ZONE_CODE[c.detailGroup] ?? (c.detailGroup === 'bush' ? -2 : c.detailGroup === 'kept' ? -1 : from.distanceTo(new THREE.Vector2(c.at[0], c.at[2])));
   for (const t of treeMeshes) {
     t.dists = t.copies.map(distOf);
@@ -559,7 +559,7 @@ export function buildFloraStylised(entries, { palette = null, branchReach = Infi
    * modelled, lower the branches of the plants that take it (the Kuching trees) by their size on
    * screen (tree.js BRANCH_PX), 0 the most. Returns { triangles, rebuilt, models, ms }.
    */
-  // `zones` ({ best, second, third, worst }, -1..1): the zoned copies' details; without it they are drawn full.
+  // `zones` ({ hero, best, second, third, worst }, -1..1): the zoned copies' details; without it they are drawn full.
   const setTrees = ({ fullUpTo = Infinity, atFurthest = 1, kept = 1, bushes = 1, branches = 1, zones = null } = {}) => {
     if (joined) return null;
     const amount = Math.round((1 - branches) * 100) / 100;
@@ -568,7 +568,7 @@ export function buildFloraStylised(entries, { palette = null, branchReach = Infi
     setFarFlecks(cardGrowth(atFurthest)); // the far crowns' flecks as big as the furthest near trees' cards
     const span = furthest - fullUpTo;
     const levelOf = (d) => {
-      if (d <= -10) return step(zones ? zones[['best', 'second', 'third', 'worst'][-10 - d]] : 1);
+      if (d <= -10) return step(zones ? zones[['best', 'second', 'third', 'worst', 'hero'][-10 - d]] ?? 1 : 1);
       if (d === -2) return step(bushes);
       if (d === -1) return step(kept);
       const top = Math.min(1, Math.max(Math.min(kept, bushes), atFurthest));
@@ -582,7 +582,7 @@ export function buildFloraStylised(entries, { palette = null, branchReach = Infi
       const key = t.mesh.name.split(' ')[0];
       // Each copy's model: `${detail}|${band}` (band empty: its branches as modelled).
       // The kept trees (d -1: by the stairs, our verge, in front) are made as `front` ones (finer leaves: kuchingTree.js).
-      const levels = t.dists.map((d, i) => `${levelOf(d).toFixed(1)}|${amount > 0 && t.bands ? `${t.bands[i]}~${amount}` : ''}${d === -1 || d === -10 ? '|front' : ''}`);
+      const levels = t.dists.map((d, i) => `${levelOf(d).toFixed(1)}|${amount > 0 && t.bands ? `${t.bands[i]}~${amount}` : ''}${d === -1 || d === -10 || d === -14 ? '|front' : ''}`);
       // A level other than the full model's needs a model of its own; so does the full model's, emptied after the first bake.
       const own = (s) => s !== '1.0|' || t.model.dropped;
       for (const s of levels) if (own(s)) used.add(`${key}@${s}`);

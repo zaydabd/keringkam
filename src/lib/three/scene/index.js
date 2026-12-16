@@ -113,10 +113,11 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
     const key = [q.treeFull, q.treeFurthest, q.keptTrees, q.bushDetail, q.branchDetail].join();
     if (key === treeKey) return;
     treeKey = key;
-    // The user's four groups (riverside/treeZones.js): from the stair trees' detail (best) down to the
-    // furthest's (worst), the two between evenly (for now: their own sliders to come).
-    const best = treeDetailOf(q.keptTrees), worst = Math.min(best, treeDetailOf(q.treeFurthest));
-    const zones = { best, second: best - (best - worst) / 3, third: best - (2 * (best - worst)) / 3, worst };
+    // The user's groups (riverside/treeZones.js): the one tree in front (hero) at the stair trees'
+    // detail; the best group at the bushes' (50 on Lightest), down to the furthest's (worst), the two
+    // between evenly (the user, 2026-12-16: "that one tree ... keep at 70 but everything else ... keep at 50").
+    const hero = treeDetailOf(q.keptTrees), best = Math.min(hero, treeDetailOf(q.bushDetail)), worst = Math.min(best, treeDetailOf(q.treeFurthest));
+    const zones = { hero, best, second: best - (best - worst) / 3, third: best - (2 * (best - worst)) / 3, worst };
     const drawn = landscape.setTrees?.({ zones, fullUpTo: q.treeFull >= TREE_REACH ? Infinity : q.treeFull, atFurthest: treeDetailOf(q.treeFurthest), kept: treeDetailOf(q.keptTrees), bushes: treeDetailOf(q.bushDetail), branches: q.branchDetail / 100 });
     if (!drawn) return;
     shadows.redraw(); // the trees' shadows from their new shapes
