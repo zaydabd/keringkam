@@ -206,10 +206,12 @@ const cellOfMesh = (o) => o.name.match(/\[(-?\d+),(-?\d+)\]$/)?.slice(1).map(Num
  * detail of their own (`kept`), the bushes at theirs.
  * `hidden` ([[plant id, x, z]], or null): the copies standing there (within 5 cm) that setHidden
  * leaves out of the view; their mirror copies stay.
+ * `palette` (joinMeshes' option, or null): which meshes prune joins with a palette material; by
+ * default the squares past the stairs and the far trunks.
  * `branchReach` (m from `trees.from`, or `eye`): the copies further have no branches, their leaves
  * stay (the user, 2026-12-16: "priotize the brnaches only nearby.. and any far trees get cut").
  */
-export function buildFloraStylised(entries, { branchReach = Infinity, compact = false, eye = null, layer, potColour = 'white', shadow = null, chunk = 0, nearAlways = null, trees = null, hidden = null } = {}) {
+export function buildFloraStylised(entries, { palette = null, branchReach = Infinity, compact = false, eye = null, layer, potColour = 'white', shadow = null, chunk = 0, nearAlways = null, trees = null, hidden = null } = {}) {
   const root = new THREE.Group();
   root.name = 'flora-stylised';
   if (shadow) labelShadow(root, shadow);
@@ -636,7 +638,7 @@ export function buildFloraStylised(entries, { branchReach = Infinity, compact = 
       const joinedNow = joinMeshes(root, {
         // Only the squares past the stairs and the far trunks: a palette costs the graphics card a
         // little per pixel (about 1 ms measured in the near squares), and those fill most of the picture.
-        palette: (o) => isTrunks(o) || (cellOfMesh(o)?.[1] ?? Infinity) <= PALETTE_CELL_Z,
+        palette: palette ?? ((o) => isTrunks(o) || (cellOfMesh(o)?.[1] ?? Infinity) <= PALETTE_CELL_Z),
         // The river's own copies (the mirror layer only) in one mesh each, not per square: the mirror's
         // camera looks up from under the water, so far fewer of them fall out of its view (the user,
         // 2026-12-16: "for reflections.. i thin we can reduce it significantly").

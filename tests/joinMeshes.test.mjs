@@ -42,3 +42,16 @@ test('a palette joins materials that differ only in their values', () => {
   assert.deepEqual([...new Set(root.children[0].geometry.attributes.palId.array)], [0, 1]);
   m.dispose();
 });
+
+test('a palette joins the shadow materials by the same rows', () => {
+  const root = new THREE.Group();
+  const a = mesh(material(0x226622), '0,0'), b = mesh(material(0x884422), '0,0');
+  a.customDepthMaterial = material(0x000001);
+  b.customDepthMaterial = material(0x000002);
+  root.add(a, b);
+  const r = joinMeshes(root, { palette: true });
+  assert.equal(r.after, 1);
+  assert.equal(r.materials.length, 2); // the picture's and the shadow's
+  assert.ok(root.children[0].customDepthMaterial.uniforms.palette);
+  r.materials.forEach((m) => m.dispose());
+});

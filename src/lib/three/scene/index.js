@@ -307,6 +307,8 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
   // what they leave undrawn goes, both trims score the plants now, and the plants' vertex data then
   // leaves the page once it is on the graphics card (riverside/index.js prune, release).
   landscape.prune?.();
+  // The room's plants too (the user, 2026-12-16: "okay for this create a new branch"): a mesh per material, not per plant.
+  house.prunePlants?.();
   // The plants are joined into fewer meshes now (vegetation/joinMeshes.js): the lists of meshes made before are made again.
   viewCull?.rescan();
   setInkSkip(Q);

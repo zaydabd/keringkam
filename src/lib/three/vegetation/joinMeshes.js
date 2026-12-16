@@ -294,7 +294,8 @@ export function joinMeshes(root, { cellOf = () => '', onJoined = null, palette =
     if (!mk || !g.attributes.position?.array || !mesh.matrix.equals(identity) || mesh.onBeforeRender !== THREE.Mesh.prototype.onBeforeRender) continue;
     const key = [
       sk ?? mk,
-      materialKey(mesh.customDepthMaterial) ?? '',
+      // with a palette, the shadow's cut-out material may differ in its values too (a leaf's mask)
+      (sk && mesh.customDepthMaterial ? shapeKey(mesh.customDepthMaterial) : materialKey(mesh.customDepthMaterial)) ?? '',
       materialKey(mesh.customDistanceMaterial) ?? '',
       mesh.layers.mask,
       mesh.castShadow,
@@ -316,13 +317,25 @@ export function joinMeshes(root, { cellOf = () => '', onJoined = null, palette =
     const [head] = list[0];
     // Different materials of one shape: one palette material, each mesh's row its material's.
     const distinct = [...new Map(list.map(([m]) => [materialKey(m.material), m.material])).entries()];
-    let material = head.material, rowOf = null;
+    let material = head.material, depth = head.customDepthMaterial, rowOf = null;
     if (distinct.length > 1) {
       if (distinct.length > MAX_PALETTE_ROWS) continue;
-      const k = distinct.map(([mk]) => mk).sort().join('|');
       const ordered = distinct.sort((a, b) => (a[0] < b[0] ? -1 : 1));
-      if (!paletteMaterials.has(k)) paletteMaterials.set(k, paletteMaterial(ordered.map(([, m]) => m)));
+      // The shadow's material by the same rows: one per material, or the group stays apart.
+      const depthOf = new Map();
+      for (const [m] of list) {
+        const mk = materialKey(m.material), dk = materialKey(m.customDepthMaterial) ?? 'none';
+        depthOf.set(mk, depthOf.has(mk) && depthOf.get(mk)[0] !== dk ? ['clash'] : [dk, m.customDepthMaterial]);
+      }
+      if ([...depthOf.values()].some(([dk]) => dk === 'clash')) continue;
+      const depths = ordered.map(([mk]) => depthOf.get(mk));
+      const k = ordered.map(([mk]) => mk).join('|');
+      if (!paletteMaterials.has(k)) {
+        paletteMaterials.set(k, paletteMaterial(ordered.map(([, m]) => m)));
+        if (new Set(depths.map(([dk]) => dk)).size > 1) paletteMaterials.set(`${k}|depth`, paletteMaterial(depths.map(([, d]) => d)));
+      }
       material = paletteMaterials.get(k);
+      depth = paletteMaterials.get(`${k}|depth`) ?? head.customDepthMaterial;
       const rows = new Map(ordered.map(([mk], i) => [mk, i]));
       rowOf = (m) => rows.get(materialKey(m.material));
     }
@@ -337,7 +350,8 @@ export function joinMeshes(root, { cellOf = () => '', onJoined = null, palette =
     onJoined?.(geometry);
     const mesh = new THREE.Mesh(geometry, material);
     mesh.name = `${head.name.replace(/^\S+ /, '')} (joined ${list.length}${rowOf ? `, ${distinct.length} materials` : ''})`;
-    for (const k of ['castShadow', 'receiveShadow', 'frustumCulled', 'renderOrder', 'customDepthMaterial', 'customDistanceMaterial']) mesh[k] = head[k];
+    for (const k of ['castShadow', 'receiveShadow', 'frustumCulled', 'renderOrder', 'customDistanceMaterial']) mesh[k] = head[k];
+    mesh.customDepthMaterial = depth;
     mesh.layers.mask = head.layers.mask;
     mesh.userData = { ...head.userData };
     root.add(mesh);

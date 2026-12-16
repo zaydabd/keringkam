@@ -186,7 +186,7 @@ export function createHouse({ renderer, scene, camera, theme: THEME, params, deb
 
   let vineBlockout = null;
   if (flora === 'stylised') {
-    vineBlockout = own(buildFloraStylised([...windowHangingProposal(PLAN, { skipMiddle: true }), ...roomPlantsProposal(PLAN)], { potColour: THEME.materials.pot, shadow: { lights: ['sun'] } })); // their shadows in the sun patches
+    vineBlockout = own(buildFloraStylised([...windowHangingProposal(PLAN, { skipMiddle: true }), ...roomPlantsProposal(PLAN)], { potColour: THEME.materials.pot, shadow: { lights: ['sun'] }, palette: true })); // their shadows in the sun patches
     vineBlockout.group.visible = !stage;
     group.add(vineBlockout.group);
     stats.plants = vineBlockout.stats;
@@ -208,6 +208,8 @@ export function createHouse({ renderer, scene, camera, theme: THEME, params, deb
     outsideShell: shell,
     /** The room's plants (vegetation/stylised.js), or null: the wind sways them (scene/wind/). */
     roomPlants: vineBlockout?.group ?? null,
+    /** The room's plants joined into fewer meshes (vegetation/joinMeshes.js), once their settings are applied (scene/index.js). */
+    prunePlants: () => vineBlockout?.prune(),
     /** The grass round the house (outside only): the scene's mix adjusts it (scene/style/mix.js). */
     outsideGround: clay ? null : materials.ground,
     /** The house's outside paint (house/exterior.js; nothing in the room uses it): the blend's bounce (scene/style/blend.js). */
