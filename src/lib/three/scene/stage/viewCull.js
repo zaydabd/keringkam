@@ -69,6 +69,9 @@ export function portalFrustum(eye, corners) {
  */
 export function createViewCull({ roots, plan = PLAN }) {
   const meshes = [];
+  const scan = () => {
+  for (const { mesh } of meshes) mesh.layers.enable(INK_LAYER);
+  meshes.length = 0;
   for (const entry of roots) {
     const [root, margin = BOX_MARGIN] = Array.isArray(entry) ? entry : [entry];
     root.updateMatrixWorld(true);
@@ -78,6 +81,8 @@ export function createViewCull({ roots, plan = PLAN }) {
       meshes.push({ mesh: o, box: o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld).expandByScalar(margin) });
     });
   }
+  };
+  scan();
   const openings = roomOpenings(plan);
   const eye = new THREE.Vector3();
   const last = new THREE.Vector3(NaN, NaN, NaN);
@@ -103,6 +108,12 @@ export function createViewCull({ roots, plan = PLAN }) {
   return {
     update,
     stats,
+    /** Measures the meshes again (the plants joined into fewer: vegetation/joinMeshes.js); the next update tests them. */
+    rescan() {
+      scan();
+      stats.meshes = meshes.length;
+      last.set(NaN, NaN, NaN);
+    },
     /** Puts every mesh back on the drawn layer. */
     dispose() {
       for (const { mesh } of meshes) mesh.layers.enable(INK_LAYER);

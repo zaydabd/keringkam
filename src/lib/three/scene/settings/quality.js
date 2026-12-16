@@ -142,6 +142,8 @@ export const SLIDERS = {
   // user's ask (2026-12-15: "make slider for branches then set it to zero"): 100 every branch as
   // modelled; lower leaves out the limbs and twigs under a pixel or two wide and gives the rest
   // fewer sides and rings, by their width on screen; 0 the most. The leaves are not touched.
+  // Branches only on the trees near the window (the user, 2026-12-16: "priotize the brnaches only nearby.. and any far trees get cut"): the trees further have their leaves only.
+  branchReach: { label: 'Branches up to', min: 0, max: TREE_REACH, step: 10, reload: true, note: (v) => (v >= TREE_REACH ? 'Every tree has its branches.' : `Trees past ${v} m from the window: leaves only.`) },
   branchDetail: { label: 'Branch detail', min: 0, max: 100, step: 10, release: true, note: (v) => (v === 100 ? 'Every branch as modelled.' : v > 0 ? `${v}%: the thinnest branches on screen go.` : 'Only the branches you can see.') },
 };
 
@@ -153,9 +155,9 @@ export const SLIDERS = {
  * of the sharpness at 2x, measured).
  */
 export const PRESETS = {
-  low: { label: 'Low', resolution: '720p', ao: 'off', shadows: 'low', movingShadows: 'off', outlines: 'off', aa: 'auto', textures: 'low', reflectTrees: 50, reflectGrass: 50, reflectDetail: 5, grassDetail: 'low', grassDensity: 50, inkDetail: 100, treeFull: 0, treeFurthest: 0, keptTrees: 50, bushDetail: 50, branchDetail: 0, blobTrees: 'on', hiddenTrees: 'on', mirrorBranches: 'off', compactPlants: 'off' },
-  medium: { label: 'Medium', resolution: '1080p', ao: 'half', shadows: 'high', movingShadows: 'on', outlines: 'light', aa: 'auto', textures: 'high', reflectTrees: 100, reflectGrass: 100, reflectDetail: 5, grassDetail: 'low', grassDensity: 100, inkDetail: 100, treeFull: 150, treeFurthest: 75, keptTrees: 100, bushDetail: 100, branchDetail: 0, blobTrees: 'on', hiddenTrees: 'on', mirrorBranches: 'off', compactPlants: 'off' },
-  high: { label: 'High', resolution: '1080p', ao: 'auto', shadows: 'high', movingShadows: 'on', outlines: 'light', aa: 'auto', textures: 'high', reflectTrees: 100, reflectGrass: 100, reflectDetail: 5, grassDetail: 'high', grassDensity: 100, inkDetail: 100, treeFull: TREE_REACH, treeFurthest: 100, keptTrees: 100, bushDetail: 100, branchDetail: 0, blobTrees: 'on', hiddenTrees: 'on', mirrorBranches: 'off', compactPlants: 'off' },
+  low: { label: 'Low', resolution: '720p', ao: 'off', shadows: 'low', movingShadows: 'off', outlines: 'off', aa: 'auto', textures: 'low', reflectTrees: 50, reflectGrass: 50, reflectDetail: 5, grassDetail: 'low', grassDensity: 50, inkDetail: 100, treeFull: 0, treeFurthest: 0, keptTrees: 50, bushDetail: 50, branchDetail: 0, branchReach: 100, blobTrees: 'on', hiddenTrees: 'on', mirrorBranches: 'off', compactPlants: 'off' },
+  medium: { label: 'Medium', resolution: '1080p', ao: 'half', shadows: 'high', movingShadows: 'on', outlines: 'light', aa: 'auto', textures: 'high', reflectTrees: 100, reflectGrass: 100, reflectDetail: 5, grassDetail: 'low', grassDensity: 100, inkDetail: 100, treeFull: 150, treeFurthest: 75, keptTrees: 100, bushDetail: 100, branchDetail: 0, branchReach: 100, blobTrees: 'on', hiddenTrees: 'on', mirrorBranches: 'off', compactPlants: 'off' },
+  high: { label: 'High', resolution: '1080p', ao: 'auto', shadows: 'high', movingShadows: 'on', outlines: 'light', aa: 'auto', textures: 'high', reflectTrees: 100, reflectGrass: 100, reflectDetail: 5, grassDetail: 'high', grassDensity: 100, inkDetail: 100, treeFull: TREE_REACH, treeFurthest: 100, keptTrees: 100, bushDetail: 100, branchDetail: 0, branchReach: 100, blobTrees: 'on', hiddenTrees: 'on', mirrorBranches: 'off', compactPlants: 'off' },
 };
 export const DEFAULT_PRESET = 'high';
 

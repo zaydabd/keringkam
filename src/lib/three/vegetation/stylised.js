@@ -19,6 +19,7 @@ import { plant as schismatoglottis } from './plants/schismatoglottis.js';
 import { BRANCH_PX, createTree } from './tree.js';
 import { FOLIAGE_SUN } from './celFoliage.js';
 import { sliceInstances, toLeafInstances, trianglesOf } from './leafInstances.js';
+import { joinMeshes } from './joinMeshes.js';
 
 import { labelWind } from '../windLabel.js';
 import { labelShadow } from '../shadowLabel.js';
@@ -199,8 +200,10 @@ function copiesOf(entries, eye) {
  * detail of their own (`kept`), the bushes at theirs.
  * `hidden` ([[plant id, x, z]], or null): the copies standing there (within 5 cm) that setHidden
  * leaves out of the view; their mirror copies stay.
+ * `branchReach` (m from `trees.from`, or `eye`): the copies further have no branches, their leaves
+ * stay (the user, 2026-12-16: "priotize the brnaches only nearby.. and any far trees get cut").
  */
-export function buildFloraStylised(entries, { compact = false, eye = null, layer, potColour = 'white', shadow = null, chunk = 0, nearAlways = null, trees = null, hidden = null } = {}) {
+export function buildFloraStylised(entries, { branchReach = Infinity, compact = false, eye = null, layer, potColour = 'white', shadow = null, chunk = 0, nearAlways = null, trees = null, hidden = null } = {}) {
   const root = new THREE.Group();
   root.name = 'flora-stylised';
   if (shadow) labelShadow(root, shadow);
@@ -320,7 +323,11 @@ export function buildFloraStylised(entries, { compact = false, eye = null, layer
       if (!cells.has(cell)) cells.set(cell, []);
       cells.get(cell).push(c);
     }
-    for (const [cell, cellList] of cells) for (const [part, shows] of parts) {
+    const reachFrom = trees?.from ?? (eye && [eye[0], eye[2]]);
+    const near = (c) => !reachFrom || Math.hypot(c.at[0] - reachFrom[0], c.at[2] - reachFrom[1]) <= branchReach;
+    for (const [cell, all] of cells) for (const [part, shows] of parts) {
+      const cellList = part.name === 'branches' && shows !== 'mirror' ? all.filter(near) : all;
+      if (!cellList.length) continue;
       // A mirror-only mesh lists its copies by their rank (copyRank), so setMirrorAmount can draw
       // the first part of it: the copies under the amount, the same few everywhere.
       const copies = shows === 'mirror' ? [...cellList].sort((a, b) => copyRank(a) - copyRank(b)) : cellList;
@@ -373,8 +380,10 @@ export function buildFloraStylised(entries, { compact = false, eye = null, layer
    * a lite version (both the view and the mirror) stay.
    */
   let mirrorAmount = 1;
+  let joined = false; // prune joined the meshes: the setters below no longer apply
   let mirrorBranches = true; // setMirrorBranches
   const setMirrorAmount = (f) => {
+    if (joined) return;
     mirrorAmount = f;
     for (const { mesh, ranks, ends, blob, branches } of mirrorMeshes) {
       let k = 0;
@@ -390,7 +399,7 @@ export function buildFloraStylised(entries, { compact = false, eye = null, layer
    * them: style/blend.js). Returns whether any changed.
    */
   const setBlobs = (on) => {
-    if (on === blobsOn) return false;
+    if (on === blobsOn || joined) return false;
     blobsOn = on;
     for (const { mesh, mirror } of blobMeshes) if (!mirror) mesh.visible = on;
     setMirrorAmount(mirrorAmount);
@@ -471,7 +480,7 @@ export function buildFloraStylised(entries, { compact = false, eye = null, layer
     applyHidden(rec);
   };
   const setHidden = (on) => {
-    if (on === hiddenOn || !hidden) return false;
+    if (on === hiddenOn || !hidden || joined) return false;
     hiddenOn = on;
     for (const rec of viewRecs) applyHidden(rec);
     return true;
@@ -502,6 +511,7 @@ export function buildFloraStylised(entries, { compact = false, eye = null, layer
    * screen (tree.js BRANCH_PX), 0 the most. Returns { triangles, rebuilt, models, ms }.
    */
   const setTrees = ({ fullUpTo = Infinity, atFurthest = 1, kept = 1, bushes = 1, branches = 1 } = {}) => {
+    if (joined) return null;
     const amount = Math.round((1 - branches) * 100) / 100;
     const step = (v) => Math.round(v / DETAIL_STEP) * DETAIL_STEP;
     const t0 = performance.now();
@@ -581,6 +591,27 @@ export function buildFloraStylised(entries, { compact = false, eye = null, layer
         if (!mirrorMeshes.some((m) => m.mesh === mesh)) mesh.geometry.dispose();
         blobMeshes.splice(i, 1);
       }
+      // The meshes the same in all but their tree shape, joined per square (joinMeshes.js): after
+      // this the settings above cannot change (they are applied once, at load).
+      const joinedNow = joinMeshes(root, {
+        // The river's own copies (the mirror layer only) in one mesh each, not per square: the mirror's
+        // camera looks up from under the water, so far fewer of them fall out of its view (the user,
+        // 2026-12-16: "for reflections.. i thin we can reduce it significantly").
+        cellOf: (o) => (layer != null && o.layers.mask === 1 << layer ? 'mirror' : o.name.match(/\[[^\]]*\]$/)?.[0] ?? ''), onJoined: (g) => {
+        for (const a of Object.values(g.attributes)) a.onUpload(onUploaded);
+        disposables.push(g);
+      } });
+      stats.joined = joinedNow;
+      joined = true;
+      // The lists of the meshes made before (the setters' own) let go of them, and their vertex data
+      // with them: the meshes now drawn are on the root, and dispose() frees them through disposables.
+      const drawnNow = new Set();
+      root.traverse((o) => o.isMesh && drawnNow.add(o.geometry));
+      for (let i = disposables.length - 1; i >= 0; i--) if (disposables[i].isBufferGeometry && !drawnNow.has(disposables[i])) disposables.splice(i, 1);
+      treeMeshes.length = 0;
+      viewRecs.length = 0;
+      mirrorMeshes.length = 0;
+      blobMeshes.length = 0;
     },
     // `draw` ({ renderer, scene, camera }, optional): the scene drawn once, unseen (into a 1 px
     // target, every layer, no culling of the plants), so every drawn plant mesh is on the graphics

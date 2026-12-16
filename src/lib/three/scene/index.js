@@ -98,9 +98,10 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
   // (Outlines Light), the trees past the ink's fade are left out of the edge buffer: their lines
   // were 0 there anyway.
   let treeKey = null;
+  const setInkSkip = (q) => post.outline.setSkip(OUTLINES[q.outlines]?.farInk === 0 ? landscape.farInkMeshes?.() ?? [] : []);
   const INK_FAR = 34; // m from the window: the ink's lines fade out by 26 m (toon.js fade), with room for the eye moving round the room
   function applyTrees(q) {
-    post.outline.setSkip(OUTLINES[q.outlines]?.farInk === 0 ? landscape.farInkMeshes?.() ?? [] : []);
+    setInkSkip(q);
     // Outline detail (style/inkTrim.js): the plants' least seen parts first; with no ink on the view
     // outside (Light), every part past INK_FAR m, where the lines have faded out, is left out too.
     inkTrim.set({ amount: q.inkDetail / 100, farCut: OUTLINES[q.outlines]?.farInk === 0 ? INK_FAR : Infinity });
@@ -233,7 +234,7 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
   // Outside: the Sarawak River at Kuching (riverside/index.js). ?off=outside hides it (the windows
   // then show plain daylight). ?debug=flat and ?debug=silhouette also apply to it.
   const outsideAt = performance.now();
-  const landscape = own(createRiverside({ compactPlants: Q.compactPlants === 'on', gradientMap, seed, fog: scene.fog, haze: AIR.daylight, light: LIGHT, key: AIR.key, sun: sun.userData.toSun, mode: clay ? 'clay' : debug === 'flat' || debug === 'silhouette' ? debug : undefined, stage, flora, layout: params.get('layout'), grass: params.get('grass') }));
+  const landscape = own(createRiverside({ compactPlants: Q.compactPlants === 'on', branchReach: Q.branchReach >= TREE_REACH ? Infinity : Q.branchReach, gradientMap, seed, fog: scene.fog, haze: AIR.daylight, light: LIGHT, key: AIR.key, sun: sun.userData.toSun, mode: clay ? 'clay' : debug === 'flat' || debug === 'silhouette' ? debug : undefined, stage, flora, layout: params.get('layout'), grass: params.get('grass') }));
   const outsideMs = performance.now() - outsideAt;
   if (clay) scene.fog = null; // no haze
   landscape.group.visible = !off.has('outside');
@@ -306,6 +307,9 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
   // what they leave undrawn goes, both trims score the plants now, and the plants' vertex data then
   // leaves the page once it is on the graphics card (riverside/index.js prune, release).
   landscape.prune?.();
+  // The plants are joined into fewer meshes now (vegetation/joinMeshes.js): the lists of meshes made before are made again.
+  viewCull?.rescan();
+  setInkSkip(Q);
   inkTrim.swap(true);
   inkTrim.swap(false);
   landscape.release?.({ renderer, scene, camera });

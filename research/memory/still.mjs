@@ -9,7 +9,10 @@ const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
 const errors = [];
 page.on('pageerror', (e) => errors.push(e.message));
 page.on('console', (m) => m.type() === 'error' && !/404/.test(m.text()) && errors.push(m.text()));
-await page.goto(`${args.url ?? 'http://localhost:5174'}/?debug=${args.debug ?? "nopost"}&quality=high&t=${args.t ?? 10}`, { waitUntil: 'domcontentloaded' });
+const { PRESETS } = await import('file:///D:/Downloads/keringkam/src/lib/three/scene/settings/quality.js');
+const over = process.env.LS ? JSON.parse(process.env.LS) : null;
+if (over) { const { label, ...high } = PRESETS.high; await page.addInitScript((v) => localStorage.setItem('keringkam.graphics', v), JSON.stringify({ ...high, ...over })); }
+await page.goto(`${args.url ?? 'http://localhost:5174'}/?debug=${args.debug ?? "nopost"}${over ? '' : '&quality=high'}&t=${args.t ?? 10}`, { waitUntil: 'domcontentloaded' });
 await page.waitForFunction(() => window.__interior && !document.querySelector('.veil'), null, { timeout: 600000, polling: 500 });
 await page.evaluate(() => window.__interior.setShot('window', true));
 await page.waitForTimeout(6000);
