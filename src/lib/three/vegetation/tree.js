@@ -589,7 +589,7 @@ const LOWEST = { cards: 12, card: 2, sides: 0.5 }; // at detail -1, against the 
 // the river's `lite` copy) the cards grow less as the detail drops, to `card` times at detail 0
 // and `lowest` times that at -1 (LITE.card and LOWEST.card in the river), so the low trees are not
 // a few big blots (the user: "it looks too bulk on low poly"). Design choices.
-const LOW_CARDS = { inset: 0.5, least: 0.3, card: 1.7, lowest: 1.5 };
+const LOW_CARDS = { inset: 1, least: 0.25, card: 1.4, lowest: 1.3 };
 export function createTree({ seed = 1, kind = 'birch', species: given = TREE_SPECIES[kind], lite = false, detail = lite ? 0 : 1, branchPx = null } = {}) {
   const t = Math.min(1, Math.max(-1, detail));
   const u = Math.max(0, -t); // how far below the lite tree
