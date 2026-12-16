@@ -39,6 +39,18 @@
     return () => watch.disconnect();
   });
   const go = (step) => onshot(FABRIC_SHOWCASE[(fabric.number - 1 + step + count) % count].shot);
+  // Phones: a swipe across the cards steps to the next or last fabric (the tabs above them are the
+  // other way). A swipe is mostly sideways and long enough not to be a tap or a scroll.
+  const SWIPE_PX = 50;
+  const SWIPE_SIDEWAYS = 1.5; // how much more sideways than up or down
+  let touch = null;
+  const touchStart = (e) => (touch = { x: e.touches[0].clientX, y: e.touches[0].clientY });
+  function touchEnd(e) {
+    if (!touch) return;
+    const dx = e.changedTouches[0].clientX - touch.x, dy = e.changedTouches[0].clientY - touch.y;
+    touch = null;
+    if (Math.abs(dx) > SWIPE_PX && Math.abs(dx) > SWIPE_SIDEWAYS * Math.abs(dy)) go(dx < 0 ? 1 : -1);
+  }
 
   // Each photo's colours are read once, the first time its view opens.
   let found = $state({});
@@ -73,12 +85,33 @@
       <button class="round" type="button" aria-label="Next fabric" onclick={() => go(1)}>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18l6-6-6-6" /></svg>
       </button>
-      <button class="back" type="button" onclick={() => onshot('seat')}>Back<span class="wide">&nbsp;to the room</span></button>
+      <button class="back" type="button" onclick={() => onshot('seat')}><span class="narrow" aria-hidden="true">←&nbsp;</span>Back<span class="wide">&nbsp;to the room</span></button>
     </nav>
   </div>
 
+  <!-- Phones: the six cloths as tabs sewn onto the top of the cards, each cut from its own photo
+       (the user, 2026-12-16: "5 IS GREATE BUT MAKE IT EASIER TO CLICK"): they fill the width, so
+       each is about 60 px by 54 px, over the 44 px a finger needs. -->
+  <div class="tabs" aria-label="Fabrics">
+    {#each FABRIC_SHOWCASE as f (f.shot)}
+      <button
+        class="tab"
+        class:on={f.shot === fabric.shot}
+        type="button"
+        aria-label={f.title}
+        aria-current={f.shot === fabric.shot}
+        style="--tab-photo: {f.photo ? `url(${f.photo})` : 'none'}"
+        onclick={() => f.shot !== fabric.shot && onshot(f.shot)}
+      >
+        <span>{two(f.number)}</span>
+      </button>
+    {/each}
+  </div>
+
   {#key fabric.shot}
-    <div class="cards" class:more bind:this={cards} onscroll={measure} in:fly={{ y: 16, duration: 600 }}>
+    <!-- the swipe is a shortcut on top of the tabs, which are the buttons -->
+    <!-- svelte-ignore a11y_no_static_element_interactions -->
+    <div class="cards" ontouchstart={touchStart} ontouchend={touchEnd} class:more bind:this={cards} onscroll={measure} in:fly={{ y: 16, duration: 600 }}>
       <!-- a tap anywhere on it opens and closes the cards on a phone; the button is the keyboard's way -->
       <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
       <article class="card main" onclick={tapCard}>
@@ -392,7 +425,9 @@
     color: var(--text);
   }
 
-  .more-toggle {
+  .more-toggle,
+  .tabs,
+  .narrow {
     display: none;
   }
 
@@ -423,26 +458,68 @@
       width: calc(100% + 2 * var(--edge));
       margin: -8px 0 -64px calc(-1 * var(--edge) - 12%);
     }
+    /* the tabs and a swipe take the arrows' place; Back goes up under the name */
     nav {
-      position: relative;
+      position: absolute;
+      top: 60px;
+      left: var(--edge);
     }
-    nav {
-      gap: 8px;
-    }
-    .round {
-      width: 44px;
-      height: 44px;
-    }
+    .round,
     .count,
-    .back {
-      padding: 11px 14px;
-      font-size: 13px;
-    }
-    .back {
-      margin-left: 4px;
-    }
     .wide {
       display: none;
+    }
+    .narrow {
+      display: inline;
+    }
+    .back {
+      margin: 0;
+      padding: 11px 16px;
+      font-size: 13px;
+    }
+    .tabs {
+      flex: none;
+      display: flex;
+      align-items: flex-end;
+      gap: 5px;
+      height: 72px;
+      margin-bottom: -10px; /* sewn straight onto the cards: no gap */
+      pointer-events: auto;
+    }
+    .tab {
+      flex: 1;
+      min-width: 0;
+      height: 54px;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 6px 0 0;
+      border: 1.5px solid color-mix(in srgb, var(--accent) 55%, transparent);
+      border-bottom: none;
+      border-radius: 10px 10px 0 0;
+      background: var(--tab-photo) center / 140px;
+      box-shadow:
+        inset 0 0 0 99px rgba(0, 0, 0, 0.3),
+        0 -4px 12px rgba(0, 0, 0, 0.35);
+      cursor: pointer;
+      transition: height 0.3s;
+    }
+    .tab.on {
+      height: 72px;
+      border-color: var(--accent);
+      box-shadow: 0 -4px 12px rgba(0, 0, 0, 0.35);
+    }
+    .tab span {
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(0, 0, 0, 0.55);
+      color: #fff;
+      font: 600 12px var(--fabric-sans);
+      letter-spacing: 0.06em;
+    }
+    .tab:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
     }
     .cards {
       position: static;
@@ -454,6 +531,8 @@
     }
     .main {
       padding: calc(10px + var(--band)) 18px calc(8px + var(--band));
+      border-top-left-radius: 0;
+      border-top-right-radius: 0;
       cursor: pointer;
     }
     .grip {
