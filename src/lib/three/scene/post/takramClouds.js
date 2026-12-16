@@ -22,8 +22,9 @@ export const TAKRAM_CLOUDS = {
   place: { lat: 1.558, lon: 110.344, height: 5 }, // Kuching, by the Darul Hana bridge (m above the ellipsoid)
   quality: 'high', // takram's preset: light shafts on
   // its clouds' shadow map: how far its cascades reach (m; null: takram's own, as in the first
-  // test) and its size (sharper than takram's 512, for the shafts)
-  shadow: { maxFar: null, mapSize: 1024 },
+  // test) and its size: 256 (the user, 2026-12-16: "i dont see any difference with a high shadow
+  // map"; 1024 was 3.8 ms of the clouds' 3.8, 256 is 1.4 with every effect on)
+  shadow: { maxFar: null, mapSize: 256 },
   coverage: [0.2, 0.55], // takram's coverage at the Clouds slider's 0 .. 1 (its own map, with a strip to the sun: takramWeather.js)
   scale: 11, // the scene's light per unit of takram's (physical) light
   // the rays: per km of shade (takram's shadow length is in km), the most darkening, the most glow

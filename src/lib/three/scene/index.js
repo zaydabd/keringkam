@@ -421,7 +421,7 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
   // Inspection handle for profiling scripts (?perf or ?debug only): stop the loop, draw one frame.
   if (perf || debug) {
     window.__interior = {
-      renderer, scene, camera, composer: post.composer, outline: post.outline, landscape, setShot: rig.setShot,
+      renderer, scene, camera, composer: post.composer, outline: post.outline, landscape, setShot: rig.setShot, takram: post.takram,
       get aoComputes() { return post.ao?.computes ?? null; }, // frames the AO was worked out (ao.js)
       stop: () => cancelAnimationFrame(frame),
       viewCull,
