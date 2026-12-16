@@ -623,7 +623,12 @@ export function buildFloraStylised(entries, { branchReach = Infinity, compact = 
       }
       // The meshes the same in all but their tree shape, joined per square (joinMeshes.js): after
       // this the settings above cannot change (they are applied once, at load).
+      // `palette`: trees of different colours (bark, leaves) share one material too, each one's colours
+      // a row of a small table (the user, 2026-12-16: "everything above the 11 draw should have less than 4").
       const joinedNow = joinMeshes(root, {
+        // Only the squares past the stairs' (z <= -4 squares) and the far trunks: a palette costs the graphics
+        // card a little per pixel, the near squares fill most of the picture.
+        palette: (o) => { const m = o.name.match(/\[(-?\d+),(-?\d+)\]$/); return o.name.includes(' (trunks)') || (!!m && Number(m[2]) <= -4); },
         // The river's own copies (the mirror layer only) in one mesh each, not per square: the mirror's
         // camera looks up from under the water, so far fewer of them fall out of its view (the user,
         // 2026-12-16: "for reflections.. i thin we can reduce it significantly").
@@ -632,7 +637,8 @@ export function buildFloraStylised(entries, { branchReach = Infinity, compact = 
         for (const a of Object.values(g.attributes)) a.onUpload(onUploaded);
         disposables.push(g);
       } });
-      stats.joined = joinedNow;
+      disposables.push(...joinedNow.materials);
+      stats.joined = { before: joinedNow.before, after: joinedNow.after, dropped: joinedNow.dropped, palettes: joinedNow.materials.length };
       joined = true;
       // The lists of the meshes made before (the setters' own) let go of them, and their vertex data
       // with them: the meshes now drawn are on the root, and dispose() frees them through disposables.

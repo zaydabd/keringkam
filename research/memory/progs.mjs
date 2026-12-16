@@ -1,0 +1,13 @@
+import { chromium } from 'playwright-core';
+const browser = await chromium.launch({ channel: 'chrome', headless: true, args: ['--ignore-gpu-blocklist', '--use-angle=d3d11'] });
+const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
+const logs = [];
+page.on('console', (m) => /error|warn/i.test(m.type()) && logs.push(m.text().slice(0, 300)));
+await page.goto('http://localhost:5174/?perf=60&quality=high#/interior', { waitUntil: 'domcontentloaded' });
+await page.waitForFunction(() => window.__interior && !document.querySelector('.veil'), null, { timeout: 600000, polling: 500 });
+await page.waitForTimeout(8000);
+const a = await page.evaluate(() => { const i = window.__interior.renderer.info; return { programs: i.programs.length, textures: i.memory.textures, geos: i.memory.geometries }; });
+await page.waitForTimeout(4000);
+const b = await page.evaluate(() => { const i = window.__interior.renderer.info; const pal = i.programs.filter((p) => /palette/.test(p.name ?? '') ).length; return { programs: i.programs.length, textures: i.memory.textures, geos: i.memory.geometries, used: i.programs.map((p) => p.usedTimes).slice(0, 5) }; });
+console.log(JSON.stringify({ a, b }), logs.slice(0, 5));
+await browser.close();

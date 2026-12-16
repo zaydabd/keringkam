@@ -463,6 +463,7 @@ export function createRiverside({ branchReach = Infinity, compactPlants = false,
     sunDisc,
     /** ?flora=stylised: the plants' group (baked per FLORA_CHUNK square), or null: the view's culling (stage/viewCull.js). */
     flora: stylised?.group ?? null,
+    floraPlaced: stylised?.placed ?? [], // where each outside plant stands (research/memory/treemap.mjs)
     /** ?flora=stylised: { copies, triangles, meshes } of the plants, or null. */
     floraStats: stylised?.stats ?? null,
     /**
