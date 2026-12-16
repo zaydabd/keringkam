@@ -177,6 +177,20 @@ export const SLIDERS = {
  * device pixels a CSS pixel, off at 2 or more (the lines are 2 pixels wide there, and SMAA took 8%
  * of the sharpness at 2x, measured).
  */
+/**
+ * The Graphics panel's sections (GraphicsPanel.svelte), each with its settings in order and a short
+ * note (the user, 2026-12-16: "group options together ... the settings are very messy"). Every
+ * setting of OPTIONS and SLIDERS is in one of them (tests/qualitySliders.test.mjs).
+ */
+export const GROUPS = [
+  { label: 'Screen', keys: ['resolution', 'aa', 'ao', 'outlines', 'inkDetail'], note: 'Resolution: the most pixels drawn; a bigger screen is stretched. Anti-aliasing Auto: off at 2× and above. Ambient occlusion Auto: half while the view moves, full when it stops. Outlines Light: no lines on the view outside, lighter creases. Outline detail: fewer outlined plant parts, the hidden ones first.' },
+  { label: 'Light and sky', keys: ['shadows', 'movingShadows', 'clouds', 'sunRays', 'glowSteps'], note: 'Kept clouds are worked out once the view stops; baked ones are drawn into the sky, with a few times of day. Glow Fewer passes: a little coarser, half the draws.' },
+  { label: 'River', keys: ['reflection', 'reflectTrees', 'reflectGrass', 'reflectDetail', 'mirrorBranches'], note: 'How much of the trees and grass the river mirrors. Kept: drawn again only when the view moves.' },
+  { label: 'Trees', keys: ['treeGroups', 'keptTrees', 'bushDetail', 'treeFull', 'treeFurthest', 'branchReach', 'branchDetail', 'leafTight', 'blobTrees', 'hiddenTrees'], note: 'Tree groups: the detail groups drawn on the map, the plants never seen left out, coarser far leaves. Stair and near trees: the big tree in front at the left stair. Main group detail: the trees round the stairs; the groups behind step down from it to Detail at the furthest. Without groups, the far bank loses detail in a straight line from Full-detail trees up to the furthest. Blob trees: the simple trees far behind the shore row. Remove hidden trees: the parts never seen from the house (the river still shows them).' },
+  { label: 'Grass', keys: ['grassDetail', 'grassDensity'], note: 'Grass detail Low: the far blades drawn simpler. Grass density: fewer blades, the rest drawn wider.' },
+  { label: 'Memory', keys: ['textures', 'compactPlants'], note: 'Texture detail and compact plant data: less memory on the graphics card.' },
+];
+
 export const PRESETS = {
   // Lightest: Low for weak integrated GPUs (Intel UHD 620, 24 fps the aim): 540p, no anti-aliasing,
   // the clouds baked into the sky (a few times of day), the river's mirror kept while the view holds

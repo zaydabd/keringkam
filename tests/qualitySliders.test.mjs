@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { normalise, presetOf, TREE_REACH } from '../src/lib/three/scene/settings/quality.js';
+import { normalise, presetOf, TREE_REACH, GROUPS, OPTIONS, SLIDERS } from '../src/lib/three/scene/settings/quality.js';
 
 test('reflection sliders default to 100 and are kept, clamped and rounded', () => {
   assert.equal(normalise({}).reflectTrees, 100);
@@ -47,4 +47,9 @@ test('tree settings: High draws every tree full, with the blob trees; values are
   assert.equal(normalise({ treeFull: 123 }).treeFull, 120);
   assert.equal(normalise({ blobTrees: 'maybe' }).blobTrees, 'on');
   assert.equal(presetOf(normalise({ ...high, treeFurthest: 60 })), 'custom');
+});
+
+test('every setting is in exactly one Graphics panel section', () => {
+  const listed = GROUPS.flatMap((g) => g.keys);
+  assert.deepEqual([...listed].sort(), [...Object.keys(OPTIONS), ...Object.keys(SLIDERS)].sort());
 });
