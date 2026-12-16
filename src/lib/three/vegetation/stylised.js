@@ -274,6 +274,23 @@ export function buildFloraStylised(entries, { branchReach = Infinity, compact = 
     g.setAttribute('windRoot', new THREE.BufferAttribute(root, 4));
     return g;
   };
+  // A branches part with its trunk only (tree.js writeBranches: the trunk leads its index), as a part
+  // bakeCopy takes ({ geometry, matrixWorld, material, name }); null for a part without one.
+  const trunks = new Map();
+  const trunkOf = (part) => {
+    const g = part.geometry, end = g.userData.trunkEnd;
+    if (!end || !g.index || end >= g.index.count) return null;
+    if (!trunks.has(part)) {
+      const index = g.index.array.subarray(0, end);
+      let max = 0;
+      for (const i of index) if (i > max) max = i;
+      const t = new THREE.BufferGeometry();
+      for (const [name, a] of Object.entries(g.attributes)) t.setAttribute(name, new THREE.BufferAttribute(a.array.slice(0, (max + 1) * a.itemSize), a.itemSize, a.normalized));
+      t.setIndex(new THREE.BufferAttribute(index.slice(), 1));
+      trunks.set(part, { geometry: t, matrixWorld: part.matrixWorld, material: part.material, name: part.name });
+    }
+    return trunks.get(part);
+  };
   // The copies' geometries in one, with each copy's end in its index (`ends`).
   let released = false;
   function onUploaded() {
@@ -325,15 +342,26 @@ export function buildFloraStylised(entries, { branchReach = Infinity, compact = 
     }
     const reachFrom = trees?.from ?? (eye && [eye[0], eye[2]]);
     const near = (c) => !reachFrom || Math.hypot(c.at[0] - reachFrom[0], c.at[2] - reachFrom[1]) <= branchReach;
+    // The far copies' branches: their trunk only (the user, 2026-12-16: "keeps some of the trunks in
+    // the window view please"), a mesh of their own (setTrees leaves it as it is).
+    const jobs = [];
     for (const [cell, all] of cells) for (const [part, shows] of parts) {
-      const cellList = part.name === 'branches' && shows !== 'mirror' ? all.filter(near) : all;
+      if (part.name !== 'branches' || shows === 'mirror') {
+        jobs.push([cell, part, shows, all, false]);
+        continue;
+      }
+      jobs.push([cell, part, shows, all.filter(near), false]);
+      const trunk = trunkOf(part);
+      if (trunk) jobs.push([cell, trunk, shows, all.filter((c) => !near(c)), true]);
+    }
+    for (const [cell, part, shows, cellList, trunkJob] of jobs) {
       if (!cellList.length) continue;
       // A mirror-only mesh lists its copies by their rank (copyRank), so setMirrorAmount can draw
       // the first part of it: the copies under the amount, the same few everywhere.
       const copies = shows === 'mirror' ? [...cellList].sort((a, b) => copyRank(a) - copyRank(b)) : cellList;
       const { geometry, ends } = merged(copies.map((c) => bakeCopy(c, part, id, top)), !!part.material.userData.leafCards);
       const mesh = new THREE.Mesh(geometry, part.material);
-      mesh.name = `${key} ${part.name}${shows === 'mirror' ? ' (lite)' : ''}${cell ? ` [${cell}]` : ''}`;
+      mesh.name = `${key} ${part.name}${trunkJob ? ' (trunks)' : ''}${shows === 'mirror' ? ' (lite)' : ''}${cell ? ` [${cell}]` : ''}`;
       mesh.frustumCulled = true;
       if (shows === 'mirror') {
         mesh.layers.set(layer);
@@ -344,12 +372,14 @@ export function buildFloraStylised(entries, { branchReach = Infinity, compact = 
       const rec = shows === 'mirror' ? null : { mesh, copies, ends, gone: copies.map(isHidden), full: geometry, cut: null, twin: null, both: shows === 'both' && layer != null && !NO_MIRROR.has(id) };
       if (rec?.gone.some(Boolean)) viewRecs.push(rec);
       // A tuned tree's view mesh: setTrees bakes its copies again at their detail.
-      if (make && shows !== 'mirror') treeMeshes.push({ mesh, model, part: part.name, copies, levels: copies.map(() => '1.0|'), rec });
+      if (make && shows !== 'mirror' && !trunkJob) treeMeshes.push({ mesh, model, part: part.name, copies, levels: copies.map(() => '1.0|'), rec });
       root.add(mesh);
       disposables.push(geometry);
       stats.triangles += trianglesOf(geometry);
       stats.meshes++;
     }
+    trunks.forEach((t) => t.geometry.dispose());
+    trunks.clear();
     disposables.push(result); // its materials (and its own geometries)
     if (lite) disposables.push(lite);
     // The models are not drawn, only baked from: their geometries are emptied now, and setTrees
@@ -597,7 +627,8 @@ export function buildFloraStylised(entries, { branchReach = Infinity, compact = 
         // The river's own copies (the mirror layer only) in one mesh each, not per square: the mirror's
         // camera looks up from under the water, so far fewer of them fall out of its view (the user,
         // 2026-12-16: "for reflections.. i thin we can reduce it significantly").
-        cellOf: (o) => (layer != null && o.layers.mask === 1 << layer ? 'mirror' : o.name.match(/\[[^\]]*\]$/)?.[0] ?? ''), onJoined: (g) => {
+        // The far trees' trunks too: small, and far, so few fall out of view.
+        cellOf: (o) => (layer != null && o.layers.mask === 1 << layer ? 'mirror' : o.name.includes(' (trunks)') ? 'trunks' : o.name.match(/\[[^\]]*\]$/)?.[0] ?? ''), onJoined: (g) => {
         for (const a of Object.values(g.attributes)) a.onUpload(onUploaded);
         disposables.push(g);
       } });

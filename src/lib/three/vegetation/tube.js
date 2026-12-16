@@ -48,6 +48,8 @@ export function createMeshWriter({ wind = false } = {}) {
         g.setAttribute('windTwig', new THREE.Float32BufferAttribute(twigs, 4));
       }
       g.setIndex(indices);
+      // The trunk's end in the index (tree.js writeBranches writes it first), for a tree drawn with its trunk only.
+      if (this.trunkEnd != null) g.userData.trunkEnd = this.trunkEnd;
       g.computeBoundingSphere();
       return g;
     },
