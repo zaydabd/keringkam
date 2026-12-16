@@ -318,8 +318,16 @@
       min-height: 0;
       gap: 10px;
     }
+    /* the cloth as wide as the screen, from under the header down behind the arrows. The scene fits
+       it in this box, then grows it to the right (fabricFloat.js GROW); the box starts left of the
+       screen by half that growth, so the grown cloth sits in the middle */
     .float {
-      width: 100%;
+      align-self: flex-start;
+      width: calc(100% + 2 * var(--edge));
+      margin: -8px 0 -64px calc(-1 * var(--edge) - 12%);
+    }
+    nav {
+      position: relative;
     }
     nav {
       gap: 8px;

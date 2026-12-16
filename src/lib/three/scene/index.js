@@ -225,8 +225,10 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
   // A fabric's view lifts its cloth off the furniture and hangs it from a pole on the left of the screen (house/fabricFloat.js).
   // A fabric's view: where its cloth hangs is laid out from its shot (stage/shots.js).
   const frameOf = (name) => {
-    const { eye, at, fov, hang } = SHOTS[`fabric-${name}`];
-    return { eye: new THREE.Vector3(...eye), at: new THREE.Vector3(...at), fov, hang };
+    const { eye, at, hang } = SHOTS[`fabric-${name}`];
+    // the lens the camera really uses: wider on tall screens (stage/camera.js fovOf), or the cloth
+    // came out too small on a phone. Called only once the view is shown, after the rig is made below.
+    return { eye: new THREE.Vector3(...eye), at: new THREE.Vector3(...at), fov: rig.fovOf(`fabric-${name}`), hang };
   };
   const float = own(createFabricFloat({ scene, canvas, fabrics, wood: house.group.getObjectByName('wood')?.material, frameOf }));
   const room = house.group.getObjectByName('room');
