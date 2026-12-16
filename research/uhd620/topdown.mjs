@@ -1,5 +1,8 @@
 // Top-down map of the outside plants by how they are grouped for detail, with distance rings from the
 // window: node research/uhd620/topdown.mjs out.png [--q=quality=lightest] [--vis=visible.json --edge=12]
+// --zones=zones.json: the user's loops (in an earlier map's pixels, as zones.json says): each copy
+// takes the zone it stands in, else the nearest copy's that has one; written to --groupsOut, and the
+// map drawn plain by zone (small dots, no labels).
 // --vis: the copies never seen from inside (visible.mjs, 0 px) drawn grey (to go), except those
 // within --edge m of a seen one (kept, ringed: the edge of the view).
 import fs from 'node:fs';
@@ -32,16 +35,24 @@ if (args.vis) {
   data.vis = true;
 }
 await page.setContent('<canvas id=c width=3200 height=2600 style="width:1600px;height:1300px"></canvas>');
-await page.evaluate((D) => {
+if (args.zones) data.zones = JSON.parse(fs.readFileSync(args.zones, 'utf8'));
+const placed = await page.evaluate((D) => {
   const cv = document.getElementById('c'), g = cv.getContext('2d');
   g.fillStyle = '#f4f1ea'; g.fillRect(0, 0, cv.width, cv.height);
-  const pts = D.copies.filter((p) => !/behind the house/.test(p.group));
+  const pts = D.copies.filter((p) => !/behind the house/.test(p.group) && !['satinPothos', 'aglaonema', 'schismatoglottis'].includes(p.id)); // outside only
   const [ex, ez] = D.eye;
   // Fit: the eye and every plant.
   const xs = pts.map((p) => p.at[0]).concat(ex), zs = pts.map((p) => p.at[2]).concat(ez);
   const x0 = Math.min(...xs) - 20, x1 = Math.max(...xs) + 20, z0 = Math.min(...zs) - 20, z1 = Math.max(...zs) + 20;
   const pad = 140, k = Math.min((cv.width - 2 * pad - 700) / (x1 - x0), (cv.height - 2 * pad) / (z1 - z0));
   const X = (x) => pad + (x - x0) * k, Z = (z) => pad + (z - z0) * k;
+  if (D.zones) {
+    const inside = (px, pz, poly) => { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const [xi, zi] = poly[i], [xj, zj] = poly[j]; if ((zi > pz) !== (zj > pz) && px < ((xj - xi) * (pz - zi)) / (zj - zi) + xi) c = !c; } return c; };
+    const sc = D.zones.scale;
+    for (const p of pts) for (const [name, polys] of Object.entries(D.zones.zones)) if (polys.some((poly) => inside(X(p.at[0]), Z(p.at[2]), poly.map(([a, b]) => [a * sc, b * sc])))) p.zone ??= name;
+    const has = pts.filter((p) => p.zone);
+    for (const p of pts) if (!p.zone) { let bd = Infinity; for (const o of has) { const d = Math.hypot(o.at[0] - p.at[0], o.at[2] - p.at[2]); if (d < bd) { bd = d; p.zone = o.zone; p.guessed = true; } } }
+  }
   // View wedge.
   const a = Math.atan2(D.dir[1], D.dir[0]);
   g.fillStyle = 'rgba(80,120,200,0.08)'; g.beginPath(); g.moveTo(X(ex), Z(ez));
@@ -65,6 +76,24 @@ await page.evaluate((D) => {
   ];
   const kindOf = (p) => KINDS.find(([, , f]) => f(p));
   const count = new Map(); const fates = {};
+  const ZONES = [['best', 'Best detail', '#1e8a4c'], ['second', 'Second best', '#2457d6'], ['third', 'Second worst', '#6b4226'], ['worst', 'Worst detail', '#c9a27a'], ['gone', 'Delete', '#e02424']];
+  if (D.zones) {
+    const zn = {};
+    for (const p of pts) {
+      const [, , col] = ZONES.find(([n]) => n === p.zone);
+      zn[p.zone] = (zn[p.zone] ?? 0) + 1;
+      g.beginPath(); g.arc(X(p.at[0]), Z(p.at[2]), p.id === 'oakBush' ? 6 : 10, 0, Math.PI * 2);
+      if (p.zone === 'gone') { g.strokeStyle = col; g.lineWidth = 4; g.stroke(); } else { g.fillStyle = col; g.fill(); }
+    }
+    g.fillStyle = '#000'; g.beginPath(); g.arc(X(ex), Z(ez), 12, 0, Math.PI * 2); g.fill();
+    g.font = 'bold 28px sans-serif'; g.textAlign = 'left'; g.fillText('Window', X(ex) + 18, Z(ez) + 10);
+    let y = 180; const lx = cv.width - 680;
+    g.font = 'bold 34px sans-serif'; g.fillText('Tree detail groups', lx, 120); g.font = '28px sans-serif';
+    for (const [n, label, col] of ZONES) { g.fillStyle = col; g.beginPath(); g.arc(lx + 18, y - 9, 12, 0, Math.PI * 2); g.fill(); g.fillStyle = '#222'; g.fillText(`${label}: ${zn[n] ?? 0}`, lx + 46, y); y += 50; }
+    g.font = '24px sans-serif'; g.fillStyle = '#444'; y += 20;
+    for (const line of ['Big dots trees, small dots bushes', 'Red rings: to delete']) { g.fillText(line, lx, y); y += 36; }
+    return pts.map((p) => ({ id: p.id, at: p.at, group: p.group, zone: p.zone, guessed: !!p.guessed }));
+  }
   for (const p of pts) {
     const [label, col] = kindOf(p);
     const r = Math.max(5, ((p.width ?? 4) / 2) * k);
@@ -97,7 +126,9 @@ await page.evaluate((D) => {
   y += 20;
   const lines = D.vis ? [`Kept, seen: ${fates.seen ?? 0}`, `Kept, edge of the view (ringed): ${fates.edge ?? 0}`, `Never seen, to delete (×): ${fates.gone ?? 0}`, 'Seen: shows from any of 11 spots', 'in the room, 7 directions each', 'Numbers: leaf size factor', 'Belt behind the house left out'] : ['Numbers: leaf size factor', 'Blue wedge: the window view', 'Belt behind the house left out'];
   for (const line of lines) { g.fillText(line, lx, y); y += 36; }
+  return null;
 }, data);
+if (placed && args.groupsOut) fs.writeFileSync(args.groupsOut, JSON.stringify(placed, null, 1));
 await page.locator('#c').screenshot({ path: out });
 console.log(out);
 await browser.close();
