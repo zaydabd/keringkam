@@ -582,12 +582,23 @@ export const LITE = { sides: 0.25, minSides: 3, card: 2.2 };
 export const BRANCH_PX = { perMAt1m: 1060, cut: 2, rings: 6, side: 3 }; // perMAt1m: 1080 px over the window shot's 54° (stage/shots.js)
 export const DETAIL_STEPS = { rings: 0.7, halfRings: 0.3, twigs: 0.4, thinner: -0.5 };
 const LOWEST = { cards: 12, card: 2, sides: 0.5 }; // at detail -1, against the lite tree (LITE)
+// The bigger cards of the lower details are pulled into their clump by `inset` times their size
+// (at detail -1; in a straight line to none at full detail), so they stay inside its round and do
+// not stand out past the crown like loose leaves (the user, 2026-12-16: "not making leaves float").
+// `least`: the nearest a card comes to its clump's centre, of the clump's radius. In the view (not
+// the river's `lite` copy) the cards grow less as the detail drops, to `card` times at detail 0
+// and `lowest` times that at -1 (LITE.card and LOWEST.card in the river), so the low trees are not
+// a few big blots (the user: "it looks too bulk on low poly"). Design choices.
+const LOW_CARDS = { inset: 0.5, least: 0.3, card: 1.7, lowest: 1.5 };
 export function createTree({ seed = 1, kind = 'birch', species: given = TREE_SPECIES[kind], lite = false, detail = lite ? 0 : 1, branchPx = null } = {}) {
   const t = Math.min(1, Math.max(-1, detail));
   const u = Math.max(0, -t); // how far below the lite tree
-  const cardGrow = t >= 0 ? 1 + (LITE.card - 1) * (1 - t) : LITE.card * (1 + (LOWEST.card - 1) * u);
+  const liteCard = lite ? LITE.card : LOW_CARDS.card;
+  const lowestCard = lite ? LOWEST.card : LOW_CARDS.lowest;
+  const cardGrow = t >= 0 ? 1 + (liteCard - 1) * (1 - t) : liteCard * (1 + (lowestCard - 1) * u);
   const sides = t >= 0 ? LITE.sides + (1 - LITE.sides) * t : LITE.sides * (1 - (1 - LOWEST.sides) * u);
   const minCards = Math.round(24 - (24 - LOWEST.cards) * u);
+  const inset = LOW_CARDS.inset * (1 - t) / 2; // of a card's size, pulled in
   const species = t < 1 ? { ...given, foliage: { ...given.foliage, card: given.foliage.card * cardGrow } } : given;
   // One random stream: the branches, then the leaf cards.
   const rand = mulberry32(seed);
@@ -678,11 +689,11 @@ export function createTree({ seed = 1, kind = 'birch', species: given = TREE_SPE
       n.set(sn * Math.cos(az), zz, sn * Math.sin(az));
       // Most leaves on the shell (a closed silhouette), a sparse fill inside so it never shows through.
       const shell = rand() < 0.85 ? range(rand, 0.82, 1) : range(rand, 0.3, 0.82);
-      p.copy(c).addScaledVector(n, r * shell);
       const roll = range(rand, 0, Math.PI * 2);
       const cr = Math.cos(roll);
       const sr = Math.sin(roll);
       const size = F.card * range(rand, 0.8, 1.2);
+      p.copy(c).addScaledVector(n, inset > 0 ? Math.max(r * LOW_CARDS.least, r * shell - size * inset) : r * shell);
       // Small per-leaf value jitter so neighbours differ (not in the guide; our addition).
       const tint = hue * range(rand, 0.93, 1.07);
       // AO: cards deep inside a clump are darker.
