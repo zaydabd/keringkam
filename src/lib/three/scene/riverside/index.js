@@ -44,6 +44,7 @@ import { buildLayoutPlaceholders } from './landscapePlan.js';
 import { farBankPlanEntries, farBankPlanFlora, plannedOut } from './farBankPlan.js';
 import { buildFloraStylised } from '../../vegetation/stylised.js';
 import { isRemoved } from './removedPlants.js';
+import { zoneOf } from './treeZones.js';
 import { HIDDEN_PLANTS } from './hiddenPlants.js';
 import { DESIGN_BY_SEED } from '../../vegetation/plants/kuchingTree.js';
 import { buildNearWaterfront } from './waterfront.js';
@@ -403,7 +404,7 @@ export function createRiverside({ leafGrow = 1, keepMirror = false, branchReach 
     // by the stairs and our side's verge trees (the nearest) at their own slider, the bushes at
     // theirs (the user, 2026-12-09). The far pink ones above go by distance with the rest (the user,
     // 2026-12-10: "include them with the other trees in the sliders").
-    trees: { ids: ['kuchingTree'], bushes: ['oakBush'], from: [WINDOW_EYE[0], WINDOW_EYE[2]], keep: (c) => /by the stairs|near verge/.test(c.group) },
+    trees: { ids: ['kuchingTree'], bushes: ['oakBush'], from: [WINDOW_EYE[0], WINDOW_EYE[2]], keep: (c) => /by the stairs|near verge/.test(c.group), zone: zoneOf },
     // The plants never seen from inside the house (hiddenPlants.js), for the Graphics panel's Hidden trees.
     hidden: HIDDEN_PLANTS,
   }) : null;

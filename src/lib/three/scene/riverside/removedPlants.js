@@ -187,6 +187,19 @@ export const REMOVED_PLANTS = [
   ['oakBush', 151.44, -8.06], // near bank shrub
   ['oakBush', 153.60, -7.94], // near bank shrub
   ['oakBush', 158.48, -8.41], // near bank shrub
+  // The user's red loops on the groups map (2026-12-16, research/uhd620/zones.json): deleted too.
+  ['kuchingTree', 51.85, -49.86], // rain tree (shore row)
+  ['kuchingTree', 54.75, -42.13], // rain tree (shore row)
+  ['kuchingTree', 58.90, -29.67], // rain tree (shore row)
+  ['kuchingTree', 57.69, -52.05], // rain tree (shore row)
+  ['kuchingTree', 61.72, -41.16], // rain tree (shore row)
+  ['kuchingTree', -56.00, -10.30], // rain tree (near verge)
+  ['kuchingTree', -32.00, -10.30], // rain tree (near verge)
+  ['kuchingTree', -8.00, -10.30], // rain tree (near verge)
+  ['kuchingTree', 28.00, -10.30], // rain tree (near verge)
+  ['oakBush', -9.55, -7.98], // near bank shrub
+  ['oakBush', -7.35, -8.17], // near bank shrub
+  ['oakBush', -4.90, -8.48], // near bank shrub
 ];
 
 /** Whether a plant copy (vegetation/stylised.js copiesOf) is one of the removed. */
