@@ -364,3 +364,50 @@ export function joinMeshes(root, { cellOf = () => '', onJoined = null, palette =
   for (const o of root.children) if (o.isMesh && o.visible) after++;
   return { before, after, dropped, materials: [...paletteMaterials.values()] };
 }
+
+/**
+ * Gives the meshes directly under `root` whose materials differ only in their colour (and draw
+ * their vertex colours) one material: each colour multiplied into its mesh's vertex colours, the
+ * shared material white, so joinMeshes can then join them (the user, 2026-12-16: "drwas beed to go
+ * under 150 altogether"). The shader draws colour times vertex colour either way: the same picture.
+ * A material no other differs from only in colour is left as it is. Returns a Map of each material
+ * replaced to its shared white copy (the copies are the caller's to dispose).
+ */
+export function shareColours(root) {
+  // two shader changes from one function can differ in what they close over (the floor's and the
+  // table tops' gloss): told apart by the function itself, not its text
+  const changes = new Map();
+  const changeOf = (f) => (changes.has(f) ? changes.get(f) : (changes.set(f, changes.size), changes.size - 1));
+  const byKey = new Map(); // a material's key with its colour white -> [its white copy, the meshes]
+  for (const mesh of root.children) {
+    const m = mesh.material;
+    if (!mesh.isMesh || mesh.isInstancedMesh || Array.isArray(m) || !m.vertexColors || !m.color || !mesh.geometry?.attributes.color) continue;
+    const white = m.clone();
+    white.color.set(0xffffff);
+    // what copy() leaves out: its shader's own changes (the floor's gloss), so the key tells them apart
+    white.onBeforeCompile = m.onBeforeCompile;
+    white.customProgramCacheKey = m.customProgramCacheKey;
+    const own = materialKey(white);
+    if (!own) continue;
+    const key = `${own}|${changeOf(m.onBeforeCompile)}`;
+    if (!byKey.has(key)) byKey.set(key, [white, []]);
+    else white.dispose();
+    byKey.get(key)[1].push(mesh);
+  }
+  const swapped = new Map();
+  for (const [white, meshes] of byKey.values()) {
+    if (new Set(meshes.map((o) => o.material)).size < 2) {
+      white.dispose();
+      continue;
+    }
+    for (const mesh of meshes) {
+      const c = mesh.material.color;
+      const baked = mesh.geometry.attributes.color.clone();
+      for (let i = 0; i < baked.count; i++) baked.setXYZ(i, baked.getX(i) * c.r, baked.getY(i) * c.g, baked.getZ(i) * c.b);
+      mesh.geometry.setAttribute('color', baked);
+      swapped.set(mesh.material, white);
+      mesh.material = white;
+    }
+  }
+  return swapped;
+}

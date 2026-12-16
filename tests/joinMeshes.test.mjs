@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { joinMeshes } from '../src/lib/three/vegetation/joinMeshes.js';
+import { joinMeshes, shareColours } from '../src/lib/three/vegetation/joinMeshes.js';
 
 const material = (tone) => new THREE.ShaderMaterial({
   uniforms: { tone: { value: new THREE.Color(tone) }, sunDir: { value: new THREE.Vector3(0, 1, 0) } },
@@ -54,4 +54,27 @@ test('a palette joins the shadow materials by the same rows', () => {
   assert.equal(r.materials.length, 2); // the picture's and the shadow's
   assert.ok(root.children[0].customDepthMaterial.uniforms.palette);
   r.materials.forEach((m) => m.dispose());
+});
+
+test('parts that differ only in colour share one white material, their colour in their vertices', () => {
+  const painted = (colour, extra = {}) => {
+    const g = new THREE.PlaneGeometry(1, 1);
+    g.setAttribute('color', new THREE.Float32BufferAttribute(new Array(4 * 3).fill(0.5), 3));
+    return new THREE.Mesh(g, new THREE.MeshToonMaterial({ color: colour, vertexColors: true, ...extra }));
+  };
+  const root = new THREE.Group();
+  const gloss = () => (shader) => shader; // one function's text, two closures: kept apart
+  const a = painted(0xff0000), b = painted(0x00ff00), lone = painted(0x0000ff, { side: THREE.DoubleSide });
+  const g1 = painted(0x808080), g2 = painted(0x404040);
+  g1.material.onBeforeCompile = gloss();
+  g2.material.onBeforeCompile = gloss();
+  root.add(a, b, lone, g1, g2);
+  const swapped = shareColours(root);
+  assert.equal(a.material, b.material);
+  assert.equal(a.material.color.getHex(), 0xffffff);
+  assert.deepEqual([...a.geometry.attributes.color.array.slice(0, 3)], [0.5, 0, 0]);
+  assert.equal(lone.material.color.getHex(), 0x0000ff); // no other like it: as it was
+  assert.notEqual(g1.material, g2.material);
+  assert.equal(swapped.size, 2);
+  assert.equal(joinMeshes(root).after, 4);
 });
