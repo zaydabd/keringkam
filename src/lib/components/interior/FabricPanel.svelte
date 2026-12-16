@@ -14,8 +14,30 @@
   const MAX_DETAIL_COLUMNS = 4;
   const count = FABRIC_SHOWCASE.length;
   const two = (n) => String(n).padStart(2, '0');
-  // Phones: the cloth fills the screen and the cards fold down to the name; "More" opens them.
+  // Phones: the cloth fills the screen and the cards fold down to the name; a tap on the name's
+  // card (or "More about it") opens them, another tap closes them (the user, 2026-12-16: "make it
+  // on phone open and close on tap").
+  const PHONE = '(max-width: 700px)'; // the same width as the phone styles below
   let more = $state(false);
+  const toggle = () => (more = !more);
+  function tapCard(e) {
+    if (matchMedia(PHONE).matches && !e.target.closest('button')) toggle();
+  }
+  // "Scroll for more" shows while the cards go on below what is in view (the user, 2026-12-16:
+  // "the ui needs to have some form of showing that this is some what scroallble").
+  let cards = $state();
+  let below = $state(false);
+  const SCROLL_END_PX = 4;
+  const measure = () => cards && (below = cards.scrollTop + cards.clientHeight < cards.scrollHeight - SCROLL_END_PX);
+  $effect(() => {
+    if (!cards) return;
+    more; // measure again once the cards open or close
+    const watch = new ResizeObserver(measure);
+    watch.observe(cards);
+    for (const child of cards.children) watch.observe(child);
+    measure();
+    return () => watch.disconnect();
+  });
   const go = (step) => onshot(FABRIC_SHOWCASE[(fabric.number - 1 + step + count) % count].shot);
 
   // Each photo's colours are read once, the first time its view opens.
@@ -40,7 +62,7 @@
 
 <svelte:window onresize={tell} />
 
-<div class="fabric" style="--card: {colours.card}; --accent: {colours.accent}" transition:fade={{ duration: 400 }}>
+<div class="fabric" style="--card: {colours.card}; --accent: {colours.accent}; --photo: {fabric.photo ? `url(${fabric.photo})` : 'none'}" transition:fade={{ duration: 400 }}>
   <div class="stage">
     <div class="float" bind:this={box} role="img" aria-label={fabric.title}></div>
     <nav aria-label="Fabrics">
@@ -51,20 +73,25 @@
       <button class="round" type="button" aria-label="Next fabric" onclick={() => go(1)}>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18l6-6-6-6" /></svg>
       </button>
-      <button class="back" type="button" onclick={() => onshot('seat')}>Back<span class="wide"> to the room</span></button>
+      <button class="back" type="button" onclick={() => onshot('seat')}>Back<span class="wide">&nbsp;to the room</span></button>
     </nav>
   </div>
 
   {#key fabric.shot}
-    <div class="cards" class:more in:fly={{ y: 16, duration: 600 }}>
-      <article class="card main">
+    <div class="cards" class:more bind:this={cards} onscroll={measure} in:fly={{ y: 16, duration: 600 }}>
+      <!-- a tap anywhere on it opens and closes the cards on a phone; the button is the keyboard's way -->
+      <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
+      <article class="card main" onclick={tapCard}>
+        <i class="band" aria-hidden="true"></i>
+        <i class="band low" aria-hidden="true"></i>
+        <span class="grip" aria-hidden="true"></span>
         <div class="top">
           <span class="label">{fabric.label}</span>
           <span class="number">No. {two(fabric.number)}</span>
         </div>
         <h2>{fabric.title}</h2>
         {#if fabric.malay}<p class="malay">{fabric.malay}</p>{/if}
-        <button class="more-toggle" type="button" aria-expanded={more} onclick={() => (more = !more)}>
+        <button class="more-toggle" type="button" aria-expanded={more} onclick={toggle}>
           {more ? 'Less' : 'More about it'}
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d={more ? 'M6 9l6 6 6-6' : 'M6 15l6-6 6 6'} /></svg>
         </button>
@@ -88,6 +115,10 @@
           <PictureStrip pictures={fabric.pictures} show={fabric.show} />
         </div>
       {/if}
+      <button class="scroll-hint" class:shown={below} type="button" tabindex="-1" aria-hidden="true" onclick={() => cards.scrollBy({ top: cards.clientHeight * 0.8, behavior: 'smooth' })}>
+        Scroll for more
+        <svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" /></svg>
+      </button>
     </div>
   {/key}
 </div>
@@ -201,27 +232,93 @@
     box-sizing: border-box;
     border-radius: 6px;
     color: var(--text);
-    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
   }
-  /* the gold stitches in two corners */
-  .main::before,
-  .main::after {
-    content: '✦';
-    position: absolute;
-    color: var(--accent);
-    font-size: 11px;
-    line-height: 1;
-  }
-  .main::before {
-    top: 8px;
-    left: 9px;
-  }
-  .main::after {
-    bottom: 8px;
-    right: 9px;
+  /* The cards are cut from the cloth itself: its photo under a see-through layer of the card's
+     colour (both from the cloth: showcase/colours.js), the woven gold band of a songket along the
+     name's card, top and bottom, in the cloth's thread colour (the user, 2026-12-16: "number 2b
+     much better just ensuyre the colouirs follow the keringkam"). The layer is an inset shadow,
+     so it is one flat colour over the photo and under the words. */
+  .card {
+    --photo-shade: color-mix(in srgb, var(--card) 76%, transparent);
+    background-image: var(--photo);
+    background-size: var(--photo-size, 360px);
+    background-position: center;
+    box-shadow:
+      inset 0 0 0 100vmax var(--photo-shade),
+      0 20px 50px rgba(0, 0, 0, 0.45);
   }
   .main {
-    padding: 30px 36px 32px;
+    --band: 14px;
+    flex: none; /* clipped for the bands, so it would shrink in the scrolling column */
+    overflow: hidden;
+  }
+  .band {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    height: var(--band);
+    background: var(--accent);
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='14'%3E%3Cpath d='M0 13.5L9 2.5L18 13.5' fill='none' stroke='black' stroke-width='1.4'/%3E%3Cpath d='M4.5 14L9 8.5L13.5 14Z'/%3E%3Cpath d='M0 .6h18' stroke='black'/%3E%3Ccircle cx='0' cy='7' r='1.1'/%3E%3Ccircle cx='18' cy='7' r='1.1'/%3E%3C/svg%3E") left center / 18px var(--band) repeat-x;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='14'%3E%3Cpath d='M0 13.5L9 2.5L18 13.5' fill='none' stroke='black' stroke-width='1.4'/%3E%3Cpath d='M4.5 14L9 8.5L13.5 14Z'/%3E%3Cpath d='M0 .6h18' stroke='black'/%3E%3Ccircle cx='0' cy='7' r='1.1'/%3E%3Ccircle cx='18' cy='7' r='1.1'/%3E%3C/svg%3E") left center / 18px var(--band) repeat-x;
+    border-bottom: 1px solid var(--line);
+  }
+  .band.low {
+    top: auto;
+    bottom: 0;
+    transform: scaleY(-1);
+  }
+  .grip {
+    display: none;
+  }
+  /* "Scroll for more": it sits at the foot of what is in view while more cards wait below */
+  .scroll-hint {
+    position: sticky;
+    bottom: 6px;
+    align-self: center;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: -34px; /* over the last card's foot, not a gap of its own */
+    padding: 6px 12px 6px 14px;
+    border: 1px solid var(--accent);
+    border-radius: 999px;
+    background: var(--card);
+    color: var(--accent);
+    font: 600 10px var(--fabric-sans);
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
+    cursor: pointer;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s;
+  }
+  .scroll-hint.shown {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .scroll-hint svg {
+    width: 14px;
+    height: 14px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    animation: nudge 1.6s ease-in-out infinite;
+  }
+  @keyframes nudge {
+    50% {
+      transform: translateY(3px);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .scroll-hint svg {
+      animation: none;
+    }
+  }
+  .main {
+    padding: calc(30px + var(--band)) 36px calc(32px + var(--band));
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
   }
   .top {
     display: flex;
@@ -356,11 +453,16 @@
       gap: 10px;
     }
     .main {
-      padding: 14px 18px 12px;
+      padding: calc(10px + var(--band)) 18px calc(8px + var(--band));
+      cursor: pointer;
     }
-    .main::before,
-    .main::after {
-      display: none;
+    .grip {
+      display: block;
+      width: 36px;
+      height: 4px;
+      margin: 0 auto 8px;
+      border-radius: 2px;
+      background: color-mix(in srgb, var(--accent) 70%, transparent);
     }
     h2 {
       margin: 6px 0 2px;
