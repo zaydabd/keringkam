@@ -21,6 +21,7 @@
 
 import * as THREE from 'three';
 import { disposeTwinGeometry } from '../shared/twinGeometry.js';
+import { sliceInstances } from '../../vegetation/leafInstances.js';
 
 const SOLID_FROM = 0.5; // m: a piece whose triangles are this wide or more is kept whole (design choice)
 const SOLID = 10; // its score: over any other
@@ -30,11 +31,15 @@ const PLANT = (g) => !!(g.attributes.centre || g.attributes.windRoot);
 
 const v = new THREE.Vector3(), c = new THREE.Vector3(), e = new THREE.Vector3();
 
-/** The scores of a geometry's triangles, in its index order. `eye` in the mesh's own space. */
+/**
+ * The scores of a geometry's triangles, in its index order; for leaves drawn as one shared card
+ * (vegetation/leafInstances.js), of its leaves. `eye` in the mesh's own space.
+ */
 function scoresOf(g, eye) {
-  const index = g.index ? g.index.array : null;
-  const n = (index ? index.length : g.attributes.position.count) / 3;
-  const at = (t, k) => (index ? index[t * 3 + k] : t * 3 + k);
+  const leaves = g.isInstancedBufferGeometry;
+  const index = !leaves && g.index ? g.index.array : null;
+  const n = leaves ? g.instanceCount : (index ? index.length : g.attributes.position.count) / 3;
+  const at = (t, k) => (leaves ? t : index ? index[t * 3 + k] : t * 3 + k);
   const P = g.attributes.position;
   const score = new Float32Array(n);
   if (PLANT(g)) {
@@ -166,18 +171,22 @@ export function createMirrorTrim(root, { layer, eye }) {
       }
       const g = mesh.geometry;
       if (rec.source !== g) {
+        // A geometry whose page copy is gone (vegetation/stylised.js release) cannot be scored: its twin stays.
+        if (!g.attributes.position.array) continue;
         rec.source = g;
         rec.score = scoresOf(g, mesh.worldToLocal(E.clone()));
       }
       const n = rec.score.length;
-      const from = Math.floor(g.drawRange.start / 3), to = Math.min(n, Math.floor((g.drawRange.start + Math.min(g.drawRange.count, n * 3)) / 3));
+      const leaves = g.isInstancedBufferGeometry; // a leaf is a card of 2 triangles
+      const from = leaves ? 0 : Math.floor(g.drawRange.start / 3), to = leaves ? Math.min(n, g.instanceCount) : Math.min(n, Math.floor((g.drawRange.start + Math.min(g.drawRange.count, n * 3)) / 3));
       rec.from = from;
       rec.to = to;
       let visible = true;
       for (let p = mesh; p; p = p.parent) if (!p.visible) visible = false;
       if (!visible) continue;
       all.push(rec.score.subarray(from, to));
-      total += to - from;
+      if (leaves) all.push(rec.score.subarray(from, to));
+      total += (to - from) * (leaves ? 2 : 1);
     }
     // The threshold: the score of the last triangle kept, the best first.
     const keep = Math.round(total * amount);
@@ -192,6 +201,30 @@ export function createMirrorTrim(root, { layer, eye }) {
     let kept = 0;
     for (const [mesh, rec] of recs) {
       const g = mesh.geometry;
+      if (rec.source !== g) continue; // not scored (its page copy is gone): as it was
+      if (g.isInstancedBufferGeometry) {
+        if (!g.attributes.position.array) continue; // its leaves can no longer be copied: the twin stays as it was
+        const list = [];
+        for (let t = rec.from; t < rec.to; t++) if (rec.score[t] >= threshold) list.push(t);
+        kept += list.length * 2;
+        if (rec.twin) disposeTwinGeometry(rec.twin.geometry, rec.twinSource);
+        else {
+          rec.twin = new THREE.Mesh(undefined, mesh.material);
+          rec.twin.name = `${mesh.name} (mirror trim)`;
+          rec.twin.userData.mirrorTwin = true;
+          rec.twin.layers.set(layer);
+          rec.twin.castShadow = false;
+          rec.twin.receiveShadow = mesh.receiveShadow;
+          rec.twin.onBeforeRender = mesh.onBeforeRender;
+          rec.twin.frustumCulled = mesh.frustumCulled;
+          mesh.add(rec.twin);
+        }
+        rec.twin.geometry = sliceInstances(g, list);
+        rec.twinSource = g;
+        rec.twin.visible = list.length > 0;
+        mesh.layers.disable(layer);
+        continue;
+      }
       const index = g.index ? g.index.array : null;
       const list = [];
       for (let t = rec.from; t < rec.to; t++) if (rec.score[t] >= threshold) for (let k = 0; k < 3; k++) list.push(index ? index[t * 3 + k] : t * 3 + k);

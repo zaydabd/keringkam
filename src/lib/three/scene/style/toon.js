@@ -9,6 +9,7 @@
 // After Omar Shehata, "How to render full outlines as a post process" (three.js forum, 2021)
 // and Maxime Heckel, "Moebius-style post-processing and other stylized shaders" (2024).
 
+import { SPIN_GLSL } from '../../vegetation/tree.js';
 import * as THREE from 'three';
 import { INK_LAYER } from '../shared/layers.js';
 
@@ -241,7 +242,7 @@ const OUTLINE_SHADER = {
 const MASK_VERTEX = /* glsl */ `
   uniform mat3 uvTransform;
   uniform float cells;
-  attribute vec2 corner;
+  ${SPIN_GLSL}
   attribute float kind;
   varying vec2 vUv;
   void main() {
@@ -284,7 +285,7 @@ export function createOutline(renderer, scene, camera, { layer = INK_LAYER, ink 
     // Only the cards have `corner` and `kind`. Without these defaults a mesh that lacks them (the
     // window lattice, the bridge's soft parts) read whatever value the GPU last held there, so its
     // mask was drawn shifted off it: the lattice's pattern showed as ghost lines on the walls.
-    material.defaultAttributeValues = { ...material.defaultAttributeValues, corner: [0, 0], kind: [0] };
+    material.defaultAttributeValues = { ...material.defaultAttributeValues, corner: [0, 0], kind: [0], spin: [1, 0] }; // spin: the tree leaves' turn (vegetation/tree.js SPIN_GLSL)
     return { layer: maskLayer, material };
   });
   material.uniforms.ink.value.set(ink);

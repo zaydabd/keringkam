@@ -203,10 +203,11 @@ export const TREE_SUN = FOLIAGE_SUN;
  * by AO and a darkening on the crown side away from the sun. No translucency. Not tone mapped.
  */
 function createClumpMaterial(map, tones) {
-  return labelWind(new THREE.ShaderMaterial({
+  const material = labelWind(new THREE.ShaderMaterial({
     uniforms: { map: { value: map }, ...toneUniforms(tones) },
+    // `spin`: see SPIN_GLSL (vegetation/stylised.js draws these leaves as one shared card).
     vertexShader: /* glsl */ `
-      attribute vec2 corner;
+      ${SPIN_GLSL}
       attribute vec3 centre;
       attribute vec3 color;
       attribute float ao;
@@ -243,7 +244,21 @@ function createClumpMaterial(map, tones) {
       }`,
     side: THREE.DoubleSide,
   }), 'treeLeaf');
+  material.defaultAttributeValues = { ...material.defaultAttributeValues, spin: [1, 0] };
+  material.userData.leafCards = true; // vegetation/stylised.js: these leaves can be drawn as one shared card
+  return material;
 }
+
+/**
+ * A leaf card's corner in the card shaders (this file's leaves, the ink's mask: style/toon.js).
+ * Stored per corner, `corner` is the view-space offset itself; drawn as one shared card for every
+ * leaf (vegetation/stylised.js leafInstances), it is the unit corner (uv - 0.5) and `spin` (per leaf:
+ * its size times the cosine and sine of its turn) turns and sizes it. A mesh without `spin` reads (1, 0).
+ * The macro names the attribute itself inside: the preprocessor does not expand it again.
+ */
+export const SPIN_GLSL = `attribute vec2 corner;
+      attribute vec2 spin;
+      #define corner (mat2(spin.x, spin.y, -spin.y, spin.x) * corner)`;
 
 const radiiFor = (n, r0, r1) => Array.from({ length: n }, (_, i) => r0 + (r1 - r0) * (i / (n - 1)) ** 0.8);
 

@@ -18,6 +18,7 @@
 
 import * as THREE from 'three';
 import { disposeTwinGeometry } from '../shared/twinGeometry.js';
+import { sliceInstances } from '../../vegetation/leafInstances.js';
 
 const FADE = [7, 26]; // m: where the ink's lines fade (toon.js `fade`)
 const SOLID = 10; // a solid thing's score: over any plant's, so the slider never takes them
@@ -89,6 +90,19 @@ function measure(mesh, eye) {
     if (!mesh.boundingSphere) mesh.computeBoundingSphere();
     const mid = mesh.boundingSphere.center;
     parts = partsOf(mesh, mesh.count, (i, out) => out.setFromMatrixPosition(mesh.getMatrixAt(i, m)), (i, out) => out.copy(mid), () => 0, eye);
+  } else if (g.isInstancedBufferGeometry) {
+    // Leaves drawn as one shared card (vegetation/leafInstances.js): a part is a leaf.
+    const P = a.position, C = a.centre;
+    if (!g.boundingSphere) g.computeBoundingSphere();
+    const mid = g.boundingSphere.center;
+    parts = partsOf(
+      mesh,
+      g.instanceCount,
+      (i, out) => out.fromBufferAttribute(P, i),
+      (i, out) => (C ? out.fromBufferAttribute(C, i) : out.copy(mid)),
+      (i) => (C ? `${C.getX(i)},${C.getY(i)},${C.getZ(i)}` : ''),
+      eye,
+    );
   } else {
     const index = g.index ? g.index.array : null;
     const at = (t, k) => (index ? index[t * 3 + k] : t * 3 + k);
@@ -119,7 +133,9 @@ function twinOf(rec, keep) {
   const geo = new THREE.BufferGeometry();
   let twin;
   const n = keep.length;
-  if (mesh.isInstancedMesh) {
+  if (!mesh.isInstancedMesh && g.isInstancedBufferGeometry) {
+    twin = new THREE.Mesh(sliceInstances(g, keep), mesh.material);
+  } else if (mesh.isInstancedMesh) {
     for (const [name, attr] of Object.entries(g.attributes)) {
       if (!attr.isInstancedBufferAttribute) {
         geo.setAttribute(name, attr);

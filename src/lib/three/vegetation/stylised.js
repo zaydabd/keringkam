@@ -18,6 +18,7 @@ import { plant as bougainvillea } from './plants/bougainvillea.js';
 import { plant as schismatoglottis } from './plants/schismatoglottis.js';
 import { BRANCH_PX, createTree } from './tree.js';
 import { FOLIAGE_SUN } from './celFoliage.js';
+import { sliceInstances, toLeafInstances, trianglesOf } from './leafInstances.js';
 
 import { labelWind } from '../windLabel.js';
 import { labelShadow } from '../shadowLabel.js';
@@ -110,8 +111,13 @@ function packAttributes(geometry) {
       if (v < lo) lo = v;
       if (v > hi) hi = v;
     }
-    const norm = (Arr, scale) => new THREE.BufferAttribute(Arr.from(a.array, (v) => Math.round(v * scale)), a.itemSize, true);
-    const half = () => new THREE.Float16BufferAttribute(Uint16Array.from(a.array, (v) => THREE.DataUtils.toHalfFloat(v)), a.itemSize);
+    const Attr = a.isInstancedBufferAttribute ? THREE.InstancedBufferAttribute : THREE.BufferAttribute;
+    const norm = (Arr, scale) => new Attr(Arr.from(a.array, (v) => Math.round(v * scale)), a.itemSize, true);
+    const half = () => {
+      const h = new Attr(Uint16Array.from(a.array, (v) => THREE.DataUtils.toHalfFloat(v)), a.itemSize);
+      h.isFloat16BufferAttribute = true; // three.js uploads it as half floats (WebGLAttributes)
+      return h;
+    };
     let packed = null;
     if (PACK_DIRECTIONS.has(name) && lo >= -1 && hi <= 1) packed = norm(Int8Array, 127);
     else if (PACK_BYTES.has(name)) packed = lo >= 0 && hi <= 1 ? norm(Uint8Array, 255) : half();
@@ -271,7 +277,8 @@ export function buildFloraStylised(entries, { compact = false, eye = null, layer
     if (released) dropArray(this);
     else this.uploaded = true;
   }
-  const merged = (baked) => {
+  // `cards`: the tree leaves (vegetation/tree.js), drawn as one shared card a leaf (leafInstances.js).
+  const merged = (baked, cards = false) => {
     const ends = [];
     for (const g of baked) ends.push((ends.at(-1) ?? 0) + (g.index ? g.index.count : g.attributes.position.count));
     const geometry = baked.length > 1 ? mergeGeometries(baked) : baked[0];
@@ -284,10 +291,16 @@ export function buildFloraStylised(entries, { compact = false, eye = null, layer
     let reach = 0;
     if (corner) for (let i = 0; i < corner.array.length; i++) reach = Math.max(reach, Math.abs(corner.array[i]));
     geometry.boundingSphere.radius += reach * Math.SQRT2 + WIND_REACH;
-    if (compact) packAttributes(geometry);
+    let out = { geometry, ends };
+    const leaves = cards ? toLeafInstances(geometry, ends) : null;
+    if (leaves) {
+      geometry.dispose();
+      out = leaves;
+    }
+    if (compact) packAttributes(out.geometry);
     // On the graphics card: dropped from the page, once released (release, below).
-    for (const a of Object.values(geometry.attributes)) a.onUpload(onUploaded);
-    return { geometry, ends };
+    for (const a of Object.values(out.geometry.attributes)) a.onUpload(onUploaded);
+    return out;
   };
   for (const [key, model] of models) {
     const { result, lite, make, top, list } = model;
@@ -311,7 +324,7 @@ export function buildFloraStylised(entries, { compact = false, eye = null, layer
       // A mirror-only mesh lists its copies by their rank (copyRank), so setMirrorAmount can draw
       // the first part of it: the copies under the amount, the same few everywhere.
       const copies = shows === 'mirror' ? [...cellList].sort((a, b) => copyRank(a) - copyRank(b)) : cellList;
-      const { geometry, ends } = merged(copies.map((c) => bakeCopy(c, part, id, top)));
+      const { geometry, ends } = merged(copies.map((c) => bakeCopy(c, part, id, top)), !!part.material.userData.leafCards);
       const mesh = new THREE.Mesh(geometry, part.material);
       mesh.name = `${key} ${part.name}${shows === 'mirror' ? ' (lite)' : ''}${cell ? ` [${cell}]` : ''}`;
       mesh.frustumCulled = true;
@@ -327,7 +340,7 @@ export function buildFloraStylised(entries, { compact = false, eye = null, layer
       if (make && shows !== 'mirror') treeMeshes.push({ mesh, model, part: part.name, copies, levels: copies.map(() => '1.0|'), rec });
       root.add(mesh);
       disposables.push(geometry);
-      stats.triangles += (geometry.index ? geometry.index.count : geometry.attributes.position.count) / 3;
+      stats.triangles += trianglesOf(geometry);
       stats.meshes++;
     }
     disposables.push(result); // its materials (and its own geometries)
@@ -366,7 +379,8 @@ export function buildFloraStylised(entries, { compact = false, eye = null, layer
     for (const { mesh, ranks, ends, blob, branches } of mirrorMeshes) {
       let k = 0;
       while (k < ranks.length && ranks[k] < f) k++;
-      mesh.geometry.setDrawRange(0, k ? ends[k - 1] : 0);
+      if (mesh.geometry.isInstancedBufferGeometry) mesh.geometry.instanceCount = k ? ends[k - 1] : 0;
+      else mesh.geometry.setDrawRange(0, k ? ends[k - 1] : 0);
       mesh.visible = k > 0 && (!blob || blobsOn) && (!branches || mirrorBranches);
     }
   };
@@ -393,6 +407,27 @@ export function buildFloraStylised(entries, { compact = false, eye = null, layer
     if (!rec.gone.some(Boolean)) return;
     if (hiddenOn && !rec.cut) {
       const { full, ends, gone } = rec;
+      if (full.isInstancedBufferGeometry) {
+        const kept = [], left = [];
+        ends.forEach((end, i) => {
+          for (let k = i ? ends[i - 1] : 0; k < end; k++) (gone[i] ? left : kept).push(k);
+        });
+        rec.cut = sliceInstances(full, kept, onUploaded);
+        if (rec.both) {
+          rec.twin = new THREE.Mesh(sliceInstances(full, left, onUploaded), rec.mesh.material);
+          rec.twin.name = `${rec.mesh.name} (hidden, mirror)`;
+          rec.twin.layers.set(layer);
+          rec.twin.castShadow = false;
+          rec.twin.receiveShadow = rec.mesh.receiveShadow;
+          root.add(rec.twin);
+        }
+        // The settings stay until the page loads again: the leaves of every copy are not kept twice
+        // (the cut and the twin hold them all between them).
+        const was = disposables.indexOf(full);
+        if (was >= 0) disposables.splice(was, 1);
+        full.dispose();
+        rec.full = rec.cut;
+      } else {
       const src = full.index ? full.index.array : null;
       const Arr = full.attributes.position.count > 65535 ? Uint32Array : Uint16Array;
       const kept = [], left = [];
@@ -414,6 +449,7 @@ export function buildFloraStylised(entries, { compact = false, eye = null, layer
         rec.twin.castShadow = false;
         rec.twin.receiveShadow = rec.mesh.receiveShadow;
         root.add(rec.twin);
+      }
       }
     }
     rec.mesh.geometry = hiddenOn ? rec.cut : rec.full;
@@ -505,13 +541,14 @@ export function buildFloraStylised(entries, { compact = false, eye = null, layer
           model.group.traverse((o) => o.isMesh && o.name === t.part && (part ??= o));
           return bakeCopy(c, part, key.split('|')[0], t.model.top);
         });
-        const { geometry, ends } = merged(baked);
+        const leafPart = t.part === 'leaves' && t.mesh.material.userData.leafCards;
+        const { geometry, ends } = merged(baked, !!leafPart);
         replaceFull(t.rec, geometry, ends);
         t.levels = levels;
         rebuilt++;
       }
       const g = t.mesh.geometry;
-      triangles += (g.index ? g.index.count : g.attributes.position.count) / 3;
+      triangles += trianglesOf(g);
     }
     // Every model is freed once baked from (memory, the user, 2026-12-15): the next call makes again
     // the ones it needs, for the meshes whose copies change level.
