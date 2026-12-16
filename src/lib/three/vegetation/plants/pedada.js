@@ -121,6 +121,7 @@ function trisOf(geometry) {
  * `leafGrow`): the pedadas stand 200-300 m off, where 0.22 m cards are finer than the Kuching trees
  * in front (the user, 2026-12-16: "all the trees in this area and beyond dont need fine leaves").
  */
+const MAX_LEAF_GROW = 4; // the most `grow` the panel gives (scene/index.js leafGrow: about 3.3 at the lowest), for the bounds
 const grownSpecies = (grow) => (grow === 1 ? PEDADA_SPECIES : { ...PEDADA_SPECIES, foliage: { ...PEDADA_SPECIES.foliage, card: PEDADA_SPECIES.foliage.card * grow } });
 
 function createNear(seed, lite = false, grow = 1) {
@@ -164,7 +165,7 @@ function thinCards(geometry, keep, grow) {
   });
   out.setIndex(index);
   out.computeBoundingSphere();
-  out.boundingSphere.radius += PEDADA_SPECIES.foliage.card * grow * 1.7 * 4; // (4: room for the panel's leafGrow)
+  out.boundingSphere.radius += PEDADA_SPECIES.foliage.card * grow * 1.7 * MAX_LEAF_GROW;
   return out;
 }
 

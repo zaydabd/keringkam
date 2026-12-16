@@ -93,7 +93,7 @@ export function createPost(renderer, scene, camera, { theme, outsideGrade = null
   if (rays) composer.addPass(rays.add);
   // Glow on the bright parts (bloom.js), in linear light before the tone map. Not in the clay
   // theme, the stage or ?off=bloom.
-  const bloom = clay || stage || off.has('bloom') ? null : createBloom();
+  const bloom = clay || stage || off.has('bloom') ? null : createBloom({ step: Q.glowSteps === 'quarters' ? 4 : 2 });
   if (bloom) composer.addPass(bloom.pass);
   // No grade over the screen for now (the user, 2026-12-03: "i dont want a blanket grade on the
   // entire screen"): tone map and encode only. ?grade=on brings back the room's grade and the

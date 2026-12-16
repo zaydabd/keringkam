@@ -20,7 +20,8 @@ export const plant = {
   // `branchPx`: the branches by their size on screen (tree.js BRANCH_PX, the panel's Branch detail).
   lite: true,
   branchPx: true,
-  create: ({ seed = 1, lod = 'near', leaves = 1, variant, lite = false, detail, branchPx, front = false } = {}) => {
+  // `low`: the low presets' leaf rules (tree.js createTree `low`, the card sizes below and the far flecks).
+  create: ({ seed = 1, lod = 'near', leaves = 1, variant, lite = false, detail, branchPx, front = false, low = false } = {}) => {
     const name = variant && TREE_STUDIES[variant] ? variant : DESIGN_BY_SEED[(seed - 1) % DESIGN_BY_SEED.length];
     const base = TREE_STUDIES[name];
     const F = base.foliage;
@@ -30,9 +31,9 @@ export const plant = {
     // detailed than at the front switch it").
     // `front` (the kept trees by the stairs and our verge, in front of the rest): the design's card
     // size whatever their clumps, so they are the finer ones (the user: the trees behind looked "so detailed").
-    const cardLeaves = !lite && detail !== undefined && detail < 1 && (leaves < 1 || front) ? 1 : leaves;
+    const cardLeaves = low && !lite && detail !== undefined && detail < 1 && (leaves < 1 || front) ? 1 : leaves;
     const species = leaves === 1 ? base : { ...base, foliage: { ...F, radius: F.radius * leaves, card: F.card * cardLeaves } };
-    const tree = lod === 'far' ? createFar(seed, base, leaves) : createTree({ seed, kind: name, species, lite, detail, branchPx });
+    const tree = lod === 'far' ? createFar(seed, base, low ? leaves : 1) : createTree({ seed, kind: name, species, lite, detail, branchPx, low });
     tree.group.name = `${name} (${lod})`;
     tree.stats.kind = name;
     tree.stats.lod = lod;

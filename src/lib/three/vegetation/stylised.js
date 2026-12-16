@@ -41,7 +41,7 @@ function copyRank(c) {
 }
 
 // `lite`: the same bush with fewer triangles, for the river's reflection (tree.js LITE).
-const oakBush = { id: 'oakBush', label: 'Oak bush', lite: true, create: ({ seed, lite = false, detail }) => createTree({ seed, kind: 'oakBush', lite, detail }), switchAt: Infinity };
+const oakBush = { id: 'oakBush', label: 'Oak bush', lite: true, create: ({ seed, lite = false, detail, low = false }) => createTree({ seed, kind: 'oakBush', lite, detail, low }), switchAt: Infinity };
 
 // Layout group → plant. Groups not listed (the rubber plant, trailing markers, grass, fern, the
 // window vines that already exist) get nothing.
@@ -212,7 +212,7 @@ const cellOfMesh = (o) => o.name.match(/\[(-?\d+),(-?\d+)\]$/)?.slice(1).map(Num
  * `branchReach` (m from `trees.from`, or `eye`): the copies further have no branches, their leaves
  * stay (the user, 2026-12-16: "priotize the brnaches only nearby.. and any far trees get cut").
  */
-export function buildFloraStylised(entries, { palette = null, branchReach = Infinity, compact = false, eye = null, layer, potColour = 'white', shadow = null, chunk = 0, nearAlways = null, trees = null, hidden = null, leafGrow = 1, removed = null } = {}) {
+export function buildFloraStylised(entries, { palette = null, branchReach = Infinity, compact = false, eye = null, layer, potColour = 'white', shadow = null, chunk = 0, nearAlways = null, trees = null, hidden = null, leafGrow = 1, removed = null, low = false } = {}) {
   const root = new THREE.Group();
   root.name = 'flora-stylised';
   if (shadow) labelShadow(root, shadow);
@@ -226,7 +226,7 @@ export function buildFloraStylised(entries, { palette = null, branchReach = Infi
     const lod = c.lod ?? (forced ? 'near' : eyeV && eyeV.distanceTo(new THREE.Vector3(...c.at)) > c.plant.switchAt ? 'far' : 'near'); // an entry's own `lod` wins
     const key = `${c.plant.id}|${seed}|${lod}|${c.leaves ?? 1}${variant ? `|${variant}` : ''}`;
     if (!models.has(key)) {
-      const result = c.plant.create({ seed, lod, leaves: c.leaves, variant, grow: leafGrow }); // `grow`: the untuned plants' leaf cards (pedada.js), the panel's lower details; `leaves`: a factor on the leaf clumps' size, where the plant takes one
+      const result = c.plant.create({ seed, lod, leaves: c.leaves, variant, grow: leafGrow, low }); // `low`: the low presets' leaf rules (kuchingTree.js); // `grow`: the untuned plants' leaf cards (pedada.js), the panel's lower details; `leaves`: a factor on the leaf clumps' size, where the plant takes one
       result.group.updateMatrixWorld(true);
       const box = new THREE.Box3().setFromObject(result.group);
       // With a mirror layer, a plant that has a lite version (fewer triangles, kuchingTree.js) shows
@@ -235,7 +235,7 @@ export function buildFloraStylised(entries, { palette = null, branchReach = Infi
       const lite = layer != null && c.plant.lite ? c.plant.create({ seed, lod, leaves: c.leaves, variant, lite: true }) : null;
       // `make(detail)`: the same model at a lower detail (setTrees), for the tuned trees.
       const tuned = !!trees && [...trees.ids, ...(trees.bushes ?? [])].includes(c.plant.id) && !!c.plant.lite && lod === 'near';
-      const make = tuned ? (detail, branchPx, front) => c.plant.create({ seed, lod, leaves: c.leaves, variant, detail, branchPx, front }) : null;
+      const make = tuned ? (detail, branchPx, front) => c.plant.create({ seed, lod, leaves: c.leaves, variant, detail, branchPx, front, low }) : null;
       // `px`: its branches can also go by their size on screen (setTrees `branches`; kuchingTree.js).
       models.set(key, { result, lite, make, px: tuned && !!c.plant.branchPx, top: box.max.y, spread: Math.max(box.max.x - box.min.x, box.max.z - box.min.z) / 2, list: [] });
     }
@@ -533,7 +533,9 @@ export function buildFloraStylised(entries, { palette = null, branchReach = Infi
   // The tuned copies' distances from `trees.from` (m; the kept trees -1, the bushes -2): the falloff
   // ends at the furthest.
   const from = trees && new THREE.Vector2(...trees.from);
-  const ZONE_CODE = { best: -10, second: -11, third: -12, worst: -13, hero: -14 }; // a zoned copy's `dist`
+  // A zoned copy's `dist`: -10 and down, in this order (riverside/treeZones.js ZONES).
+  const ZONE_ORDER = ['best', 'second', 'third', 'worst', 'hero'];
+  const ZONE_CODE = Object.fromEntries(ZONE_ORDER.map((z, i) => [z, -10 - i]));
   const distOf = (c) => ZONE_CODE[c.detailGroup] ?? (c.detailGroup === 'bush' ? -2 : c.detailGroup === 'kept' ? -1 : from.distanceTo(new THREE.Vector2(c.at[0], c.at[2])));
   for (const t of treeMeshes) {
     t.dists = t.copies.map(distOf);
@@ -565,10 +567,10 @@ export function buildFloraStylised(entries, { palette = null, branchReach = Infi
     const amount = Math.round((1 - branches) * 100) / 100;
     const step = (v) => Math.round(v / DETAIL_STEP) * DETAIL_STEP;
     const t0 = performance.now();
-    setFarFlecks(cardGrowth(atFurthest)); // the far crowns' flecks as big as the furthest near trees' cards
+    if (low) setFarFlecks(cardGrowth(atFurthest)); // the low presets: the far crowns' flecks as big as the furthest near trees' cards
     const span = furthest - fullUpTo;
     const levelOf = (d) => {
-      if (d <= -10) return step(zones ? zones[['best', 'second', 'third', 'worst', 'hero'][-10 - d]] ?? 1 : 1);
+      if (d <= -10) return step(zones?.[ZONE_ORDER[-10 - d]] ?? 1);
       if (d === -2) return step(bushes);
       if (d === -1) return step(kept);
       const top = Math.min(1, Math.max(Math.min(kept, bushes), atFurthest));
@@ -582,7 +584,8 @@ export function buildFloraStylised(entries, { palette = null, branchReach = Infi
       const key = t.mesh.name.split(' ')[0];
       // Each copy's model: `${detail}|${band}` (band empty: its branches as modelled).
       // The kept trees (d -1: by the stairs, our verge, in front) are made as `front` ones (finer leaves: kuchingTree.js).
-      const levels = t.dists.map((d, i) => `${levelOf(d).toFixed(1)}|${amount > 0 && t.bands ? `${t.bands[i]}~${amount}` : ''}${d === -1 || d === -10 || d === -14 ? '|front' : ''}`);
+      const front = (d, l) => low && (d === -1 || d === ZONE_CODE.best || d === ZONE_CODE.hero);
+      const levels = t.dists.map((d, i) => { const l = levelOf(d); return `${l.toFixed(1)}|${amount > 0 && t.bands ? `${t.bands[i]}~${amount}` : ''}${front(d, l) ? '|front' : ''}`; });
       // A level other than the full model's needs a model of its own; so does the full model's, emptied after the first bake.
       const own = (s) => s !== '1.0|' || t.model.dropped;
       for (const s of levels) if (own(s)) used.add(`${key}@${s}`);

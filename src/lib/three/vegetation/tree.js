@@ -588,7 +588,9 @@ const LOWEST = { cards: 12, card: 2, sides: 0.5 }; // at detail -1, against the 
 // `least`: the nearest a card comes to its clump's centre, of the clump's radius. In the view (not
 // the river's `lite` copy) the cards grow less as the detail drops, to `card` times at detail 0
 // and `lowest` times that at -1 (LITE.card and LOWEST.card in the river), so the low trees are not
-// a few big blots (the user: "it looks too bulk on low poly"). Design choices.
+// a few big blots (the user: "it looks too bulk on low poly"). Design choices. All of this only with
+// createTree `low` (the Graphics panel's Tree groups, on the low presets): without it the lower
+// details are as before, so the normal presets look as they did (the user, 2026-12-16).
 const GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5));
 const LOW_CARDS = { inset: 1, least: 0.25, card: 1.4, lowest: 1.3 };
 /** The near (not lite) tree's card size at `detail` (-1..1) against full detail, as createTree grows it. */
@@ -596,15 +598,16 @@ export const cardGrowth = (detail) => {
   const t = Math.max(-1, Math.min(1, detail));
   return t >= 0 ? 1 + (LOW_CARDS.card - 1) * (1 - t) : LOW_CARDS.card * (1 + (LOW_CARDS.lowest - 1) * -t);
 };
-export function createTree({ seed = 1, kind = 'birch', species: given = TREE_SPECIES[kind], lite = false, detail = lite ? 0 : 1, branchPx = null } = {}) {
+export function createTree({ seed = 1, kind = 'birch', species: given = TREE_SPECIES[kind], lite = false, detail = lite ? 0 : 1, branchPx = null, low = false } = {}) {
   const t = Math.min(1, Math.max(-1, detail));
   const u = Math.max(0, -t); // how far below the lite tree
-  const liteCard = lite ? LITE.card : LOW_CARDS.card;
-  const lowestCard = lite ? LOWEST.card : LOW_CARDS.lowest;
+  const newCards = low && !lite; // the low presets' cards (LOW_CARDS), in the view only
+  const liteCard = newCards ? LOW_CARDS.card : LITE.card;
+  const lowestCard = newCards ? LOW_CARDS.lowest : LOWEST.card;
   const cardGrow = t >= 0 ? 1 + (liteCard - 1) * (1 - t) : liteCard * (1 + (lowestCard - 1) * u);
   const sides = t >= 0 ? LITE.sides + (1 - LITE.sides) * t : LITE.sides * (1 - (1 - LOWEST.sides) * u);
   const minCards = Math.round(24 - (24 - LOWEST.cards) * u);
-  const inset = LOW_CARDS.inset * (1 - t) / 2; // of a card's size, pulled in
+  const inset = newCards ? (LOW_CARDS.inset * (1 - t)) / 2 : 0; // of a card's size, pulled in
   const species = t < 1 ? { ...given, foliage: { ...given.foliage, card: given.foliage.card * cardGrow } } : given;
   // One random stream: the branches, then the leaf cards.
   const rand = mulberry32(seed);
@@ -694,7 +697,7 @@ export function createTree({ seed = 1, kind = 'birch', species: given = TREE_SPE
       // Below full detail the fewer, bigger cards spread evenly over the clump (a golden spiral, nudged
       // by the same random draws), so they leave no holes where random ones bunch (the user,
       // 2026-12-16: "there are hole in the trees make them closer up"). The draws stay the same.
-      if (t < 1) {
+      if (newCards && t < 1) {
         zz = Math.max(-1, Math.min(1, 1 - (2 * (k + 0.5)) / count + (zz / count) * 0.6));
         az = k * GOLDEN_ANGLE + az / count;
       }

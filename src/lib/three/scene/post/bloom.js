@@ -25,7 +25,7 @@ export const BLOOM = {
   strength: 0.6, // the glow added (at the slider's middle)
   spread: 0.85, // how much each wider level adds: higher, a wider glow
   smallest: 14, // px: the smallest level's height, which sets how many levels
-  step: 4, // each level this many times smaller across (4 x 4 pixels a box): a power of 2
+  step: 2, // each level this many times smaller across (2 x 2 pixels a box; 4 with quality.js glowSteps 'quarters'): a power of 2
   outside: 0, // the view outside's share (0: none)
 };
 
@@ -51,8 +51,8 @@ const EXTRACT = /* glsl */ `
     return c.rgb * (max(s, l - threshold) / max(l, 1e-5)) * mix(1.0, outside, out_);
   }
   void main() {
-    // Four bilinear taps, each over the 2 x 2 round it: the 4 x 4 it quarters (no single bright pixel
-    // flickers in and out).
+    // Four bilinear taps over the box it shrinks (2 x 2, or 4 x 4 in quarter steps; no single bright
+    // pixel flickers in and out).
     vec2 h = texel;
     gl_FragColor = vec4(0.25 * (bright(vUv + vec2(-h.x, -h.y)) + bright(vUv + vec2(h.x, -h.y)) + bright(vUv + vec2(-h.x, h.y)) + bright(vUv + h)), 1.0);
   }`;
@@ -94,8 +94,9 @@ const ADD = /* glsl */ `
   }`;
 
 /** The glow pass (see the top). setAmount(a) is the slider (0..1, 0.5 the designed look; 0 skips it); setExposure(e). */
-export function createBloom() {
-  const B = BLOOM;
+export function createBloom({ step = BLOOM.step } = {}) {
+  const B = { ...BLOOM, step };
+  const tap = step / 4; // the taps' offset in pixels of the level read: half the box across, less the bilinear pair
   const shader = (fragmentShader, uniforms) => new THREE.ShaderMaterial({ vertexShader: VERTEX, fragmentShader, uniforms, depthTest: false, depthWrite: false });
   const extract = shader(EXTRACT, {
     tDiffuse: { value: null },
@@ -131,7 +132,9 @@ export function createBloom() {
     setSize(w, h) {
       for (const t of [...downs, ...ups]) t.dispose();
       // As deep as halving down to `smallest` went, in quarter steps (the widest glow the same).
-      const levels = Math.max(1, Math.round(Math.log2(h / B.step / B.smallest) / Math.log2(B.step)) + 1);
+      // (Halving: down to `smallest` or just above, as designed; quartering: the nearest to it.)
+      const depth = Math.log2(h / B.step / B.smallest) / Math.log2(B.step);
+      const levels = Math.max(1, (B.step > 2 ? Math.round(depth) : Math.floor(depth)) + 1);
       downs = [];
       for (let i = 0; i < levels; i++) {
         const t = target();
@@ -148,11 +151,11 @@ export function createBloom() {
     render(renderer, writeBuffer, readBuffer) {
       const src = readBuffer.texture;
       extract.uniforms.tDiffuse.value = src;
-      extract.uniforms.texel.value.set(1 / readBuffer.width, 1 / readBuffer.height); // the taps 1 pixel out: a 4 x 4 box
+      extract.uniforms.texel.value.set(tap / readBuffer.width, tap / readBuffer.height);
       draw(renderer, extract, downs[0]);
       for (let i = 1; i < downs.length; i++) {
         down.uniforms.tDiffuse.value = downs[i - 1].texture;
-        down.uniforms.texel.value.set(1 / downs[i - 1].width, 1 / downs[i - 1].height);
+        down.uniforms.texel.value.set(tap / downs[i - 1].width, tap / downs[i - 1].height);
         draw(renderer, down, downs[i]);
       }
       let below = downs.at(-1);
