@@ -24,7 +24,7 @@ const r = await page.evaluate(() => {
   for (const p of I.composer.passes) { const f = p.render.bind(p); p.render = (...a) => { pass = p.constructor.name + (p.name ? ':' + p.name : ''); return f(...a); }; }
   const origRender = R.render.bind(R);
   R.render = (scene, camera) => { const prev = pass; if (pass === 'update') pass = 'pre:' + (scene.name || scene.type) + ':' + (camera.name || camera.type); const out = origRender(scene, camera); if (prev === 'update') pass = 'update'; return out; };
-  I.scene.traverse((o) => o.isLight && o.castShadow && (o.shadow.needsUpdate = true));
+  // the shadows as a frame with the wind draws them (stage/shadows.js update, in draw)
   I.draw();
   return calls;
 });

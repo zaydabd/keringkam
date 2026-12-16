@@ -371,7 +371,7 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
     perf?.begin();
     const dt = Math.min(timer.getDelta(), 0.1);
     for (const item of items) item.update(clockParam ?? timer.getElapsed(), dt); // the scene's items (house/, riverside/)
-    shadows.update(); // the lights whose shadows move this frame
+    shadows.update(); // the lights whose shadows move this frame (only their moving parts drawn)
     rig.step(dt, resolution.height);
     if (meterDue && resolution.width) {
       meterDue = false;
@@ -427,11 +427,12 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
   // Inspection handle for profiling scripts (?perf or ?debug only): stop the loop, draw one frame.
   if (perf || debug) {
     window.__interior = {
-      renderer, scene, camera, composer: post.composer, outline: post.outline, landscape, setShot: rig.setShot, takram: post.takram,
+      renderer, scene, camera, composer: post.composer, outline: post.outline, landscape, setShot: rig.setShot, takram: post.takram, shadows,
       get aoComputes() { return post.ao?.computes ?? null; }, // frames the AO was worked out (ao.js)
       stop: () => cancelAnimationFrame(frame),
       viewCull,
       draw() {
+        shadows.update();
         camera.updateMatrixWorld();
         viewCull?.update(camera);
         post.setView();
