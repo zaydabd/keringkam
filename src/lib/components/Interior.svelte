@@ -57,7 +57,9 @@
   function applyQuality(next) {
     quality = next;
     saveQuality(next);
-    window.location.reload();
+    // Without any ?quality= in the address: it picks a preset for the page load over the saved
+    // settings, so what was saved would not show (the user, 2026-12-16: "the slider doesnt work save and reload").
+    reloadWithOption('quality', null);
   }
 
   // Export / Import (the Look panel's buttons): every Look and Graphics setting in one JSON file.
