@@ -1,0 +1,42 @@
+<!doctype html><html><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;1,9..144,400&family=Work+Sans:wght@400;500;600&family=Instrument+Serif&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+body{margin:0;width:390px;height:844px;overflow:hidden;position:relative;font-family:'Work Sans',sans-serif;color:#f1e6d2}
+.bg{position:absolute;inset:0;width:390px;height:844px}
+.mark{position:absolute;top:16px;left:16px;font:400 24px 'Instrument Serif',serif;text-shadow:0 1px 6px rgba(40,22,12,.7)}
+.lab{font:600 10px 'Work Sans';letter-spacing:.18em;text-transform:uppercase;color:var(--acc)}
+.ser{font-family:'Fraunces',serif}
+.card{position:absolute;left:12px;right:12px;bottom:20px;padding:20px 22px 18px;border-radius:12px;--acc:#d6ae5c;overflow:hidden}
+.card>*{position:relative}
+.story{font-size:13.5px;line-height:1.6;opacity:.9;margin:12px 0 14px}
+.row{display:flex;gap:8px}.row div{flex:1;padding:8px 10px;border-radius:6px;border:1px solid color-mix(in srgb,var(--acc) 45%,transparent)}
+.row b{display:block;font:500 15px 'Fraunces',serif;margin-top:3px}
+.dots{display:flex;gap:6px;margin-top:14px}.dots i{width:6px;height:6px;border-radius:3px;background:color-mix(in srgb,var(--acc) 40%,transparent)}.dots i.on{width:18px;background:var(--acc)}
+
+/* 1 frosted glass */
+.s1{background:rgba(30,20,14,.42);backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4);border:1px solid rgba(255,240,215,.28);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 20px 50px rgba(0,0,0,.35)}
+/* 2 songket weave: a fine gold diamond weave on maroon, a woven band at the top */
+.s2{background-color:#3b1016;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14'%3E%3Cpath d='M7 0L14 7L7 14L0 7Z' fill='none' stroke='%23d6ae5c' stroke-opacity='.16' stroke-width='1'/%3E%3Ccircle cx='7' cy='7' r='1' fill='%23d6ae5c' fill-opacity='.22'/%3E%3C/svg%3E");border:1px solid #b8903f;box-shadow:0 20px 50px rgba(0,0,0,.45);padding-top:34px}
+.s2::before{content:'';position:absolute;left:0;right:0;top:0;height:16px;background-color:#2a0a0f;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16'%3E%3Cpath d='M0 16L8 2L16 16' fill='none' stroke='%23d6ae5c' stroke-width='1.4'/%3E%3Cpath d='M4 16L8 9L12 16' fill='%23d6ae5c' fill-opacity='.6'/%3E%3C/svg%3E");border-bottom:1px solid #b8903f}
+/* 3 museum label: cream paper with grain, dark ink */
+.s3{--acc:#8a2a1c;color:#2c1d14;background-color:#efe4cf;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .25 0 0 0 0 .15 0 0 0 .18 0'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)'/%3E%3C/svg%3E");border-radius:3px;box-shadow:0 2px 0 #d8c8a8,0 24px 50px rgba(0,0,0,.45)}
+.s3 .story{opacity:.85}
+/* 4 keringkam stitch: dark velvet, a running gold stitch inset, flowers in the corners */
+.s4{background-color:#17110d;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.4' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 .9 0 0 0 0 .7 0 0 0 .05 0'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3C/svg%3E");border-radius:14px;box-shadow:0 20px 50px rgba(0,0,0,.5);padding:26px 28px 22px}
+.s4::before{content:'';position:absolute;inset:8px;border:1.5px dashed rgba(214,174,92,.75);border-radius:9px}
+.s4::after{content:'❀';position:absolute;top:1px;right:14px;color:#d6ae5c;font-size:16px;background:#17110d;padding:0 4px}
+.s4 .row div{border-style:dashed}
+</style></head><body>
+<img class="bg" src="bg-fab1.png">
+<div class="mark">Keringkam</div>
+<div class="card" id="c">
+  <div style="display:flex;justify-content:space-between;align-items:baseline"><span class="lab">No. 01 · Keringkam</span><span class="ser" style="font-style:italic;color:var(--acc);font-size:14px">Less ⌄</span></div>
+  <div class="ser" style="font-size:26px;margin-top:6px">Black gold-flower scarf</div>
+  <div class="ser" style="font-style:italic;opacity:.75;font-size:14px">[Malay name of the piece]</div>
+  <p class="story">[Its story: who made it, who wore it, and when. Two or three short sentences about the piece and the gold-thread work on it.]</p>
+  <div class="row"><div><span class="lab">Kind</span><b>Scarf</b></div><div><span class="lab">Thread</span><b>Gold</b></div><div><span class="lab">Year</span><b>[Year]</b></div></div>
+  <div class="dots"><i class="on"></i><i></i><i></i><i></i><i></i><i></i></div>
+</div>
+<script>document.getElementById('c').classList.add('s'+new URLSearchParams(location.search).get('s'))</script>
+</body></html>
