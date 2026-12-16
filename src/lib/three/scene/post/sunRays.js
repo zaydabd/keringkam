@@ -40,7 +40,12 @@ export const SUN_RAYS = {
   whiteFrom: [0.15, 0.8], // m of lit air (after the phase): cream below the first, white above the second
   phase: { g: 0.55, iso: 0.2, ref: 0.66, max: 1.6 }, // forward throw; the share thrown evenly; cos(angle to the sun) the strength is set at (the seat looking ahead); the most it multiplies by (low: with the sun in the window view early and late, more turned the room air between the eye and the window into a haze)
   fade: 3, // m along the light: the beams fade as they come in from the window wall
-  start: 0.4, // m: no beam this close to the eye (fades in to 1 m)
+  // m: no beam this close to the eye, fading in over `fadeIn` m: 0.6 until the window view (its eye
+  // 0.9 m from the glass) looked through a white veil whenever the sun came in, the vines outside
+  // see-through (the user, 2026-12-16: "fix this issue"); now full only past 2 m, so the window's own
+  // air in front of the eye stays clear and the beams across the room are as before.
+  start: 0.4,
+  fadeIn: 1.6,
   inset: 0.03, // m inside the walls, floor and ceiling
   streaks: { amount: 0.85, scale: 7, drift: 0.04 }, // share of the light the streaks take, streaks a metre, m/s they slide
   blur: 1.5, // the added rays' blur, in march texels
@@ -105,6 +110,7 @@ const MARCH = {
     uniform float intoRoom; // 1 / the light's travel along z a metre
     uniform float fade;
     uniform float start;
+    uniform float fadeIn;
     uniform vec3 acrossU;
     uniform vec3 acrossV;
     uniform vec3 streaks; // amount, scale, drift
@@ -153,7 +159,7 @@ const MARCH = {
         float lit = sunLit(p);
         if (lit <= 0.0) continue;
         float into = max(p.z - wallZ, 0.0) * intoRoom; // m the light has come into the room
-        sum += lit * exp(-into / fade) * streak(p) * smoothstep(start, start + 0.6, t);
+        sum += lit * exp(-into / fade) * streak(p) * smoothstep(start, start + fadeIn, t);
       }
       gl_FragColor = vec4(sum * dt * ph, 0.0, 0.0, 1.0); // m of lit air, times the phase
     }`,
@@ -213,6 +219,7 @@ export function createSunRays(composer, camera, sun) {
     intoRoom: { value: 1 / Math.max(Math.abs(toSun.z), 0.1) },
     fade: { value: S.fade },
     start: { value: S.start },
+    fadeIn: { value: S.fadeIn },
     acrossU: { value: acrossU },
     acrossV: { value: acrossV },
     streaks: { value: new THREE.Vector3(S.streaks.amount, S.streaks.scale, S.streaks.drift) },

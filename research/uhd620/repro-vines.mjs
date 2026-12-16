@@ -1,0 +1,35 @@
+// The user's steps (2026-12-16, the see-through vines on High): load with saved settings, go to the
+// window view, open Graphics, pick a preset, Save and reload, then shoot. node repro-vines.mjs outPrefix [--from=lightest] [--to=high] [--url=]
+import { chromium } from 'playwright-core';
+const argv = process.argv.slice(2);
+const args = Object.fromEntries(argv.filter((a) => a.startsWith('--')).map((a) => { const i = a.indexOf('='); return [a.slice(2, i), a.slice(i + 1)]; }));
+const out = argv.find((a) => !a.startsWith('--'));
+const url = args.url ?? 'http://localhost:5174';
+const browser = await chromium.launch({ channel: 'chrome', headless: true, args: ['--ignore-gpu-blocklist', '--use-angle=d3d11', '--disable-background-timer-throttling', '--disable-renderer-backgrounding'] });
+const page = await browser.newPage({ viewport: { width: 1240, height: 894 } });
+const errors = [];
+page.on('pageerror', (e) => errors.push(e.message));
+page.on('console', (m) => m.type() === 'error' && !/404/.test(m.text()) && errors.push(m.text()));
+const ready = () => page.waitForFunction(() => window.__interior && !document.querySelector('.veil'), null, { timeout: 600000, polling: 500 });
+await page.goto(`${url}/`, { waitUntil: 'domcontentloaded' });
+await page.evaluate((p) => localStorage.removeItem('keringkam.graphics'), null);
+await page.goto(`${url}/?debug=1`, { waitUntil: 'domcontentloaded' });
+await ready();
+await page.getByRole('button', { name: 'Graphics' }).click();
+await page.locator('#graphics select').first().selectOption(args.from ?? 'lightest');
+await page.getByRole('button', { name: 'Save and reload' }).click();
+await page.waitForLoadState('domcontentloaded'); await page.waitForTimeout(1000); await ready();
+await page.evaluate(() => window.__interior.setShot('window', true));
+await page.waitForTimeout(4000);
+await page.screenshot({ path: `${out}-1-${args.from ?? 'lightest'}.png` });
+await page.getByRole('button', { name: 'Graphics' }).click();
+await page.locator('#graphics select').first().selectOption(args.to ?? 'high');
+await page.getByRole('button', { name: 'Save and reload' }).click();
+await page.waitForLoadState('domcontentloaded'); await page.waitForTimeout(1000); await ready();
+await page.waitForTimeout(6000);
+await page.screenshot({ path: `${out}-2-${args.to ?? 'high'}-asloaded.png` });
+await page.evaluate(() => window.__interior.setShot('window', true));
+await page.waitForTimeout(6000);
+await page.screenshot({ path: `${out}-3-${args.to ?? 'high'}-window.png` });
+console.log(out, 'errors', JSON.stringify(errors), await page.evaluate(() => localStorage.getItem('keringkam.graphics')));
+await browser.close();
