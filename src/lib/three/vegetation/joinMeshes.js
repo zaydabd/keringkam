@@ -5,8 +5,14 @@
 // shaders, the uniforms, the textures' pixels), on the same layers, with the same shadows and the
 // same vertex layout, in the same square, become one mesh with one of those materials: one draw
 // call where there were many. The look does not change: the same triangles, the same material.
+// With `palette`, meshes whose materials differ only in their uniforms' values (the trees' colours
+// and bark) join too: one material, each one's values a row of a palette texture (paletteMaterial;
+// the user, 2026-12-16: "everything above the 11 draw should have less than 4").
 
 import * as THREE from 'three';
+
+const HASH_STEP = 3; // a texture's pixels hashed every 3rd value: enough to tell the plants' masks apart (measured: no two differ only between)
+const MAX_PALETTE_ROWS = 256; // materials in one palette: its rows (the palette's height, far under any GPU's texture limit)
 
 const textureKeys = new WeakMap();
 /** A texture by what it shows: its pixels (sampled), size and how it is read. */
@@ -17,7 +23,7 @@ function textureKey(t) {
   const d = img?.data;
   if (d) {
     let h = 0;
-    for (let i = 0; i < d.length; i += 3) h = (Math.imul(h, 31) + d[i]) | 0;
+    for (let i = 0; i < d.length; i += HASH_STEP) h = (Math.imul(h, 31) + d[i]) | 0;
     k += `:${d.length}:${h}`;
   } else k += `:${t.uuid}`; // a picture: the same only if the same texture
   k += `:${t.repeat.x},${t.repeat.y},${t.offset.x},${t.offset.y},${t.wrapS},${t.wrapT},${t.magFilter},${t.minFilter},${t.colorSpace},${t.flipY}`;
@@ -34,47 +40,43 @@ const valueKey = (v) => {
   return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, valueKey(x)]));
 };
 const SKIP = new Set(['uuid', 'id', 'name', 'version', 'uniforms', 'userData', 'type', 'isMaterial']);
-const materialKeys = new WeakMap();
-/** A material by every value it draws with (null: one that cannot be compared, kept apart). */
-export function materialKey(m) {
-  if (!m || Array.isArray(m)) return null;
-  if (materialKeys.has(m)) return materialKeys.get(m);
+/** A material's own fields (not its uniforms) by value. */
+function ownKey(m) {
   const own = {};
   for (const [k, v] of Object.entries(m)) {
     if (SKIP.has(k) || k.startsWith('_') || typeof v === 'function') continue;
     own[k] = valueKey(v);
   }
+  return own;
+}
+const materialKeys = new WeakMap();
+/** A material by every value it draws with (null: one that cannot be compared, kept apart). */
+export function materialKey(m) {
+  if (!m || Array.isArray(m)) return null;
+  if (materialKeys.has(m)) return materialKeys.get(m);
   const uniforms = m.uniforms ? Object.fromEntries(Object.entries(m.uniforms).map(([k, u]) => [k, valueKey(u.value)])) : null;
-  const k = JSON.stringify([m.type, own, uniforms, valueKey(m.userData), m.onBeforeCompile?.toString(), m.customProgramCacheKey?.toString()]);
+  const k = JSON.stringify([m.type, ownKey(m), uniforms, valueKey(m.userData), m.onBeforeCompile?.toString(), m.customProgramCacheKey?.toString()]);
   materialKeys.set(m, k);
   return k;
 }
 
-/**
- * A ShaderMaterial by all but its uniforms' values (their kinds stay; a DataTexture by its size and
- * format): materials with the same shape key can share one program, their values in a palette
- * (paletteMaterial). null for a material that cannot.
- */
 const shapeKeys = new WeakMap();
+/** A uniform's kind ('f', 'c', 'v2'.., a DataTexture by its size and format), or null for one a palette cannot hold. */
 const uniformKind = (v) =>
   typeof v === 'number' ? 'f' : v?.isColor ? 'c' : v?.isVector2 ? 'v2' : v?.isVector3 ? 'v3' : v?.isVector4 ? 'v4'
     : v?.isDataTexture && !v.isDataArrayTexture && v.image?.data ? `t:${v.image.width}x${v.image.height}:${v.format}:${v.type}:${v.image.data.constructor.name}` : null;
+/**
+ * A ShaderMaterial by all but its uniforms' values (their kinds stay): materials with the same shape
+ * key can share one program, their values in a palette (paletteMaterial). null for a material that
+ * cannot (one with its own draw hook, or an edge pass of its own).
+ */
 export function shapeKey(m) {
   if (!m?.isShaderMaterial || m.onBeforeRender !== THREE.Material.prototype.onBeforeRender) return null;
   if (shapeKeys.has(m)) return shapeKeys.get(m);
   let k = null;
-  const kinds = {};
-  for (const [name, u] of Object.entries(m.uniforms)) {
-    const kind = uniformKind(u.value);
-    kinds[name] = kind ?? valueKey(u.value);
-  }
   if (!Object.values(m.userData).some((v) => v?.isMaterial)) {
-    const own = {};
-    for (const [key, v] of Object.entries(m)) {
-      if (SKIP.has(key) || key.startsWith('_') || typeof v === 'function') continue;
-      own[key] = valueKey(v);
-    }
-    k = JSON.stringify(["palette", own, kinds, valueKey(m.userData), m.onBeforeCompile?.toString(), m.customProgramCacheKey?.toString()]);
+    const kinds = Object.fromEntries(Object.entries(m.uniforms).map(([name, u]) => [name, uniformKind(u.value) ?? valueKey(u.value)]));
+    k = JSON.stringify(['palette', ownKey(m), kinds, valueKey(m.userData), m.onBeforeCompile?.toString(), m.customProgramCacheKey?.toString()]);
   }
   shapeKeys.set(m, k);
   return k;
@@ -316,7 +318,7 @@ export function joinMeshes(root, { cellOf = () => '', onJoined = null, palette =
     const distinct = [...new Map(list.map(([m]) => [materialKey(m.material), m.material])).entries()];
     let material = head.material, rowOf = null;
     if (distinct.length > 1) {
-      if (distinct.length > 255) continue;
+      if (distinct.length > MAX_PALETTE_ROWS) continue;
       const k = distinct.map(([mk]) => mk).sort().join('|');
       const ordered = distinct.sort((a, b) => (a[0] < b[0] ? -1 : 1));
       if (!paletteMaterials.has(k)) paletteMaterials.set(k, paletteMaterial(ordered.map(([, m]) => m)));

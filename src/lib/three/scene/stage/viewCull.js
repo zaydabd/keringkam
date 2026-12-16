@@ -69,18 +69,19 @@ export function portalFrustum(eye, corners) {
  */
 export function createViewCull({ roots, plan = PLAN }) {
   const meshes = [];
+  // The meshes to test, measured (again after the plants are joined: rescan).
   const scan = () => {
-  for (const { mesh } of meshes) mesh.layers.enable(INK_LAYER);
-  meshes.length = 0;
-  for (const entry of roots) {
-    const [root, margin = BOX_MARGIN] = Array.isArray(entry) ? entry : [entry];
-    root.updateMatrixWorld(true);
-    root.traverse((o) => {
-      if (!(o.isMesh || o.isPoints) || !o.layers.isEnabled(INK_LAYER) || !o.geometry?.attributes.position) return;
-      o.geometry.computeBoundingBox();
-      meshes.push({ mesh: o, box: o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld).expandByScalar(margin) });
-    });
-  }
+    for (const { mesh } of meshes) mesh.layers.enable(INK_LAYER);
+    meshes.length = 0;
+    for (const entry of roots) {
+      const [root, margin = BOX_MARGIN] = Array.isArray(entry) ? entry : [entry];
+      root.updateMatrixWorld(true);
+      root.traverse((o) => {
+        if (!(o.isMesh || o.isPoints) || !o.layers.isEnabled(INK_LAYER) || !o.geometry?.attributes.position) return;
+        o.geometry.computeBoundingBox();
+        meshes.push({ mesh: o, box: o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld).expandByScalar(margin) });
+      });
+    }
   };
   scan();
   const openings = roomOpenings(plan);

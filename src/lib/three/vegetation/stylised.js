@@ -184,6 +184,12 @@ function copiesOf(entries, eye) {
   return out;
 }
 
+// The squares (FLORA_CHUNK) from this row of z away from the house get the palette join: past the
+// stairs, z -4 (measured on the top-down map, research/memory/treemap.mjs; 2026-12-16).
+const PALETTE_CELL_Z = -4;
+/** A baked mesh's square ([cx, cz], from the ` [cx,cz]` its name ends with), or null. */
+const cellOfMesh = (o) => o.name.match(/\[(-?\d+),(-?\d+)\]$/)?.slice(1).map(Number) ?? null;
+
 /**
  * The plants for `entries`, plus a plain box for each planter entry (except the rubber plant's
  * pot: that plant was cancelled). `eye` picks each copy's level (null: all near). `layer` is
@@ -277,6 +283,8 @@ export function buildFloraStylised(entries, { branchReach = Infinity, compact = 
   // A branches part with its trunk only (tree.js writeBranches: the trunk leads its index), as a part
   // bakeCopy takes ({ geometry, matrixWorld, material, name }); null for a part without one.
   const trunks = new Map();
+  const TRUNKS = ' (trunks)'; // the far trees' trunk-only meshes, by name
+  const isTrunks = (o) => o.name.includes(TRUNKS);
   const trunkOf = (part) => {
     const g = part.geometry, end = g.userData.trunkEnd;
     if (!end || !g.index || end >= g.index.count) return null;
@@ -361,7 +369,7 @@ export function buildFloraStylised(entries, { branchReach = Infinity, compact = 
       const copies = shows === 'mirror' ? [...cellList].sort((a, b) => copyRank(a) - copyRank(b)) : cellList;
       const { geometry, ends } = merged(copies.map((c) => bakeCopy(c, part, id, top)), !!part.material.userData.leafCards);
       const mesh = new THREE.Mesh(geometry, part.material);
-      mesh.name = `${key} ${part.name}${trunkJob ? ' (trunks)' : ''}${shows === 'mirror' ? ' (lite)' : ''}${cell ? ` [${cell}]` : ''}`;
+      mesh.name = `${key} ${part.name}${trunkJob ? TRUNKS : ''}${shows === 'mirror' ? ' (lite)' : ''}${cell ? ` [${cell}]` : ''}`;
       mesh.frustumCulled = true;
       if (shows === 'mirror') {
         mesh.layers.set(layer);
@@ -626,14 +634,14 @@ export function buildFloraStylised(entries, { branchReach = Infinity, compact = 
       // `palette`: trees of different colours (bark, leaves) share one material too, each one's colours
       // a row of a small table (the user, 2026-12-16: "everything above the 11 draw should have less than 4").
       const joinedNow = joinMeshes(root, {
-        // Only the squares past the stairs' (z <= -4 squares) and the far trunks: a palette costs the graphics
-        // card a little per pixel, the near squares fill most of the picture.
-        palette: (o) => { const m = o.name.match(/\[(-?\d+),(-?\d+)\]$/); return o.name.includes(' (trunks)') || (!!m && Number(m[2]) <= -4); },
+        // Only the squares past the stairs and the far trunks: a palette costs the graphics card a
+        // little per pixel (about 1 ms measured in the near squares), and those fill most of the picture.
+        palette: (o) => isTrunks(o) || (cellOfMesh(o)?.[1] ?? Infinity) <= PALETTE_CELL_Z,
         // The river's own copies (the mirror layer only) in one mesh each, not per square: the mirror's
         // camera looks up from under the water, so far fewer of them fall out of its view (the user,
         // 2026-12-16: "for reflections.. i thin we can reduce it significantly").
         // The far trees' trunks too: small, and far, so few fall out of view.
-        cellOf: (o) => (layer != null && o.layers.mask === 1 << layer ? 'mirror' : o.name.includes(' (trunks)') ? 'trunks' : o.name.match(/\[[^\]]*\]$/)?.[0] ?? ''), onJoined: (g) => {
+        cellOf: (o) => (layer != null && o.layers.mask === 1 << layer ? 'mirror' : isTrunks(o) ? 'trunks' : cellOfMesh(o)?.join() ?? ''), onJoined: (g) => {
         for (const a of Object.values(g.attributes)) a.onUpload(onUploaded);
         disposables.push(g);
       } });
