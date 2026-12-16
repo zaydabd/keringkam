@@ -50,7 +50,12 @@ function stillCache(light, layer) {
   const material = new THREE.ShaderMaterial({ uniforms: { still: { value: target.depthTexture } }, vertexShader: STILL_VERTEX, fragmentShader: STILL_FRAGMENT, colorWrite: false,
     // a program of its own per light: two lights' quads sharing one kept the first's texture in the
     // shadow pass (measured: the sun's and the sky's together lost the room's shadows)
-    defines: { STILL_LAYER: layer } });
+    defines: { STILL_LAYER: layer },
+    // Both sides, fixed: the quad is its own depth material, and three's shadow step sets that
+    // material's side from the mesh's (its shadowSide, else the side flipped). Left to flip, it went
+    // Front, Back, Front... a frame each, and on the Back frames the quad was culled: the room's
+    // still shadows were lost every other frame (the user, 2026-12-16: "the light is flickering").
+    side: THREE.DoubleSide, shadowSide: THREE.DoubleSide });
   const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), material);
   quad.name = `${light.name || light.type} still shadows`;
   quad.customDepthMaterial = material;
