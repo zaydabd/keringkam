@@ -28,6 +28,7 @@
   let cards = $state();
   let below = $state(false);
   const SCROLL_END_PX = 4;
+  const SCROLL_STEP = 0.8; // a tap on it scrolls this share of the view, so a little stays in sight
   const measure = () => cards && (below = cards.scrollTop + cards.clientHeight < cards.scrollHeight - SCROLL_END_PX);
   $effect(() => {
     if (!cards) return;
@@ -92,7 +93,7 @@
   <!-- Phones: the six cloths as tabs sewn onto the top of the cards, each cut from its own photo
        (the user, 2026-12-16: "5 IS GREATE BUT MAKE IT EASIER TO CLICK"): they fill the width, so
        each is about 60 px by 54 px, over the 44 px a finger needs. -->
-  <div class="tabs" aria-label="Fabrics">
+  <div class="tabs" role="group" aria-label="Fabrics">
     {#each FABRIC_SHOWCASE as f (f.shot)}
       <button
         class="tab"
@@ -148,7 +149,7 @@
           <PictureStrip pictures={fabric.pictures} show={fabric.show} />
         </div>
       {/if}
-      <button class="scroll-hint" class:shown={below} type="button" tabindex="-1" aria-hidden="true" onclick={() => cards.scrollBy({ top: cards.clientHeight * 0.8, behavior: 'smooth' })}>
+      <button class="scroll-hint" class:shown={below} type="button" tabindex="-1" aria-hidden="true" onclick={() => cards.scrollBy({ top: cards.clientHeight * SCROLL_STEP, behavior: 'smooth' })}>
         Scroll for more
         <svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" /></svg>
       </button>
@@ -292,8 +293,9 @@
     top: 0;
     height: var(--band);
     background: var(--accent);
-    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='14'%3E%3Cpath d='M0 13.5L9 2.5L18 13.5' fill='none' stroke='black' stroke-width='1.4'/%3E%3Cpath d='M4.5 14L9 8.5L13.5 14Z'/%3E%3Cpath d='M0 .6h18' stroke='black'/%3E%3Ccircle cx='0' cy='7' r='1.1'/%3E%3Ccircle cx='18' cy='7' r='1.1'/%3E%3C/svg%3E") left center / 18px var(--band) repeat-x;
-    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='14'%3E%3Cpath d='M0 13.5L9 2.5L18 13.5' fill='none' stroke='black' stroke-width='1.4'/%3E%3Cpath d='M4.5 14L9 8.5L13.5 14Z'/%3E%3Cpath d='M0 .6h18' stroke='black'/%3E%3Ccircle cx='0' cy='7' r='1.1'/%3E%3Ccircle cx='18' cy='7' r='1.1'/%3E%3C/svg%3E") left center / 18px var(--band) repeat-x;
+    --band-weave: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='14'%3E%3Cpath d='M0 13.5L9 2.5L18 13.5' fill='none' stroke='black' stroke-width='1.4'/%3E%3Cpath d='M4.5 14L9 8.5L13.5 14Z'/%3E%3Cpath d='M0 .6h18' stroke='black'/%3E%3Ccircle cx='0' cy='7' r='1.1'/%3E%3Ccircle cx='18' cy='7' r='1.1'/%3E%3C/svg%3E") left center / 18px var(--band) repeat-x;
+    -webkit-mask: var(--band-weave);
+    mask: var(--band-weave);
     border-bottom: 1px solid var(--line);
   }
   .band.low {
@@ -436,7 +438,7 @@
      (the ResizeObserver tells the scene). The phone's own bars are kept clear (safe-area). */
   @media (max-width: 700px) {
     .fabric {
-      --edge: 12px;
+      --edge: var(--phone-edge);
       --cards-width: auto;
       display: flex;
       flex-direction: column;
@@ -513,7 +515,7 @@
       padding: 2px 7px;
       border-radius: 999px;
       background: rgba(0, 0, 0, 0.55);
-      color: #fff;
+      color: var(--text);
       font: 600 12px var(--fabric-sans);
       letter-spacing: 0.06em;
     }

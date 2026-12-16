@@ -20,6 +20,11 @@
   --paper: #e9dcc3; /* the veil while the room loads */
   --panel: rgba(var(--brown-rgb), 0.55);
   --panel-hover: rgba(var(--brown-rgb), 0.8);
+  /* Phones (max-width 700px): the room's controls keep this far from the screen's edges, and the
+     buttons stacked at the bottom right (ViewMenus.svelte) are this far apart, one row each; the
+     About card (Interior.svelte) sits above the three rows. */
+  --phone-edge: 12px;
+  --phone-row: 48px;
 }
 
 html,

@@ -98,18 +98,18 @@
      (Interior.svelte), smaller, and clear of the phone's own bar (safe-area). */
   @media (max-width: 700px) {
     .shot {
-      right: 12px;
-      bottom: calc(12px + env(safe-area-inset-bottom));
+      right: var(--phone-edge);
+      bottom: calc(var(--phone-edge) + env(safe-area-inset-bottom));
       padding: 10px 14px;
     }
     .fabrics {
-      bottom: calc(60px + env(safe-area-inset-bottom));
+      bottom: calc(var(--phone-edge) + var(--phone-row) + env(safe-area-inset-bottom));
     }
     .fabrics select {
       max-width: 9em;
     }
     .theme {
-      bottom: calc(108px + env(safe-area-inset-bottom));
+      bottom: calc(var(--phone-edge) + 2 * var(--phone-row) + env(safe-area-inset-bottom));
     }
   }
 </style>
