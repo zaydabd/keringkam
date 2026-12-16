@@ -14,7 +14,7 @@ body{margin:0;width:390px;height:844px;overflow:hidden;position:relative;font-fa
 .sw{border-radius:50%;background-size:cover;background-position:center}
 .pill{background:rgba(29,26,23,.88);border:1px solid rgba(217,192,138,.55);border-radius:999px}
 </style></head><body>
-<img class="bg" src="bg-fab1.png">
+<img class="bg" src="bg-fab1.png" id="bgi">
 <div class="mark">Keringkam</div><div class="menu">Menu</div>
 <div id="w"></div>
 <div class="card"><i class="band" style="top:0"></i><i class="band" style="bottom:0;transform:scaleY(-1)"></i>
@@ -54,6 +54,13 @@ if(v==='4'){ // the next and last cloths peek in from the sides: swipe or tap th
 if(v==='5'){ // fabric tabs: the six cloths as sewn-on tabs sticking out of the card's top edge
   h=back+`<div style="position:absolute;left:24px;right:24px;top:${B+18}px;display:flex;gap:4px;align-items:flex-end">${T.map((t,i)=>`<div style="flex:1;height:${i?28:44}px;border-radius:6px 6px 0 0;background:url(${t}) center/120px;border:1px solid rgba(217,192,138,${i?.4:.9});border-bottom:none;box-shadow:inset 0 0 0 99px rgba(0,0,0,${i?.35:0});${i?'':'transform:translateY(2px)'}"></div>`).join('')}</div>`;
 }
+if(v==='6'||v==='7'){ // big tabs: 44 px or more to tap, a number on each, the current one taller and lit
+  const cur = v==='7'?2:0;
+  h=back+`<div style='position:absolute;left:12px;right:12px;top:${B-36}px;display:flex;gap:5px;align-items:flex-end'>${T.map((t,i)=>`<div style='flex:1;height:${i===cur?72:54}px;border-radius:10px 10px 0 0;background:url(${t}) center/140px;border:1.5px solid rgba(217,192,138,${i===cur?1:.55});border-bottom:none;box-shadow:inset 0 0 0 99px rgba(0,0,0,${i===cur?0:.3}),0 -4px 12px rgba(0,0,0,.35);display:flex;align-items:flex-start;justify-content:center;padding-top:6px'><span style='font:600 12px Work Sans;letter-spacing:.06em;color:#fff;background:rgba(0,0,0,.55);border-radius:999px;padding:2px 7px'>0${i+1}</span></div>`).join('')}</div>`
+   + (v==='7'?`<div style='position:absolute;left:${12+2*(366/6)+366/12-22}px;top:${B-26}px;width:44px;height:44px;border-radius:50%;background:rgba(255,240,210,.25);border:2px solid rgba(255,240,210,.6)'></div><div class='ser' style='position:absolute;left:0;right:0;top:${B-74}px;text-align:center;font-style:italic;text-shadow:0 1px 4px #000'>Teal songket</div>`:'');
+}
 document.getElementById('w').innerHTML=h;
+if(v==='6'||v==='7'){const c=document.querySelector('.card');c.style.borderTopLeftRadius='0';c.style.borderTopRightRadius='0';c.style.left='12px';c.style.right='12px';c.style.bottom='12px';c.style.top=(B+36)+'px';}
+if(v==='7'){document.getElementById('bgi').src='bg-fab3.png';const c=document.querySelector('.card');c.style.background='url(thumbs/teal-songket-28.photo.webp) center/360px';c.style.boxShadow='inset 0 0 0 999px rgba(14,30,38,.76),0 20px 50px rgba(0,0,0,.45)';document.body.style.setProperty('--acc','#7fc4e6');c.querySelector('.ser').textContent='No. 03';c.querySelector('.lab').textContent='Songket';c.querySelectorAll('.ser')[1].textContent='Teal songket';}
 if(v==='5') document.querySelector('.card').style.borderTopLeftRadius='0';
 </script></body></html>
