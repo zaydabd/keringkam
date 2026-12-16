@@ -6,15 +6,15 @@ const args = Object.fromEntries(argv.filter((a) => a.startsWith('--')).map((a) =
 const browser = await chromium.launch({ channel: 'chrome', headless: true, args: ['--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--enable-gpu', '--ignore-gpu-blocklist', '--use-angle=d3d11'] });
 const page = await browser.newPage({ viewport: { width: 1240, height: 894 }, deviceScaleFactor: Number(args.dpr ?? 0.68) });
 page.on('pageerror', (e) => console.log('pageerror', e.message));
-await page.goto(`${args.url ?? 'http://localhost:5174'}/?debug=1&${args.q ?? 'quality=low'}`, { waitUntil: 'domcontentloaded' });
+await page.goto(`${args.url ?? 'http://localhost:5174'}/?debug=1&${args.q ?? 'quality=lightest'}`, { waitUntil: 'domcontentloaded' });
 await page.waitForFunction(() => window.__interior && !document.querySelector('.veil'), null, { timeout: 600000, polling: 500 });
 await page.evaluate(() => window.__interior.setShot('window', true));
 await page.waitForTimeout(3000);
 const res = await page.evaluate(async () => {
   const I = window.__interior; I.stop();
-  const { renderer, scene } = I;
+  const { renderer, scene, camera } = I;
   const gl = renderer.getContext(); const ext = gl.getExtension('EXT_disjoint_timer_query_webgl2');
-  const time = async (n = 40) => {
+  const time = async (n = 90) => {
     const qs = [];
     for (let i = 0; i < n; i++) { const q = gl.createQuery(); gl.beginQuery(ext.TIME_ELAPSED_EXT, q); I.draw(); gl.endQuery(ext.TIME_ELAPSED_EXT); qs.push(q); await new Promise((r) => requestAnimationFrame(r)); }
     await new Promise((r) => setTimeout(r, 200));
@@ -22,16 +22,21 @@ const res = await page.evaluate(async () => {
     t.sort((a, b) => a - b); return +t[Math.floor(t.length / 2)].toFixed(3);
   };
   // the parts: the scene's objects by name pattern
-  const parts = {
-    'far plants (flora-stylised)': (o) => o.name === 'flora-stylised',
-    'garden': (o) => o.name === 'garden',
-    'room': (o) => o.name === 'room',
-    'farFur': (o) => /^farFur/.test(o.name),
-    'grass blades': (o) => o.name === 'blade',
-    'paint (ground)': (o) => o.name === 'paint',
-    'bridge': (o) => o.name === 'bridge',
-    'assembly': (o) => o.name === 'assembly',
-  };
+  const parts = {};
+  const cp = camera.getWorldPosition(camera.position.clone());
+  const far = (o, lo, hi) => { if (!o.isMesh || !o.geometry?.boundingSphere) return false; const c = o.geometry.boundingSphere.center.clone().applyMatrix4(o.matrixWorld); const d = c.distanceTo(cp); return d >= lo && d < hi; };
+  const inFlora = (o) => { for (let p = o; p; p = p.parent) if (p.name === 'flora-stylised') return true; return false; };
+  parts['flora meshes 0-60 m'] = (o) => inFlora(o) && far(o, 0, 60);
+  parts['flora meshes 60-200 m'] = (o) => inFlora(o) && far(o, 60, 200);
+  parts['flora meshes 200+ m'] = (o) => inFlora(o) && far(o, 200, 1e9);
+  parts['flora'] = (o) => o.name === 'flora-stylised';
+  parts['farFur'] = (o) => o.name === 'farFur';
+  parts['bridge'] = (o) => o.name === 'bridge';
+  parts['sun'] = (o) => o.name === 'sun';
+  parts['gold'] = (o) => o.name === 'gold';
+  parts['garden'] = (o) => o.name === 'garden';
+  parts['room'] = (o) => o.name === 'room';
+  parts['all outside'] = (o) => o === I.landscape.group;
   await time(120); // the GPU's clocks up
   const out = {};
   for (const [k, f] of Object.entries(parts)) {
