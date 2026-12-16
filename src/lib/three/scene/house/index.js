@@ -17,6 +17,7 @@ import { buildHangings } from './hangings.js';
 import { windowHangingProposal, roomPlantsProposal } from './garden/plants.js';
 import { buildFloraStylised } from '../../vegetation/stylised.js';
 import { gardenChoice, buildGarden, buildBeds } from './garden/garden.js';
+import { joinVines } from '../../vegetation/joinVines.js';
 import { shadeWalls, glossBoards, buildContactShadows } from './surfaces.js';
 import { maskOf } from './helpers.js';
 import { loadFabrics } from './fabricLoader.js';
@@ -209,7 +210,10 @@ export function createHouse({ renderer, scene, camera, theme: THEME, params, deb
     /** The room's plants (vegetation/stylised.js), or null: the wind sways them (scene/wind/). */
     roomPlants: vineBlockout?.group ?? null,
     /** The room's plants joined into fewer meshes (vegetation/joinMeshes.js), once their settings are applied (scene/index.js). */
-    prunePlants: () => vineBlockout?.prune(),
+    prunePlants: () => {
+      vineBlockout?.prune();
+      if (garden) stats.garden.vinesJoined = joinVines(garden.group); // the garden's vines: a mesh per part, not per vine
+    },
     /** The grass round the house (outside only): the scene's mix adjusts it (scene/style/mix.js). */
     outsideGround: clay ? null : materials.ground,
     /** The house's outside paint (house/exterior.js; nothing in the room uses it): the blend's bounce (scene/style/blend.js). */

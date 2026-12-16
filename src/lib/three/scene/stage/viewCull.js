@@ -78,8 +78,9 @@ export function createViewCull({ roots, plan = PLAN }) {
       root.updateMatrixWorld(true);
       root.traverse((o) => {
         if (!(o.isMesh || o.isPoints) || !o.layers.isEnabled(INK_LAYER) || !o.geometry?.attributes.position) return;
-        o.geometry.computeBoundingBox();
-        meshes.push({ mesh: o, box: o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld).expandByScalar(margin) });
+        // an InstancedMesh: all its copies' box (its geometry's is one copy's, at its own origin)
+        const local = o.isInstancedMesh ? (o.computeBoundingBox(), o.boundingBox) : (o.geometry.computeBoundingBox(), o.geometry.boundingBox);
+        meshes.push({ mesh: o, box: local.clone().applyMatrix4(o.matrixWorld).expandByScalar(margin) });
       });
     }
   };
