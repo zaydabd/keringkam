@@ -1,5 +1,8 @@
 // Top-down map of the outside plants by how they are grouped for detail, with distance rings from the
-// window: node research/uhd620/topdown.mjs out.png [--q=quality=lightest]
+// window: node research/uhd620/topdown.mjs out.png [--q=quality=lightest] [--vis=visible.json --edge=12]
+// --vis: the copies never seen from inside (visible.mjs, 0 px) drawn grey (to go), except those
+// within --edge m of a seen one (kept, ringed: the edge of the view).
+import fs from 'node:fs';
 import { chromium } from 'playwright-core';
 const argv = process.argv.slice(2);
 const out = argv.find((a) => !a.startsWith('--'));
@@ -17,6 +20,15 @@ const data = await page.evaluate(() => {
   // Big meshes for context: the bridge and the water, by their boxes.
   return { copies, eye: [c.position.x, c.position.z], dir: [d.x, d.z], hfov: 2 * Math.atan(Math.tan((c.fov * Math.PI) / 360) * c.aspect) };
 });
+if (args.vis) {
+  const vis = JSON.parse(fs.readFileSync(args.vis, 'utf8')).copies;
+  const pxAt = (c) => vis.find((v) => v.id === c.id && Math.hypot(v.at[0] - c.at[0], v.at[2] - c.at[2]) < 0.05)?.px ?? null;
+  for (const c of data.copies) c.px = pxAt(c);
+  const seen = data.copies.filter((c) => c.px > 0);
+  const edge = Number(args.edge ?? 12);
+  for (const c of data.copies) c.fate = c.px == null ? 'seen' : c.px > 0 ? 'seen' : seen.some((o) => Math.hypot(o.at[0] - c.at[0], o.at[2] - c.at[2]) < edge) ? 'edge' : 'gone';
+  data.vis = true;
+}
 await page.setContent('<canvas id=c width=3200 height=2600 style="width:1600px;height:1300px"></canvas>');
 await page.evaluate((D) => {
   const cv = document.getElementById('c'), g = cv.getContext('2d');
@@ -50,11 +62,19 @@ await page.evaluate((D) => {
     ['Other', '#888', () => true],
   ];
   const kindOf = (p) => KINDS.find(([, , f]) => f(p));
-  const count = new Map();
+  const count = new Map(); const fates = {};
   for (const p of pts) {
-    const [label, col] = kindOf(p); count.set(label, (count.get(label) ?? 0) + 1);
+    const [label, col] = kindOf(p);
     const r = Math.max(5, ((p.width ?? 4) / 2) * k);
+    fates[p.fate ?? 'seen'] = (fates[p.fate ?? 'seen'] ?? 0) + 1;
+    if (p.fate === 'gone') {
+      g.strokeStyle = 'rgba(0,0,0,0.35)'; g.lineWidth = 3; const q = Math.max(6, r * 0.6);
+      g.beginPath(); g.moveTo(X(p.at[0]) - q, Z(p.at[2]) - q); g.lineTo(X(p.at[0]) + q, Z(p.at[2]) + q); g.moveTo(X(p.at[0]) + q, Z(p.at[2]) - q); g.lineTo(X(p.at[0]) - q, Z(p.at[2]) + q); g.stroke();
+      continue;
+    }
+    count.set(label, (count.get(label) ?? 0) + 1);
     g.fillStyle = col + 'cc'; g.beginPath(); g.arc(X(p.at[0]), Z(p.at[2]), r, 0, Math.PI * 2); g.fill();
+    if (p.fate === 'edge') { g.strokeStyle = '#000'; g.lineWidth = 4; g.stroke(); }
     // The leaf factor (from the model key), for the Kuching trees.
     const lv = p.id === 'kuchingTree' && Number(p.key.split('|')[3]);
     if (lv && lv !== 1) { g.fillStyle = '#000'; g.font = '16px sans-serif'; g.fillText(lv.toFixed(2).replace(/0+$/, '').replace(/\.$/, ''), X(p.at[0]), Z(p.at[2]) + 5); }
@@ -64,7 +84,7 @@ await page.evaluate((D) => {
   g.font = 'bold 28px sans-serif'; g.textAlign = 'left'; g.fillText('Window', X(ex) + 18, Z(ez) + 10);
   // Legend.
   let y = 180; const lx = cv.width - 680;
-  g.font = 'bold 34px sans-serif'; g.fillText('How the trees are grouped now', lx, 120);
+  g.font = 'bold 34px sans-serif'; g.fillText(D.vis ? 'Trees seen from inside' : 'How the trees are grouped now', lx, 120);
   g.font = '28px sans-serif';
   for (const [label, col] of KINDS) {
     if (!count.get(label)) continue;
@@ -72,7 +92,9 @@ await page.evaluate((D) => {
     g.fillStyle = '#222'; g.fillText(`${label}: ${count.get(label)}`, lx + 46, y); y += 50;
   }
   g.font = '24px sans-serif'; g.fillStyle = '#444';
-  y += 20; for (const line of ['Numbers: leaf size factor', 'Blue wedge: the window view', 'Belt behind the house left out']) { g.fillText(line, lx, y); y += 36; }
+  y += 20;
+  const lines = D.vis ? [`Kept, seen: ${fates.seen ?? 0}`, `Kept, edge of the view (ringed): ${fates.edge ?? 0}`, `Never seen, to delete (×): ${fates.gone ?? 0}`, 'Seen: shows from any of 11 spots', 'in the room, 7 directions each', 'Numbers: leaf size factor', 'Belt behind the house left out'] : ['Numbers: leaf size factor', 'Blue wedge: the window view', 'Belt behind the house left out'];
+  for (const line of lines) { g.fillText(line, lx, y); y += 36; }
 }, data);
 await page.locator('#c').screenshot({ path: out });
 console.log(out);
