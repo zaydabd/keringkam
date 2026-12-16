@@ -24,7 +24,12 @@ export const plant = {
     const name = variant && TREE_STUDIES[variant] ? variant : DESIGN_BY_SEED[(seed - 1) % DESIGN_BY_SEED.length];
     const base = TREE_STUDIES[name];
     const F = base.foliage;
-    const species = leaves === 1 ? base : { ...base, foliage: { ...F, radius: F.radius * leaves, card: F.card * leaves } };
+    // Below full detail in the view (the Graphics panel's falloff) smaller clumps (0.65, the trees
+    // round the stairs behind the stair trees) keep the design's card size: fewer cards, not finer
+    // ones than the trees in front (the user, 2026-12-16: "i see the triangles at the back more
+    // detailed than at the front switch it").
+    const cardLeaves = !lite && detail !== undefined && detail < 1 && leaves < 1 ? 1 : leaves;
+    const species = leaves === 1 ? base : { ...base, foliage: { ...F, radius: F.radius * leaves, card: F.card * cardLeaves } };
     const tree = lod === 'far' ? createFar(seed, base) : createTree({ seed, kind: name, species, lite, detail, branchPx });
     tree.group.name = `${name} (${lod})`;
     tree.stats.kind = name;

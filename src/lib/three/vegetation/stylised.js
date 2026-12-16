@@ -546,7 +546,7 @@ export function buildFloraStylised(entries, { palette = null, branchReach = Infi
    * `trees.from` are drawn full; from there their detail falls in a straight line to `atFurthest`
    * (-1..1; 0 is the lite tree, -1 lower still: tree.js createTree `detail`) at the furthest copy;
    * the kept trees are drawn at `kept`, the bushes at `bushes` (the same scale). The falloff starts
-   * no higher than the higher of those two, so the trees behind the stairs and the verge are never
+   * no higher than the lower of those two, so the trees behind the stairs and the verge are never
    * more detailed than those in front of them (the user, 2026-12-16: "i see the triangles at the
    * back more detailed than at the front switch it"). In DETAIL_STEP steps. The meshes whose copies changed step are baked again (their
    * geometry swapped; the materials stay). `branches` (0..1): the Branch detail, 1 every branch as
@@ -562,7 +562,7 @@ export function buildFloraStylised(entries, { palette = null, branchReach = Infi
     const levelOf = (d) => {
       if (d === -2) return step(bushes);
       if (d === -1) return step(kept);
-      const top = Math.min(1, Math.max(kept, bushes, atFurthest));
+      const top = Math.min(1, Math.max(Math.min(kept, bushes), atFurthest));
       if (d <= fullUpTo || span <= 0) return step(top);
       const v = top - (top - atFurthest) * Math.min(1, (d - fullUpTo) / span);
       return Math.round(v / DETAIL_STEP) * DETAIL_STEP;
