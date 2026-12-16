@@ -16,6 +16,7 @@ import { Pass, FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 import { CloudsEffect, CLOUD_SHAPE_TEXTURE_SIZE, CLOUD_SHAPE_DETAIL_TEXTURE_SIZE } from '@takram/three-clouds';
 import { PrecomputedTexturesGenerator } from '@takram/three-atmosphere';
 import { createTakramWeather } from './takramWeather.js';
+import { onSun } from '../settings/timeOfDay.js';
 import { Ellipsoid, Geodetic, DataTextureLoader, parseUint8Array, STBNLoader, radians } from '@takram/three-geospatial';
 
 export const TAKRAM_CLOUDS = {
@@ -35,6 +36,12 @@ export const TAKRAM_CLOUDS = {
   // still, takram works for `settle` frames (its quarter-size march fills in over its jittered
   // frames), then it is held and faded in over `fadeS` s; the painted sky alone while the view moves.
   kept: { settle: 16, fadeS: 0.6 },
+  // Baked clouds (the Clouds setting's "Baked", the Lightest preset): takram is drawn from the eye
+  // into the six faces of a cube (`face` px a side, `settle` frames each for its march to fill in;
+  // the face below the horizon without clouds), `perFrame` of those frames each frame so the page
+  // does not stop, and the sky dome then shows the cube: no clouds are worked out after that until
+  // the time of day or the cloud cover changes (the user, 2026-12-16: "for low laptops bake in the sky").
+  baked: { face: 512, settle: 12, perFrame: 1 },
 };
 
 const BASE = import.meta.env?.BASE_URL ?? '/';
@@ -115,10 +122,13 @@ const OUT = {
 /**
  * Takram's clouds for `camera`, under `sun` (its direction followed), drawn into the composer's
  * scene buffer right after the scene pass. `view`: 'rays' (the rays alone) or any other string (the
- * shadow length), for checks. `kept`: worked out only while the view holds still, then held
- * (TAKRAM_CLOUDS.kept). Returns { pass, clouds, setCover(k), cover(), dispose() }.
+ * shadow length), for checks. `mode` (quality.js clouds): 'live' every frame; 'kept' worked out
+ * only while the view holds still, then held (TAKRAM_CLOUDS.kept); 'baked' into the sky `dome`
+ * (TAKRAM_CLOUDS.baked). Returns { pass, clouds, setCover(k), cover(), dispose() }.
  */
-export function createTakramClouds(renderer, composer, camera, sun, view = null, kept = false) {
+export function createTakramClouds(renderer, composer, camera, sun, view = null, mode = 'live', dome = null) {
+  const kept = mode === 'kept';
+  const baked = mode === 'baked' && !!dome;
   const T = TAKRAM_CLOUDS;
   const toSun = sun.userData.toSun ?? sun.position.clone().sub(sun.target.position).normalize();
   // Both composer buffers keep the scene's depth.
@@ -134,7 +144,8 @@ export function createTakramClouds(renderer, composer, camera, sun, view = null,
 
   // The atmosphere's tables, worked out on the GPU once.
   const generator = new PrecomputedTexturesGenerator(renderer);
-  generator.update().catch((e) => console.error(e));
+  let tablesReady = false;
+  generator.update().then(() => (tablesReady = true), (e) => console.error(e));
   const tables = generator.textures;
 
   // Takram's textures (copied into public/takram; stbn.bin is a stand-in made here: the
@@ -242,6 +253,7 @@ export function createTakramClouds(renderer, composer, camera, sun, view = null,
       this.needsSwap = false;
     }
     setSize(w, h) {
+      if (baked) return; // sized for the cube's faces
       clouds.setSize(w, h);
       outTarget.setSize(Math.max(1, w >> 1), Math.max(1, h >> 1));
     }
@@ -267,45 +279,177 @@ export function createTakramClouds(renderer, composer, camera, sun, view = null,
         }
         if (++settled === T.kept.settle) heldAt = performance.now();
       }
-      if (depthSet !== readBuffer.depthTexture) {
-        depthSet = readBuffer.depthTexture;
-        clouds.setDepthTexture(depthSet, THREE.BasicDepthPacking);
+      if (baked) {
+        bakeStep(renderer);
+        return;
       }
-      sunECEF.copy(toSun).applyMatrix3(rotation).normalize();
-      clouds.sunDirection.copy(sunECEF);
-      weather.update();
-      const autoClear = renderer.autoClear;
-      renderer.autoClear = false;
-      clouds.update(renderer, readBuffer, deltaTime);
+      drawClouds(renderer, readBuffer, deltaTime, true);
+    }
+  }
+  /** Takram's clouds for `camera`, worked out over the scene in `target` (its depth too); `lay`: laid over it. */
+  function drawClouds(renderer, target, deltaTime, lay) {
+    if (depthSet !== target.depthTexture) {
+      depthSet = target.depthTexture;
+      clouds.setDepthTexture(depthSet, THREE.BasicDepthPacking);
+    }
+    sunECEF.copy(toSun).applyMatrix3(rotation).normalize();
+    clouds.sunDirection.copy(sunECEF);
+    weather.update();
+    const autoClear = renderer.autoClear;
+    renderer.autoClear = false;
+    clouds.update(renderer, target, deltaTime);
+    if (lay) {
       const u = overMaterial.uniforms;
       u.tClouds.value = clouds.atmosphereOverlay?.map ?? null;
       u.tShadowLength.value = clouds.atmosphereShadowLength?.map ?? null;
       u.hasShadowLength.value = !!u.tShadowLength.value;
       // how far out each line of sight goes, at half size (the depth is read here, not while
       // drawing into the buffer it belongs to)
-      outMaterial.uniforms.tDepth.value = readBuffer.depthTexture;
+      outMaterial.uniforms.tDepth.value = target.depthTexture;
       outMaterial.uniforms.nearFar.value.set(camera.near, camera.far);
       renderer.setRenderTarget(outTarget);
       outQuad.render(renderer);
       u.tOut.value = outTarget.texture;
       if (u.tClouds.value && u.fade.value > 0) {
-        renderer.setRenderTarget(readBuffer);
+        renderer.setRenderTarget(target);
         over.render(renderer);
       }
-      renderer.autoClear = autoClear;
     }
+    renderer.autoClear = autoClear;
   }
+
+  // ---- Baked clouds (TAKRAM_CLOUDS.baked): the sky dome alone, drawn with takram from each face
+  // of a cube at the eye, into one of two cubes (the other shown meanwhile); the dome then samples
+  // the finished cube by direction, so the river's mirror shows the clouds too.
+  const B = T.baked;
+  let bake = null;
+  if (baked) {
+    const faceTarget = new THREE.WebGLRenderTarget(B.face, B.face, { type: THREE.HalfFloatType, depthTexture: new THREE.DepthTexture(B.face, B.face) });
+    faceTarget.texture.name = 'takram: baked face';
+    const cubes = [0, 1].map(() => new THREE.WebGLCubeRenderTarget(B.face, { type: THREE.HalfFloatType, generateMipmaps: false }));
+    cubes.forEach((c, i) => (c.texture.name = `takram: baked sky ${i}`));
+    const cubeCamera = new THREE.CubeCamera(camera.near, camera.far, cubes[0]);
+    cubeCamera.coordinateSystem = renderer.coordinateSystem;
+    cubeCamera.updateCoordinateSystem();
+    // the dome alone, with its own (painted) material, where it stands
+    const domeScene = new THREE.Scene();
+    const domeCopy = new THREE.Mesh(dome.geometry, dome.material);
+    domeCopy.matrixAutoUpdate = false;
+    domeScene.add(domeCopy);
+    const painted = dome.material;
+    const skyMaterial = new THREE.ShaderMaterial({
+      uniforms: { tSky: { value: null } },
+      vertexShader: /* glsl */ `
+        varying vec3 vDir;
+        void main() {
+          vec4 w = modelMatrix * vec4(position, 1.0);
+          vDir = w.xyz - cameraPosition;
+          gl_Position = projectionMatrix * viewMatrix * w;
+        }`,
+      fragmentShader: /* glsl */ `
+        uniform samplerCube tSky;
+        varying vec3 vDir;
+        void main() {
+          gl_FragColor = vec4(textureCube(tSky, normalize(vDir)).rgb, 1.0);
+        }`,
+      side: THREE.BackSide,
+      depthWrite: false,
+      fog: false,
+    });
+    const copyQuad = new FullScreenQuad(new THREE.ShaderMaterial({
+      uniforms: { tFace: { value: faceTarget.texture } },
+      vertexShader: QUAD,
+      fragmentShader: /* glsl */ `
+        uniform sampler2D tFace;
+        varying vec2 vUv;
+        void main() {
+          gl_FragColor = texture2D(tFace, vUv);
+        }`,
+      depthTest: false,
+      depthWrite: false,
+    }));
+    clouds.setSize(B.face, B.face); // only the cube's faces are ever drawn
+    outTarget.setSize(B.face >> 1, B.face >> 1);
+    bake = { faceTarget, cubes, cubeCamera, domeScene, domeCopy, painted, skyMaterial, copyQuad, due: true, face: -1, frame: 0, building: 0, shown: -1 };
+  }
+  const loaded = (t) => !!t && !!(t.image && (t.image.data || t.image.width));
+  const ready = () => tablesReady && Object.values(textures).every(loaded);
+  const saved = { position: new THREE.Vector3(), quaternion: new THREE.Quaternion(), fov: 0, aspect: 1 };
+  /** A few frames of the bake (TAKRAM_CLOUDS.baked.perFrame), the camera put back after. */
+  function bakeStep(renderer) {
+    const k = bake;
+    if (k.due && ready()) {
+      k.due = false;
+      k.face = 0;
+      k.frame = 0;
+    }
+    if (k.face < 0) return;
+    saved.position.copy(camera.position);
+    saved.quaternion.copy(camera.quaternion);
+    saved.fov = camera.fov;
+    saved.aspect = camera.aspect;
+    const before = renderer.getRenderTarget();
+    camera.updateMatrixWorld();
+    k.cubeCamera.position.setFromMatrixPosition(camera.matrixWorld);
+    k.cubeCamera.updateMatrixWorld(true);
+    k.domeCopy.matrix.copy(dome.matrixWorld);
+    k.domeCopy.matrixWorld.copy(dome.matrixWorld);
+    overMaterial.uniforms.fade.value = 1;
+    for (let n = 0; n < B.perFrame && k.face >= 0; n++) {
+      const fc = k.cubeCamera.children[k.face];
+      fc.matrixWorld.decompose(camera.position, camera.quaternion, new THREE.Vector3());
+      camera.fov = -90; // as three's CubeCamera: the picture turned half round, as a cube face is read
+      camera.aspect = 1;
+      camera.updateProjectionMatrix();
+      camera.updateMatrixWorld(true);
+      renderer.setRenderTarget(k.faceTarget);
+      renderer.clear();
+      renderer.render(k.domeScene, camera);
+      const below = k.face === 3; // -y: under the horizon, the haze alone
+      const last = below || k.frame + 1 >= B.settle;
+      if (!below) drawClouds(renderer, k.faceTarget, 1 / 60, last);
+      k.frame++;
+      if (last) {
+        renderer.setRenderTarget(k.cubes[k.building], k.face);
+        k.copyQuad.render(renderer);
+        k.face++;
+        k.frame = 0;
+        if (k.face === 6) {
+          k.face = -1;
+          k.shown = k.building;
+          k.building = 1 - k.building;
+          k.skyMaterial.uniforms.tSky.value = k.cubes[k.shown].texture;
+          dome.material = on ? k.skyMaterial : k.painted;
+        }
+      }
+    }
+    camera.position.copy(saved.position);
+    camera.quaternion.copy(saved.quaternion);
+    camera.fov = saved.fov;
+    camera.aspect = saved.aspect;
+    camera.updateProjectionMatrix();
+    camera.updateMatrixWorld(true);
+    renderer.setRenderTarget(before);
+  }
+  if (baked) onSun(sun, ({ moved }) => moved && (bake.due = true)); // a new time of day: baked again
   const pass = new TakramPass();
 
   return {
     pass,
     clouds,
+    bake, // baked clouds: their cubes (for checks)
     /** The Clouds slider (0 clear .. 1). */
     setCover(k) {
       const c = THREE.MathUtils.clamp(k, 0, 1);
+      if (bake && Math.abs(c - (bake.cover ?? -1)) < 1e-6) return; // the same cover: nothing to bake again
+      if (bake) bake.cover = c;
       clouds.coverage = THREE.MathUtils.lerp(T.coverage[0], T.coverage[1], c);
       on = c > 0.01;
       settled = 0; // kept clouds: worked out again
+      if (bake) {
+        bake.due = true; // baked again
+        if (!on) dome.material = bake.painted;
+      }
     },
     /** The clouds over the sun from the house (0..1): the scene's sun dims by it. */
     cover() {
@@ -322,6 +466,14 @@ export function createTakramClouds(renderer, composer, camera, sun, view = null,
       outTarget.dispose();
       for (const t of Object.values(textures)) t?.dispose();
       weather.dispose();
+      if (bake) {
+        dome.material = bake.painted;
+        bake.faceTarget.dispose();
+        for (const c of bake.cubes) c.dispose();
+        bake.skyMaterial.dispose();
+        bake.copyQuad.material.dispose();
+        bake.copyQuad.dispose();
+      }
     },
   };
 }

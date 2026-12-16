@@ -109,7 +109,9 @@ export const OPTIONS = {
   // For weak integrated GPUs (the Lightest preset, Intel UHD 620; the user, 2026-12-16). Takram's
   // clouds (post/takramClouds.js) cost the same at any resolution: kept, they are worked out only
   // after the view stops, then held and faded in; the painted sky shows while the view moves.
-  clouds: { label: 'Clouds', values: { live: 'Every frame', kept: 'Kept while still' }, reload: true },
+  // Baked, they are drawn into the sky once (and again for a new time of day or cloud cover), and
+  // the time of day is one of BAKED_HOURS (the user, 2026-12-16: "for time of day only allow a few options").
+  clouds: { label: 'Clouds', values: { live: 'Every frame', kept: 'Kept while still', baked: 'Baked into the sky' }, reload: true },
   // The river's mirror image (riverside/water.js): kept, it is drawn again only when the view moves.
   reflection: { label: 'River reflection', values: { live: 'Every frame', kept: 'Kept while still' }, reload: true },
   // The beams of sunlight in the room's air (post/sunRays.js): two passes.
@@ -166,13 +168,19 @@ export const SLIDERS = {
  */
 export const PRESETS = {
   // Lightest: Low for weak integrated GPUs (Intel UHD 620, 24 fps the aim): 540p, no anti-aliasing,
-  // the clouds and the river's mirror kept while the view holds still, no sun rays.
-  lightest: { label: 'Lightest', resolution: '540p', ao: 'off', shadows: 'low', movingShadows: 'off', outlines: 'off', aa: 'off', textures: 'low', reflectTrees: 50, reflectGrass: 50, reflectDetail: 5, grassDetail: 'low', grassDensity: 50, inkDetail: 100, treeFull: 0, treeFurthest: 0, keptTrees: 50, bushDetail: 50, branchDetail: 0, branchReach: 100, blobTrees: 'on', hiddenTrees: 'on', mirrorBranches: 'off', compactPlants: 'off', clouds: 'kept', reflection: 'kept', sunRays: 'off' },
+  // the clouds baked into the sky (a few times of day), the river's mirror kept while the view holds
+  // still, no sun rays.
+  lightest: { label: 'Lightest', resolution: '540p', ao: 'off', shadows: 'low', movingShadows: 'off', outlines: 'off', aa: 'off', textures: 'low', reflectTrees: 50, reflectGrass: 50, reflectDetail: 5, grassDetail: 'low', grassDensity: 50, inkDetail: 100, treeFull: 0, treeFurthest: 0, keptTrees: 50, bushDetail: 50, branchDetail: 0, branchReach: 100, blobTrees: 'on', hiddenTrees: 'on', mirrorBranches: 'off', compactPlants: 'off', clouds: 'baked', reflection: 'kept', sunRays: 'off' },
   low: { label: 'Low', resolution: '720p', ao: 'off', shadows: 'low', movingShadows: 'off', outlines: 'off', aa: 'auto', textures: 'low', reflectTrees: 50, reflectGrass: 50, reflectDetail: 5, grassDetail: 'low', grassDensity: 50, inkDetail: 100, treeFull: 0, treeFurthest: 0, keptTrees: 50, bushDetail: 50, branchDetail: 0, branchReach: 100, blobTrees: 'on', hiddenTrees: 'on', mirrorBranches: 'off', compactPlants: 'off', clouds: 'live', reflection: 'live', sunRays: 'on' },
   medium: { label: 'Medium', resolution: '1080p', ao: 'half', shadows: 'high', movingShadows: 'on', outlines: 'light', aa: 'auto', textures: 'high', reflectTrees: 100, reflectGrass: 100, reflectDetail: 5, grassDetail: 'low', grassDensity: 100, inkDetail: 100, treeFull: 150, treeFurthest: 75, keptTrees: 100, bushDetail: 100, branchDetail: 0, branchReach: 100, blobTrees: 'on', hiddenTrees: 'on', mirrorBranches: 'off', compactPlants: 'off', clouds: 'live', reflection: 'live', sunRays: 'on' },
   high: { label: 'High', resolution: '1080p', ao: 'auto', shadows: 'high', movingShadows: 'on', outlines: 'light', aa: 'auto', textures: 'high', reflectTrees: 100, reflectGrass: 100, reflectDetail: 5, grassDetail: 'high', grassDensity: 100, inkDetail: 100, treeFull: TREE_REACH, treeFurthest: 100, keptTrees: 100, bushDetail: 100, branchDetail: 0, branchReach: 100, blobTrees: 'on', hiddenTrees: 'on', mirrorBranches: 'off', compactPlants: 'off', clouds: 'live', reflection: 'live', sunRays: 'on' },
 };
 export const DEFAULT_PRESET = 'high';
+
+/** The times of day (h) the Look panel offers when the clouds are baked: each one is a new bake. A design choice. */
+export const BAKED_HOURS = [8, 10, 12, 14.5, 17];
+/** The baked time of day nearest `hour`. */
+export const bakedHour = (hour) => BAKED_HOURS.reduce((a, b) => (Math.abs(b - hour) < Math.abs(a - hour) ? b : a));
 
 const KEYS = [...Object.keys(OPTIONS), ...Object.keys(SLIDERS)];
 /** A setting's value, checked: a choice from OPTIONS, or a number in a slider's range (rounded to its step); else undefined. */

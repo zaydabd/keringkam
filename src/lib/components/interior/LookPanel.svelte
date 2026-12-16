@@ -6,7 +6,8 @@
   import { windRise } from '../../three/scene/wind/index.js';
   import { TIME_OF_DAY, clock } from '../../three/scene/settings/timeOfDay.js';
 
-  let { open, look, onchange, onexport, onimport } = $props();
+  // `hours`: the only times of day offered (baked clouds, quality.js BAKED_HOURS), or null for any.
+  let { open, look, hours = null, onchange, onexport, onimport } = $props();
   let file = $state(); // the hidden file input (bind:this), opened by the Import button
   const stops = (v) => (v === 0 ? 'As set.' : `${v > 0 ? '+' : ''}${v.toFixed(1)} stops ${v > 0 ? 'brighter' : 'darker'}.`);
   const GROUPS = [
@@ -37,7 +38,18 @@
         <div class="rows">
           {#if g.id === 'light'}
             <!-- The time of day (timeOfDay.js): the sun's colour, orange early and late, white at midday. -->
-            {@render slider('hour', 'Time of day', `${clock(look.hour)}: the sun's colour.`, { min: TIME_OF_DAY.from, max: TIME_OF_DAY.to, step: 0.25 })}
+            {#if hours}
+              <!-- Baked clouds: a few times of day, each one baked into the sky when picked. -->
+              <label class="slider">
+                <span>
+                  Time of day
+                  <small>{clock(look.hour)}: one of {hours.length}, the clouds baked for each.</small>
+                </span>
+                <input type="range" min="0" max={hours.length - 1} step="1" value={Math.max(0, hours.indexOf(look.hour))} onchange={(e) => set('hour', hours[Number(e.currentTarget.value)])} />
+              </label>
+            {:else}
+              {@render slider('hour', 'Time of day', `${clock(look.hour)}: the sun's colour.`, { min: TIME_OF_DAY.from, max: TIME_OF_DAY.to, step: 0.25 })}
+            {/if}
             <!-- settings/exposure.js: stops on top of the scene's exposure. -->
             {@render slider('brightness', 'Brightness', stops(look.brightness), { min: BRIGHTNESS.min, max: BRIGHTNESS.max, step: 0.1 })}
           {/if}

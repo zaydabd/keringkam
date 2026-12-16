@@ -54,7 +54,7 @@ export function createPost(renderer, scene, camera, { theme, outsideGrade = null
   // Takram's clouds and their rays (takramClouds.js), over the painted sky (`sky`, the dome). Not in
   // the clay theme, the stage, without the painted sky or with ?off=clouds. ?takramview=rays shows
   // the rays alone, ?takramview the clouds' shadow length.
-  const takram = sun && sky?.material?.map && !clay && !stage && !off.has('clouds') ? createTakramClouds(renderer, composer, camera, sun, params.get('takramview'), Q.clouds === 'kept') : null;
+  const takram = sun && sky?.material?.map && !clay && !stage && !off.has('clouds') ? createTakramClouds(renderer, composer, camera, sun, params.get('takramview'), Q.clouds, sky) : null;
   if (takram) composer.addPass(takram.pass);
   // Ambient occlusion (ao.js): darkens under the furniture and in the corners; before the ink.
   // The AO setting (quality.js AO): full is at most one AO pixel a CSS pixel, half is half that a
