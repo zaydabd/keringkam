@@ -66,6 +66,7 @@ import { createTimeOfDay } from './settings/timeOfDay.js';
 import { NO_INK_LAYER, MIRROR_LAYER } from './shared/layers.js';
 import { SHOTS } from './stage/shots.js';
 import { createFrameCounter } from './stage/frameRate.js';
+import { warmShaders } from './stage/warmShaders.js';
 import { createViewCull } from './stage/viewCull.js';
 import { createPost } from './post/post.js';
 import { createFabricFloat } from './house/fabricFloat.js';
@@ -314,7 +315,6 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
   setInkSkip(Q);
   inkTrim.swap(true);
   inkTrim.swap(false);
-  landscape.release?.({ renderer, scene, camera });
   wind?.patchOverrides(post.outline.overrides); // the ink's lines move with what they outline
   // The sun's effects (effects/index.js): dust in the beams, the curtains' glow, the floor's
   // bounce, the sun's disc and the clouds' shade.
@@ -399,7 +399,7 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
       // after 12 s without them).
       readyCalled = true;
       if (perf) perfLoad.readyAtMs = Math.round(performance.now());
-      if (debug) console.info('triangles', renderer.info.render.triangles, 'calls', renderer.info.render.calls);
+      if (debug) console.info('triangles', renderer.info.render.triangles, 'calls', renderer.info.render.calls, 'programs', renderer.info.programs.length);
       onReady?.();
     }
     if (readyCalled) {
@@ -441,7 +441,17 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
       },
     };
   }
-  frame = requestAnimationFrame(tick);
+  // The shaders built first, side by side (stage/warmShaders.js), so the first frames do not stop
+  // the page while each is built in turn.
+  const built = performance.now();
+  const compiling = warmShaders(renderer, scene, camera, { target: debug === 'nopost' ? null : post.composer.readBuffer, overrides: post.outline.overrides });
+  compiling.then(() => {
+    if (destroyed) return;
+    perfLoad.compileMs = Math.round(performance.now() - built);
+    if (debug) console.info('[shaders] built in', perfLoad.compileMs, 'ms', renderer.info.programs.length, 'programs');
+    landscape.release?.({ renderer, scene, camera });
+    frame = requestAnimationFrame(tick);
+  });
 
   return {
     setShot: (name, immediate) => void rig.setShot(name, immediate),
