@@ -43,6 +43,7 @@ import { BRIDGE, bridgePoint, bridgeClash, underBridge } from './bridgePlace.js'
 import { buildLayoutPlaceholders } from './landscapePlan.js';
 import { farBankPlanEntries, farBankPlanFlora, plannedOut } from './farBankPlan.js';
 import { buildFloraStylised } from '../../vegetation/stylised.js';
+import { isRemoved } from './removedPlants.js';
 import { HIDDEN_PLANTS } from './hiddenPlants.js';
 import { DESIGN_BY_SEED } from '../../vegetation/plants/kuchingTree.js';
 import { buildNearWaterfront } from './waterfront.js';
@@ -392,7 +393,7 @@ export function createRiverside({ leafGrow = 1, keepMirror = false, branchReach 
     if (grow > 1) e.leaves = (e.leaves ?? 1) * grow;
   }
   const stylised = flora === 'stylised' ? buildFloraStylised(floraEntries, {
-    eye: WINDOW_EYE, layer: MIRROR_LAYER, chunk: FLORA_CHUNK, leafGrow, compact: compactPlants, branchReach,
+    eye: WINDOW_EYE, layer: MIRROR_LAYER, chunk: FLORA_CHUNK, leafGrow, removed: isRemoved, compact: compactPlants, branchReach,
     // The pink trumpet trees are the full detailed tree at any distance, not the far blob crown (the
     // user, 2026-12-09: "putting the pink tree as normal trees ... dont reduce the detail"); the
     // river shows their lite copy, as for every near tree. Not the belt behind the house (never seen).

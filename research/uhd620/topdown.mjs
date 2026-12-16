@@ -26,7 +26,9 @@ if (args.vis) {
   for (const c of data.copies) c.px = pxAt(c);
   const seen = data.copies.filter((c) => c.px > 0);
   const edge = Number(args.edge ?? 12);
-  for (const c of data.copies) c.fate = c.px == null ? 'seen' : c.px > 0 ? 'seen' : seen.some((o) => Math.hypot(o.at[0] - c.at[0], o.at[2] - c.at[2]) < edge) ? 'edge' : 'gone';
+  // No edge filler on our side of the river (our verge and bank): the user, 2026-12-16.
+  const far = (c) => !/near bank|near verge/.test(c.group ?? '');
+  for (const c of data.copies) c.fate = c.px == null ? 'seen' : c.px > 0 ? 'seen' : far(c) && seen.some((o) => Math.hypot(o.at[0] - c.at[0], o.at[2] - c.at[2]) < edge) ? 'edge' : 'gone';
   data.vis = true;
 }
 await page.setContent('<canvas id=c width=3200 height=2600 style="width:1600px;height:1300px"></canvas>');

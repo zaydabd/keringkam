@@ -212,13 +212,14 @@ const cellOfMesh = (o) => o.name.match(/\[(-?\d+),(-?\d+)\]$/)?.slice(1).map(Num
  * `branchReach` (m from `trees.from`, or `eye`): the copies further have no branches, their leaves
  * stay (the user, 2026-12-16: "priotize the brnaches only nearby.. and any far trees get cut").
  */
-export function buildFloraStylised(entries, { palette = null, branchReach = Infinity, compact = false, eye = null, layer, potColour = 'white', shadow = null, chunk = 0, nearAlways = null, trees = null, hidden = null, leafGrow = 1 } = {}) {
+export function buildFloraStylised(entries, { palette = null, branchReach = Infinity, compact = false, eye = null, layer, potColour = 'white', shadow = null, chunk = 0, nearAlways = null, trees = null, hidden = null, leafGrow = 1, removed = null } = {}) {
   const root = new THREE.Group();
   root.name = 'flora-stylised';
   if (shadow) labelShadow(root, shadow);
   const models = new Map(); // `${id}|${seed}|${lod}|${leaves}` → { result, height, list: [copy] }
   const eyeV = eye && new THREE.Vector3(...eye);
   for (const c of copiesOf(entries, eye)) {
+    if (removed?.(c)) continue; // `removed(copy)`: copies left out of the scene altogether (riverside/removedPlants.js)
     const seed = c.seed ?? 1 + (c.index % SEEDS); // an entry's own `seed` wins (it picks a Kuching tree's design)
     const forced = nearAlways?.(c, seed);
     const variant = forced?.variant;
