@@ -1,0 +1,59 @@
+<!doctype html><html><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;1,9..144,400&family=Work+Sans:wght@400;500;600&family=Instrument+Serif&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+body{margin:0;width:390px;height:844px;overflow:hidden;position:relative;font-family:'Work Sans',sans-serif;color:#f1e6d2;--acc:#d9c08a;--card:#1d1a17}
+.bg{position:absolute;inset:0;width:390px;height:844px}
+.mark{position:absolute;top:16px;left:16px;font:400 24px 'Instrument Serif',serif;text-shadow:0 1px 6px rgba(40,22,12,.7)}
+.menu{position:absolute;top:14px;right:12px;padding:8px 14px;border-radius:999px;border:1px solid rgba(246,234,210,.7);background:rgba(58,36,24,.55);font-size:13px}
+.lab{font:600 10px 'Work Sans';letter-spacing:.18em;text-transform:uppercase;color:var(--acc)}
+.ser{font-family:'Fraunces',serif}
+.card{position:absolute;left:12px;right:12px;bottom:12px;padding:26px 18px 22px;border-radius:6px;border:1px solid rgba(217,192,138,.5);background:url(thumbs/black-goldflower-scarf-22.photo.webp) center/360px;box-shadow:inset 0 0 0 999px rgba(29,26,23,.76),0 20px 50px rgba(0,0,0,.45);overflow:hidden}
+.band{position:absolute;left:0;right:0;height:14px;background:var(--acc);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='14'%3E%3Cpath d='M0 13.5L9 2.5L18 13.5' fill='none' stroke='black' stroke-width='1.4'/%3E%3Cpath d='M4.5 14L9 8.5L13.5 14Z'/%3E%3Cpath d='M0 .6h18' stroke='black'/%3E%3C/svg%3E") left center/18px 14px repeat-x}
+.ico svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.sw{border-radius:50%;background-size:cover;background-position:center}
+.pill{background:rgba(29,26,23,.88);border:1px solid rgba(217,192,138,.55);border-radius:999px}
+</style></head><body>
+<img class="bg" src="bg-fab1.png">
+<div class="mark">Keringkam</div><div class="menu">Menu</div>
+<div id="w"></div>
+<div class="card"><i class="band" style="top:0"></i><i class="band" style="bottom:0;transform:scaleY(-1)"></i>
+ <div style="display:flex;justify-content:space-between"><span class="lab">Keringkam</span><span class="ser" style="font-style:italic;color:var(--acc)">No. 01</span></div>
+ <div class="ser" style="font-size:26px;margin-top:6px">Black gold-flower scarf</div>
+ <div class="ser" style="font-style:italic;opacity:.8">[Malay name of the piece]</div></div>
+<script>
+const T=['black-goldflower-scarf-22','maroon-gold-songket-12','teal-songket-28','lilac-beaded-scarf-18','plum-embroidered-scarf-01','maroon-gold-songket-14'].map(n=>`thumbs/${n}.photo.webp`);
+const N=['Black gold-flower scarf','Maroon and gold songket','Teal songket','Lilac beaded scarf','Plum embroidered scarf','Songket on the window rail'];
+const v=new URLSearchParams(location.search).get('v'); let h='';
+const back=`<div class="pill" style="position:absolute;left:12px;top:62px;padding:8px 14px;font-size:13px">← Room</div>`;
+const B=640; // just above the card
+if(v==='1'){ // swatch row: round cloth swatches, the current one big with a gold ring
+  h=back+`<div class="pill" style="position:absolute;left:50%;transform:translateX(-50%);top:${B-12}px;display:flex;align-items:center;gap:8px;padding:6px 10px">${T.map((t,i)=>`<div class="sw" style="background-image:url(${t});width:${i?34:48}px;height:${i?34:48}px;${i?'opacity:.85;border:1px solid rgba(217,192,138,.4)':'outline:2px solid var(--acc);outline-offset:2px'}"></div>`).join('')}</div>`;
+}
+if(v==='2'){ // a curved wheel of swatches, like a spool turning; arrows are gone, you spin it
+  const cx=195, cy=B+190, R=200;
+  h=back+T.map((t,i)=>{const k=i-0; const a=(-90+k*19)*Math.PI/180; const x=cx+R*Math.cos(a), y=cy+R*Math.sin(a); const s=i===0?62:44; return `<div class="sw" style="position:absolute;left:${x-s/2}px;top:${y-s/2}px;width:${s}px;height:${s}px;background-image:url(${t});border:2px solid ${i===0?'var(--acc)':'rgba(217,192,138,.35)'};box-shadow:0 6px 16px rgba(0,0,0,.5);opacity:${i===0?1:.8-i*.1}"></div>`}).join('')
+   + [5,4].map((i,j)=>{const a=(-90-(j+1)*19)*Math.PI/180;const x=cx+R*Math.cos(a), y=cy+R*Math.sin(a);return `<div class="sw" style="position:absolute;left:${x-22}px;top:${y-22}px;width:44px;height:44px;background-image:url(${T[i]});border:2px solid rgba(217,192,138,.35);opacity:${.7-j*.1}"></div>`}).join('')
+   + `<div class="lab" style="position:absolute;left:0;right:0;top:${B-96}px;text-align:center;text-shadow:0 1px 4px #000">01 / 06 · spin to change</div>`;
+}
+if(v==='3'){ // needle and thread: a gold thread with six knots, a needle at the one you are on
+  const x0=40,x1=350,y=B-14;
+  const pts=T.map((_,i)=>x0+i*(x1-x0)/5);
+  h=back+`<div class="pill" style="position:absolute;left:8px;right:8px;top:${y-74}px;height:104px;border-radius:16px"></div><svg style="position:absolute;left:0;top:${y-40}px" width="390" height="80"><path d="M10 40 Q60 ${'28'} 100 40 T190 40 T280 40 T380 40" fill="none" stroke="#d9c08a" stroke-width="1.6" stroke-dasharray="7 5" stroke-linecap="round" filter="drop-shadow(0 1px 2px #000)"/>
+   ${pts.map((x,i)=>`<circle cx="${x}" cy="40" r="${i?5:9}" fill="${i?'#3a2e22':'#d9c08a'}" stroke="#d9c08a" stroke-width="1.5"/>`).join('')}
+   <g transform="translate(${pts[0]} 40) rotate(-35)"><path d="M0 0 L0 -34" stroke="#e9e2d4" stroke-width="2.4" stroke-linecap="round"/><ellipse cx="0" cy="-30" rx="1.6" ry="3" fill="none" stroke="#3a2e22" stroke-width="1"/></g></svg>
+   <div style="position:absolute;left:0;right:0;top:${y-64}px;display:flex;justify-content:space-between;padding:0 20px;text-shadow:0 1px 4px #000"><span class="ser" style="font-style:italic;font-size:13px">‹ Window rail</span><span class="ser" style="font-style:italic;font-size:13px">Maroon songket ›</span></div>`;
+}
+if(v==='4'){ // the next and last cloths peek in from the sides: swipe or tap them
+  h=back+`<div style="position:absolute;left:-46px;top:230px;width:96px;height:340px;border-radius:6px;background:url(${T[5]}) center/cover;box-shadow:0 10px 30px rgba(0,0,0,.6);border:1px solid rgba(217,192,138,.5)"></div>
+   <div style="position:absolute;right:-46px;top:230px;width:96px;height:300px;border-radius:6px;background:url(${T[1]}) center/cover;box-shadow:0 10px 30px rgba(0,0,0,.6);border:1px solid rgba(217,192,138,.5)"></div>
+   <div class="pill ico" style="position:absolute;left:6px;top:380px;width:34px;height:34px;display:grid;place-items:center;color:var(--acc)"><svg width="16" height="16" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></div>
+   <div class="pill ico" style="position:absolute;right:6px;top:380px;width:34px;height:34px;display:grid;place-items:center;color:var(--acc)"><svg width="16" height="16" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg></div>
+   <div style="position:absolute;left:0;right:0;top:${B-4}px;display:flex;justify-content:center;gap:6px">${T.map((_,i)=>`<i style="width:${i?6:18}px;height:6px;border-radius:3px;background:${i?'rgba(217,192,138,.45)':'#d9c08a'}"></i>`).join('')}</div>`;
+}
+if(v==='5'){ // fabric tabs: the six cloths as sewn-on tabs sticking out of the card's top edge
+  h=back+`<div style="position:absolute;left:24px;right:24px;top:${B+18}px;display:flex;gap:4px;align-items:flex-end">${T.map((t,i)=>`<div style="flex:1;height:${i?28:44}px;border-radius:6px 6px 0 0;background:url(${t}) center/120px;border:1px solid rgba(217,192,138,${i?.4:.9});border-bottom:none;box-shadow:inset 0 0 0 99px rgba(0,0,0,${i?.35:0});${i?'':'transform:translateY(2px)'}"></div>`).join('')}</div>`;
+}
+document.getElementById('w').innerHTML=h;
+if(v==='5') document.querySelector('.card').style.borderTopLeftRadius='0';
+</script></body></html>
