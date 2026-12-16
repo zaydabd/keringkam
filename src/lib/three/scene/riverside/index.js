@@ -88,7 +88,7 @@ const FAR_LEAVES = { from: 170, step: 0.25, max: 2 };
 // ink's lines fade out by 26 m (style/toon.js fade), with room for the eye moving round the room.
 const INK_CLEAR = 40;
 
-export function createRiverside({ keepMirror = false, branchReach = Infinity, compactPlants = false, gradientMap, seed = 0, fog, haze = OUTSIDE_THEME.air.daylight, light = 1, key = 1, sun, mode, stage, flora = null, layout = null, grass = null }) {
+export function createRiverside({ leafGrow = 1, keepMirror = false, branchReach = Infinity, compactPlants = false, gradientMap, seed = 0, fog, haze = OUTSIDE_THEME.air.daylight, light = 1, key = 1, sun, mode, stage, flora = null, layout = null, grass = null }) {
   const group = new THREE.Group();
   const disposables = [];
   const S = SITE;
@@ -392,7 +392,7 @@ export function createRiverside({ keepMirror = false, branchReach = Infinity, co
     if (grow > 1) e.leaves = (e.leaves ?? 1) * grow;
   }
   const stylised = flora === 'stylised' ? buildFloraStylised(floraEntries, {
-    eye: WINDOW_EYE, layer: MIRROR_LAYER, chunk: FLORA_CHUNK, compact: compactPlants, branchReach,
+    eye: WINDOW_EYE, layer: MIRROR_LAYER, chunk: FLORA_CHUNK, leafGrow, compact: compactPlants, branchReach,
     // The pink trumpet trees are the full detailed tree at any distance, not the far blob crown (the
     // user, 2026-12-09: "putting the pink tree as normal trees ... dont reduce the detail"); the
     // river shows their lite copy, as for every near tree. Not the belt behind the house (never seen).

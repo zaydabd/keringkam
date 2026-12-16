@@ -16,7 +16,8 @@ import { plant as satinPothos } from './plants/satinPothos.js';
 import { plant as aglaonema } from './plants/aglaonema.js';
 import { plant as bougainvillea } from './plants/bougainvillea.js';
 import { plant as schismatoglottis } from './plants/schismatoglottis.js';
-import { BRANCH_PX, createTree } from './tree.js';
+import { BRANCH_PX, cardGrowth, createTree } from './tree.js';
+import { setFarFlecks } from './farTree.js';
 import { FOLIAGE_SUN } from './celFoliage.js';
 import { sliceInstances, toLeafInstances, trianglesOf } from './leafInstances.js';
 import { joinMeshes } from './joinMeshes.js';
@@ -211,7 +212,7 @@ const cellOfMesh = (o) => o.name.match(/\[(-?\d+),(-?\d+)\]$/)?.slice(1).map(Num
  * `branchReach` (m from `trees.from`, or `eye`): the copies further have no branches, their leaves
  * stay (the user, 2026-12-16: "priotize the brnaches only nearby.. and any far trees get cut").
  */
-export function buildFloraStylised(entries, { palette = null, branchReach = Infinity, compact = false, eye = null, layer, potColour = 'white', shadow = null, chunk = 0, nearAlways = null, trees = null, hidden = null } = {}) {
+export function buildFloraStylised(entries, { palette = null, branchReach = Infinity, compact = false, eye = null, layer, potColour = 'white', shadow = null, chunk = 0, nearAlways = null, trees = null, hidden = null, leafGrow = 1 } = {}) {
   const root = new THREE.Group();
   root.name = 'flora-stylised';
   if (shadow) labelShadow(root, shadow);
@@ -224,7 +225,7 @@ export function buildFloraStylised(entries, { palette = null, branchReach = Infi
     const lod = c.lod ?? (forced ? 'near' : eyeV && eyeV.distanceTo(new THREE.Vector3(...c.at)) > c.plant.switchAt ? 'far' : 'near'); // an entry's own `lod` wins
     const key = `${c.plant.id}|${seed}|${lod}|${c.leaves ?? 1}${variant ? `|${variant}` : ''}`;
     if (!models.has(key)) {
-      const result = c.plant.create({ seed, lod, leaves: c.leaves, variant }); // `leaves`: a factor on the leaf clumps' size, where the plant takes one
+      const result = c.plant.create({ seed, lod, leaves: c.leaves, variant, grow: leafGrow }); // `grow`: the untuned plants' leaf cards (pedada.js), the panel's lower details; `leaves`: a factor on the leaf clumps' size, where the plant takes one
       result.group.updateMatrixWorld(true);
       const box = new THREE.Box3().setFromObject(result.group);
       // With a mirror layer, a plant that has a lite version (fewer triangles, kuchingTree.js) shows
@@ -558,6 +559,7 @@ export function buildFloraStylised(entries, { palette = null, branchReach = Infi
     const amount = Math.round((1 - branches) * 100) / 100;
     const step = (v) => Math.round(v / DETAIL_STEP) * DETAIL_STEP;
     const t0 = performance.now();
+    setFarFlecks(cardGrowth(atFurthest)); // the far crowns' flecks as big as the furthest near trees' cards
     const span = furthest - fullUpTo;
     const levelOf = (d) => {
       if (d === -2) return step(bushes);

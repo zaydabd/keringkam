@@ -11,10 +11,21 @@ import { mulberry32, range } from '../../utils/rng.js';
 import { HASH3_GLSL } from '../../utils/noise.js';
 
 import { labelWind } from '../windLabel.js';
-/** Cel material for the far crown blobs: per-vertex normal → the same 3-tone ramp, times AO, with flecks. */
-function createBlobMaterial(tones) {
+/**
+ * The far crowns' fleck size against the design's (all of them, setFarFlecks): the Graphics panel's
+ * tree falloff sets it to the near trees' card growth at its far end (tree.js cardGrowth), so on the
+ * lower details the far crowns are no finer than the near trees in front (the user, 2026-12-16:
+ * "all the trees in this area and beyond dont need fine leaves").
+ */
+const FLECK_GROW = { value: 1 };
+export const setFarFlecks = (grow) => { FLECK_GROW.value = grow; };
+/**
+ * Cel material for the far crown blobs: per-vertex normal → the same 3-tone ramp, times AO, with
+ * flecks. `leaves`: the copy's leaf clump factor (kuchingTree.js), which the flecks grow with as the near cards do.
+ */
+function createBlobMaterial(tones, leaves = 1) {
   return labelWind(new THREE.ShaderMaterial({
-    uniforms: toneUniforms(tones),
+    uniforms: { ...toneUniforms(tones), fleckLeaves: { value: leaves }, fleckGrow: FLECK_GROW },
     vertexShader: /* glsl */ `
       attribute float ao;
       varying vec3 vNormal;
@@ -28,6 +39,8 @@ function createBlobMaterial(tones) {
       }`,
     fragmentShader: /* glsl */ `
       uniform vec3 sunDir;
+      uniform float fleckLeaves;
+      uniform float fleckGrow;
       ${CEL_RAMP_GLSL}
       varying vec3 vNormal;
       varying vec3 vWorld;
@@ -40,7 +53,8 @@ function createBlobMaterial(tones) {
         // Two grids at odd angles, averaged, so the cells read as irregular patches, not squares.
         const mat3 A = mat3(0.80, 0.36, -0.48, -0.48, 0.86, -0.16, 0.36, 0.36, 0.86);
         const mat3 B = mat3(0.36, -0.80, 0.48, 0.86, 0.48, 0.16, -0.36, 0.36, 0.86);
-        float fleck = 0.6 * hash(floor(A * vWorld / 0.38)) + 0.4 * hash(floor(B * vWorld / 0.29) + 7.0) - 0.5;
+        vec3 p = vWorld / (fleckLeaves * fleckGrow);
+        float fleck = 0.6 * hash(floor(A * p / 0.38)) + 0.4 * hash(floor(B * p / 0.29) + 7.0) - 0.5;
         float shade = max(dot(normalize(vNormal), L), 0.0) * vAo + fleck * 0.38;
         gl_FragColor = vec4(celRamp(shade), 1.0);
         #include <colorspace_fragment>
@@ -48,7 +62,7 @@ function createBlobMaterial(tones) {
   }), 'crown');
 }
 
-export function createFar(seed, species) {
+export function createFar(seed, species, leaves = 1) {
   // The same growth as near (tree.js), so the limbs match; no extra flare rings.
   const all = growBranches(mulberry32(seed), species);
   const centres = clumpCentres(all, species);
@@ -128,7 +142,7 @@ export function createFar(seed, species) {
   blobGeometry.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
   blobGeometry.setAttribute('ao', new THREE.Float32BufferAttribute(aos, 1));
   blobGeometry.computeBoundingSphere();
-  const blobMaterial = createBlobMaterial(F.tones);
+  const blobMaterial = createBlobMaterial(F.tones, leaves);
   const blobMesh = new THREE.Mesh(blobGeometry, blobMaterial);
   blobMesh.name = 'crown';
   group.add(blobMesh);

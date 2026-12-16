@@ -45,6 +45,7 @@ import { createHouse } from './house/index.js';
 import { createMeter } from './post/meter.js';
 import { createExposure } from './settings/exposure.js';
 import { OUTLINES, SHADOWS, TEXTURES, TREE_REACH, normalise, treeDetailOf } from './settings/quality.js';
+import { cardGrowth } from '../vegetation/tree.js';
 import { createPerfRun } from './shared/perf.js';
 import { createMetrics } from './shared/metrics.js';
 import { INTERIOR_THEME, OUTSIDE_THEME, CLAY_LOOK } from './themes/index.js';
@@ -235,7 +236,8 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
   // Outside: the Sarawak River at Kuching (riverside/index.js). ?off=outside hides it (the windows
   // then show plain daylight). ?debug=flat and ?debug=silhouette also apply to it.
   const outsideAt = performance.now();
-  const landscape = own(createRiverside({ keepMirror: Q.reflection === 'kept', compactPlants: Q.compactPlants === 'on', branchReach: Q.branchReach >= TREE_REACH ? Infinity : Q.branchReach, gradientMap, seed, fog: scene.fog, haze: AIR.daylight, light: LIGHT, key: AIR.key, sun: sun.userData.toSun, mode: clay ? 'clay' : debug === 'flat' || debug === 'silhouette' ? debug : undefined, stage, flora, layout: params.get('layout'), grass: params.get('grass') }));
+  // The plants outside the tree falloff (the pedadas) with leaf cards as coarse as the furthest Kuching trees' (the square: their clumps are bigger too).
+  const landscape = own(createRiverside({ leafGrow: cardGrowth(treeDetailOf(Q.treeFurthest)) ** 2, keepMirror: Q.reflection === 'kept', compactPlants: Q.compactPlants === 'on', branchReach: Q.branchReach >= TREE_REACH ? Infinity : Q.branchReach, gradientMap, seed, fog: scene.fog, haze: AIR.daylight, light: LIGHT, key: AIR.key, sun: sun.userData.toSun, mode: clay ? 'clay' : debug === 'flat' || debug === 'silhouette' ? debug : undefined, stage, flora, layout: params.get('layout'), grass: params.get('grass') }));
   const outsideMs = performance.now() - outsideAt;
   if (clay) scene.fog = null; // no haze
   landscape.group.visible = !off.has('outside');

@@ -32,7 +32,7 @@ export const plant = {
     // size whatever their clumps, so they are the finer ones (the user: the trees behind looked "so detailed").
     const cardLeaves = !lite && detail !== undefined && detail < 1 && (leaves < 1 || front) ? 1 : leaves;
     const species = leaves === 1 ? base : { ...base, foliage: { ...F, radius: F.radius * leaves, card: F.card * cardLeaves } };
-    const tree = lod === 'far' ? createFar(seed, base) : createTree({ seed, kind: name, species, lite, detail, branchPx });
+    const tree = lod === 'far' ? createFar(seed, base, leaves) : createTree({ seed, kind: name, species, lite, detail, branchPx });
     tree.group.name = `${name} (${lod})`;
     tree.stats.kind = name;
     tree.stats.lod = lod;

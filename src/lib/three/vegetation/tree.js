@@ -590,6 +590,11 @@ const LOWEST = { cards: 12, card: 2, sides: 0.5 }; // at detail -1, against the 
 // and `lowest` times that at -1 (LITE.card and LOWEST.card in the river), so the low trees are not
 // a few big blots (the user: "it looks too bulk on low poly"). Design choices.
 const LOW_CARDS = { inset: 1, least: 0.25, card: 1.4, lowest: 1.3 };
+/** The near (not lite) tree's card size at `detail` (-1..1) against full detail, as createTree grows it. */
+export const cardGrowth = (detail) => {
+  const t = Math.max(-1, Math.min(1, detail));
+  return t >= 0 ? 1 + (LOW_CARDS.card - 1) * (1 - t) : LOW_CARDS.card * (1 + (LOW_CARDS.lowest - 1) * -t);
+};
 export function createTree({ seed = 1, kind = 'birch', species: given = TREE_SPECIES[kind], lite = false, detail = lite ? 0 : 1, branchPx = null } = {}) {
   const t = Math.min(1, Math.max(-1, detail));
   const u = Math.max(0, -t); // how far below the lite tree

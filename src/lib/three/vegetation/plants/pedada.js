@@ -115,8 +115,16 @@ function trisOf(geometry) {
   return (geometry.index ? geometry.index.count : geometry.attributes.position.count) / 3;
 }
 
-function createNear(seed, lite = false) {
-  const tree = createTree({ seed, kind: 'pedada', species: PEDADA_SPECIES, lite });
+/**
+ * The species with its leaf cards `grow` times bigger: fewer of them (tree.js makes the card count
+ * from the crown's area over a card's), for the Graphics panel's lower tree details (stylised.js
+ * `leafGrow`): the pedadas stand 200-300 m off, where 0.22 m cards are finer than the Kuching trees
+ * in front (the user, 2026-12-16: "all the trees in this area and beyond dont need fine leaves").
+ */
+const grownSpecies = (grow) => (grow === 1 ? PEDADA_SPECIES : { ...PEDADA_SPECIES, foliage: { ...PEDADA_SPECIES.foliage, card: PEDADA_SPECIES.foliage.card * grow } });
+
+function createNear(seed, lite = false, grow = 1) {
+  const tree = createTree({ seed, kind: 'pedada', species: grownSpecies(grow), lite });
   const stems = tree.group.getObjectByName('branches');
   const writer = createMeshWriter({ wind: true }); // the roots keep still (no branch), but the merge needs the tree's attributes
   const rootTris = addRoots(writer, seed, lite ? { count: 35, radial: 3, sections: 2, branched: false } : { count: 70, radial: 6, sections: 4, branched: true });
@@ -156,7 +164,7 @@ function thinCards(geometry, keep, grow) {
   });
   out.setIndex(index);
   out.computeBoundingSphere();
-  out.boundingSphere.radius += PEDADA_SPECIES.foliage.card * grow * 1.7;
+  out.boundingSphere.radius += PEDADA_SPECIES.foliage.card * grow * 1.7 * 4; // (4: room for the panel's leafGrow)
   return out;
 }
 
@@ -164,7 +172,7 @@ function thinCards(geometry, keep, grow) {
 const FAR_KEEP = 6;
 const FAR_GROW = 2.2;
 
-function createFar(seed) {
+function createFar(seed, grow = 1) {
   // Trunk and main limbs: the first two levels grow identically to near's (same seed, same
   // sections), so only the radial detail drops.
   const L = PEDADA_SPECIES.levels;
@@ -183,7 +191,7 @@ function createFar(seed) {
   lowLeaves.material.dispose();
 
   // Crown: the near crown's own leaf cards, thinned. Its material (and leaf mask) is reused.
-  const full = createTree({ seed, kind: 'pedada', species: PEDADA_SPECIES });
+  const full = createTree({ seed, kind: 'pedada', species: grownSpecies(grow) });
   const fullLeaves = full.group.getObjectByName('leaves');
   const leafGeometry = thinCards(fullLeaves.geometry, FAR_KEEP, FAR_GROW);
   const leafMaterial = fullLeaves.material;
@@ -227,7 +235,7 @@ export const plant = {
   label: 'Pedada (mangrove)',
   // `lite`: the near tree with fewer triangles (tree.js LITE, half the roots), for the river's reflection.
   lite: true,
-  create: ({ seed = 1, lod = 'near', lite = false } = {}) => (lod === 'far' ? createFar(seed) : createNear(seed, lite)),
+  create: ({ seed = 1, lod = 'near', lite = false, grow = 1 } = {}) => (lod === 'far' ? createFar(seed, grow) : createNear(seed, lite, grow)),
   switchAt: 60, // guess; tune
   target: [0, 6, 0],
   distance: 35,
