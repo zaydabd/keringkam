@@ -20,7 +20,7 @@ export const plant = {
   // `branchPx`: the branches by their size on screen (tree.js BRANCH_PX, the panel's Branch detail).
   lite: true,
   branchPx: true,
-  create: ({ seed = 1, lod = 'near', leaves = 1, variant, lite = false, detail, branchPx } = {}) => {
+  create: ({ seed = 1, lod = 'near', leaves = 1, variant, lite = false, detail, branchPx, front = false } = {}) => {
     const name = variant && TREE_STUDIES[variant] ? variant : DESIGN_BY_SEED[(seed - 1) % DESIGN_BY_SEED.length];
     const base = TREE_STUDIES[name];
     const F = base.foliage;
@@ -28,7 +28,9 @@ export const plant = {
     // round the stairs behind the stair trees) keep the design's card size: fewer cards, not finer
     // ones than the trees in front (the user, 2026-12-16: "i see the triangles at the back more
     // detailed than at the front switch it").
-    const cardLeaves = !lite && detail !== undefined && detail < 1 && leaves < 1 ? 1 : leaves;
+    // `front` (the kept trees by the stairs and our verge, in front of the rest): the design's card
+    // size whatever their clumps, so they are the finer ones (the user: the trees behind looked "so detailed").
+    const cardLeaves = !lite && detail !== undefined && detail < 1 && (leaves < 1 || front) ? 1 : leaves;
     const species = leaves === 1 ? base : { ...base, foliage: { ...F, radius: F.radius * leaves, card: F.card * cardLeaves } };
     const tree = lod === 'far' ? createFar(seed, base) : createTree({ seed, kind: name, species, lite, detail, branchPx });
     tree.group.name = `${name} (${lod})`;

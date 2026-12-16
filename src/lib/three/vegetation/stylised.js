@@ -233,7 +233,7 @@ export function buildFloraStylised(entries, { palette = null, branchReach = Infi
       const lite = layer != null && c.plant.lite ? c.plant.create({ seed, lod, leaves: c.leaves, variant, lite: true }) : null;
       // `make(detail)`: the same model at a lower detail (setTrees), for the tuned trees.
       const tuned = !!trees && [...trees.ids, ...(trees.bushes ?? [])].includes(c.plant.id) && !!c.plant.lite && lod === 'near';
-      const make = tuned ? (detail, branchPx) => c.plant.create({ seed, lod, leaves: c.leaves, variant, detail, branchPx }) : null;
+      const make = tuned ? (detail, branchPx, front) => c.plant.create({ seed, lod, leaves: c.leaves, variant, detail, branchPx, front }) : null;
       // `px`: its branches can also go by their size on screen (setTrees `branches`; kuchingTree.js).
       models.set(key, { result, lite, make, px: tuned && !!c.plant.branchPx, top: box.max.y, spread: Math.max(box.max.x - box.min.x, box.max.z - box.min.z) / 2, list: [] });
     }
@@ -572,7 +572,8 @@ export function buildFloraStylised(entries, { palette = null, branchReach = Infi
     for (const t of treeMeshes) {
       const key = t.mesh.name.split(' ')[0];
       // Each copy's model: `${detail}|${band}` (band empty: its branches as modelled).
-      const levels = t.dists.map((d, i) => `${levelOf(d).toFixed(1)}|${amount > 0 && t.bands ? `${t.bands[i]}~${amount}` : ''}`);
+      // The kept trees (d -1: by the stairs, our verge, in front) are made as `front` ones (finer leaves: kuchingTree.js).
+      const levels = t.dists.map((d, i) => `${levelOf(d).toFixed(1)}|${amount > 0 && t.bands ? `${t.bands[i]}~${amount}` : ''}${d === -1 ? '|front' : ''}`);
       // A level other than the full model's needs a model of its own; so does the full model's, emptied after the first bake.
       const own = (s) => s !== '1.0|' || t.model.dropped;
       for (const s of levels) if (own(s)) used.add(`${key}@${s}`);
@@ -583,9 +584,9 @@ export function buildFloraStylised(entries, { palette = null, branchReach = Infi
           if (own(s)) {
             const k = `${key}@${s}`;
             if (!levelModels.has(k)) {
-              const [l, b] = s.split('|');
+              const [l, b, f] = s.split('|');
               const band = b && Number(b.split('~')[0]);
-              const made = t.model.make(Number(l), band ? { perM: BRANCH_PX.perMAt1m / Number(band), amount } : null);
+              const made = t.model.make(Number(l), band ? { perM: BRANCH_PX.perMAt1m / Number(band), amount } : null, f === 'front');
               made.group.updateMatrixWorld(true);
               levelModels.set(k, made);
             }
