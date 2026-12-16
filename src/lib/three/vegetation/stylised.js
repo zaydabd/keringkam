@@ -241,6 +241,8 @@ export function buildFloraStylised(entries, { palette = null, branchReach = Infi
     // The tree detail's group (setTrees): a bush, a kept tree, or one by its distance.
     if (trees) c.detailGroup = trees.bushes?.includes(c.plant.id) ? 'bush' : trees.keep?.(c) ? 'kept' : 'far';
     models.get(key).list.push(c);
+    // Each copy for the research scripts' maps (research/uhd620/topdown.mjs).
+    (root.userData.copies ??= []).push({ id: c.plant.id, key, group: c.group, at: c.at, width: c.width, detailGroup: c.detailGroup ?? null });
   }
 
   const disposables = [];
