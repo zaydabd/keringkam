@@ -584,7 +584,7 @@ export function buildFloraStylised(entries, { palette = null, branchReach = Infi
       const key = t.mesh.name.split(' ')[0];
       // Each copy's model: `${detail}|${band}` (band empty: its branches as modelled).
       // The kept trees (d -1: by the stairs, our verge, in front) are made as `front` ones (finer leaves: kuchingTree.js).
-      const front = (d, l) => low && (d === -1 || d === ZONE_CODE.best || d === ZONE_CODE.hero);
+      const front = (d) => d === -1 || d === ZONE_CODE.hero || (low && d === ZONE_CODE.best); // the kept trees, the hero: finer leaves on every preset
       const levels = t.dists.map((d, i) => { const l = levelOf(d); return `${l.toFixed(1)}|${amount > 0 && t.bands ? `${t.bands[i]}~${amount}` : ''}${front(d, l) ? '|front' : ''}`; });
       // A level other than the full model's needs a model of its own; so does the full model's, emptied after the first bake.
       const own = (s) => s !== '1.0|' || t.model.dropped;
