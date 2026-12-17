@@ -4,8 +4,9 @@ const argv = process.argv.slice(2);
 const args = Object.fromEntries(argv.filter((a) => a.startsWith('--')).map((a) => { const i = a.indexOf('='); return [a.slice(2, i), a.slice(i + 1)]; }));
 const out = argv.find((a) => !a.startsWith('--'));
 const browser = await chromium.launch({ channel: 'chrome', headless: true, args: ['--ignore-gpu-blocklist', '--use-angle=d3d11', '--disable-background-timer-throttling', '--disable-renderer-backgrounding'] });
-const page = await browser.newPage({ viewport: { width: 1240, height: 894 } });
+const page = await browser.newPage({ viewport: { width: Number(args.w ?? 1240), height: Number(args.h ?? 894) }, deviceScaleFactor: Number(args.dpr ?? 1) });
 if (process.env.LS) await page.addInitScript((v) => localStorage.setItem('keringkam.graphics', v), process.env.LS); // graphics settings (ls.mjs)
+if (process.env.LOOK) await page.addInitScript((v) => { const o = JSON.parse(localStorage.getItem('keringkam.look') ?? '{}'); localStorage.setItem('keringkam.look', JSON.stringify({ ...o, ...JSON.parse(v) })); }, process.env.LOOK); // Look settings to merge, e.g. {"hour":17}
 const errors = [];
 page.on('pageerror', (e) => errors.push(e.message));
 page.on('console', (m) => m.type() === 'error' && !/404/.test(m.text()) && errors.push(m.text()));

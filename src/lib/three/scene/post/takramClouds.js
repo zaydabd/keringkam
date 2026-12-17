@@ -31,6 +31,7 @@ export const TAKRAM_CLOUDS = {
   // the rays: per km of shade (takram's shadow length is in km), the most darkening, the most glow
   // (times the sun's colour); the glow's lobes toward the sun: tight g, wide g, the wide one's
   // share; m: no rays on things nearer than x, all of them past y
+  cloudsFrom: [40, 80], // m: the clouds laid on nothing nearer than the first (the room, the garden, its vines), in full past the second (the far bank stays as it was)
   rays: { perKm: 0.6, dark: 0.35, glow: 0.8, lobes: [0.85, 0.5, 0.35], far: [300, 2000] },
   // Kept clouds (the Clouds setting's "Kept while still", the Lightest preset): once the view holds
   // still, takram works for `settle` frames (its quarter-size march fills in over its jittered
@@ -78,7 +79,10 @@ const OVER = {
       return pow(1.0 - g, 3.0) / pow(1.0 + g * g - 2.0 * g * mu, 1.5);
     }
     void main() {
-      vec4 c = texture2D(tClouds, vUv);
+      // No clouds over near things (OUT's g): takram works them out at a quarter size and blends
+      // over frames, so round the thin swaying vines in the window the sky's clouds bled over the
+      // leaves, a white ghost (the user, 2026-12-17: "it's ghosting straight away").
+      vec4 c = texture2D(tClouds, vUv) * texture2D(tOut, vUv).g;
       float keep = 1.0;
       vec3 add = vec3(0.0);
       if (hasShadowLength) {
@@ -112,10 +116,11 @@ const OUT = {
     uniform sampler2D tDepth;
     uniform vec2 nearFar;
     uniform vec2 far; // m: shorter than x none, longer than y all
+    uniform vec2 cloudsFrom; // m: the clouds on nothing nearer than x, in full past y
     varying vec2 vUv;
     void main() {
       float z = -perspectiveDepthToViewZ(texture2D(tDepth, vUv).r, nearFar.x, nearFar.y);
-      gl_FragColor = vec4(smoothstep(far.x, far.y, z), 0.0, 0.0, 1.0);
+      gl_FragColor = vec4(smoothstep(far.x, far.y, z), smoothstep(cloudsFrom.x, cloudsFrom.y, z), 0.0, 1.0);
     }`,
 };
 
@@ -222,7 +227,7 @@ export function createTakramClouds(renderer, composer, camera, sun, view = null,
   const over = new FullScreenQuad(overMaterial);
   const outMaterial = new THREE.ShaderMaterial({
     ...OUT,
-    uniforms: { tDepth: { value: null }, nearFar: { value: new THREE.Vector2() }, far: { value: new THREE.Vector2(...T.rays.far) } },
+    uniforms: { tDepth: { value: null }, nearFar: { value: new THREE.Vector2() }, far: { value: new THREE.Vector2(...T.rays.far) }, cloudsFrom: { value: new THREE.Vector2(...T.cloudsFrom) } },
     depthTest: false,
     depthWrite: false,
   });
