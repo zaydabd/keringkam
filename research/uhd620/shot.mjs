@@ -12,7 +12,7 @@ page.on('pageerror', (e) => errors.push(e.message));
 page.on('console', (m) => m.type() === 'error' && !/404/.test(m.text()) && errors.push(m.text()));
 await page.goto(`${args.url ?? 'http://localhost:5174'}/?debug=1${args.t === 'live' ? '' : `&t=${args.t ?? 10}`}&${args.q ?? 'quality=lightest'}`, { waitUntil: 'domcontentloaded' });
 await page.waitForFunction(() => window.__interior && !document.querySelector('.veil'), null, { timeout: 600000, polling: 500 });
-await page.evaluate((s) => window.__interior.setShot(s, true), args.shot ?? 'window');
+if (args.click) await page.getByRole('button', { name: 'Look out of the window' }).click(); else await page.evaluate((s) => window.__interior.setShot(s, true), args.shot ?? 'window');
 await page.waitForTimeout(Number(args.wait ?? 6000));
 await page.screenshot({ path: out });
 console.log(out, 'errors', JSON.stringify(errors));
