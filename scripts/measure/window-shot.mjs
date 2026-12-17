@@ -1,11 +1,11 @@
-// The window shot with post, a preset or query: node research/uhd620/shot.mjs out.png [--q=quality=lightest] [--url=http://localhost:5174] [--wait=6000] [--t=10]
+// The window shot with post, a preset or query: node scripts/measure/window-shot.mjs out.png [--q=quality=lightest] [--url=http://localhost:5174] [--wait=6000] [--t=10]
 import { chromium } from 'playwright-core';
 const argv = process.argv.slice(2);
 const args = Object.fromEntries(argv.filter((a) => a.startsWith('--')).map((a) => { const i = a.indexOf('='); return [a.slice(2, i), a.slice(i + 1)]; }));
 const out = argv.find((a) => !a.startsWith('--'));
 const browser = await chromium.launch({ channel: 'chrome', headless: true, args: ['--ignore-gpu-blocklist', '--use-angle=d3d11', '--disable-background-timer-throttling', '--disable-renderer-backgrounding'] });
 const page = await browser.newPage({ viewport: { width: Number(args.w ?? 1240), height: Number(args.h ?? 894) }, deviceScaleFactor: Number(args.dpr ?? 1) });
-if (process.env.LS) await page.addInitScript((v) => localStorage.setItem('keringkam.graphics', v), process.env.LS); // graphics settings (ls.mjs)
+if (process.env.LS) await page.addInitScript((v) => localStorage.setItem('keringkam.graphics', v), process.env.LS); // graphics settings (settings.mjs)
 if (process.env.LOOK) await page.addInitScript((v) => { const o = JSON.parse(localStorage.getItem('keringkam.look') ?? '{}'); localStorage.setItem('keringkam.look', JSON.stringify({ ...o, ...JSON.parse(v) })); }, process.env.LOOK); // Look settings to merge, e.g. {"hour":17}
 const errors = [];
 page.on('pageerror', (e) => errors.push(e.message));

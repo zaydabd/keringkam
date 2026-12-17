@@ -5,7 +5,7 @@ const args = Object.fromEntries(argv.filter((a) => a.startsWith('--')).map((a) =
 const prefix = argv.find((a) => !a.startsWith('--'));
 const browser = await chromium.launch({ channel: 'chrome', headless: true, args: ['--ignore-gpu-blocklist', '--use-angle=d3d11', '--disable-background-timer-throttling', '--disable-renderer-backgrounding'] });
 const page = await browser.newPage({ viewport: { width: 1240, height: 894 } });
-if (process.env.LS) await page.addInitScript((v) => localStorage.setItem('keringkam.graphics', v), process.env.LS); // graphics settings (ls.mjs)
+if (process.env.LS) await page.addInitScript((v) => localStorage.setItem('keringkam.graphics', v), process.env.LS); // graphics settings (scripts/measure/settings.mjs)
 page.on('pageerror', (e) => console.log('pageerror', e.message));
 await page.goto(`${args.url ?? 'http://localhost:5174'}/?debug=1&t=10&${args.q ?? 'quality=lightest'}`, { waitUntil: 'domcontentloaded' });
 await page.waitForFunction(() => window.__interior && !document.querySelector('.veil'), null, { timeout: 600000, polling: 500 });

@@ -561,7 +561,7 @@ export function writeBranches(writer, branches, species, { radial } = {}) {
  * (count = density·4πr²/card²). About half the full tree's triangles go into a third (2026-12-08).
  *
  * `detail` (0..1, default 1; `lite` is 0): the steps between the full tree (1) and the lite one (0),
- * for the Graphics panel's tree falloff (vegetation/stylised.js setTrees): the sides round each limb
+ * for the Graphics panel's tree groups (vegetation/stylised.js setTrees): the sides round each limb
  * and the leaf cards' size go in a straight line between the two; the limbs lose their extra rings
  * below DETAIL_STEPS.rings, every other ring below DETAIL_STEPS.halfRings and their twigs below
  * DETAIL_STEPS.twigs (design choice, 2026-12-09). Below 0, down to -1, lower than the lite tree
@@ -589,8 +589,8 @@ const LOWEST = { cards: 12, card: 2, sides: 0.5 }; // at detail -1, against the 
 // the river's `lite` copy) the cards grow less as the detail drops, to `card` times at detail 0
 // and `lowest` times that at -1 (LITE.card and LOWEST.card in the river), so the low trees are not
 // a few big blots (the user: "it looks too bulk on low poly"). Design choices. All of this only with
-// createTree `low` (the Graphics panel's Tree groups, on the low presets): without it the lower
-// details are as before, so the normal presets look as they did (the user, 2026-12-16).
+// createTree `low` (scene/index.js lowTrees: on when the back group goes to the river's copy or
+// lower, Lightest and Low); at full detail none of it changes anything.
 const GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5));
 // The leaf shell at the most Leaf tightness (createTree `tight` 1), of the clump's radius: was 0.82-1. A design choice.
 const SHELL_TIGHT = { lo: 0.66, hi: 0.88 };
@@ -603,7 +603,7 @@ export const cardGrowth = (detail) => {
 export function createTree({ seed = 1, kind = 'birch', species: given = TREE_SPECIES[kind], lite = false, detail = lite ? 0 : 1, branchPx = null, low = false, tight = 0 } = {}) {
   const t = Math.min(1, Math.max(-1, detail));
   const u = Math.max(0, -t); // how far below the lite tree
-  const newCards = low && !lite; // the low presets' cards (LOW_CARDS), in the view only
+  const newCards = low && !lite; // the lower details' cards (LOW_CARDS), in the view only
   const liteCard = newCards ? LOW_CARDS.card : LITE.card;
   const lowestCard = newCards ? LOW_CARDS.lowest : LOWEST.card;
   const cardGrow = t >= 0 ? 1 + (liteCard - 1) * (1 - t) : liteCard * (1 + (lowestCard - 1) * u);

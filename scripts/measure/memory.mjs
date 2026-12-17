@@ -1,5 +1,5 @@
 // What fills the page's memory: geometry arrays by mesh kind (CPU copies), textures, and the JS heap.
-// node research/memory/mem.mjs <out.json> [--url=http://localhost:5174]
+// node scripts/measure/memory.mjs <out.json> [--url=http://localhost:5174]
 import { chromium } from 'playwright-core';
 import fs from 'node:fs';
 const argv = process.argv.slice(2);

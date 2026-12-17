@@ -1,0 +1,23 @@
+# Measuring scripts
+
+The scripts we use again and again to check a change. Each drives this PC's own Chrome
+(`playwright-core`, no browser download) against the dev server, which must be running
+(`npm run dev`; pass `--url=http://localhost:<port>` if it is not on 5174).
+
+| Script | What it gives | Example |
+|---|---|---|
+| `window-shot.mjs` | The window shot with every pass, the clock stopped, for before/after pictures. Takes `--q=` (any query, such as `quality=high`), `--w --h --dpr --t --wait`. | `node scripts/measure/window-shot.mjs out.png --q=quality=high` |
+| `visitor-shot.mjs` | The window view as a visitor gets it: no `?debug`, so the wind runs. Use it to check for outlines that stand still while leaves sway. | `node scripts/measure/visitor-shot.mjs out.png --q=quality=high` |
+| `diff.mjs` | The share of pixels that differ between two same-size PNGs, and a picture of where (red). About 1.5% is noise. | `node scripts/measure/diff.mjs a.png b.png diff.png` |
+| `triangles.mjs` | Triangles drawn in one frame at the window, by pass and by plant mesh. Writes JSON. | `node scripts/measure/triangles.mjs out.json --q=quality=medium` |
+| `gpu-times.cjs` | GPU time of each pass (seat shot, the move, window shot). Use `--gl=default` for the real GPU. | `node scripts/measure/gpu-times.cjs out.json --gl=default --url=http://localhost:5174 --q=quality=high` |
+| `memory.mjs` | What fills the page's memory: geometry by mesh kind, textures, JS heap. | `node scripts/measure/memory.mjs out.json` |
+| `heap-snapshot.mjs` | A saved heap snapshot's buffers grouped by what holds them. | `node scripts/measure/heap-snapshot.mjs page.heapsnapshot` |
+| `settings.mjs` | A preset's graphics settings with changes, as JSON for `LS=...`. | `LS=$(PRESET=high node scripts/measure/settings.mjs ao=full) node scripts/measure/window-shot.mjs out.png` |
+
+Rules learned (PERFORMANCE.md has the full list):
+- `?debug=1` (window-shot, triangles) turns the wind off. Check ghosting with `visitor-shot.mjs`.
+- Trust a pass's median, not the frame total: the GPU timer's total jumps 1 to 2 ms at random.
+
+`scripts/shot.mjs` (`npm run shot`) is the general screenshot from any eye or shot.
+The one-off scripts written for a single question stay with their findings in `research/`.

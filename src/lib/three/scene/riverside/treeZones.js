@@ -210,3 +210,20 @@ export const TREE_ZONES = [
 
 /** A plant copy's (vegetation/stylised.js copiesOf) detail group, or null. */
 export const zoneOf = (c) => TREE_ZONES.find(([id, x, z]) => id === c.plant.id && Math.abs(c.at[0] - x) < 0.05 && Math.abs(c.at[2] - z) < 0.05)?.[3] ?? null;
+/**
+ * Every tuned tree's group (vegetation/stylised.js setTrees), so the groups are the only rule (the
+ * tidy-up, 2026-12-18): its own on the map; else `kept` (the stair and verge trees) the hero's, a bush
+ * the best group's, and any other the group of the nearest copy on the map.
+ */
+export function groupOf(c, { kept = false, bush = false } = {}) {
+  const own = zoneOf(c);
+  if (own) return own;
+  if (kept) return 'hero';
+  if (bush) return 'best';
+  let best = null, d = Infinity;
+  for (const [, x, z, zone] of TREE_ZONES) {
+    const e = Math.hypot(c.at[0] - x, c.at[2] - z);
+    if (e < d) { d = e; best = zone; }
+  }
+  return best;
+}

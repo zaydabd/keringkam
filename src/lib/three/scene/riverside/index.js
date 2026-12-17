@@ -43,9 +43,8 @@ import { BRIDGE, bridgePoint, bridgeClash, underBridge } from './bridgePlace.js'
 import { buildLayoutPlaceholders } from './landscapePlan.js';
 import { farBankPlanEntries, farBankPlanFlora, plannedOut } from './farBankPlan.js';
 import { buildFloraStylised } from '../../vegetation/stylised.js';
-import { isRemoved } from './removedPlants.js';
-import { zoneOf } from './treeZones.js';
-import { HIDDEN_PLANTS } from './hiddenPlants.js';
+import { isGone, HIDDEN_FROM_VIEW } from './unseenPlants.js';
+import { groupOf } from './treeZones.js';
 import { DESIGN_BY_SEED } from '../../vegetation/plants/kuchingTree.js';
 import { buildNearWaterfront } from './waterfront.js';
 import { planAssembly, compileAssembly } from './assembly.js';
@@ -90,8 +89,9 @@ const FAR_LEAVES = { from: 170, step: 0.25, max: 2 };
 // ink's lines fade out by 26 m (style/toon.js fade), with room for the eye moving round the room.
 const INK_CLEAR = 40;
 
-// `low`: the low presets' tree rules (quality.js treeGroups): the deleted plants, the detail groups, the leaf cards.
-export function createRiverside({ leafTight = 0, low = false, leafGrow = 1, keepMirror = false, branchReach = Infinity, compactPlants = false, gradientMap, seed = 0, fog, haze = OUTSIDE_THEME.air.daylight, light = 1, key = 1, sun, mode, stage, flora = null, layout = null, grass = null }) {
+// `low`: the lower details' leaf cards (tree.js LOW_CARDS; scene/index.js lowTrees). `unseen`: quality.js
+// hiddenTrees; 'all' leaves the plants never seen from the house out of the whole scene (unseenPlants.js).
+export function createRiverside({ leafTight = 0, low = false, unseen = 'off', leafGrow = 1, keepMirror = false, branchReach = Infinity, compactPlants = false, gradientMap, seed = 0, fog, haze = OUTSIDE_THEME.air.daylight, light = 1, key = 1, sun, mode, stage, flora = null, layout = null, grass = null }) {
   const group = new THREE.Group();
   const disposables = [];
   const S = SITE;
@@ -395,19 +395,20 @@ export function createRiverside({ leafTight = 0, low = false, leafGrow = 1, keep
     if (grow > 1) e.leaves = (e.leaves ?? 1) * grow;
   }
   const stylised = flora === 'stylised' ? buildFloraStylised(floraEntries, {
-    eye: WINDOW_EYE, layer: MIRROR_LAYER, chunk: FLORA_CHUNK, leafGrow, leafTight, low, removed: low ? isRemoved : null, compact: compactPlants, branchReach,
+    eye: WINDOW_EYE, layer: MIRROR_LAYER, chunk: FLORA_CHUNK, leafGrow, leafTight, low, removed: unseen === 'all' ? isGone : null, compact: compactPlants, branchReach,
     // The pink trumpet trees are the full detailed tree at any distance, not the far blob crown (the
     // user, 2026-12-09: "putting the pink tree as normal trees ... dont reduce the detail"); the
     // river shows their lite copy, as for every near tree. Not the belt behind the house (never seen).
     // Their crowns like the rain trees' (treeStudies.js tabebuiaDense), so the pink holds far off.
     nearAlways: (c, seed) => c.plant.id === 'kuchingTree' && DESIGN_BY_SEED[(seed - 1) % DESIGN_BY_SEED.length] === 'tabebuia' && !/behind the house/.test(c.group) && { variant: 'tabebuiaDense' },
-    // The Graphics panel's tree detail (setTrees): detail by distance from the window; the trees
-    // by the stairs and our side's verge trees (the nearest) at their own slider, the bushes at
-    // theirs (the user, 2026-12-09). The far pink ones above go by distance with the rest (the user,
-    // 2026-12-10: "include them with the other trees in the sliders").
-    trees: { ids: ['kuchingTree'], bushes: ['oakBush'], from: [WINDOW_EYE[0], WINDOW_EYE[2]], keep: (c) => /by the stairs|near verge/.test(c.group), zone: low ? zoneOf : null },
-    // The plants never seen from inside the house (hiddenPlants.js), for the Graphics panel's Hidden trees.
-    hidden: HIDDEN_PLANTS,
+    // The Graphics panel's tree detail (setTrees): every tree and bush in one of the user's groups
+    // (treeZones.js groupOf); the trees by the stairs and our side's verge trees with the hero. The
+    // far pink ones above are in the groups with the rest (the user, 2026-12-10: "include them with
+    // the other trees in the sliders").
+    trees: { ids: ['kuchingTree'], bushes: ['oakBush'], from: [WINDOW_EYE[0], WINDOW_EYE[2]], keep: (c) => /by the stairs|near verge/.test(c.group), group: (c, bush) => groupOf(c, { kept: /by the stairs|near verge/.test(c.group), bush }) },
+    // The plants never seen from inside the house that leave the view (unseenPlants.js), for the
+    // Graphics panel's Remove hidden trees.
+    hidden: HIDDEN_FROM_VIEW,
   }) : null;
   if (stylised) group.add(stylised.group);
   // ?flora=stylised: the far bank covered in grass like fur (fur.js), over its dark-green ground
@@ -488,9 +489,8 @@ export function createRiverside({ leafTight = 0, low = false, leafGrow = 1, keep
       return setFurGrass?.(settings) ?? null;
     },
     /**
-     * The Kuching trees' falloff (the Graphics panel, quality.js): full up to `fullUpTo` m from the
-     * window, then a straight line down to `atFurthest` (-1..1) at the furthest; `kept` the stair,
-     * verge and pink trees, `bushes` the bushes (vegetation/stylised.js setTrees). Returns { triangles, rebuilt, models, ms }, or null without the plants.
+     * The trees' detail by group (the Graphics panel, quality.js): `zones` ({ hero, best, second,
+     * third, worst }, -1..1; treeZones.js), `branches` the Branch detail (vegetation/stylised.js setTrees). Returns { triangles, rebuilt, models, ms }, or null without the plants.
      */
     /**
      * After the Graphics settings are applied at load: the plants' undrawn meshes go, the
@@ -512,7 +512,7 @@ export function createRiverside({ leafTight = 0, low = false, leafGrow = 1, keep
       return drawn;
     },
     /**
-     * The plants never seen from inside the house (hiddenPlants.js) and the bridge's unseen triangles
+     * The plants never seen from inside the house (unseenPlants.js) and the bridge's unseen triangles
      * (bridgeSeen.js) left out of the view or not (the Graphics panel's Remove hidden trees). Returns whether that changed.
      */
     setHidden(on) {

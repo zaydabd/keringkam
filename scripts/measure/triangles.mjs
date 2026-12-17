@@ -1,5 +1,5 @@
 // Counts the triangles drawn in one frame of the window view, by pass and by plant mesh.
-// node research/kuching-budget/measure.mjs <out.json> [--url=http://localhost:5174] [--q=extra query] [--shot=out.png]
+// node scripts/measure/triangles.mjs <out.json> [--url=http://localhost:5174] [--q=extra query] [--shot=out.png]
 // Every draw goes through renderer.renderBufferDirect: it is wrapped, and each draw's triangles
 // (its index or vertex count, clipped by the draw range and group, times its instances) are added
 // to the pass running at the time (the river's mirror, or a composer pass) and, in the scene pass,
@@ -22,7 +22,7 @@ page.on('pageerror', (e) => console.log('pageerror', e.message));
 const set = args.set ? Object.fromEntries(args.set.split(',').map((kv) => kv.split('=')).map(([k, v]) => [k, isNaN(v) ? v : Number(v)])) : null;
 if (set) await page.addInitScript((s) => localStorage.setItem('keringkam.graphics', JSON.stringify(s)), set);
 const t0 = Date.now();
-await page.goto(`${base}/?debug=1${set ? '' : '&quality=high'}${args.q ? `&${args.q}` : ''}`, { waitUntil: 'domcontentloaded' });
+await page.goto(`${base}/?debug=1${set || /quality=/.test(args.q ?? '') ? '' : '&quality=high'}${args.q ? `&${args.q}` : ''}`, { waitUntil: 'domcontentloaded' });
 await page.waitForFunction(() => window.__interior && !document.querySelector('.veil'), null, { timeout: 600000, polling: 500 });
 await page.evaluate(() => window.__interior.setShot('window', true));
 await page.waitForTimeout(3000);

@@ -73,9 +73,9 @@ const SUN_YAW = Math.atan2(FOLIAGE_SUN.x, FOLIAGE_SUN.z);
 const SEEDS = 5; // seeds per plant, reused round the copies: each a different branching and leaf spread
 const POTHOS_SPACING = 0.35; // m between pothos along a ledge trough
 const WIND_REACH = 1.5; // m: more than any plant's tip sways in the strongest wind (a generous guess; it only keeps more drawn)
-// The Graphics panel's tree falloff (setTrees): detail goes in steps of this much, so copies at the
+// The Graphics panel's tree detail (setTrees): detail goes in steps of this much, so copies at the
 // same step share one model.
-const DETAIL_STEP = 0.2; // a tenth of the falloff's range (-1..1), the slider's 10% steps
+const DETAIL_STEP = 0.2; // a tenth of the detail's range (-1..1), the slider's 10% steps
 // Branch detail (setTrees): copies are grouped by distance in steps of this factor (20%), each step
 // one model per design. A design choice: finer steps cost more models for a hardly seen change.
 const BRANCH_BAND = 1.2;
@@ -201,10 +201,11 @@ const cellOfMesh = (o) => o.name.match(/\[(-?\d+),(-?\d+)\]$/)?.slice(1).map(Num
  * lists each copy as { kind: 'plant', id, at, height, radius } (m; the radius is its widest half).
  * `nearAlways(copy, seed)`: a copy it names is drawn near (the full model) at any distance; an
  * object returned gives its `variant` (a named design, where the plant has them: kuchingTree).
- * `trees` ({ ids, bushes, from: [x, z], keep(copy) }, or null): the Graphics panel's tree detail
- * for the near copies of the plants in `ids` and `bushes` that take a `detail` (setTrees, below):
- * the trees by their distance (the ones `nearAlways` forced too), the ones `keep` names at one
- * detail of their own (`kept`), the bushes at theirs.
+ * `trees` ({ ids, bushes, from: [x, z], keep(copy), group(copy, isBush) }, or null): the Graphics
+ * panel's tree detail for the near copies of the plants in `ids` and `bushes` that take a `detail`
+ * (setTrees, below): `group` names each copy's detail group (riverside/treeZones.js groupOf); `keep`
+ * the trees in front (by the stairs, our verge), which keep the design's leaf cards; `from` is where
+ * the Branch detail measures their distance.
  * `hidden` ([[plant id, x, z]], or null): the copies standing there (within 5 cm) that setHidden
  * leaves out of the view; their mirror copies stay.
  * `palette` (joinMeshes' option, or null): which meshes prune joins with a palette material; by
@@ -219,14 +220,14 @@ export function buildFloraStylised(entries, { palette = null, branchReach = Infi
   const models = new Map(); // `${id}|${seed}|${lod}|${leaves}` → { result, height, list: [copy] }
   const eyeV = eye && new THREE.Vector3(...eye);
   for (const c of copiesOf(entries, eye)) {
-    if (removed?.(c)) continue; // `removed(copy)`: copies left out of the scene altogether (riverside/removedPlants.js)
+    if (removed?.(c)) continue; // `removed(copy)`: copies left out of the scene altogether (riverside/unseenPlants.js 'gone')
     const seed = c.seed ?? 1 + (c.index % SEEDS); // an entry's own `seed` wins (it picks a Kuching tree's design)
     const forced = nearAlways?.(c, seed);
     const variant = forced?.variant;
     const lod = c.lod ?? (forced ? 'near' : eyeV && eyeV.distanceTo(new THREE.Vector3(...c.at)) > c.plant.switchAt ? 'far' : 'near'); // an entry's own `lod` wins
     const key = `${c.plant.id}|${seed}|${lod}|${c.leaves ?? 1}${variant ? `|${variant}` : ''}`;
     if (!models.has(key)) {
-      const result = c.plant.create({ seed, lod, leaves: c.leaves, variant, grow: leafGrow, low, tight: leafTight }); // `tight`: Leaf tightness (tree.js); // `low`: the low presets' leaf rules (kuchingTree.js); // `grow`: the untuned plants' leaf cards (pedada.js), the panel's lower details; `leaves`: a factor on the leaf clumps' size, where the plant takes one
+      const result = c.plant.create({ seed, lod, leaves: c.leaves, variant, grow: leafGrow, low, tight: leafTight }); // `tight`: Leaf tightness (tree.js); // `low`: the lower details' leaf rules (kuchingTree.js); // `grow`: the untuned plants' leaf cards (pedada.js), the panel's lower details; `leaves`: a factor on the leaf clumps' size, where the plant takes one
       result.group.updateMatrixWorld(true);
       const box = new THREE.Box3().setFromObject(result.group);
       // With a mirror layer, a plant that has a lite version (fewer triangles, kuchingTree.js) shows
@@ -239,9 +240,8 @@ export function buildFloraStylised(entries, { palette = null, branchReach = Infi
       // `px`: its branches can also go by their size on screen (setTrees `branches`; kuchingTree.js).
       models.set(key, { result, lite, make, px: tuned && !!c.plant.branchPx, top: box.max.y, spread: Math.max(box.max.x - box.min.x, box.max.z - box.min.z) / 2, list: [] });
     }
-    // The tree detail's group (setTrees): a bush, a kept tree, or one by its distance.
-    // `trees.zone(copy)`: the user's detail groups (riverside/treeZones.js), before the others.
-    if (trees) c.detailGroup = trees.zone?.(c) ?? (trees.bushes?.includes(c.plant.id) ? 'bush' : trees.keep?.(c) ? 'kept' : 'far');
+    // The tree detail's group (setTrees): the user's groups (riverside/treeZones.js).
+    if (trees) { c.detailGroup = trees.group(c, !!trees.bushes?.includes(c.plant.id)); c.inFront = !!trees.keep?.(c); }
     models.get(key).list.push(c);
     // Each copy for the research scripts' maps (research/uhd620/topdown.mjs).
     (root.userData.copies ??= []).push({ id: c.plant.id, key, group: c.group, at: c.at, width: c.width, detailGroup: c.detailGroup ?? null });
@@ -262,7 +262,7 @@ export function buildFloraStylised(entries, { palette = null, branchReach = Infi
   const mirrorMeshes = [];
   const blobMeshes = []; // the far Kuching trees' meshes, the view's and the mirror's (setBlobs)
   let blobsOn = true;
-  // The tree falloff's meshes (setTrees): { mesh, model, part, copies, levels, rec }.
+  // The tuned trees' meshes (setTrees): { mesh, model, part, copies, levels, rec }.
   const treeMeshes = [];
   // Every view mesh (setHidden): { mesh, copies, ends, gone, full, cut, twin, both }. `gone`: which
   // copies setHidden leaves out; `full` the geometry with every copy, `cut` without those.
@@ -530,15 +530,11 @@ export function buildFloraStylised(entries, { palette = null, branchReach = Infi
     for (const rec of viewRecs) applyHidden(rec);
     return true;
   };
-  // The tuned copies' distances from `trees.from` (m; the kept trees -1, the bushes -2): the falloff
-  // ends at the furthest.
+  // Where the Branch detail measures the tuned copies' distances from.
   const from = trees && new THREE.Vector2(...trees.from);
-  // A zoned copy's `dist`: -10 and down, in this order (riverside/treeZones.js ZONES).
-  const ZONE_ORDER = ['best', 'second', 'third', 'worst', 'hero'];
-  const ZONE_CODE = Object.fromEntries(ZONE_ORDER.map((z, i) => [z, -10 - i]));
-  const distOf = (c) => ZONE_CODE[c.detailGroup] ?? (c.detailGroup === 'bush' ? -2 : c.detailGroup === 'kept' ? -1 : from.distanceTo(new THREE.Vector2(c.at[0], c.at[2])));
   for (const t of treeMeshes) {
-    t.dists = t.copies.map(distOf);
+    t.groups = t.copies.map((c) => c.detailGroup);
+    t.inFront = t.copies.map((c) => c.inFront);
     // Branch detail (setTrees `branches`): each copy's branches by their size on screen, from its
     // real distance, in BRANCH_BAND steps (the nearer end, so a step never draws less than it should);
     // the copies in one step share a model. Only a plant's branches: its leaves stay as they are.
@@ -546,46 +542,35 @@ export function buildFloraStylised(entries, { palette = null, branchReach = Infi
       ? t.copies.map((c) => BRANCH_BAND ** Math.floor(Math.log(Math.max(1, from.distanceTo(new THREE.Vector2(c.at[0], c.at[2])))) / Math.log(BRANCH_BAND)))
       : null;
   }
-  const furthest = Math.max(0, ...treeMeshes.flatMap((t) => t.dists));
-  if (treeMeshes.length) stats.treeReach = Math.round(furthest);
   const levelModels = new Map(); // `${key}@${detail}@${band}` → the model at that detail (setTrees)
   /**
-   * The Graphics panel's tree falloff (quality.js): the tuned copies nearer than `fullUpTo` m from
-   * `trees.from` are drawn full; from there their detail falls in a straight line to `atFurthest`
-   * (-1..1; 0 is the lite tree, -1 lower still: tree.js createTree `detail`) at the furthest copy;
-   * the kept trees are drawn at `kept`, the bushes at `bushes` (the same scale). The falloff starts
-   * no higher than the lower of those two, so the trees behind the stairs and the verge are never
-   * more detailed than those in front of them (the user, 2026-12-16: "i see the triangles at the
-   * back more detailed than at the front switch it"). In DETAIL_STEP steps. The meshes whose copies changed step are baked again (their
-   * geometry swapped; the materials stay). `branches` (0..1): the Branch detail, 1 every branch as
-   * modelled, lower the branches of the plants that take it (the Kuching trees) by their size on
-   * screen (tree.js BRANCH_PX), 0 the most. Returns { triangles, rebuilt, models, ms }.
+   * The Graphics panel's tree detail (quality.js): each tuned copy at its group's detail, `zones`
+   * ({ hero, best, second, third, worst }, -1..1; 0 is the lite tree, -1 lower still: tree.js
+   * createTree `detail`), in DETAIL_STEP steps. A group behind is never finer than one in front
+   * (scene/index.js applyTrees; the user, 2026-12-16: "i see the triangles at the back more detailed
+   * than at the front switch it"). The trees in front keep the design's leaf cards
+   * (kuchingTree.js `front`). The meshes whose copies changed step are baked again (their geometry
+   * swapped; the materials stay). `branches` (0..1): the Branch detail, 1 every branch as modelled,
+   * lower the branches of the plants that take it (the Kuching trees) by their size on screen
+   * (tree.js BRANCH_PX), 0 the most. Returns { triangles, rebuilt, models, ms }.
    */
-  // `zones` ({ hero, best, second, third, worst }, -1..1): the zoned copies' details; without it they are drawn full.
-  const setTrees = ({ fullUpTo = Infinity, atFurthest = 1, kept = 1, bushes = 1, branches = 1, zones = null } = {}) => {
+  const setTrees = ({ zones, branches = 1 }) => {
     if (joined) return null;
     const amount = Math.round((1 - branches) * 100) / 100;
     const step = (v) => Math.round(v / DETAIL_STEP) * DETAIL_STEP;
     const t0 = performance.now();
-    if (low) setFarFlecks(cardGrowth(atFurthest)); // the low presets: the far crowns' flecks as big as the furthest near trees' cards
-    const span = furthest - fullUpTo;
-    const levelOf = (d) => {
-      if (d <= -10) return step(zones?.[ZONE_ORDER[-10 - d]] ?? 1);
-      if (d === -2) return step(bushes);
-      if (d === -1) return step(kept);
-      const top = Math.min(1, Math.max(Math.min(kept, bushes), atFurthest));
-      if (d <= fullUpTo || span <= 0) return step(top);
-      const v = top - (top - atFurthest) * Math.min(1, (d - fullUpTo) / span);
-      return Math.round(v / DETAIL_STEP) * DETAIL_STEP;
-    };
+    if (low) setFarFlecks(cardGrowth(zones.worst)); // the lower details: the far crowns' flecks as big as the back group's cards
+    const levelOf = (g) => step(zones[g] ?? 1);
     const used = new Set();
     let rebuilt = 0, triangles = 0;
     for (const t of treeMeshes) {
       const key = t.mesh.name.split(' ')[0];
       // Each copy's model: `${detail}|${band}` (band empty: its branches as modelled).
-      // The kept trees (d -1: by the stairs, our verge, in front) are made as `front` ones (finer leaves: kuchingTree.js).
-      const front = (d) => d === -1 || d === ZONE_CODE.hero || (low && d === ZONE_CODE.best); // the kept trees, the hero: finer leaves on every preset
-      const levels = t.dists.map((d, i) => { const l = levelOf(d); return `${l.toFixed(1)}|${amount > 0 && t.bands ? `${t.bands[i]}~${amount}` : ''}${front(d, l) ? '|front' : ''}`; });
+      // The `front` copies keep the design's leaf cards (kuchingTree.js): with the lower details' cards
+      // the hero and the best group; else the hero and the trees in front (by the stairs, our verge),
+      // as the design has them (the best group's other trees would change its crowns at full detail).
+      const front = (i) => (low ? t.groups[i] === 'hero' || t.groups[i] === 'best' : t.groups[i] === 'hero' || t.inFront[i]);
+      const levels = t.groups.map((g, i) => `${levelOf(g).toFixed(1)}|${amount > 0 && t.bands ? `${t.bands[i]}~${amount}` : ''}${front(i) ? '|front' : ''}`);
       // A level other than the full model's needs a model of its own; so does the full model's, emptied after the first bake.
       const own = (s) => s !== '1.0|' || t.model.dropped;
       for (const s of levels) if (own(s)) used.add(`${key}@${s}`);

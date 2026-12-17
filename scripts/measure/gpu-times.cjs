@@ -1,11 +1,11 @@
 // Performance run for #/interior: the seat shot, the move to the window, the window shot
 // (src/lib/three/scene/perf.js does the measuring; this only drives a browser and prints it).
 // Needs Playwright (not a project dependency) and the dev server (npm run dev) or vite preview.
-//   node research/tools/perf-run.cjs [out.json] [--size=wide|phone|WxH] [--dpr=n] [--hold=s] [--theme=name]
+//   node scripts/measure/gpu-times.cjs [out.json] [--size=wide|phone|WxH] [--dpr=n] [--hold=s] [--theme=name]
 //        [--seed=n] [--url=http://localhost:5173] [--gl=swiftshader|default] [--shot=out.png]
 //        [--q=a=1&b=2] (more query parameters, e.g. --q=paint=1)
 //        [--memory] estimated GPU memory: the scene's textures and the render targets, by size
-//   LS='{"ao":"full"}' node research/tools/perf-run.cjs ...: graphics settings (quality.js), stored
+//   LS='{"ao":"full"}' node scripts/measure/gpu-times.cjs ...: graphics settings (quality.js), stored
 //        in the page's localStorage before it loads; settings not given come from their preset
 // --gl=swiftshader (default) is the software renderer: it always works headless, but its frame
 // times are CPU times, not a real GPU's. On a machine with a GPU, use --gl=default and compare.

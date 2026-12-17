@@ -1,3 +1,4 @@
+// Heap snapshot memory by holder: node scripts/measure/heap-snapshot.mjs <file.heapsnapshot>
 // Groups a heap snapshot's ArrayBuffer backing stores by their retainer path (names of the first holders).
 import fs from 'node:fs';
 const s = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));

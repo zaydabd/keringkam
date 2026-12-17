@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { normalise, presetOf, TREE_REACH, GROUPS, OPTIONS, SLIDERS } from '../src/lib/three/scene/settings/quality.js';
+import { normalise, presetOf, presetSettings, GROUPS, OPTIONS, SLIDERS } from '../src/lib/three/scene/settings/quality.js';
 
 test('reflection sliders default to 100 and are kept, clamped and rounded', () => {
   assert.equal(normalise({}).reflectTrees, 100);
@@ -30,9 +30,8 @@ test('grass settings: High draws all the built grass, Low half, values are clamp
   assert.equal(low.grassDensity, 50);
 });
 
-test('tree settings: High draws every tree full, with the blob trees; values are clamped', () => {
+test('tree settings: High draws every group full, with the blob trees; values are clamped', () => {
   const high = normalise({});
-  assert.equal(high.treeFull, TREE_REACH);
   assert.equal(high.treeFurthest, 100);
   assert.equal(high.blobTrees, 'on');
   assert.equal(high.keptTrees, 100);
@@ -43,8 +42,8 @@ test('tree settings: High draws every tree full, with the blob trees; values are
   assert.equal(normalise({ branchDetail: 47 }).branchDetail, 50);
   assert.equal(high.inkDetail, 100);
   assert.equal(normalise({ treeFurthest: -5 }).treeFurthest, 0);
-  assert.equal(normalise({ treeFull: 9999 }).treeFull, TREE_REACH);
-  assert.equal(normalise({ treeFull: 123 }).treeFull, 120);
+  assert.equal(normalise({ keptTrees: 9999 }).keptTrees, 100);
+  assert.equal(normalise({ bushDetail: 47 }).bushDetail, 45);
   assert.equal(normalise({ blobTrees: 'maybe' }).blobTrees, 'on');
   assert.equal(presetOf(normalise({ ...high, treeFurthest: 60 })), 'custom');
 });
@@ -52,4 +51,17 @@ test('tree settings: High draws every tree full, with the blob trees; values are
 test('every setting is in exactly one Graphics panel section', () => {
   const listed = GROUPS.flatMap((g) => g.keys);
   assert.deepEqual([...listed].sort(), [...Object.keys(OPTIONS), ...Object.keys(SLIDERS)].sort());
+});
+
+test('the map groups are the only tree rule: no distance falloff, tree-groups switch or leaf tightness (the tidy-up, 2026-12-18)', () => {
+  for (const k of ['treeFull', 'treeGroups', 'leafTight']) assert.ok(!(k in OPTIONS) && !(k in SLIDERS), k);
+  // Settings saved before the tidy-up still load: the old keys are dropped.
+  const old = normalise({ treeGroups: 'on', treeFull: 0, leafTight: 100, keptTrees: 70 });
+  assert.equal(old.keptTrees, 70);
+  assert.ok(!('treeGroups' in old) && !('treeFull' in old));
+  // Each preset's groups: a group behind is never set finer than the one in front.
+  for (const p of ['lightest', 'low', 'medium', 'high']) {
+    const q = presetSettings(p);
+    assert.ok(q.keptTrees >= q.bushDetail && q.bushDetail >= q.treeFurthest, p);
+  }
 });

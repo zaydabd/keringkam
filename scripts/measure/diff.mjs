@@ -1,5 +1,5 @@
 // Pixel difference of two same-size PNGs: share of pixels that differ by more than a step, and a
-// picture of where (red). node diff.mjs a.png b.png out.png
+// picture of where (red). node scripts/measure/diff.mjs a.png b.png out.png
 import { chromium } from 'playwright-core';
 import fs from 'node:fs';
 const [a, b, out] = process.argv.slice(2);

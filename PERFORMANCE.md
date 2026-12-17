@@ -56,17 +56,26 @@ Other facts:
 | Reflected branches | Triangles | Leaves stay, branches go. |
 
 ### Trees (the biggest lever)
-Two systems decide how detailed a tree is:
-- **Tree groups On** (Lightest, Low): the groups drawn on the map (`riverside/treeZones.js`). The hero tree uses *Stair and near trees*, the main group uses *Main group detail*, and the groups behind step down to *Detail at the furthest*. The 195 plants never seen from the house are deleted, and the far leaves use coarser cards.
-- **Tree groups Off** (Medium, High): detail falls off in a straight line, from *Full-detail trees up to* (metres) down to *Detail at the furthest*.
+One rule decides how detailed a tree is, on every preset: **the groups drawn on the map**
+(`riverside/treeZones.js`, the user's loops of 2026-12-16). Every Kuching tree and oak bush is in one
+of five groups: hero, best, second, third, worst. A tree off the map takes its nearest mapped tree's
+group; the stair and verge trees go with the hero. A group behind is never finer than one in front.
+Below full detail the leaves become fewer, bigger cards, spread evenly and pulled into their clumps
+(`tree.js LOW_CARDS`); the trees in front keep the design's card size. At full detail (High) the groups change nothing: every tree is as designed.
 
 | Setting | Cost | Look |
 |---|---|---|
+| Front tree | The hero's triangles | The big tree at the left stair, and the stair and verge trees. |
+| Main group | The trees round the stairs | The best group. |
+| Back group | The furthest trees | The worst group; the two between step evenly from the main group. |
 | Branches up to (m) | Branch triangles | Trees further than this have leaves only. |
 | Branch detail | Branch triangles | Thin branches on screen go first. Leaves are never cut. |
-| Leaf tightness | None | Pulls the outer leaves into each clump so none float. |
 | Blob trees | Small | The simple trees far behind the shore row. |
-| Remove hidden trees | Triangles | Parts never seen from the house. The river still shows them. |
+| Remove hidden trees | Triangles | The plants never seen from the house (`riverside/unseenPlants.js`, one list), at load. *From the view*: the river keeps every reflection. *Everywhere*: most leave the river too (a crown behind the pink tree leaves a small gap of sky). |
+
+Two size rules are separate on purpose: the far rain trees' leaf clumps grow with distance
+(`riverside/index.js FAR_LEAVES`, so far crowns do not go see-through), and each plant kind swaps to
+its far model past its `switchAt` distance (only the far Kuching trees' blob crowns use it).
 
 ### Grass
 - **Grass detail:** Low draws the far blades with 2 triangles instead of 6.
@@ -84,7 +93,8 @@ Two systems decide how detailed a tree is:
 | Outlines | Off | Off | Light | Light |
 | Clouds | Baked | Every frame | Every frame | Every frame |
 | Reflection | Kept | Every frame | Every frame | Every frame |
-| Tree groups | On | On | Off | Off |
+| Front / Main / Back group | 70 / 35 / 0 | 70 / 50 / 0 | 100 / 100 / 75 | 100 / 100 / 100 |
+| Remove hidden trees | Everywhere | Everywhere | From the view | From the view |
 
 Medium and High are the design. Lightest and Low trade some of the look for speed.
 
@@ -105,9 +115,10 @@ frame afterwards.
 
 ## How to measure
 - **Live:** `?debug=1` shows the stats. **Note:** `?debug=1` turns the wind off, so check ghosting without it.
-- **Per-pass GPU times:** `node research/tools/perf-run-core.cjs out.json --gl=default --url=http://localhost:5174 --q=quality=high`
-- **Window shot:** `node research/uhd620/shot.mjs out.png --q=quality=lightest` (takes `--w --h --dpr --t`).
-- **Window shot with the wind on, as a visitor sees it:** `node research/uhd620/plainshot.mjs out.png`
-- **Before/after pixel diff:** `node research/memory/diff.mjs a.png b.png diff.png`. About 1.5% is noise.
-- **Triangles by tree kind:** `node research/kuching-budget/measure.mjs`
-- **Memory:** `research/memory/mem.mjs`, `snap.mjs`
+The scripts are in `scripts/measure/`; its README has every option.
+- **Per-pass GPU times:** `node scripts/measure/gpu-times.cjs out.json --gl=default --url=http://localhost:5174 --q=quality=high`
+- **Window shot:** `node scripts/measure/window-shot.mjs out.png --q=quality=lightest` (takes `--w --h --dpr --t`).
+- **Window shot with the wind on, as a visitor sees it:** `node scripts/measure/visitor-shot.mjs out.png`
+- **Before/after pixel diff:** `node scripts/measure/diff.mjs a.png b.png diff.png`. Take the same shot twice first to see the noise: about 1.5% on Lightest, up to 6% on High (the clouds and the glow move between loads).
+- **Triangles by pass and tree kind:** `node scripts/measure/triangles.mjs out.json --q=quality=high`
+- **Memory:** `scripts/measure/memory.mjs`, `heap-snapshot.mjs`

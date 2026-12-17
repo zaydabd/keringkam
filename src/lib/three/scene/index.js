@@ -80,6 +80,9 @@ const THEME = INTERIOR_THEME;
 // their leaf cards are about 0.2 m and sway little (house/garden/garden.js), so less than the far
 // trees' 2 m. Only ever keeps more drawn.
 const NEAR_CULL_MARGIN = 0.5;
+// The outer leaves pulled into each clump (tree.js createTree `tight`, 1 the most), so none float
+// off the crown (the user, 2026-12-16). Was the Leaf tightness slider, 100 on every preset.
+const LEAF_TIGHT = 1;
 
 export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate, quality, lookSwitches } = {}) {
   // The graphics settings (quality.js): the resolution, AO, shadows, anti-aliasing and texture
@@ -95,8 +98,8 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
     const drawn = landscape.setGrass?.({ detail: q.grassDetail, density: q.grassDensity / 100 });
     if (debug && drawn) console.info('[grass]', JSON.stringify(drawn));
   }
-  // Graphics: the Kuching trees (quality.js treeFull, treeFurthest, blobTrees; riverside/index.js
-  // setTrees, setBlobs), baked again only when the falloff changed. With no ink on the view outside
+  // Graphics: the Kuching trees (quality.js keptTrees, bushDetail, treeFurthest, blobTrees;
+  // riverside/index.js setTrees, setBlobs), baked again only when a group's detail changed. With no ink on the view outside
   // (Outlines Light), the trees past the ink's fade are left out of the edge buffer: their lines
   // were 0 there anyway.
   let treeKey = null;
@@ -109,16 +112,16 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
     inkTrim.set({ amount: q.inkDetail / 100, farCut: OUTLINES[q.outlines]?.farInk === 0 ? INK_FAR : Infinity });
     if (landscape.setBlobs?.(q.blobTrees === 'on')) outside.repaint(); // their painted shadows go with them
     landscape.setMirrorBranches?.(q.mirrorBranches === 'on'); // Reflected branches: the river only
-    if (landscape.setHidden?.(q.hiddenTrees === 'on')) shadows.redraw(); // the plants no one sees from the house (riverside/hiddenPlants.js)
-    const key = [q.treeFull, q.treeFurthest, q.keptTrees, q.bushDetail, q.branchDetail].join();
+    if (landscape.setHidden?.(q.hiddenTrees !== 'off')) shadows.redraw(); // the plants no one sees from the house (riverside/unseenPlants.js)
+    const key = [q.treeFurthest, q.keptTrees, q.bushDetail, q.branchDetail].join();
     if (key === treeKey) return;
     treeKey = key;
     // The user's groups (riverside/treeZones.js): the one tree in front (hero) at the stair trees'
     // detail; the best group at the bushes' (50 on Lightest), down to the furthest's (worst), the two
     // between evenly (the user, 2026-12-16: "that one tree ... keep at 70 but everything else ... keep at 50").
     const hero = treeDetailOf(q.keptTrees), best = Math.min(hero, treeDetailOf(q.bushDetail)), worst = Math.min(best, treeDetailOf(q.treeFurthest));
-    const zones = q.treeGroups !== 'on' ? null : { hero, best, second: best - (best - worst) / 3, third: best - (2 * (best - worst)) / 3, worst };
-    const drawn = landscape.setTrees?.({ zones, fullUpTo: q.treeFull >= TREE_REACH ? Infinity : q.treeFull, atFurthest: treeDetailOf(q.treeFurthest), kept: treeDetailOf(q.keptTrees), bushes: treeDetailOf(q.bushDetail), branches: q.branchDetail / 100 });
+    const zones = { hero, best, second: best - (best - worst) / 3, third: best - (2 * (best - worst)) / 3, worst };
+    const drawn = landscape.setTrees?.({ zones, branches: q.branchDetail / 100 });
     if (!drawn) return;
     shadows.redraw(); // the trees' shadows from their new shapes
     if (debug) console.info('[trees]', JSON.stringify(drawn));
@@ -243,9 +246,15 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
   // Outside: the Sarawak River at Kuching (riverside/index.js). ?off=outside hides it (the windows
   // then show plain daylight). ?debug=flat and ?debug=silhouette also apply to it.
   const outsideAt = performance.now();
-  // The plants outside the tree falloff (the pedadas) with leaf cards as coarse as the furthest Kuching trees' (the square: their clumps are bigger too).
-  const lowTrees = Q.treeGroups === 'on';
-  const landscape = own(createRiverside({ leafTight: Q.leafTight / 100, low: lowTrees, leafGrow: lowTrees ? cardGrowth(treeDetailOf(Q.treeFurthest)) ** 2 : 1, keepMirror: Q.reflection === 'kept', compactPlants: Q.compactPlants === 'on', branchReach: Q.branchReach >= TREE_REACH ? Infinity : Q.branchReach, gradientMap, seed, fog: scene.fog, haze: AIR.daylight, light: LIGHT, key: AIR.key, sun: sun.userData.toSun, mode: clay ? 'clay' : debug === 'flat' || debug === 'silhouette' ? debug : undefined, stage, flora, layout: params.get('layout'), grass: params.get('grass') }));
+  // The lower details' leaf rules (tree.js LOW_CARDS: bigger cards than the full tree's, spread evenly
+  // and pulled into their clumps, made for the lowest details), on when the back group goes to the
+  // river's copy (50) or lower: Lightest and Low. Between 50 and 100 they would draw more leaves, not
+  // fewer (Medium: 2.32 M triangles with them, 2.07 M without; 2026-12-18), so Medium keeps the older
+  // cards. The plants outside the groups (the pedadas) then get leaf cards as coarse as the back
+  // group's (the square: their clumps are bigger too).
+  const LOW_LEAVES_FROM = 50; // the back group's detail (quality.js treeFurthest) at or under which they apply
+  const lowTrees = Q.treeFurthest <= LOW_LEAVES_FROM;
+  const landscape = own(createRiverside({ leafTight: LEAF_TIGHT, low: lowTrees, unseen: Q.hiddenTrees, leafGrow: lowTrees ? cardGrowth(treeDetailOf(Q.treeFurthest)) ** 2 : 1, keepMirror: Q.reflection === 'kept', compactPlants: Q.compactPlants === 'on', branchReach: Q.branchReach >= TREE_REACH ? Infinity : Q.branchReach, gradientMap, seed, fog: scene.fog, haze: AIR.daylight, light: LIGHT, key: AIR.key, sun: sun.userData.toSun, mode: clay ? 'clay' : debug === 'flat' || debug === 'silhouette' ? debug : undefined, stage, flora, layout: params.get('layout'), grass: params.get('grass') }));
   const outsideMs = performance.now() - outsideAt;
   if (clay) scene.fog = null; // no haze
   landscape.group.visible = !off.has('outside');

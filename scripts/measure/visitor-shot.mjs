@@ -1,5 +1,5 @@
 // The window view as a visitor gets it (no ?debug, so the wind runs): load, press "Look out of
-// the window", wait, shoot. node plainshot.mjs out.png [--q=quality=high] [--wait=20000] [--w= --h= --dpr=]
+// the window", wait, shoot. node scripts/measure/visitor-shot.mjs out.png [--q=quality=high] [--wait=20000] [--w= --h= --dpr=]
 import { chromium } from 'playwright-core';
 const argv = process.argv.slice(2);
 const args = Object.fromEntries(argv.filter((a) => a.startsWith('--')).map((a) => { const i = a.indexOf('='); return [a.slice(2, i), a.slice(i + 1)]; }));

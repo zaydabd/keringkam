@@ -13,7 +13,7 @@ import { HASH3_GLSL } from '../../utils/noise.js';
 import { labelWind } from '../windLabel.js';
 /**
  * The far crowns' fleck size against the design's (all of them, setFarFlecks): the Graphics panel's
- * tree falloff sets it to the near trees' card growth at its far end (tree.js cardGrowth), so on the
+ * back group sets it to the near trees' card growth at its detail (tree.js cardGrowth), so on the
  * lower details the far crowns are no finer than the near trees in front (the user, 2026-12-16:
  * "all the trees in this area and beyond dont need fine leaves").
  */
