@@ -298,7 +298,7 @@
     .tools {
       position: absolute;
       top: 58px;
-      right: 12px;
+      right: var(--phone-edge);
       flex-direction: column;
       align-items: stretch;
       gap: 8px;
@@ -316,13 +316,13 @@
       color: var(--cream);
       border-color: rgba(var(--cream-rgb), 0.7);
       position: absolute;
-      left: 12px;
-      bottom: calc(12px + env(safe-area-inset-bottom));
+      left: var(--phone-edge);
+      bottom: calc(var(--phone-edge) + env(safe-area-inset-bottom));
     }
     .credit {
-      left: 12px;
-      right: 12px;
-      bottom: calc(156px + env(safe-area-inset-bottom)); /* above the view buttons (ViewMenus.svelte) */
+      left: var(--phone-edge);
+      right: var(--phone-edge);
+      bottom: calc(var(--phone-edge) + 3 * var(--phone-row) + env(safe-area-inset-bottom)); /* above the view buttons (ViewMenus.svelte) */
       padding: 12px 14px;
       border-radius: 12px;
       background: var(--panel-hover);

@@ -308,6 +308,8 @@ export function createFabricFloat({ scene, canvas, fabrics, wood, frameOf }) {
       if (!o.isMesh || own.has(o) || (o.isInstancedMesh && o.count > CLEAR.crowd)) return;
       const m = Array.isArray(o.material) ? o.material[0] : o.material;
       if (!m || m.depthWrite === false) return;
+      // Some meshes let go of their copy in memory once it is on the GPU (onUpload): nothing to read.
+      if (!o.geometry.attributes.position?.array || (o.isInstancedMesh && !o.instanceMatrix.array)) return;
       if (o.isInstancedMesh) {
         if (!o.boundingBox) o.computeBoundingBox();
         if (!box.copy(o.boundingBox).applyMatrix4(o.matrixWorld).intersectsBox(region)) return;
