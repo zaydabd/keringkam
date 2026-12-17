@@ -4,7 +4,7 @@
   // user, 2026-12-15: "settings should only be on save then you apply then reload the page"): the
   // scene keeps nothing to change them while it runs.
   import { fade } from 'svelte/transition';
-  import { OPTIONS, PRESETS, SLIDERS, presetOf, presetSettings } from '../../three/scene/settings/quality.js';
+  import { GROUPS, OPTIONS, PRESETS, SLIDERS, presetOf, presetSettings } from '../../three/scene/settings/quality.js';
 
   let { open, quality, drawn, showFps, onapply, ontogglefps } = $props();
   // The draft: the saved settings until a control changes it.
@@ -26,24 +26,33 @@
         {#if preset === 'custom'}<option value="custom" disabled>Custom</option>{/if}
       </select>
     </label>
-    {#each Object.entries(OPTIONS) as [key, o] (key)}
-      <label>
-        {o.label}
-        <select value={shown[key]} onchange={(e) => set({ ...shown, [key]: e.currentTarget.value })}>
-          {#each Object.entries(o.values) as [value, text] (value)}
-            <option {value}>{text}</option>
-          {/each}
-        </select>
-      </label>
-    {/each}
-    {#each Object.entries(SLIDERS) as [key, s] (key)}
-      <label class="slider">
-        <span>
-          {s.label}
-          <small>{s.note(shown[key])}</small>
-        </span>
-        <input type="range" min={s.min} max={s.max} step={s.step} value={shown[key]} oninput={(e) => set({ ...shown, [key]: Number(e.currentTarget.value) })} />
-      </label>
+    <!-- The settings in their sections (quality.js GROUPS), each with its note. -->
+    {#each GROUPS as g (g.label)}
+      <details class="group" open>
+        <summary>{g.label}</summary>
+        {#each g.keys as key (key)}
+          {#if OPTIONS[key]}
+            <label>
+              {OPTIONS[key].label}
+              <select value={shown[key]} onchange={(e) => set({ ...shown, [key]: e.currentTarget.value })}>
+                {#each Object.entries(OPTIONS[key].values) as [value, text] (value)}
+                  <option {value}>{text}</option>
+                {/each}
+              </select>
+            </label>
+          {:else}
+            {@const s = SLIDERS[key]}
+            <label class="slider">
+              <span>
+                {s.label}
+                <small>{s.note(shown[key])}</small>
+              </span>
+              <input type="range" min={s.min} max={s.max} step={s.step} value={shown[key]} oninput={(e) => set({ ...shown, [key]: Number(e.currentTarget.value) })} />
+            </label>
+          {/if}
+        {/each}
+        <p class="note">{g.note}</p>
+      </details>
     {/each}
     <div class="actions">
       <button type="button" disabled={!changed} onclick={() => onapply($state.snapshot(draft))}>Save and reload</button>
@@ -56,7 +65,7 @@
     {#if drawn}
       <p class="note">Drawing {drawn.width} × {drawn.height} for a {drawn.cssWidth} × {drawn.cssHeight} window.</p>
     {/if}
-    <p class="note">Changes apply when you press Save, which reloads the page. Resolution: the most pixels drawn; a bigger screen is stretched. Ambient occlusion Auto: half while the view moves, full when it stops. Outlines Light: no lines on the view outside, lighter creases. Anti-aliasing auto: off at 2× and above. Texture detail reloads the page. Reflected trees and grass: how much of each the river mirrors. Grass detail Low: the far blades are drawn simpler. Grass density: fewer blades, the rest drawn wider. Outline detail: fewer outlined plant parts, the ones hidden from the window first. Full-detail trees and Detail at the furthest: the far bank's trees lose detail in a straight line from that distance to the furthest; Stair and near trees, Bush detail: those at one detail (50%: the river's copy). Blob trees: the simple trees far behind the shore row. Remove hidden trees: leaves out the trees, bushes and parts of the bridge never seen from the house (the river still shows them). FPS: frames a second, and the time between frames.</p>
+    <p class="note">Changes apply when you press Save, which reloads the page. FPS: frames a second, and the time between frames.</p>
   </section>
 {/if}
 
@@ -85,6 +94,16 @@
     width: clamp(96px, 38%, 150px);
     margin: 0;
     accent-color: var(--cream);
+    cursor: pointer;
+  }
+  .group {
+    display: grid;
+    gap: inherit;
+    padding-top: 6px;
+    border-top: 1px solid rgba(var(--cream-rgb), 0.25);
+  }
+  .group summary {
+    font-weight: 600;
     cursor: pointer;
   }
   .actions {

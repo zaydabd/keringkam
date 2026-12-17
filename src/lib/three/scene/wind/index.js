@@ -110,6 +110,12 @@ export function applyWind({ roots, room = null, indoors = null, curtains, valanc
       // kind, CODES). Not a uniform set as each object is drawn: the ink draws every object with
       // this one material, and would upload its uniforms again between them.
       movers.forEach(code);
+      // And the meshes joined since the movers were found (the garden's vines, vegetation/joinVines.js;
+      // the room's plants, joinMeshes.js): they keep the mover's userData but not its geometry, so
+      // without their own code the ink drew their edges and masks still while the leaves swayed,
+      // outlines left behind the leaves, a ghost (the user, 2026-12-17: "check the outlines ... it
+      // should follow the leaves").
+      for (const r of [...roots, room]) r?.traverse((o) => o.isMesh && o.userData.windKind && code(o));
       overridesPatched = true;
     },
     /**

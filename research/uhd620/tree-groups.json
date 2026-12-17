@@ -1,0 +1,2323 @@
+[
+ {
+  "id": "kuchingTree",
+  "at": [
+   -223.24883715644327,
+   0.9882511433160694,
+   -346.2958886458922
+  ],
+  "group": "proposed: rain tree (meadow line)",
+  "zone": "worst",
+  "guessed": false
+ },
+ {
+  "id": "kuchingTree",
+  "at": [
+   -212.44442314771732,
+   0.4920231768634306,
+   -351.62774156370375
+  ],
+  "group": "proposed: rain tree (meadow line)",
+  "zone": "worst",
+  "guessed": false
+ },
+ {
+  "id": "kuchingTree",
+  "at": [
+   -211.1705318128462,
+   0.7401076973096721,
+   -337.9614198845743
+  ],
+  "group": "proposed: rain tree (meadow line)",
+  "zone": "worst",
+  "guessed": false
+ },
+ {
+  "id": "kuchingTree",
+  "at": [
+   -189.51440298671653,
+   0.3620224054764728,
+   -333.3528924883137
+  ],
+  "group": "proposed: rain tree (meadow line)",
+  "zone": "worst",
+  "guessed": false
+ },
+ {
+  "id": "kuchingTree",
+  "at": [
+   -190.4864364085398,
+   0.2969970466067055,
+   -321.16641214291604
+  ],
+  "group": "proposed: rain tree (meadow line)",
+  "zone": "worst",
+  "guessed": false
+ },
+ {
+  "id": "kuchingTree",
+  "at": [
+   -178.255724659508,
+   0.6239385124165434,
+   -331.77690542988756
+  ],
+  "group": "proposed: rain tree (meadow line)",
+  "zone": "worst",
+  "guessed": false
+ },
+ {
+  "id": "kuchingTree",
+  "at": [
+   -166.71178840438367,
+   -0.569760637456787,
+   -308.77958279591707
+  ],
+  "group": "proposed: rain tree (meadow line)",
+  "zone": "third",
+  "guessed": true
+ },
+ {
+  "id": "kuchingTree",
+  "at": [
+   -159.4457207619496,
+   -0.5960909599954721,
+   -305.5059602376031
+  ],
+  "group": "proposed: rain tree (meadow line)",
+  "zone": "third",
+  "guessed": true
+ },
+ {
+  "id": "kuchingTree",
+  "at": [
+   -151.1713688046697,
+   -0.479444531433752,
+   -305.59471312707416
+  ],
+  "group": "proposed: rain tree (meadow line)",
+  "zone": "third",
+  "guessed": true
+ },
+ {
+  "id": "kuchingTree",
+  "at": [
+   -143.90785563694416,
+   -0.340537674891529,
+   -306.6345450825629
+  ],
+  "group": "proposed: rain tree (meadow line)",
+  "zone": "worst",
+  "guessed": true
+ },
+ {
+  "id": "kuchingTree",
+  "at": [
+   -140.7959243842723,
+   -0.5571563508906741,
+   -299.62321872493766
+  ],
+  "group": "proposed: rain tree (meadow line)",
+  "zone": "third",
+  "guessed": true
+ },
+ {
+  "id": "kuchingTree",
+  "at": [
+   -126.6032065300588,
+   -0.1673428974651484,
+   -291.064395765312
+  ],
+  "group": "proposed: rain tree (meadow line)",
+  "zone": "third",
+  "guessed": false
+ },
+ {
+  "id": "kuchingTree",
+  "at": [
+   -119.42391840697707,
+   -0.18233221505853875,
+   -293.35170062095784
+  ],
+  "group": "proposed: rain tree (meadow line)",
+  "zone": "worst",
+  "guessed": false
+ },
+ {
+  "id": "kuchingTree",
+  "at": [
+   -113.72186945848556,
+   -0.21888773168541276,
+   -292.75000816962256
+  ],
+  "group": "proposed: rain tree (meadow line)",
+  "zone": "worst",
+  "guessed": false
+ },
+ {
+  "id": "kuchingTree",
+  "at": [
+   -106.30596712898046,
+   -0.119358534769906,
+   -290.11757339760675
+  ],
+  "group": "proposed: rain tree (meadow line)",
+  "zone": "worst",
+  "guessed": false
+ },
+ {
+  "id": "kuchingTree",
+  "at": [
+   -90.59051194526373,
+   -0.21575097876466748,
+   -274.32207116246803
+  ],
+  "group": "proposed: rain tree (meadow line)",
+  "zone": "third",
+  "guessed": false
+ },
+ {
+  "id": "kuchingTree",
+  "at": [
+   -86.36230522282196,
+   -0.4477302415003234,
+   -267.421265181663
+  ],
+  "group": "proposed: rain tree (meadow line)",
+  "zone": "third",
+  "guessed": false
+ },
+ {
+  "id": "kuchingTree",
+  "at": [
+   -75.82230601476797,
+   0.20219431243473346,
+   -269.32788552797973
+  ],
+  "group": "proposed: rain tree (meadow line)",
+  "zone": "third",
+  "guessed": false
+ },
+ {
+  "id": "kuchingTree",
+  "at": [
+   -69.86917823762008,
+   0.37669330570669934,
+   -265.3636498386431
+  ],
+  "group": "proposed: rain tree (meadow line)",
+  "zone": "third",
+  "guessed": false
+ },
+ {
+  "id": "kuchingTree",
+  "at": [
+   -60.57699658215942,
+   -0.2009228196669306,
+   -243.12838609328819
+  ],
+  "group": "proposed: rain tree (meadow line)",
+  "zone": "third",
+  "guessed": false
+ },
+ {
+  "id": "kuchingTree",
+  "at": [
+   -45.0544006098018,
+   0.39711572323803074,
+   -248.07176163077492
+  ],
+  "group": "proposed: rain tree (meadow line)",
+  "zone": "worst",
+  "guessed": false
+ },
+ {
+  "id": "kuchingTree",
+  "at": [
+   -47.16383251736156,
+   0.10765844552620167,
+   -231.04817839914372
+  ],
+  "group": "proposed: rain tree (meadow line)",
+  "zone": "second",
+  "guessed": false
+ },
+ {
+  "id": "kuchingTree",
+  "at": [
+   -34.34716508666711,
+   0.6534733650046121,
+   -230.95658486846224
+  ],
+  "group": "proposed: rain tree (meadow line)",
+  "zone": "second",
+  "guessed": false
+ },
+ {
+  "id": "kuchingTree",
+  "at": [
+   -16.632716634353866,
+   1.1273056962192487,
+   -209.24374500048108
+  ],
+  "group": "proposed: rain tree (meadow line)",
+  "zone": "second",
+  "guessed": false
+ },
+ {
+  "id": "kuchingTree",
+  "at": [
+   -4.910620040847171,
+   1.3468059402756976,
+   -199.67551240653503
+  ],
+  "group": "proposed: rain tree (meadow line)",
+  "zone": "second",
+  "guessed": false
+ },
+ {
+  "id": "kuchingTree",
+  "at": [
+   8.22782490754777,
+   1.6216024651908572,
+   -192.11048652126644
+  ],
+  "group": "proposed: rain tree (meadow line)",
+  "zone": "best",
+  "guessed": false
+ },
+ {
+  "id": "kuchingTree",
+  "at": [
+   16.197644406037032,
+   1.3044527061432776,
+   -167.01967341683508
+  ],
+  "group": "proposed: rain tree (meadow line)",
+  "zone": "best",
+  "guessed": false
+ },
+ {
+  "id": "kuchingTree",
+  "at": [
+   30.902235274285182,
+   0.6187934960992937,
+   -155.2745510091035
+  ],
+  "group": "proposed: rain tree (meadow line)",
+  "zone": "best",
+  "guessed": false
+ },
+ {
+  "id": "kuchingTree",
+  "at": [
+   -189.69427688586384,
+   1.3192716644421296,
+   -351.9040226691608
+  ],
+  "group": "proposed: rain tree (meadow back)",
+  "zone": "worst",
+  "guessed": true
+ },
+ {
+  "id": "kuchingTree",
+  "at": [
+   -162.67451204342856,
+   0.023196170503435323,
+   -339.60549388866787
+  ],
+  "group": "proposed: rain tree (meadow back)",
+  "zone": "worst",
+  "guessed": false
+ },
+ {
+  "id": "kuchingTree",
+  "at": [
+   -137.55941858587988,
+   -0.16620704209795345,
+   -324.19223972450527
+  ],
+  "group": "proposed: rain tree (meadow back)",
+  "zone": "worst",
+  "guessed": false
+ },
+ {
+  "id": "kuchingTree",
+  "at": [
+   -124.98893243063571,
+   0.6010341456174009,
+   -314.3237928892197
+  ],
+  "group": "proposed: rain tree (meadow back)",
+  "zone": "worst",
+  "guessed": false
+ },
+ {
+  "id": "kuchingTree",
+  "at": [
+   -98.22300343242419,
+   2.3943946972069043,
+   -328.9540884202181
+  ],
+  "group": "proposed: rain tree (meadow back)",
+  "zone": "worst",
+  "guessed": true
+ },
+ {
+  "id": "kuchingTree",
+  "at": [
+   -99.54455454449399,
+   1.1013277734652536,
+   -304.24075583201784
+  ],
+  "group": "proposed: rain tree (meadow back)",
+  "zone": "worst",
+  "guessed": false
+ },
+ {
+  "id": "kuchingTree",
+  "at": [
+   -86.02820656492258,
+   0.5095162441233821,
+   -292.49125518482344
+  ],
+  "group": "proposed: rain tree (meadow back)",
+  "zone": "worst",
+  "guessed": false
+ },
+ {
+  "id": "kuchingTree",
+  "at": [
+   -69.87223614496199,
+   0.13728236806687433,
+   -288.78144930156816
+  ],
+  "group": "proposed: rain tree (meadow back)",
+  "zone": "worst",
+  "guessed": false
+ },
+ {
+  "id": "kuchingTree",
+  "at": [
+   -59.290189764406435,
+   0.6029173333519059,
+   -281.092697468705
+  ],
+  "group": "proposed: rain tree (meadow back)",
+  "zone": "worst",
+  "guessed": false
+ },
+ {
+  "id": "kuchingTree",
+  "at": [
+   -35.522909658695056,
+   1.3113360373372862,
+   -260.8568597651099
+  ],
+  "group": "proposed: rain tree (meadow back)",
+  "zone": "worst",
+  "guessed": false
+ },
+ {
+  "id": "kuchingTree",
+  "at": [
+   -5.017431866436411,
+   2.1532866906558668,
+   -269.14217738020943
+  ],
+  "group": "proposed: rain tree (meadow back)",
+  "zone": "worst",
+  "guessed": true
+ },
+ {
+  "id": "kuchingTree",
+  "at": [
+   -5.662745531047925,
+   0.4635901143873718,
+   -230.5264707864631
+  ],
+  "group": "proposed: rain tree (meadow back)",
+  "zone": "worst",
+  "guessed": false
+ },
+ {
+  "id": "kuchingTree",
+  "at": [
+   20.37458288590468,
+   1.34761161684062,
+   -213.59614520512307
+  ],
+  "group": "proposed: rain tree (meadow back)",
+  "zone": "second",
+  "guessed": false
+ },
+ {
+  "id": "kuchingTree",
+  "at": [
+   23.405163207386792,
+   2.1841408696888314,
+   -184.26195721932334
+  ],
+  "group": "proposed: rain tree (meadow back)",
+  "zone": "best",
+  "guessed": false
+ },
+ {
+  "id": "pedada",
+  "at": [
+   -203.95312125726258,
+   -1.5573377763256966,
+   -309.5178566627156
+  ],
+  "group": "proposed: pedada (Sonneratia caseolaris)",
+  "zone": "third",
+  "guessed": false
+ },
+ {
+  "id": "pedada",
+  "at": [
+   -196.99658513898365,
+   -0.9443537351581828,
+   -311.46478445839176
+  ],
+  "group": "proposed: pedada (Sonneratia caseolaris)",
+  "zone": "third",
+  "guessed": false
+ },
+ {
+  "id": "pedada",
+  "at": [
+   -185.61278331016226,
+   -1.001555432793692,
+   -307.318994020401
+  ],
+  "group": "proposed: pedada (Sonneratia caseolaris)",
+  "zone": "third",
+  "guessed": false
+ },
+ {
+  "id": "pedada",
+  "at": [
+   -183.3542759683958,
+   -1.6680434675152296,
+   -300.69754960913826
+  ],
+  "group": "proposed: pedada (Sonneratia caseolaris)",
+  "zone": "third",
+  "guessed": false
+ },
+ {
+  "id": "pedada",
+  "at": [
+   -167.5926513899043,
+   -1.7244807797700874,
+   -291.14978278260827
+  ],
+  "group": "proposed: pedada (Sonneratia caseolaris)",
+  "zone": "third",
+  "guessed": false
+ },
+ {
+  "id": "pedada",
+  "at": [
+   -160.68160279591447,
+   -1.3332538811054733,
+   -292.6554712440503
+  ],
+  "group": "proposed: pedada (Sonneratia caseolaris)",
+  "zone": "third",
+  "guessed": false
+ },
+ {
+  "id": "pedada",
+  "at": [
+   -142.57997690831218,
+   -1.6570064179886161,
+   -279.8294517607786
+  ],
+  "group": "proposed: pedada (Sonneratia caseolaris)",
+  "zone": "third",
+  "guessed": false
+ },
+ {
+  "id": "pedada",
+  "at": [
+   -137.51929219612018,
+   -1.6609472476640188,
+   -277.9249596345893
+  ],
+  "group": "proposed: pedada (Sonneratia caseolaris)",
+  "zone": "third",
+  "guessed": false
+ },
+ {
+  "id": "pedada",
+  "at": [
+   -117.00014045034241,
+   -1.7382151399794206,
+   -266.1019579486428
+  ],
+  "group": "proposed: pedada (Sonneratia caseolaris)",
+  "zone": "third",
+  "guessed": false
+ },
+ {
+  "id": "pedada",
+  "at": [
+   -112.34136576702701,
+   -1.7274325398412074,
+   -263.2922150211499
+  ],
+  "group": "proposed: pedada (Sonneratia caseolaris)",
+  "zone": "third",
+  "guessed": false
+ },
+ {
+  "id": "pedada",
+  "at": [
+   -102.54665003588286,
+   -1.7859637493514755,
+   -250.06056176465066
+  ],
+  "group": "proposed: pedada (Sonneratia caseolaris)",
+  "zone": "third",
+  "guessed": false
+ },
+ {
+  "id": "pedada",
+  "at": [
+   -94.93135703077182,
+   -1.4640652260701035,
+   -252.14448514649115
+  ],
+  "group": "proposed: pedada (Sonneratia caseolaris)",
+  "zone": "third",
+  "guessed": false
+ },
+ {
+  "id": "pedada",
+  "at": [
+   -82.45015889822596,
+   -1.7006263357220934,
+   -238.19103682371605
+  ],
+  "group": "proposed: pedada (Sonneratia caseolaris)",
+  "zone": "third",
+  "guessed": false
+ },
+ {
+  "id": "pedada",
+  "at": [
+   -77.5985673478669,
+   -1.651062702489593,
+   -235.46410956784428
+  ],
+  "group": "proposed: pedada (Sonneratia caseolaris)",
+  "zone": "third",
+  "guessed": false
+ },
+ {
+  "id": "pedada",
+  "at": [
+   -53.165623251314294,
+   -1.3177698433843605,
+   -223.88280067198963
+  ],
+  "group": "proposed: pedada (Sonneratia caseolaris)",
+  "zone": "second",
+  "guessed": false
+ },
+ {
+  "id": "pedada",
+  "at": [
+   -48.63760149764085,
+   -1.4631602551046616,
+   -219.21076042040244
+  ],
+  "group": "proposed: pedada (Sonneratia caseolaris)",
+  "zone": "second",
+  "guessed": false
+ },
+ {
+  "id": "pedada",
+  "at": [
+   -31.790388104568223,
+   -1.7441373280014152,
+   -192.1276612201363
+  ],
+  "group": "proposed: pedada (Sonneratia caseolaris)",
+  "zone": "second",
+  "guessed": false
+ },
+ {
+  "id": "pedada",
+  "at": [
+   -21.302920495555412,
+   -1.1835951629829427,
+   -188.82731172981804
+  ],
+  "group": "proposed: pedada (Sonneratia caseolaris)",
+  "zone": "second",
+  "guessed": false
+ },
+ {
+  "id": "bougainvillea",
+  "at": [
+   16.337271854681227,
+   -1.657105264731233,
+   -113.81813036665118
+  ],
+  "group": "proposed: step planting (bougainvillea)",
+  "zone": "best",
+  "guessed": false
+ },
+ {
+  "id": "bougainvillea",
+  "at": [
+   33.77409038826332,
+   -1.6665905772004763,
+   -87.55417959883488
+  ],
+  "group": "proposed: step planting (bougainvillea)",
+  "zone": "best",
+  "guessed": false
+ },
+ {
+  "id": "oakBush",
+  "at": [
+   17.47309940207508,
+   -1.6533218462504835,
+   -111.77407601877607
+  ],
+  "group": "proposed: step planting (oak bush)",
+  "zone": "best",
+  "guessed": false
+ },
+ {
+  "id": "oakBush",
+  "at": [
+   32.20213776399871,
+   -1.6724483463867428,
+   -89.2480039907208
+  ],
+  "group": "proposed: step planting (oak bush)",
+  "zone": "best",
+  "guessed": false
+ },
+ {
+  "id": "bougainvillea",
+  "at": [
+   18.89593150003953,
+   -1.653874303251796,
+   -110.13480457181657
+  ],
+  "group": "proposed: step planting (bougainvillea)",
+  "zone": "best",
+  "guessed": false
+ },
+ {
+  "id": "bougainvillea",
+  "at": [
+   31.280129668941676,
+   -1.6705771114277037,
+   -91.20681693174502
+  ],
+  "group": "proposed: step planting (bougainvillea)",
+  "zone": "best",
+  "guessed": false
+ },
+ {
+  "id": "oakBush",
+  "at": [
+   16.40459152557863,
+   -1.4708954356370403,
+   -117.24852236492619
+  ],
+  "group": "proposed: step planting (oak bush)",
+  "zone": "best",
+  "guessed": false
+ },
+ {
+  "id": "oakBush",
+  "at": [
+   36.757883339061614,
+   -1.4607048186007885,
+   -86.08652195063485
+  ],
+  "group": "proposed: step planting (oak bush)",
+  "zone": "best",
+  "guessed": false
+ },
+ {
+  "id": "bougainvillea",
+  "at": [
+   15.768375363227854,
+   -1.321036795378743,
+   -119.82044833871886
+  ],
+  "group": "proposed: step planting (bougainvillea)",
+  "zone": "best",
+  "guessed": false
+ },
+ {
+  "id": "bougainvillea",
+  "at": [
+   39.02776284278168,
+   -1.2144910792820156,
+   -84.43737294972874
+  ],
+  "group": "proposed: step planting (bougainvillea)",
+  "zone": "best",
+  "guessed": false
+ },
+ {
+  "id": "oakBush",
+  "at": [
+   18.89067515673889,
+   -0.7127199589136886,
+   -119.40114892115159
+  ],
+  "group": "proposed: step planting (oak bush)",
+  "zone": "best",
+  "guessed": false
+ },
+ {
+  "id": "oakBush",
+  "at": [
+   39.46402285461209,
+   -0.7395378061570216,
+   -87.22634937629279
+  ],
+  "group": "proposed: step planting (oak bush)",
+  "zone": "best",
+  "guessed": false
+ },
+ {
+  "id": "oakBush",
+  "at": [
+   17.0506346778949,
+   -0.9270302008990559,
+   -123.14132069679339
+  ],
+  "group": "proposed: step planting (oak bush)",
+  "zone": "best",
+  "guessed": false
+ },
+ {
+  "id": "oakBush",
+  "at": [
+   42.4578016699983,
+   -0.5815910154953594,
+   -83.8007898760616
+  ],
+  "group": "proposed: step planting (oak bush)",
+  "zone": "best",
+  "guessed": false
+ },
+ {
+  "id": "bougainvillea",
+  "at": [
+   20.737669737781037,
+   -0.17596591473656126,
+   -121.55847015060036
+  ],
+  "group": "proposed: step planting (bougainvillea)",
+  "zone": "best",
+  "guessed": false
+ },
+ {
+  "id": "bougainvillea",
+  "at": [
+   42.620504364580995,
+   0.0509453013772148,
+   -88.18507806745214
+  ],
+  "group": "proposed: step planting (bougainvillea)",
+  "zone": "best",
+  "guessed": false
+ },
+ {
+  "id": "oakBush",
+  "at": [
+   21.214492098875155,
+   -0.1544457000374055,
+   -124.76421456148512
+  ],
+  "group": "proposed: step planting (oak bush)",
+  "zone": "best",
+  "guessed": false
+ },
+ {
+  "id": "oakBush",
+  "at": [
+   45.62437180860274,
+   0.49457102140877335,
+   -86.83582375038131
+  ],
+  "group": "proposed: step planting (oak bush)",
+  "zone": "best",
+  "guessed": false
+ },
+ {
+  "id": "bougainvillea",
+  "at": [
+   24.38868220330436,
+   0.7773222285982924,
+   -122.56132633562764
+  ],
+  "group": "proposed: step planting (bougainvillea)",
+  "zone": "best",
+  "guessed": false
+ },
+ {
+  "id": "bougainvillea",
+  "at": [
+   44.986902212506024,
+   0.9476857978617765,
+   -91.10919451468894
+  ],
+  "group": "proposed: step planting (bougainvillea)",
+  "zone": "best",
+  "guessed": false
+ },
+ {
+  "id": "kuchingTree",
+  "at": [
+   -60.19005175169047,
+   -1.7645637573076902,
+   -216.8262852584556
+  ],
+  "group": "proposed: rain tree (street)",
+  "zone": "second",
+  "guessed": false
+ },
+ {
+  "id": "kuchingTree",
+  "at": [
+   -47.51053332299431,
+   -1.637128761382508,
+   -205.68384934929276
+  ],
+  "group": "proposed: rain tree (street)",
+  "zone": "second",
+  "guessed": false
+ },
+ {
+  "id": "kuchingTree",
+  "at": [
+   -34.551991829136895,
+   -1.7148071268912304,
+   -190.9584676244965
+  ],
+  "group": "proposed: rain tree (street)",
+  "zone": "second",
+  "guessed": false
+ },
+ {
+  "id": "kuchingTree",
+  "at": [
+   -21.93541528024719,
+   -1.7747364727646973,
+   -171.45482299706075
+  ],
+  "group": "proposed: rain tree (street)",
+  "zone": "best",
+  "guessed": false
+ },
+ {
+  "id": "kuchingTree",
+  "at": [
+   15.163783396014992,
+   -1.124753268268188,
+   -127.3066877908958
+  ],
+  "group": "proposed: rain tree (by the stairs)",
+  "zone": "best",
+  "guessed": false
+ },
+ {
+  "id": "kuchingTree",
+  "at": [
+   15.890540416164647,
+   -0.7158683912102147,
+   -135.70708517952372
+  ],
+  "group": "proposed: rain tree (by the stairs)",
+  "zone": "best",
+  "guessed": false
+ },
+ {
+  "id": "kuchingTree",
+  "at": [
+   23.387134566790863,
+   -0.37347661389392134,
+   -129.85121560098327
+  ],
+  "group": "proposed: rain tree (by the stairs)",
+  "zone": "best",
+  "guessed": false
+ },
+ {
+  "id": "kuchingTree",
+  "at": [
+   11.97494621323505,
+   -0.8129427510964433,
+   -138.90156577129184
+  ],
+  "group": "proposed: rain tree (by the stairs)",
+  "zone": "best",
+  "guessed": false
+ },
+ {
+  "id": "kuchingTree",
+  "at": [
+   20.990596149691203,
+   -0.37222702639560135,
+   -141.5082623288121
+  ],
+  "group": "proposed: rain tree (by the stairs)",
+  "zone": "best",
+  "guessed": false
+ },
+ {
+  "id": "kuchingTree",
+  "at": [
+   25.340732195553727,
+   0.1099858070605131,
+   -149.48985210316843
+  ],
+  "group": "proposed: rain tree (by the stairs)",
+  "zone": "best",
+  "guessed": false
+ },
+ {
+  "id": "kuchingTree",
+  "at": [
+   27.063793019455733,
+   -0.665687866861662,
+   -137.43648790706567
+  ],
+  "group": "proposed: rain tree (by the stairs)",
+  "zone": "best",
+  "guessed": false
+ },
+ {
+  "id": "kuchingTree",
+  "at": [
+   -226.95030307436096,
+   -1.6500493424556195,
+   -323.78006207083826
+  ],
+  "group": "proposed: rain tree (shore row)",
+  "zone": "third",
+  "guessed": false
+ },
+ {
+  "id": "kuchingTree",
+  "at": [
+   -220.703823448137,
+   -1.6350132696239033,
+   -320.19460490209804
+  ],
+  "group": "proposed: rain tree (shore row)",
+  "zone": "third",
+  "guessed": false
+ },
+ {
+  "id": "kuchingTree",
+  "at": [
+   -215.36355645711498,
+   -1.5559210003291302,
+   -317.59988130528365
+  ],
+  "group": "proposed: rain tree (shore row)",
+  "zone": "third",
+  "guessed": false
+ },
+ {
+  "id": "kuchingTree",
+  "at": [
+   -208.27002274271982,
+   -1.555615213980157,
+   -313.0850311632368
+  ],
+  "group": "proposed: rain tree (shore row)",
+  "zone": "third",
+  "guessed": false
+ },
+ {
+  "id": "kuchingTree",
+  "at": [
+   -199.71204354564884,
+   -1.529506695792209,
+   -308.7879092206892
+  ],
+  "group": "proposed: rain tree (shore row)",
+  "zone": "third",
+  "guessed": false
+ },
+ {
+  "id": "kuchingTree",
+  "at": [
+   -196.26523388828693,
+   -1.5615308493839026,
+   -306.3123321560351
+  ],
+  "group": "proposed: rain tree (shore row)",
+  "zone": "third",
+  "guessed": false
+ },
+ {
+  "id": "kuchingTree",
+  "at": [
+   -189.29687232355056,
+   -1.6496735895232078,
+   -303.2412846015882
+  ],
+  "group": "proposed: rain tree (shore row)",
+  "zone": "third",
+  "guessed": false
+ },
+ {
+  "id": "kuchingTree",
+  "at": [
+   -177.20584306930624,
+   -1.7112508605144854,
+   -296.11392862858884
+  ],
+  "group": "proposed: rain tree (shore row)",
+  "zone": "third",
+  "guessed": false
+ },
+ {
+  "id": "kuchingTree",
+  "at": [
+   -171.53300235934398,
+   -1.7316237122769194,
+   -292.9918574009683
+  ],
+  "group": "proposed: rain tree (shore row)",
+  "zone": "third",
+  "guessed": false
+ },
+ {
+  "id": "kuchingTree",
+  "at": [
+   -164.377793291148,
+   -1.6536294712577122,
+   -288.8785483643334
+  ],
+  "group": "proposed: rain tree (shore row)",
+  "zone": "third",
+  "guessed": false
+ },
+ {
+  "id": "pedada",
+  "at": [
+   -151.9977648370232,
+   -1.7128280984487698,
+   -281.53715912496364
+  ],
+  "group": "proposed: pedada (shore row)",
+  "zone": "third",
+  "guessed": false
+ },
+ {
+  "id": "kuchingTree",
+  "at": [
+   -146.09489819032711,
+   -1.7284813383668838,
+   -278.3410944496237
+  ],
+  "group": "proposed: rain tree (shore row)",
+  "zone": "third",
+  "guessed": false
+ },
+ {
+  "id": "kuchingTree",
+  "at": [
+   -139.40239619507392,
+   -1.822848309749409,
+   -274.82377271260896
+  ],
+  "group": "proposed: rain tree (shore row)",
+  "zone": "third",
+  "guessed": false
+ },
+ {
+  "id": "kuchingTree",
+  "at": [
+   -133.00323718703484,
+   -1.8246452175114698,
+   -270.4374293646015
+  ],
+  "group": "proposed: rain tree (shore row)",
+  "zone": "third",
+  "guessed": false
+ },
+ {
+  "id": "kuchingTree",
+  "at": [
+   -127.40578320850237,
+   -1.8361175934897063,
+   -267.61279509529305
+  ],
+  "group": "proposed: rain tree (shore row)",
+  "zone": "third",
+  "guessed": false
+ },
+ {
+  "id": "kuchingTree",
+  "at": [
+   -121.83754352082451,
+   -1.8447217281541206,
+   -263.7396628804853
+  ],
+  "group": "proposed: rain tree (shore row)",
+  "zone": "third",
+  "guessed": false
+ },
+ {
+  "id": "kuchingTree",
+  "at": [
+   -115.2293947258851,
+   -1.8055061451890269,
+   -259.04135977445867
+  ],
+  "group": "proposed: rain tree (shore row)",
+  "zone": "third",
+  "guessed": false
+ },
+ {
+  "id": "kuchingTree",
+  "at": [
+   -108.9207470847426,
+   -1.7887142695097127,
+   -255.54851389625034
+  ],
+  "group": "proposed: rain tree (shore row)",
+  "zone": "third",
+  "guessed": false
+ },
+ {
+  "id": "kuchingTree",
+  "at": [
+   -105.39376502122705,
+   -1.7969760599440052,
+   -253.64593895417156
+  ],
+  "group": "proposed: rain tree (shore row)",
+  "zone": "third",
+  "guessed": false
+ },
+ {
+  "id": "kuchingTree",
+  "at": [
+   -96.37587635149298,
+   -1.7269334040674493,
+   -248.01598298060986
+  ],
+  "group": "proposed: rain tree (shore row)",
+  "zone": "third",
+  "guessed": false
+ },
+ {
+  "id": "kuchingTree",
+  "at": [
+   -89.11589325236778,
+   -1.6703176706631353,
+   -243.2044097010469
+  ],
+  "group": "proposed: rain tree (shore row)",
+  "zone": "third",
+  "guessed": false
+ },
+ {
+  "id": "kuchingTree",
+  "at": [
+   -86.09122577528572,
+   -1.6712455842273293,
+   -241.27709526874185
+  ],
+  "group": "proposed: rain tree (shore row)",
+  "zone": "third",
+  "guessed": false
+ },
+ {
+  "id": "kuchingTree",
+  "at": [
+   -70.45553000011259,
+   -1.695744219481358,
+   -230.50946607272428
+  ],
+  "group": "proposed: rain tree (shore row)",
+  "zone": "third",
+  "guessed": true
+ },
+ {
+  "id": "kuchingTree",
+  "at": [
+   -64.48862726695795,
+   -1.7148205856876244,
+   -226.74640558094072
+  ],
+  "group": "proposed: rain tree (shore row)",
+  "zone": "second",
+  "guessed": true
+ },
+ {
+  "id": "pedada",
+  "at": [
+   -57.12157514820953,
+   -1.7809655708608878,
+   -220.41782404211946
+  ],
+  "group": "proposed: pedada (shore row)",
+  "zone": "second",
+  "guessed": false
+ },
+ {
+  "id": "kuchingTree",
+  "at": [
+   -50.25615500948953,
+   -1.7961824917643119,
+   -215.14727939318283
+  ],
+  "group": "proposed: rain tree (shore row)",
+  "zone": "second",
+  "guessed": false
+ },
+ {
+  "id": "kuchingTree",
+  "at": [
+   -45.14399577005968,
+   -1.7574798322557785,
+   -209.92166000392373
+  ],
+  "group": "proposed: rain tree (shore row)",
+  "zone": "second",
+  "guessed": false
+ },
+ {
+  "id": "kuchingTree",
+  "at": [
+   -38.046409411233896,
+   -1.7437744333225027,
+   -203.1348244968678
+  ],
+  "group": "proposed: rain tree (shore row)",
+  "zone": "second",
+  "guessed": false
+ },
+ {
+  "id": "kuchingTree",
+  "at": [
+   -27.493184749406424,
+   -1.7957501594382814,
+   -190.08827645665895
+  ],
+  "group": "proposed: rain tree (shore row)",
+  "zone": "second",
+  "guessed": false
+ },
+ {
+  "id": "kuchingTree",
+  "at": [
+   -23.953449803553347,
+   -1.7751037664533305,
+   -184.56632391044212
+  ],
+  "group": "proposed: rain tree (shore row)",
+  "zone": "second",
+  "guessed": false
+ },
+ {
+  "id": "kuchingTree",
+  "at": [
+   -7.648783627360629,
+   -1.5633346354527007,
+   -156.3870969005708
+  ],
+  "group": "proposed: rain tree (shore row)",
+  "zone": "best",
+  "guessed": false
+ },
+ {
+  "id": "kuchingTree",
+  "at": [
+   -7.239222496581263,
+   -1.584765524097856,
+   -155.01909064975877
+  ],
+  "group": "proposed: rain tree (shore row)",
+  "zone": "best",
+  "guessed": false
+ },
+ {
+  "id": "kuchingTree",
+  "at": [
+   10.426773686526435,
+   -1.6414933779254997,
+   -123.77300651700216
+  ],
+  "group": "proposed: rain tree (by the stairs)",
+  "zone": "best",
+  "guessed": false
+ },
+ {
+  "id": "kuchingTree",
+  "at": [
+   -6.503521786419292,
+   -1.587971116614161,
+   -154.1586987694742
+  ],
+  "group": "proposed: rain tree (shore row)",
+  "zone": "best",
+  "guessed": false
+ },
+ {
+  "id": "kuchingTree",
+  "at": [
+   10.308641254887744,
+   -1.629913845199729,
+   -125.2994091926846
+  ],
+  "group": "proposed: rain tree (shore row)",
+  "zone": "best",
+  "guessed": false
+ },
+ {
+  "id": "kuchingTree",
+  "at": [
+   37.70862955708097,
+   -1.662479561033117,
+   -81.71663771864621
+  ],
+  "group": "proposed: rain tree (by the stairs)",
+  "zone": "best",
+  "guessed": true
+ },
+ {
+  "id": "kuchingTree",
+  "at": [
+   41.486694874431194,
+   -1.6726421516973426,
+   -74.70243659232332
+  ],
+  "group": "proposed: rain tree (shore row)",
+  "zone": "best",
+  "guessed": true
+ },
+ {
+  "id": "kuchingTree",
+  "at": [
+   51.85019206155794,
+   -1.650006528682891,
+   -49.8622804649905
+  ],
+  "group": "proposed: rain tree (shore row)",
+  "zone": "gone",
+  "guessed": false
+ },
+ {
+  "id": "kuchingTree",
+  "at": [
+   54.7538307833386,
+   -1.658756428545432,
+   -42.131876287136244
+  ],
+  "group": "proposed: rain tree (shore row)",
+  "zone": "gone",
+  "guessed": false
+ },
+ {
+  "id": "kuchingTree",
+  "at": [
+   58.90485877413653,
+   -1.6716767131217394,
+   -29.66620349485334
+  ],
+  "group": "proposed: rain tree (shore row)",
+  "zone": "gone",
+  "guessed": false
+ },
+ {
+  "id": "kuchingTree",
+  "at": [
+   46.715266885505486,
+   -0.2659519611624995,
+   -79.21918258619277
+  ],
+  "group": "proposed: rain tree (shore row)",
+  "zone": "best",
+  "guessed": true
+ },
+ {
+  "id": "kuchingTree",
+  "at": [
+   57.6922742964944,
+   -0.21578056833241127,
+   -52.051122797059804
+  ],
+  "group": "proposed: rain tree (shore row)",
+  "zone": "gone",
+  "guessed": false
+ },
+ {
+  "id": "kuchingTree",
+  "at": [
+   61.71870141561815,
+   -0.2234869844047352,
+   -41.16281295722937
+  ],
+  "group": "proposed: rain tree (shore row)",
+  "zone": "gone",
+  "guessed": false
+ },
+ {
+  "id": "kuchingTree",
+  "at": [
+   10.890541513661821,
+   -0.7158683912102147,
+   -135.7103980288302
+  ],
+  "group": "proposed: rain tree (by the stairs)",
+  "zone": "best",
+  "guessed": false
+ },
+ {
+  "id": "bougainvillea",
+  "at": [
+   31.9,
+   1.3738999903395406,
+   -121.2
+  ],
+  "group": "proposed: bougainvillea (far bank plan)",
+  "zone": "best",
+  "guessed": false
+ },
+ {
+  "id": "bougainvillea",
+  "at": [
+   36.1,
+   1.3740859598562791,
+   -114.8
+  ],
+  "group": "proposed: bougainvillea (far bank plan)",
+  "zone": "best",
+  "guessed": false
+ },
+ {
+  "id": "bougainvillea",
+  "at": [
+   42.3,
+   1.3739365324696309,
+   -105.4
+  ],
+  "group": "proposed: bougainvillea (far bank plan)",
+  "zone": "best",
+  "guessed": false
+ },
+ {
+  "id": "kuchingTree",
+  "at": [
+   19,
+   2.03380076813115,
+   -188.6
+  ],
+  "group": "proposed: rain tree (far bank plan)",
+  "zone": "best",
+  "guessed": false
+ },
+ {
+  "id": "kuchingTree",
+  "at": [
+   13.9,
+   1.8911955388968742,
+   -183.6
+  ],
+  "group": "proposed: rain tree (far bank plan)",
+  "zone": "best",
+  "guessed": false
+ },
+ {
+  "id": "oakBush",
+  "at": [
+   22.5,
+   2.0191881127764097,
+   -192.8
+  ],
+  "group": "proposed: far bank bush",
+  "zone": "best",
+  "guessed": false
+ },
+ {
+  "id": "oakBush",
+  "at": [
+   24.9,
+   2.1522338342600933,
+   -189.1
+  ],
+  "group": "proposed: far bank bush",
+  "zone": "best",
+  "guessed": false
+ },
+ {
+  "id": "oakBush",
+  "at": [
+   25.3,
+   2.218145106258848,
+   -184.7
+  ],
+  "group": "proposed: far bank bush",
+  "zone": "best",
+  "guessed": false
+ },
+ {
+  "id": "oakBush",
+  "at": [
+   46.3,
+   2.0212530986247272,
+   -183.3
+  ],
+  "group": "proposed: far bank bush",
+  "zone": "best",
+  "guessed": false
+ },
+ {
+  "id": "kuchingTree",
+  "at": [
+   35,
+   2.2898997712144955,
+   -183
+  ],
+  "group": "proposed: rain tree (far bank plan)",
+  "zone": "best",
+  "guessed": false
+ },
+ {
+  "id": "oakBush",
+  "at": [
+   -17.6,
+   0.4574419376475463,
+   -195.9
+  ],
+  "group": "proposed: far bank bush",
+  "zone": "second",
+  "guessed": false
+ },
+ {
+  "id": "oakBush",
+  "at": [
+   -17.6,
+   -0.15915094704113336,
+   -190.9
+  ],
+  "group": "proposed: far bank bush",
+  "zone": "second",
+  "guessed": false
+ },
+ {
+  "id": "oakBush",
+  "at": [
+   -17.6,
+   -0.7676704061195899,
+   -185.9
+  ],
+  "group": "proposed: far bank bush",
+  "zone": "best",
+  "guessed": false
+ },
+ {
+  "id": "oakBush",
+  "at": [
+   -17.6,
+   -1.3289538060051713,
+   -180.9
+  ],
+  "group": "proposed: far bank bush",
+  "zone": "best",
+  "guessed": false
+ },
+ {
+  "id": "oakBush",
+  "at": [
+   -17.6,
+   -1.6245643732514266,
+   -175.9
+  ],
+  "group": "proposed: far bank bush",
+  "zone": "best",
+  "guessed": false
+ },
+ {
+  "id": "oakBush",
+  "at": [
+   -12.6,
+   1.0654264613302715,
+   -195.9
+  ],
+  "group": "proposed: far bank bush",
+  "zone": "second",
+  "guessed": false
+ },
+ {
+  "id": "oakBush",
+  "at": [
+   -12.6,
+   0.8479319957089695,
+   -190.9
+  ],
+  "group": "proposed: far bank bush",
+  "zone": "second",
+  "guessed": false
+ },
+ {
+  "id": "oakBush",
+  "at": [
+   -12.6,
+   0.3336799098565922,
+   -185.9
+  ],
+  "group": "proposed: far bank bush",
+  "zone": "best",
+  "guessed": false
+ },
+ {
+  "id": "oakBush",
+  "at": [
+   -7.6,
+   1.3730463674058682,
+   -195.9
+  ],
+  "group": "proposed: far bank bush",
+  "zone": "second",
+  "guessed": false
+ },
+ {
+  "id": "oakBush",
+  "at": [
+   -7.6,
+   1.3134687929878102,
+   -190.9
+  ],
+  "group": "proposed: far bank bush",
+  "zone": "best",
+  "guessed": false
+ },
+ {
+  "id": "oakBush",
+  "at": [
+   -7.6,
+   -0.6197910121825361,
+   -165.9
+  ],
+  "group": "proposed: far bank bush",
+  "zone": "best",
+  "guessed": false
+ },
+ {
+  "id": "oakBush",
+  "at": [
+   -7.6,
+   -1.0811300091052494,
+   -160.9
+  ],
+  "group": "proposed: far bank bush",
+  "zone": "best",
+  "guessed": false
+ },
+ {
+  "id": "oakBush",
+  "at": [
+   -2.6,
+   1.4253422918328236,
+   -195.9
+  ],
+  "group": "proposed: far bank bush",
+  "zone": "second",
+  "guessed": false
+ },
+ {
+  "id": "oakBush",
+  "at": [
+   -2.6,
+   1.4559619050871182,
+   -190.9
+  ],
+  "group": "proposed: far bank bush",
+  "zone": "best",
+  "guessed": false
+ },
+ {
+  "id": "oakBush",
+  "at": [
+   -2.6,
+   0.23514295263692336,
+   -165.9
+  ],
+  "group": "proposed: far bank bush",
+  "zone": "best",
+  "guessed": false
+ },
+ {
+  "id": "oakBush",
+  "at": [
+   -2.6,
+   -0.2642883308299598,
+   -160.9
+  ],
+  "group": "proposed: far bank bush",
+  "zone": "best",
+  "guessed": false
+ },
+ {
+  "id": "oakBush",
+  "at": [
+   -2.6,
+   -0.8421628103799934,
+   -155.9
+  ],
+  "group": "proposed: far bank bush",
+  "zone": "best",
+  "guessed": false
+ },
+ {
+  "id": "oakBush",
+  "at": [
+   2.4,
+   1.4892907257309709,
+   -195.9
+  ],
+  "group": "proposed: far bank bush",
+  "zone": "second",
+  "guessed": false
+ },
+ {
+  "id": "oakBush",
+  "at": [
+   2.4,
+   1.4289305187081234,
+   -190.9
+  ],
+  "group": "proposed: far bank bush",
+  "zone": "best",
+  "guessed": false
+ },
+ {
+  "id": "oakBush",
+  "at": [
+   2.4,
+   1.417518384882739,
+   -185.9
+  ],
+  "group": "proposed: far bank bush",
+  "zone": "best",
+  "guessed": false
+ },
+ {
+  "id": "oakBush",
+  "at": [
+   2.4,
+   0.9436433988136111,
+   -170.9
+  ],
+  "group": "proposed: far bank bush",
+  "zone": "best",
+  "guessed": false
+ },
+ {
+  "id": "oakBush",
+  "at": [
+   2.4,
+   0.8784350883426443,
+   -165.9
+  ],
+  "group": "proposed: far bank bush",
+  "zone": "best",
+  "guessed": false
+ },
+ {
+  "id": "oakBush",
+  "at": [
+   2.4,
+   0.49887696225800987,
+   -160.9
+  ],
+  "group": "proposed: far bank bush",
+  "zone": "best",
+  "guessed": false
+ },
+ {
+  "id": "oakBush",
+  "at": [
+   2.4,
+   -0.12687370893212918,
+   -155.9
+  ],
+  "group": "proposed: far bank bush",
+  "zone": "best",
+  "guessed": false
+ },
+ {
+  "id": "oakBush",
+  "at": [
+   2.4,
+   -0.7878015697892647,
+   -150.9
+  ],
+  "group": "proposed: far bank bush",
+  "zone": "best",
+  "guessed": false
+ },
+ {
+  "id": "oakBush",
+  "at": [
+   2.4,
+   -1.301442230194747,
+   -145.9
+  ],
+  "group": "proposed: far bank bush",
+  "zone": "best",
+  "guessed": false
+ },
+ {
+  "id": "oakBush",
+  "at": [
+   7.4,
+   1.6066056962944197,
+   -185.9
+  ],
+  "group": "proposed: far bank bush",
+  "zone": "best",
+  "guessed": false
+ },
+ {
+  "id": "oakBush",
+  "at": [
+   7.4,
+   1.6327655229532387,
+   -180.9
+  ],
+  "group": "proposed: far bank bush",
+  "zone": "best",
+  "guessed": false
+ },
+ {
+  "id": "oakBush",
+  "at": [
+   7.4,
+   1.3833704455745826,
+   -175.9
+  ],
+  "group": "proposed: far bank bush",
+  "zone": "best",
+  "guessed": false
+ },
+ {
+  "id": "oakBush",
+  "at": [
+   7.4,
+   1.1129912351136215,
+   -170.9
+  ],
+  "group": "proposed: far bank bush",
+  "zone": "best",
+  "guessed": false
+ },
+ {
+  "id": "oakBush",
+  "at": [
+   7.4,
+   0.9178179357615529,
+   -165.9
+  ],
+  "group": "proposed: far bank bush",
+  "zone": "best",
+  "guessed": false
+ },
+ {
+  "id": "oakBush",
+  "at": [
+   7.4,
+   0.7687026762347786,
+   -160.9
+  ],
+  "group": "proposed: far bank bush",
+  "zone": "best",
+  "guessed": false
+ },
+ {
+  "id": "oakBush",
+  "at": [
+   7.4,
+   0.4388332631681804,
+   -155.9
+  ],
+  "group": "proposed: far bank bush",
+  "zone": "best",
+  "guessed": false
+ },
+ {
+  "id": "oakBush",
+  "at": [
+   7.4,
+   -0.22971164614753564,
+   -150.9
+  ],
+  "group": "proposed: far bank bush",
+  "zone": "best",
+  "guessed": false
+ },
+ {
+  "id": "oakBush",
+  "at": [
+   7.4,
+   -0.7388202274839221,
+   -145.9
+  ],
+  "group": "proposed: far bank bush",
+  "zone": "best",
+  "guessed": false
+ },
+ {
+  "id": "oakBush",
+  "at": [
+   7.4,
+   -1.1045133308822572,
+   -140.9
+  ],
+  "group": "proposed: far bank bush",
+  "zone": "best",
+  "guessed": false
+ },
+ {
+  "id": "oakBush",
+  "at": [
+   12.4,
+   1.6907894303400315,
+   -175.9
+  ],
+  "group": "proposed: far bank bush",
+  "zone": "best",
+  "guessed": false
+ },
+ {
+  "id": "oakBush",
+  "at": [
+   12.4,
+   1.429955145670484,
+   -170.9
+  ],
+  "group": "proposed: far bank bush",
+  "zone": "best",
+  "guessed": false
+ },
+ {
+  "id": "oakBush",
+  "at": [
+   12.4,
+   1.1314274313094523,
+   -165.9
+  ],
+  "group": "proposed: far bank bush",
+  "zone": "best",
+  "guessed": false
+ },
+ {
+  "id": "oakBush",
+  "at": [
+   12.4,
+   0.7922802367855855,
+   -160.9
+  ],
+  "group": "proposed: far bank bush",
+  "zone": "best",
+  "guessed": false
+ },
+ {
+  "id": "oakBush",
+  "at": [
+   12.4,
+   0.4313173959636965,
+   -155.9
+  ],
+  "group": "proposed: far bank bush",
+  "zone": "best",
+  "guessed": false
+ },
+ {
+  "id": "oakBush",
+  "at": [
+   22.4,
+   1.1344202046332454,
+   -165.9
+  ],
+  "group": "proposed: far bank bush",
+  "zone": "best",
+  "guessed": false
+ },
+ {
+  "id": "oakBush",
+  "at": [
+   22.4,
+   -0.12538369861164897,
+   -145.9
+  ],
+  "group": "proposed: far bank bush",
+  "zone": "best",
+  "guessed": false
+ },
+ {
+  "id": "kuchingTree",
+  "at": [
+   69.9,
+   2.2172035192758557,
+   -281.7
+  ],
+  "group": "proposed: rain tree (far bank plan)",
+  "zone": "worst",
+  "guessed": false
+ },
+ {
+  "id": "kuchingTree",
+  "at": [
+   86.7,
+   1.8499999999999999,
+   -296.1
+  ],
+  "group": "proposed: rain tree (far bank plan)",
+  "zone": "worst",
+  "guessed": false
+ },
+ {
+  "id": "kuchingTree",
+  "at": [
+   93,
+   1.8499999999999999,
+   -305.1
+  ],
+  "group": "proposed: rain tree (far bank plan)",
+  "zone": "worst",
+  "guessed": false
+ },
+ {
+  "id": "kuchingTree",
+  "at": [
+   67.1,
+   2.11994614002278,
+   -290.3
+  ],
+  "group": "proposed: rain tree (far bank plan)",
+  "zone": "worst",
+  "guessed": false
+ },
+ {
+  "id": "kuchingTree",
+  "at": [
+   74.9,
+   1.865764296724836,
+   -294.4
+  ],
+  "group": "proposed: rain tree (far bank plan)",
+  "zone": "worst",
+  "guessed": false
+ },
+ {
+  "id": "kuchingTree",
+  "at": [
+   82.2,
+   1.8499999999999999,
+   -302.8
+  ],
+  "group": "proposed: rain tree (far bank plan)",
+  "zone": "worst",
+  "guessed": false
+ },
+ {
+  "id": "kuchingTree",
+  "at": [
+   85.8,
+   1.8499999999999999,
+   -313
+  ],
+  "group": "proposed: rain tree (far bank plan)",
+  "zone": "worst",
+  "guessed": false
+ },
+ {
+  "id": "kuchingTree",
+  "at": [
+   98.5,
+   1.8499999999999999,
+   -318.8
+  ],
+  "group": "proposed: rain tree (far bank plan)",
+  "zone": "worst",
+  "guessed": true
+ },
+ {
+  "id": "pedada",
+  "at": [
+   -141.7,
+   -0.28027807958909096,
+   -334.2
+  ],
+  "group": "proposed: pedada (far bank plan)",
+  "zone": "worst",
+  "guessed": false
+ },
+ {
+  "id": "kuchingTree",
+  "at": [
+   -118.8,
+   -0.4505261523673008,
+   -283.1
+  ],
+  "group": "proposed: rain tree (far bank plan)",
+  "zone": "third",
+  "guessed": false
+ },
+ {
+  "id": "kuchingTree",
+  "at": [
+   -70,
+   0.34980747957846625,
+   -282.7
+  ],
+  "group": "proposed: rain tree (far bank plan)",
+  "zone": "worst",
+  "guessed": false
+ },
+ {
+  "id": "kuchingTree",
+  "at": [
+   -72.9,
+   0.48592923059912546,
+   -275.9
+  ],
+  "group": "proposed: rain tree (far bank plan)",
+  "zone": "third",
+  "guessed": false
+ },
+ {
+  "id": "kuchingTree",
+  "at": [
+   -78.1,
+   0.47806629747426516,
+   -286.5
+  ],
+  "group": "proposed: rain tree (far bank plan)",
+  "zone": "worst",
+  "guessed": false
+ },
+ {
+  "id": "kuchingTree",
+  "at": [
+   -65.8,
+   -0.06099603548967332,
+   -293.6
+  ],
+  "group": "proposed: rain tree (far bank plan)",
+  "zone": "worst",
+  "guessed": false
+ },
+ {
+  "id": "kuchingTree",
+  "at": [
+   -80.5,
+   0.3846108514974208,
+   -278.3
+  ],
+  "group": "proposed: rain tree (far bank plan)",
+  "zone": "third",
+  "guessed": false
+ },
+ {
+  "id": "kuchingTree",
+  "at": [
+   -38.7,
+   0.3984150129432093,
+   -236.3
+  ],
+  "group": "proposed: rain tree (far bank plan)",
+  "zone": "second",
+  "guessed": false
+ },
+ {
+  "id": "kuchingTree",
+  "at": [
+   -56,
+   -1.85,
+   -10.3
+  ],
+  "group": "proposed: rain tree (near verge)",
+  "zone": "gone",
+  "guessed": false
+ },
+ {
+  "id": "kuchingTree",
+  "at": [
+   -32,
+   -1.85,
+   -10.3
+  ],
+  "group": "proposed: rain tree (near verge)",
+  "zone": "gone",
+  "guessed": false
+ },
+ {
+  "id": "kuchingTree",
+  "at": [
+   -8,
+   -1.85,
+   -10.3
+  ],
+  "group": "proposed: rain tree (near verge)",
+  "zone": "gone",
+  "guessed": true
+ },
+ {
+  "id": "kuchingTree",
+  "at": [
+   28,
+   -1.85,
+   -10.3
+  ],
+  "group": "proposed: rain tree (near verge)",
+  "zone": "gone",
+  "guessed": true
+ },
+ {
+  "id": "oakBush",
+  "at": [
+   -9.548053359659352,
+   -1.0393074278347194,
+   -7.978614855669439
+  ],
+  "group": "proposed: near bank shrub",
+  "zone": "gone",
+  "guessed": true
+ },
+ {
+  "id": "oakBush",
+  "at": [
+   -7.347512655146384,
+   -1.1373832350643351,
+   -8.17476647012867
+  ],
+  "group": "proposed: near bank shrub",
+  "zone": "gone",
+  "guessed": true
+ },
+ {
+  "id": "oakBush",
+  "at": [
+   -4.8957568995654235,
+   -1.289175466997549,
+   -8.478350933995097
+  ],
+  "group": "proposed: near bank shrub",
+  "zone": "gone",
+  "guessed": true
+ }
+]

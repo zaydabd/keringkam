@@ -1,0 +1,5124 @@
+{
+ "copies": [
+  {
+   "id": "satinPothos",
+   "key": "satinPothos|2|near|1",
+   "at": [
+    -2.8462500000000004,
+    1.2600000000000002,
+    -5.5200000000000005
+   ],
+   "detailGroup": null,
+   "px": 38228,
+   "where": "left window yaw 0"
+  },
+  {
+   "id": "satinPothos",
+   "key": "satinPothos|3|near|1",
+   "at": [
+    -2.54375,
+    1.2600000000000002,
+    -5.5200000000000005
+   ],
+   "detailGroup": null,
+   "px": 62207,
+   "where": "left window yaw -30"
+  },
+  {
+   "id": "aglaonema",
+   "key": "aglaonema|5|near|1",
+   "group": "proposed: Chinese evergreen (floor)",
+   "at": [
+    -1.7225,
+    0.25,
+    -5.2
+   ],
+   "detailGroup": null,
+   "px": 81740,
+   "where": "left window sitting yaw 90"
+  },
+  {
+   "id": "schismatoglottis",
+   "key": "schismatoglottis|4|near|1",
+   "group": "proposed: Chinese evergreen (table)",
+   "at": [
+    -1.15,
+    0.46,
+    -4.3
+   ],
+   "detailGroup": null,
+   "px": 31071,
+   "where": "middle window sitting yaw -90"
+  },
+  {
+   "id": "satinPothos",
+   "key": "satinPothos|1|near|1",
+   "at": [
+    -2.3699999999999997,
+    0.57,
+    -4.6
+   ],
+   "detailGroup": null,
+   "px": 6432,
+   "where": "middle window yaw -60"
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|1|far|2",
+   "group": "proposed: rain tree (meadow line)",
+   "at": [
+    -223.24883715644327,
+    0.9882511433160694,
+    -346.2958886458922
+   ],
+   "detailGroup": "far",
+   "px": 42,
+   "where": "middle window yaw 0"
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|2|far|2",
+   "group": "proposed: rain tree (meadow line)",
+   "at": [
+    -212.44442314771732,
+    0.4920231768634306,
+    -351.62774156370375
+   ],
+   "detailGroup": "far",
+   "px": 39,
+   "where": "middle window yaw -60"
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|3|near|2|tabebuiaDense",
+   "group": "proposed: rain tree (meadow line)",
+   "at": [
+    -211.1705318128462,
+    0.7401076973096721,
+    -337.9614198845743
+   ],
+   "detailGroup": "far",
+   "px": 3,
+   "where": "middle window yaw -30"
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|4|far|2",
+   "group": "proposed: rain tree (meadow line)",
+   "at": [
+    -189.51440298671653,
+    0.3620224054764728,
+    -333.3528924883137
+   ],
+   "detailGroup": "far",
+   "px": 11,
+   "where": "middle window yaw 0"
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|5|far|2",
+   "group": "proposed: rain tree (meadow line)",
+   "at": [
+    -190.4864364085398,
+    0.2969970466067055,
+    -321.16641214291604
+   ],
+   "detailGroup": "far",
+   "px": 103,
+   "where": "middle window yaw 0"
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|1|far|2",
+   "group": "proposed: rain tree (meadow line)",
+   "at": [
+    -178.255724659508,
+    0.6239385124165434,
+    -331.77690542988756
+   ],
+   "detailGroup": "far",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|2|far|2",
+   "group": "proposed: rain tree (meadow line)",
+   "at": [
+    -166.71178840438367,
+    -0.569760637456787,
+    -308.77958279591707
+   ],
+   "detailGroup": "far",
+   "px": 6,
+   "where": "left window yaw -60"
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|3|near|2|tabebuiaDense",
+   "group": "proposed: rain tree (meadow line)",
+   "at": [
+    -159.4457207619496,
+    -0.5960909599954721,
+    -305.5059602376031
+   ],
+   "detailGroup": "far",
+   "px": 1,
+   "where": "middle window yaw -30"
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|4|far|2",
+   "group": "proposed: rain tree (meadow line)",
+   "at": [
+    -151.1713688046697,
+    -0.479444531433752,
+    -305.59471312707416
+   ],
+   "detailGroup": "far",
+   "px": 32,
+   "where": "middle window yaw -60"
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|5|far|2",
+   "group": "proposed: rain tree (meadow line)",
+   "at": [
+    -143.90785563694416,
+    -0.340537674891529,
+    -306.6345450825629
+   ],
+   "detailGroup": "far",
+   "px": 18,
+   "where": "seat standing yaw -60"
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|1|far|2",
+   "group": "proposed: rain tree (meadow line)",
+   "at": [
+    -140.7959243842723,
+    -0.5571563508906741,
+    -299.62321872493766
+   ],
+   "detailGroup": "far",
+   "px": 24,
+   "where": "side window yaw -60"
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|2|far|1.75",
+   "group": "proposed: rain tree (meadow line)",
+   "at": [
+    -126.6032065300588,
+    -0.1673428974651484,
+    -291.064395765312
+   ],
+   "detailGroup": "far",
+   "px": 147,
+   "where": "seat standing yaw -60"
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|3|near|1.75|tabebuiaDense",
+   "group": "proposed: rain tree (meadow line)",
+   "at": [
+    -119.42391840697707,
+    -0.18233221505853875,
+    -293.35170062095784
+   ],
+   "detailGroup": "far",
+   "px": 31,
+   "where": "seat standing yaw -60"
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|4|far|1.75",
+   "group": "proposed: rain tree (meadow line)",
+   "at": [
+    -113.72186945848556,
+    -0.21888773168541276,
+    -292.75000816962256
+   ],
+   "detailGroup": "far",
+   "px": 91,
+   "where": "window shot yaw -60"
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|5|far|1.75",
+   "group": "proposed: rain tree (meadow line)",
+   "at": [
+    -106.30596712898046,
+    -0.119358534769906,
+    -290.11757339760675
+   ],
+   "detailGroup": "far",
+   "px": 44,
+   "where": "left window yaw -60"
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|1|far|1.75",
+   "group": "proposed: rain tree (meadow line)",
+   "at": [
+    -90.59051194526373,
+    -0.21575097876466748,
+    -274.32207116246803
+   ],
+   "detailGroup": "far",
+   "px": 36,
+   "where": "room middle yaw -60"
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|2|far|1.75",
+   "group": "proposed: rain tree (meadow line)",
+   "at": [
+    -86.36230522282196,
+    -0.4477302415003234,
+    -267.421265181663
+   ],
+   "detailGroup": "far",
+   "px": 225,
+   "where": "left window yaw -60"
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|3|near|1.5|tabebuiaDense",
+   "group": "proposed: rain tree (meadow line)",
+   "at": [
+    -75.82230601476797,
+    0.20219431243473346,
+    -269.32788552797973
+   ],
+   "detailGroup": "far",
+   "px": 22,
+   "where": "right window yaw -60"
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|4|far|1.5",
+   "group": "proposed: rain tree (meadow line)",
+   "at": [
+    -69.86917823762008,
+    0.37669330570669934,
+    -265.3636498386431
+   ],
+   "detailGroup": "far",
+   "px": 53,
+   "where": "left window yaw 30"
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|5|far|1.5",
+   "group": "proposed: rain tree (meadow line)",
+   "at": [
+    -60.57699658215942,
+    -0.2009228196669306,
+    -243.12838609328819
+   ],
+   "detailGroup": "far",
+   "px": 268,
+   "where": "left window yaw 30"
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|1|far|1.5",
+   "group": "proposed: rain tree (meadow line)",
+   "at": [
+    -45.0544006098018,
+    0.39711572323803074,
+    -248.07176163077492
+   ],
+   "detailGroup": "far",
+   "px": 50,
+   "where": "left window yaw 30"
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|2|far|1.25",
+   "group": "proposed: rain tree (meadow line)",
+   "at": [
+    -47.16383251736156,
+    0.10765844552620167,
+    -231.04817839914372
+   ],
+   "detailGroup": "far",
+   "px": 300,
+   "where": "window shot yaw 30"
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|3|near|1.25|tabebuiaDense",
+   "group": "proposed: rain tree (meadow line)",
+   "at": [
+    -34.34716508666711,
+    0.6534733650046121,
+    -230.95658486846224
+   ],
+   "detailGroup": "far",
+   "px": 12,
+   "where": "right window yaw 30"
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|4|far|1.25",
+   "group": "proposed: rain tree (meadow line)",
+   "at": [
+    -16.632716634353866,
+    1.1273056962192487,
+    -209.24374500048108
+   ],
+   "detailGroup": "far",
+   "px": 41,
+   "where": "right window yaw 30"
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|5|far|1.25",
+   "group": "proposed: rain tree (meadow line)",
+   "at": [
+    -4.910620040847171,
+    1.3468059402756976,
+    -199.67551240653503
+   ],
+   "detailGroup": "far",
+   "px": 16,
+   "where": "right window yaw -30"
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|1|far|1",
+   "group": "proposed: rain tree (meadow line)",
+   "at": [
+    8.22782490754777,
+    1.6216024651908572,
+    -192.11048652126644
+   ],
+   "detailGroup": "far",
+   "px": 10,
+   "where": "right window yaw 0"
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|2|far|1",
+   "group": "proposed: rain tree (meadow line)",
+   "at": [
+    16.197644406037032,
+    1.3044527061432776,
+    -167.01967341683508
+   ],
+   "detailGroup": "far",
+   "px": 77,
+   "where": "window shot yaw -30"
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|3|near|0.65|tabebuiaDense",
+   "group": "proposed: rain tree (meadow line)",
+   "at": [
+    30.902235274285182,
+    0.6187934960992937,
+    -155.2745510091035
+   ],
+   "detailGroup": "far",
+   "px": 37,
+   "where": "right window yaw -30"
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|1|far|2",
+   "group": "proposed: rain tree (meadow back)",
+   "at": [
+    -201.50304278578744,
+    1.282746957215254,
+    -362.6398923564652
+   ],
+   "detailGroup": "far",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|2|far|2",
+   "group": "proposed: rain tree (meadow back)",
+   "at": [
+    -189.69427688586384,
+    1.3192716644421296,
+    -351.9040226691608
+   ],
+   "detailGroup": "far",
+   "px": 17,
+   "where": "left window yaw -60"
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|3|near|2|tabebuiaDense",
+   "group": "proposed: rain tree (meadow back)",
+   "at": [
+    -167.89870876105758,
+    1.3037018322757992,
+    -360.4981025780737
+   ],
+   "detailGroup": "far",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|4|far|2",
+   "group": "proposed: rain tree (meadow back)",
+   "at": [
+    -162.67451204342856,
+    0.023196170503435323,
+    -339.60549388866787
+   ],
+   "detailGroup": "far",
+   "px": 1,
+   "where": "middle window yaw 0"
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|5|far|2",
+   "group": "proposed: rain tree (meadow back)",
+   "at": [
+    -139.89824174740087,
+    -0.13286459504497766,
+    -350.39872117248336
+   ],
+   "detailGroup": "far",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|1|far|2",
+   "group": "proposed: rain tree (meadow back)",
+   "at": [
+    -137.55941858587988,
+    -0.16620704209795345,
+    -324.19223972450527
+   ],
+   "detailGroup": "far",
+   "px": 34,
+   "where": "seat standing yaw -60"
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|2|far|2",
+   "group": "proposed: rain tree (meadow back)",
+   "at": [
+    -124.98893243063571,
+    0.6010341456174009,
+    -314.3237928892197
+   ],
+   "detailGroup": "far",
+   "px": 121,
+   "where": "side window yaw -60"
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|3|near|2|tabebuiaDense",
+   "group": "proposed: rain tree (meadow back)",
+   "at": [
+    -98.22300343242419,
+    2.3943946972069043,
+    -328.9540884202181
+   ],
+   "detailGroup": "far",
+   "px": 3,
+   "where": "middle window yaw -60"
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|4|far|1.75",
+   "group": "proposed: rain tree (meadow back)",
+   "at": [
+    -99.54455454449399,
+    1.1013277734652536,
+    -304.24075583201784
+   ],
+   "detailGroup": "far",
+   "px": 36,
+   "where": "left window yaw -60"
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|5|far|1.75",
+   "group": "proposed: rain tree (meadow back)",
+   "at": [
+    -86.02820656492258,
+    0.5095162441233821,
+    -292.49125518482344
+   ],
+   "detailGroup": "far",
+   "px": 273,
+   "where": "middle window yaw -60"
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|1|far|1.75",
+   "group": "proposed: rain tree (meadow back)",
+   "at": [
+    -69.87223614496199,
+    0.13728236806687433,
+    -288.78144930156816
+   ],
+   "detailGroup": "far",
+   "px": 16,
+   "where": "room middle yaw 30"
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|2|far|1.75",
+   "group": "proposed: rain tree (meadow back)",
+   "at": [
+    -59.290189764406435,
+    0.6029173333519059,
+    -281.092697468705
+   ],
+   "detailGroup": "far",
+   "px": 25,
+   "where": "left window yaw 30"
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|3|near|1.5|tabebuiaDense",
+   "group": "proposed: rain tree (meadow back)",
+   "at": [
+    -48.08288912662736,
+    1.14652836518663,
+    -269.52046337043924
+   ],
+   "detailGroup": "far",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|4|far|1.5",
+   "group": "proposed: rain tree (meadow back)",
+   "at": [
+    -35.522909658695056,
+    1.3113360373372862,
+    -260.8568597651099
+   ],
+   "detailGroup": "far",
+   "px": 62,
+   "where": "window shot yaw 30"
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|5|far|1.5",
+   "group": "proposed: rain tree (meadow back)",
+   "at": [
+    -5.017431866436411,
+    2.1532866906558668,
+    -269.14217738020943
+   ],
+   "detailGroup": "far",
+   "px": 4,
+   "where": "left window yaw -30"
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|1|far|1.25",
+   "group": "proposed: rain tree (meadow back)",
+   "at": [
+    -5.662745531047925,
+    0.4635901143873718,
+    -230.5264707864631
+   ],
+   "detailGroup": "far",
+   "px": 32,
+   "where": "middle window yaw 30"
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|2|far|1.25",
+   "group": "proposed: rain tree (meadow back)",
+   "at": [
+    20.37458288590468,
+    1.34761161684062,
+    -213.59614520512307
+   ],
+   "detailGroup": "far",
+   "px": 57,
+   "where": "right window yaw -30"
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|3|near|1|tabebuiaDense",
+   "group": "proposed: rain tree (meadow back)",
+   "at": [
+    23.405163207386792,
+    2.1841408696888314,
+    -184.26195721932334
+   ],
+   "detailGroup": "far",
+   "px": 13,
+   "where": "left window yaw 30"
+  },
+  {
+   "id": "pedada",
+   "key": "pedada|4|far|1",
+   "group": "proposed: pedada (Sonneratia caseolaris)",
+   "at": [
+    -203.95312125726258,
+    -1.5573377763256966,
+    -309.5178566627156
+   ],
+   "detailGroup": "far",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "pedada",
+   "key": "pedada|5|far|1",
+   "group": "proposed: pedada (Sonneratia caseolaris)",
+   "at": [
+    -196.99658513898365,
+    -0.9443537351581828,
+    -311.46478445839176
+   ],
+   "detailGroup": "far",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "pedada",
+   "key": "pedada|1|far|1",
+   "group": "proposed: pedada (Sonneratia caseolaris)",
+   "at": [
+    -185.61278331016226,
+    -1.001555432793692,
+    -307.318994020401
+   ],
+   "detailGroup": "far",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "pedada",
+   "key": "pedada|2|far|1",
+   "group": "proposed: pedada (Sonneratia caseolaris)",
+   "at": [
+    -183.3542759683958,
+    -1.6680434675152296,
+    -300.69754960913826
+   ],
+   "detailGroup": "far",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "pedada",
+   "key": "pedada|3|far|1",
+   "group": "proposed: pedada (Sonneratia caseolaris)",
+   "at": [
+    -167.5926513899043,
+    -1.7244807797700874,
+    -291.14978278260827
+   ],
+   "detailGroup": "far",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "pedada",
+   "key": "pedada|4|far|1",
+   "group": "proposed: pedada (Sonneratia caseolaris)",
+   "at": [
+    -160.68160279591447,
+    -1.3332538811054733,
+    -292.6554712440503
+   ],
+   "detailGroup": "far",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "pedada",
+   "key": "pedada|5|far|1",
+   "group": "proposed: pedada (Sonneratia caseolaris)",
+   "at": [
+    -142.57997690831218,
+    -1.6570064179886161,
+    -279.8294517607786
+   ],
+   "detailGroup": "far",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "pedada",
+   "key": "pedada|1|far|1",
+   "group": "proposed: pedada (Sonneratia caseolaris)",
+   "at": [
+    -137.51929219612018,
+    -1.6609472476640188,
+    -277.9249596345893
+   ],
+   "detailGroup": "far",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "pedada",
+   "key": "pedada|2|far|1",
+   "group": "proposed: pedada (Sonneratia caseolaris)",
+   "at": [
+    -117.00014045034241,
+    -1.7382151399794206,
+    -266.1019579486428
+   ],
+   "detailGroup": "far",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "pedada",
+   "key": "pedada|3|far|1",
+   "group": "proposed: pedada (Sonneratia caseolaris)",
+   "at": [
+    -112.34136576702701,
+    -1.7274325398412074,
+    -263.2922150211499
+   ],
+   "detailGroup": "far",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "pedada",
+   "key": "pedada|4|far|1",
+   "group": "proposed: pedada (Sonneratia caseolaris)",
+   "at": [
+    -102.54665003588286,
+    -1.7859637493514755,
+    -250.06056176465066
+   ],
+   "detailGroup": "far",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "pedada",
+   "key": "pedada|5|far|1",
+   "group": "proposed: pedada (Sonneratia caseolaris)",
+   "at": [
+    -94.93135703077182,
+    -1.4640652260701035,
+    -252.14448514649115
+   ],
+   "detailGroup": "far",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "pedada",
+   "key": "pedada|1|far|1",
+   "group": "proposed: pedada (Sonneratia caseolaris)",
+   "at": [
+    -82.45015889822596,
+    -1.7006263357220934,
+    -238.19103682371605
+   ],
+   "detailGroup": "far",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "pedada",
+   "key": "pedada|2|far|1",
+   "group": "proposed: pedada (Sonneratia caseolaris)",
+   "at": [
+    -77.5985673478669,
+    -1.651062702489593,
+    -235.46410956784428
+   ],
+   "detailGroup": "far",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "pedada",
+   "key": "pedada|3|far|1",
+   "group": "proposed: pedada (Sonneratia caseolaris)",
+   "at": [
+    -53.165623251314294,
+    -1.3177698433843605,
+    -223.88280067198963
+   ],
+   "detailGroup": "far",
+   "px": 37,
+   "where": "middle window yaw 30"
+  },
+  {
+   "id": "pedada",
+   "key": "pedada|4|far|1",
+   "group": "proposed: pedada (Sonneratia caseolaris)",
+   "at": [
+    -48.63760149764085,
+    -1.4631602551046616,
+    -219.21076042040244
+   ],
+   "detailGroup": "far",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "pedada",
+   "key": "pedada|5|far|1",
+   "group": "proposed: pedada (Sonneratia caseolaris)",
+   "at": [
+    -31.790388104568223,
+    -1.7441373280014152,
+    -192.1276612201363
+   ],
+   "detailGroup": "far",
+   "px": 7,
+   "where": "left window yaw 30"
+  },
+  {
+   "id": "pedada",
+   "key": "pedada|1|far|1",
+   "group": "proposed: pedada (Sonneratia caseolaris)",
+   "at": [
+    -21.302920495555412,
+    -1.1835951629829427,
+    -188.82731172981804
+   ],
+   "detailGroup": "far",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "bougainvillea",
+   "key": "bougainvillea|5|far|1",
+   "group": "proposed: step planting (bougainvillea)",
+   "at": [
+    16.337271854681227,
+    -1.657105264731233,
+    -113.81813036665118
+   ],
+   "detailGroup": "far",
+   "px": 5,
+   "where": "window shot yaw 30"
+  },
+  {
+   "id": "bougainvillea",
+   "key": "bougainvillea|1|far|1",
+   "group": "proposed: step planting (bougainvillea)",
+   "at": [
+    33.77409038826332,
+    -1.6665905772004763,
+    -87.55417959883488
+   ],
+   "detailGroup": "far",
+   "px": 9,
+   "where": "room middle yaw 60"
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|2|near|1",
+   "group": "proposed: step planting (oak bush)",
+   "at": [
+    17.47309940207508,
+    -1.6533218462504835,
+    -111.77407601877607
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|3|near|1",
+   "group": "proposed: step planting (oak bush)",
+   "at": [
+    32.20213776399871,
+    -1.6724483463867428,
+    -89.2480039907208
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "bougainvillea",
+   "key": "bougainvillea|4|far|1",
+   "group": "proposed: step planting (bougainvillea)",
+   "at": [
+    18.89593150003953,
+    -1.653874303251796,
+    -110.13480457181657
+   ],
+   "detailGroup": "far",
+   "px": 9,
+   "where": "right window yaw -30"
+  },
+  {
+   "id": "bougainvillea",
+   "key": "bougainvillea|5|far|1",
+   "group": "proposed: step planting (bougainvillea)",
+   "at": [
+    31.280129668941676,
+    -1.6705771114277037,
+    -91.20681693174502
+   ],
+   "detailGroup": "far",
+   "px": 7,
+   "where": "window shot yaw 60"
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|1|near|1",
+   "group": "proposed: step planting (oak bush)",
+   "at": [
+    16.40459152557863,
+    -1.4708954356370403,
+    -117.24852236492619
+   ],
+   "detailGroup": "bush",
+   "px": 183,
+   "where": "window shot yaw -30"
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|2|near|1",
+   "group": "proposed: step planting (oak bush)",
+   "at": [
+    36.757883339061614,
+    -1.4607048186007885,
+    -86.08652195063485
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "bougainvillea",
+   "key": "bougainvillea|3|far|1",
+   "group": "proposed: step planting (bougainvillea)",
+   "at": [
+    15.768375363227854,
+    -1.321036795378743,
+    -119.82044833871886
+   ],
+   "detailGroup": "far",
+   "px": 390,
+   "where": "left window yaw -30"
+  },
+  {
+   "id": "bougainvillea",
+   "key": "bougainvillea|4|far|1",
+   "group": "proposed: step planting (bougainvillea)",
+   "at": [
+    39.02776284278168,
+    -1.2144910792820156,
+    -84.43737294972874
+   ],
+   "detailGroup": "far",
+   "px": 17,
+   "where": "left window yaw 60"
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|5|near|1",
+   "group": "proposed: step planting (oak bush)",
+   "at": [
+    18.89067515673889,
+    -0.7127199589136886,
+    -119.40114892115159
+   ],
+   "detailGroup": "bush",
+   "px": 211,
+   "where": "left window yaw -30"
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|1|near|1",
+   "group": "proposed: step planting (oak bush)",
+   "at": [
+    39.46402285461209,
+    -0.7395378061570216,
+    -87.22634937629279
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|2|near|1",
+   "group": "proposed: step planting (oak bush)",
+   "at": [
+    17.0506346778949,
+    -0.9270302008990559,
+    -123.14132069679339
+   ],
+   "detailGroup": "bush",
+   "px": 362,
+   "where": "left window yaw -30"
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|3|near|1",
+   "group": "proposed: step planting (oak bush)",
+   "at": [
+    42.4578016699983,
+    -0.5815910154953594,
+    -83.8007898760616
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "bougainvillea",
+   "key": "bougainvillea|4|far|1",
+   "group": "proposed: step planting (bougainvillea)",
+   "at": [
+    20.737669737781037,
+    -0.17596591473656126,
+    -121.55847015060036
+   ],
+   "detailGroup": "far",
+   "px": 149,
+   "where": "left window yaw -30"
+  },
+  {
+   "id": "bougainvillea",
+   "key": "bougainvillea|5|far|1",
+   "group": "proposed: step planting (bougainvillea)",
+   "at": [
+    42.620504364580995,
+    0.0509453013772148,
+    -88.18507806745214
+   ],
+   "detailGroup": "far",
+   "px": 9,
+   "where": "left window yaw 0"
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|1|near|1",
+   "group": "proposed: step planting (oak bush)",
+   "at": [
+    21.214492098875155,
+    -0.1544457000374055,
+    -124.76421456148512
+   ],
+   "detailGroup": "bush",
+   "px": 34,
+   "where": "right window yaw -30"
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|2|near|1",
+   "group": "proposed: step planting (oak bush)",
+   "at": [
+    45.62437180860274,
+    0.49457102140877335,
+    -86.83582375038131
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "bougainvillea",
+   "key": "bougainvillea|3|far|1",
+   "group": "proposed: step planting (bougainvillea)",
+   "at": [
+    24.38868220330436,
+    0.7773222285982924,
+    -122.56132633562764
+   ],
+   "detailGroup": "far",
+   "px": 2,
+   "where": "seat standing yaw -30"
+  },
+  {
+   "id": "bougainvillea",
+   "key": "bougainvillea|4|far|1",
+   "group": "proposed: step planting (bougainvillea)",
+   "at": [
+    44.986902212506024,
+    0.9476857978617765,
+    -91.10919451468894
+   ],
+   "detailGroup": "far",
+   "px": 12,
+   "where": "window shot yaw 60"
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|2|far|1.25",
+   "group": "proposed: rain tree (street)",
+   "at": [
+    -60.19005175169047,
+    -1.7645637573076902,
+    -216.8262852584556
+   ],
+   "detailGroup": "far",
+   "px": 19,
+   "where": "middle window yaw -60"
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|3|near|1.25|tabebuiaDense",
+   "group": "proposed: rain tree (street)",
+   "at": [
+    -47.51053332299431,
+    -1.637128761382508,
+    -205.68384934929276
+   ],
+   "detailGroup": "far",
+   "px": 9,
+   "where": "middle window yaw 30"
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|4|far|1",
+   "group": "proposed: rain tree (street)",
+   "at": [
+    -34.551991829136895,
+    -1.7148071268912304,
+    -190.9584676244965
+   ],
+   "detailGroup": "far",
+   "px": 296,
+   "where": "window shot yaw 30"
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|5|far|1",
+   "group": "proposed: rain tree (street)",
+   "at": [
+    -21.93541528024719,
+    -1.7747364727646973,
+    -171.45482299706075
+   ],
+   "detailGroup": "far",
+   "px": 148,
+   "where": "right window yaw 30"
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|1|near|0.65",
+   "group": "proposed: rain tree (by the stairs)",
+   "at": [
+    15.163783396014992,
+    -1.124753268268188,
+    -127.3066877908958
+   ],
+   "detailGroup": "kept",
+   "px": 158,
+   "where": "middle window yaw -30"
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|1|near|1.6",
+   "group": "proposed: rain tree (by the stairs)",
+   "at": [
+    15.890540416164647,
+    -0.7158683912102147,
+    -135.70708517952372
+   ],
+   "detailGroup": "kept",
+   "px": 44,
+   "where": "left window yaw -30"
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|4|near|1.6",
+   "group": "proposed: rain tree (by the stairs)",
+   "at": [
+    23.387134566790863,
+    -0.37347661389392134,
+    -129.85121560098327
+   ],
+   "detailGroup": "kept",
+   "px": 59,
+   "where": "middle window yaw -30"
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|4|near|0.65",
+   "group": "proposed: rain tree (by the stairs)",
+   "at": [
+    11.97494621323505,
+    -0.8129427510964433,
+    -138.90156577129184
+   ],
+   "detailGroup": "kept",
+   "px": 15,
+   "where": "right window yaw -30"
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|4|near|1.6",
+   "group": "proposed: rain tree (by the stairs)",
+   "at": [
+    20.990596149691203,
+    -0.37222702639560135,
+    -141.5082623288121
+   ],
+   "detailGroup": "kept",
+   "px": 45,
+   "where": "left window yaw -30"
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|1|near|0.65",
+   "group": "proposed: rain tree (by the stairs)",
+   "at": [
+    25.340732195553727,
+    0.1099858070605131,
+    -149.48985210316843
+   ],
+   "detailGroup": "kept",
+   "px": 34,
+   "where": "right window yaw -30"
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|2|near|0.65",
+   "group": "proposed: rain tree (by the stairs)",
+   "at": [
+    27.063793019455733,
+    -0.665687866861662,
+    -137.43648790706567
+   ],
+   "detailGroup": "kept",
+   "px": 211,
+   "where": "left window yaw -30"
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|2|near|4.8",
+   "group": "proposed: rain tree (shore row)",
+   "at": [
+    -226.95030307436096,
+    -1.6500493424556195,
+    -323.78006207083826
+   ],
+   "detailGroup": "far",
+   "px": 2,
+   "where": "left window yaw 0"
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|2|near|4.8",
+   "group": "proposed: rain tree (shore row)",
+   "at": [
+    -220.703823448137,
+    -1.6350132696239033,
+    -320.19460490209804
+   ],
+   "detailGroup": "far",
+   "px": 4,
+   "where": "left window yaw 0"
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|3|near|3.2|tabebuiaDense",
+   "group": "proposed: rain tree (shore row)",
+   "at": [
+    -215.36355645711498,
+    -1.5559210003291302,
+    -317.59988130528365
+   ],
+   "detailGroup": "far",
+   "px": 1,
+   "where": "left window yaw -60"
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|2|near|4.8",
+   "group": "proposed: rain tree (shore row)",
+   "at": [
+    -208.27002274271982,
+    -1.555615213980157,
+    -313.0850311632368
+   ],
+   "detailGroup": "far",
+   "px": 6,
+   "where": "left window yaw -60"
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|2|near|4.8",
+   "group": "proposed: rain tree (shore row)",
+   "at": [
+    -199.71204354564884,
+    -1.529506695792209,
+    -308.7879092206892
+   ],
+   "detailGroup": "far",
+   "px": 11,
+   "where": "middle window yaw 0"
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|2|near|4.8",
+   "group": "proposed: rain tree (shore row)",
+   "at": [
+    -196.26523388828693,
+    -1.5615308493839026,
+    -306.3123321560351
+   ],
+   "detailGroup": "far",
+   "px": 12,
+   "where": "middle window yaw 0"
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|2|near|4.8",
+   "group": "proposed: rain tree (shore row)",
+   "at": [
+    -189.29687232355056,
+    -1.6496735895232078,
+    -303.2412846015882
+   ],
+   "detailGroup": "far",
+   "px": 7,
+   "where": "middle window yaw -60"
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|2|near|4.8",
+   "group": "proposed: rain tree (shore row)",
+   "at": [
+    -177.20584306930624,
+    -1.7112508605144854,
+    -296.11392862858884
+   ],
+   "detailGroup": "far",
+   "px": 10,
+   "where": "middle window yaw 0"
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|4|near|3.2",
+   "group": "proposed: rain tree (shore row)",
+   "at": [
+    -171.53300235934398,
+    -1.7316237122769194,
+    -292.9918574009683
+   ],
+   "detailGroup": "far",
+   "px": 3,
+   "where": "middle window yaw -60"
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|2|near|4.8",
+   "group": "proposed: rain tree (shore row)",
+   "at": [
+    -164.377793291148,
+    -1.6536294712577122,
+    -288.8785483643334
+   ],
+   "detailGroup": "far",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|1|near|3.2",
+   "group": "proposed: rain tree (shore row)",
+   "at": [
+    -158.8519691927724,
+    -1.6487997478009178,
+    -285.15945708985384
+   ],
+   "detailGroup": "far",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "pedada",
+   "key": "pedada|4|near|1.6",
+   "group": "proposed: pedada (shore row)",
+   "at": [
+    -151.9977648370232,
+    -1.7128280984487698,
+    -281.53715912496364
+   ],
+   "detailGroup": "far",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|4|near|2.8000000000000003",
+   "group": "proposed: rain tree (shore row)",
+   "at": [
+    -146.09489819032711,
+    -1.7284813383668838,
+    -278.3410944496237
+   ],
+   "detailGroup": "far",
+   "px": 1,
+   "where": "seat standing yaw -60"
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|1|near|2.8000000000000003",
+   "group": "proposed: rain tree (shore row)",
+   "at": [
+    -139.40239619507392,
+    -1.822848309749409,
+    -274.82377271260896
+   ],
+   "detailGroup": "far",
+   "px": 2,
+   "where": "side window yaw 0"
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|1|near|2.8000000000000003",
+   "group": "proposed: rain tree (shore row)",
+   "at": [
+    -133.00323718703484,
+    -1.8246452175114698,
+    -270.4374293646015
+   ],
+   "detailGroup": "far",
+   "px": 4,
+   "where": "side window yaw -60"
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|1|near|2.8000000000000003",
+   "group": "proposed: rain tree (shore row)",
+   "at": [
+    -127.40578320850237,
+    -1.8361175934897063,
+    -267.61279509529305
+   ],
+   "detailGroup": "far",
+   "px": 7,
+   "where": "middle window yaw -60"
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|3|near|2.8000000000000003|tabebuiaDense",
+   "group": "proposed: rain tree (shore row)",
+   "at": [
+    -121.83754352082451,
+    -1.8447217281541206,
+    -263.7396628804853
+   ],
+   "detailGroup": "far",
+   "px": 5,
+   "where": "middle window yaw 0"
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|2|near|4.2",
+   "group": "proposed: rain tree (shore row)",
+   "at": [
+    -115.2293947258851,
+    -1.8055061451890269,
+    -259.04135977445867
+   ],
+   "detailGroup": "far",
+   "px": 7,
+   "where": "room middle yaw -60"
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|4|near|2.4000000000000004",
+   "group": "proposed: rain tree (shore row)",
+   "at": [
+    -108.9207470847426,
+    -1.7887142695097127,
+    -255.54851389625034
+   ],
+   "detailGroup": "far",
+   "px": 6,
+   "where": "seat standing yaw -60"
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|2|near|3.5999999999999996",
+   "group": "proposed: rain tree (shore row)",
+   "at": [
+    -105.39376502122705,
+    -1.7969760599440052,
+    -253.64593895417156
+   ],
+   "detailGroup": "far",
+   "px": 24,
+   "where": "side window yaw -60"
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|2|near|3.5999999999999996",
+   "group": "proposed: rain tree (shore row)",
+   "at": [
+    -96.37587635149298,
+    -1.7269334040674493,
+    -248.01598298060986
+   ],
+   "detailGroup": "far",
+   "px": 14,
+   "where": "side window yaw -60"
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|5|near|3.75",
+   "group": "proposed: rain tree (shore row)",
+   "at": [
+    -89.11589325236778,
+    -1.6703176706631353,
+    -243.2044097010469
+   ],
+   "detailGroup": "far",
+   "px": 33,
+   "where": "left window yaw -60"
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|4|near|2.4000000000000004",
+   "group": "proposed: rain tree (shore row)",
+   "at": [
+    -86.09122577528572,
+    -1.6712455842273293,
+    -241.27709526874185
+   ],
+   "detailGroup": "far",
+   "px": 12,
+   "where": "seat standing yaw -60"
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|2|near|3.5999999999999996",
+   "group": "proposed: rain tree (shore row)",
+   "at": [
+    -70.45553000011259,
+    -1.695744219481358,
+    -230.50946607272428
+   ],
+   "detailGroup": "far",
+   "px": 35,
+   "where": "left window yaw -60"
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|2|near|3",
+   "group": "proposed: rain tree (shore row)",
+   "at": [
+    -64.48862726695795,
+    -1.7148205856876244,
+    -226.74640558094072
+   ],
+   "detailGroup": "far",
+   "px": 38,
+   "where": "left window yaw -60"
+  },
+  {
+   "id": "pedada",
+   "key": "pedada|1|near|1.6",
+   "group": "proposed: pedada (shore row)",
+   "at": [
+    -57.12157514820953,
+    -1.7809655708608878,
+    -220.41782404211946
+   ],
+   "detailGroup": "far",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|2|near|3",
+   "group": "proposed: rain tree (shore row)",
+   "at": [
+    -50.25615500948953,
+    -1.7961824917643119,
+    -215.14727939318283
+   ],
+   "detailGroup": "far",
+   "px": 49,
+   "where": "window shot yaw 30"
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|2|near|3",
+   "group": "proposed: rain tree (shore row)",
+   "at": [
+    -45.14399577005968,
+    -1.7574798322557785,
+    -209.92166000392373
+   ],
+   "detailGroup": "far",
+   "px": 33,
+   "where": "window shot yaw 30"
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|1|near|2",
+   "group": "proposed: rain tree (shore row)",
+   "at": [
+    -38.046409411233896,
+    -1.7437744333225027,
+    -203.1348244968678
+   ],
+   "detailGroup": "far",
+   "px": 10,
+   "where": "right window yaw 30"
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|4|near|1.6",
+   "group": "proposed: rain tree (shore row)",
+   "at": [
+    -27.493184749406424,
+    -1.7957501594382814,
+    -190.08827645665895
+   ],
+   "detailGroup": "far",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|3|near|1.6|tabebuiaDense",
+   "group": "proposed: rain tree (shore row)",
+   "at": [
+    -23.953449803553347,
+    -1.7751037664533305,
+    -184.56632391044212
+   ],
+   "detailGroup": "far",
+   "px": 6,
+   "where": "seat standing yaw 30"
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|4|near|1.6",
+   "group": "proposed: rain tree (shore row)",
+   "at": [
+    -7.648783627360629,
+    -1.5633346354527007,
+    -156.3870969005708
+   ],
+   "detailGroup": "far",
+   "px": 6,
+   "where": "window shot yaw 30"
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|1|near|1.6",
+   "group": "proposed: rain tree (shore row)",
+   "at": [
+    -7.239222496581263,
+    -1.584765524097856,
+    -155.01909064975877
+   ],
+   "detailGroup": "far",
+   "px": 5,
+   "where": "seat standing yaw 30"
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|1|near|1.6",
+   "group": "proposed: rain tree (by the stairs)",
+   "at": [
+    10.426773686526435,
+    -1.6414933779254997,
+    -123.77300651700216
+   ],
+   "detailGroup": "kept",
+   "px": 342,
+   "where": "left window yaw -30"
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|4|near|1.6",
+   "group": "proposed: rain tree (shore row)",
+   "at": [
+    -6.503521786419292,
+    -1.587971116614161,
+    -154.1586987694742
+   ],
+   "detailGroup": "far",
+   "px": 23,
+   "where": "right window yaw 30"
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|4|near|1.6",
+   "group": "proposed: rain tree (shore row)",
+   "at": [
+    10.308641254887744,
+    -1.629913845199729,
+    -125.2994091926846
+   ],
+   "detailGroup": "far",
+   "px": 81,
+   "where": "middle window yaw -30"
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|1|near|1.6",
+   "group": "proposed: rain tree (by the stairs)",
+   "at": [
+    37.70862955708097,
+    -1.662479561033117,
+    -81.71663771864621
+   ],
+   "detailGroup": "kept",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|4|near|1.6",
+   "group": "proposed: rain tree (shore row)",
+   "at": [
+    41.486694874431194,
+    -1.6726421516973426,
+    -74.70243659232332
+   ],
+   "detailGroup": "far",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "pedada",
+   "key": "pedada|4|near|1.6",
+   "group": "proposed: pedada (shore row)",
+   "at": [
+    47.569204501934266,
+    -1.661648345987274,
+    -61.35120163126249
+   ],
+   "detailGroup": "far",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|2|near|2.4",
+   "group": "proposed: rain tree (shore row)",
+   "at": [
+    51.85019206155794,
+    -1.650006528682891,
+    -49.8622804649905
+   ],
+   "detailGroup": "far",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|4|near|1.6",
+   "group": "proposed: rain tree (shore row)",
+   "at": [
+    54.7538307833386,
+    -1.658756428545432,
+    -42.131876287136244
+   ],
+   "detailGroup": "far",
+   "px": 232,
+   "where": "window shot yaw 90"
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|2|near|2.4",
+   "group": "proposed: rain tree (shore row)",
+   "at": [
+    58.90485877413653,
+    -1.6716767131217394,
+    -29.66620349485334
+   ],
+   "detailGroup": "far",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|2|near|2.4",
+   "group": "proposed: rain tree (shore row)",
+   "at": [
+    61.43505322192023,
+    -1.670815079026898,
+    -22.585194649198318
+   ],
+   "detailGroup": "far",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|3|near|1.6|tabebuiaDense",
+   "group": "proposed: rain tree (shore row)",
+   "at": [
+    66.45200383121892,
+    -1.6454442965876424,
+    -12.121233424661288
+   ],
+   "detailGroup": "far",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|2|near|2.4",
+   "group": "proposed: rain tree (shore row)",
+   "at": [
+    69.69238706946811,
+    -1.660791495766374,
+    -4.852319531824582
+   ],
+   "detailGroup": "far",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|4|near|1.6",
+   "group": "proposed: rain tree (shore row)",
+   "at": [
+    73.30310485833172,
+    -1.656166547124763,
+    4.252693408729116
+   ],
+   "detailGroup": "far",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|4|near|1.6",
+   "group": "proposed: rain tree (shore row)",
+   "at": [
+    78.84023315606328,
+    -1.6560287403274896,
+    14.409947549595403
+   ],
+   "detailGroup": "far",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|4|near|1.6",
+   "group": "proposed: rain tree (shore row)",
+   "at": [
+    82.98373550939675,
+    -1.671243746821141,
+    24.11513575813199
+   ],
+   "detailGroup": "far",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|4|near|1.6",
+   "group": "proposed: rain tree (shore row)",
+   "at": [
+    46.715266885505486,
+    -0.2659519611624995,
+    -79.21918258619277
+   ],
+   "detailGroup": "far",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|1|near|1.6",
+   "group": "proposed: rain tree (shore row)",
+   "at": [
+    53.466513614448495,
+    -0.007024379074573164,
+    -66.57779682608569
+   ],
+   "detailGroup": "far",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|1|near|1.6",
+   "group": "proposed: rain tree (shore row)",
+   "at": [
+    57.6922742964944,
+    -0.21578056833241127,
+    -52.051122797059804
+   ],
+   "detailGroup": "far",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|2|near|2.4",
+   "group": "proposed: rain tree (shore row)",
+   "at": [
+    61.71870141561815,
+    -0.2234869844047352,
+    -41.16281295722937
+   ],
+   "detailGroup": "far",
+   "px": 1,
+   "where": "window shot yaw 30"
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|2|near|2.4",
+   "group": "proposed: rain tree (shore row)",
+   "at": [
+    68.08509811851884,
+    -0.17247642846778027,
+    -25.74384474010398
+   ],
+   "detailGroup": "far",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "pedada",
+   "key": "pedada|1|near|1.6",
+   "group": "proposed: pedada (shore row)",
+   "at": [
+    72.28075161600162,
+    -0.13825877713970797,
+    -16.11706765059281
+   ],
+   "detailGroup": "far",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|2|near|2.4",
+   "group": "proposed: rain tree (shore row)",
+   "at": [
+    77.09501628865925,
+    -0.11817201613448554,
+    -5.666579026052697
+   ],
+   "detailGroup": "far",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|2|near|2.4",
+   "group": "proposed: rain tree (shore row)",
+   "at": [
+    82.67483523404792,
+    -0.07578287296928417,
+    5.954062257660933
+   ],
+   "detailGroup": "far",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|2|near|2.4",
+   "group": "proposed: rain tree (shore row)",
+   "at": [
+    88.10747267291293,
+    -0.038159294798969914,
+    17.74005629596563
+   ],
+   "detailGroup": "far",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|4|near|1.6",
+   "group": "proposed: rain tree (by the stairs)",
+   "at": [
+    10.890541513661821,
+    -0.7158683912102147,
+    -135.7103980288302
+   ],
+   "detailGroup": "kept",
+   "px": 85,
+   "where": "left window yaw -30"
+  },
+  {
+   "id": "bougainvillea",
+   "key": "bougainvillea|4|far|1",
+   "group": "proposed: bougainvillea (far bank plan)",
+   "at": [
+    31.9,
+    1.3738999903395406,
+    -121.2
+   ],
+   "detailGroup": "far",
+   "px": 10,
+   "where": "left window yaw 60"
+  },
+  {
+   "id": "bougainvillea",
+   "key": "bougainvillea|5|far|1",
+   "group": "proposed: bougainvillea (far bank plan)",
+   "at": [
+    36.1,
+    1.3740859598562791,
+    -114.8
+   ],
+   "detailGroup": "far",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "bougainvillea",
+   "key": "bougainvillea|1|far|1",
+   "group": "proposed: bougainvillea (far bank plan)",
+   "at": [
+    42.3,
+    1.3739365324696309,
+    -105.4
+   ],
+   "detailGroup": "far",
+   "px": 10,
+   "where": "right window yaw 60"
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|2|near|1.6",
+   "group": "proposed: rain tree (far bank plan)",
+   "at": [
+    19,
+    2.03380076813115,
+    -188.6
+   ],
+   "detailGroup": "far",
+   "px": 4,
+   "where": "left window yaw -30"
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|1|near|1.6",
+   "group": "proposed: rain tree (far bank plan)",
+   "at": [
+    13.9,
+    1.8911955388968742,
+    -183.6
+   ],
+   "detailGroup": "far",
+   "px": 6,
+   "where": "window shot yaw 0"
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|4|near|1",
+   "group": "proposed: far bank bush",
+   "at": [
+    22.5,
+    2.0191881127764097,
+    -192.8
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|5|near|1",
+   "group": "proposed: far bank bush",
+   "at": [
+    24.9,
+    2.1522338342600933,
+    -189.1
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|1|near|1",
+   "group": "proposed: far bank bush",
+   "at": [
+    25.3,
+    2.218145106258848,
+    -184.7
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|1|near|1.6",
+   "group": "proposed: rain tree (far bank plan)",
+   "at": [
+    96.2,
+    1.571093763090568,
+    -72.2
+   ],
+   "detailGroup": "far",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|4|near|1.6",
+   "group": "proposed: rain tree (far bank plan)",
+   "at": [
+    91.3,
+    1.5330368681016544,
+    -67
+   ],
+   "detailGroup": "far",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|4|near|1",
+   "group": "proposed: far bank bush",
+   "at": [
+    101.8,
+    1.6094591128240836,
+    -75.5
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|4|near|1.6",
+   "group": "proposed: rain tree (far bank plan)",
+   "at": [
+    125,
+    1.7819780658859314,
+    -95.6
+   ],
+   "detailGroup": "far",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|1|near|1.6",
+   "group": "proposed: rain tree (far bank plan)",
+   "at": [
+    132.4,
+    1.820212292044099,
+    -93.8
+   ],
+   "detailGroup": "far",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|2|near|1.6",
+   "group": "proposed: rain tree (far bank plan)",
+   "at": [
+    132.2,
+    1.833669018417816,
+    -100.9
+   ],
+   "detailGroup": "far",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|3|near|1",
+   "group": "proposed: far bank bush",
+   "at": [
+    60.3,
+    1.9024122338934872,
+    -171.4
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|4|near|1",
+   "group": "proposed: far bank bush",
+   "at": [
+    53.3,
+    1.8039640917002577,
+    -171.8
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|5|near|1",
+   "group": "proposed: far bank bush",
+   "at": [
+    50.8,
+    1.7568667144527428,
+    -175.6
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|1|near|1",
+   "group": "proposed: far bank bush",
+   "at": [
+    48.4,
+    1.8789347026131327,
+    -179.4
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|2|near|1",
+   "group": "proposed: far bank bush",
+   "at": [
+    46.3,
+    2.0212530986247272,
+    -183.3
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|3|near|1",
+   "group": "proposed: far bank bush",
+   "at": [
+    47.1,
+    2.062621615553997,
+    -188.6
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|4|near|1",
+   "group": "proposed: far bank bush",
+   "at": [
+    72.8,
+    1.9591725600642353,
+    -203.6
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|5|near|1",
+   "group": "proposed: far bank bush",
+   "at": [
+    69.3,
+    2.199040948579333,
+    -207.3
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|1|near|1",
+   "group": "proposed: far bank bush",
+   "at": [
+    65.6,
+    2.249759215338879,
+    -211
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|2|near|1",
+   "group": "proposed: far bank bush",
+   "at": [
+    64.7,
+    2.3520304253647417,
+    -215.4
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|3|near|1",
+   "group": "proposed: far bank bush",
+   "at": [
+    66.8,
+    2.4507496655234564,
+    -220.1
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|4|near|1",
+   "group": "proposed: far bank bush",
+   "at": [
+    68.8,
+    2.374115094970068,
+    -224.6
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|5|near|1",
+   "group": "proposed: far bank bush",
+   "at": [
+    70.7,
+    2.232423899120124,
+    -229
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|1|near|1",
+   "group": "proposed: far bank bush",
+   "at": [
+    72.5,
+    2.096393750533626,
+    -233.3
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|2|near|1",
+   "group": "proposed: far bank bush",
+   "at": [
+    72,
+    2.1088939123858883,
+    -238
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|3|near|1",
+   "group": "proposed: far bank bush",
+   "at": [
+    71.6,
+    2.098103220105675,
+    -242.9
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|4|near|1",
+   "group": "proposed: far bank bush",
+   "at": [
+    71.1,
+    2.273345816847124,
+    -247.9
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|5|near|1",
+   "group": "proposed: far bank bush",
+   "at": [
+    70.7,
+    2.2333993682155273,
+    -253.2
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|1|near|1.6",
+   "group": "proposed: rain tree (far bank plan)",
+   "at": [
+    35,
+    2.2898997712144955,
+    -183
+   ],
+   "detailGroup": "far",
+   "px": 25,
+   "where": "window shot yaw -30"
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|2|near|1",
+   "group": "proposed: far bank bush",
+   "at": [
+    -17.6,
+    0.4574419376475463,
+    -195.9
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|3|near|1",
+   "group": "proposed: far bank bush",
+   "at": [
+    -17.6,
+    -0.15915094704113336,
+    -190.9
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|4|near|1",
+   "group": "proposed: far bank bush",
+   "at": [
+    -17.6,
+    -0.7676704061195899,
+    -185.9
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|5|near|1",
+   "group": "proposed: far bank bush",
+   "at": [
+    -17.6,
+    -1.3289538060051713,
+    -180.9
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|1|near|1",
+   "group": "proposed: far bank bush",
+   "at": [
+    -17.6,
+    -1.6245643732514266,
+    -175.9
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|2|near|1",
+   "group": "proposed: far bank bush",
+   "at": [
+    -12.6,
+    1.0654264613302715,
+    -195.9
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|3|near|1",
+   "group": "proposed: far bank bush",
+   "at": [
+    -12.6,
+    0.8479319957089695,
+    -190.9
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|4|near|1",
+   "group": "proposed: far bank bush",
+   "at": [
+    -12.6,
+    0.3336799098565922,
+    -185.9
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|5|near|1",
+   "group": "proposed: far bank bush",
+   "at": [
+    -7.6,
+    1.3730463674058682,
+    -195.9
+   ],
+   "detailGroup": "bush",
+   "px": 10,
+   "where": "right window yaw 30"
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|1|near|1",
+   "group": "proposed: far bank bush",
+   "at": [
+    -7.6,
+    1.3134687929878102,
+    -190.9
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|2|near|1",
+   "group": "proposed: far bank bush",
+   "at": [
+    -7.6,
+    -0.6197910121825361,
+    -165.9
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|3|near|1",
+   "group": "proposed: far bank bush",
+   "at": [
+    -7.6,
+    -1.0811300091052494,
+    -160.9
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|4|near|1",
+   "group": "proposed: far bank bush",
+   "at": [
+    -2.6,
+    1.4253422918328236,
+    -195.9
+   ],
+   "detailGroup": "bush",
+   "px": 11,
+   "where": "right window yaw 30"
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|5|near|1",
+   "group": "proposed: far bank bush",
+   "at": [
+    -2.6,
+    1.4559619050871182,
+    -190.9
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|1|near|1",
+   "group": "proposed: far bank bush",
+   "at": [
+    -2.6,
+    0.23514295263692336,
+    -165.9
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|2|near|1",
+   "group": "proposed: far bank bush",
+   "at": [
+    -2.6,
+    -0.2642883308299598,
+    -160.9
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|3|near|1",
+   "group": "proposed: far bank bush",
+   "at": [
+    -2.6,
+    -0.8421628103799934,
+    -155.9
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|4|near|1",
+   "group": "proposed: far bank bush",
+   "at": [
+    2.4,
+    1.4892907257309709,
+    -195.9
+   ],
+   "detailGroup": "bush",
+   "px": 1,
+   "where": "window shot yaw 30"
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|5|near|1",
+   "group": "proposed: far bank bush",
+   "at": [
+    2.4,
+    1.4289305187081234,
+    -190.9
+   ],
+   "detailGroup": "bush",
+   "px": 1,
+   "where": "window shot yaw -30"
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|1|near|1",
+   "group": "proposed: far bank bush",
+   "at": [
+    2.4,
+    1.417518384882739,
+    -185.9
+   ],
+   "detailGroup": "bush",
+   "px": 9,
+   "where": "right window yaw 30"
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|2|near|1",
+   "group": "proposed: far bank bush",
+   "at": [
+    2.4,
+    0.9436433988136111,
+    -170.9
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|3|near|1",
+   "group": "proposed: far bank bush",
+   "at": [
+    2.4,
+    0.8784350883426443,
+    -165.9
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|4|near|1",
+   "group": "proposed: far bank bush",
+   "at": [
+    2.4,
+    0.49887696225800987,
+    -160.9
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|5|near|1",
+   "group": "proposed: far bank bush",
+   "at": [
+    2.4,
+    -0.12687370893212918,
+    -155.9
+   ],
+   "detailGroup": "bush",
+   "px": 1,
+   "where": "window shot yaw 0"
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|1|near|1",
+   "group": "proposed: far bank bush",
+   "at": [
+    2.4,
+    -0.7878015697892647,
+    -150.9
+   ],
+   "detailGroup": "bush",
+   "px": 1,
+   "where": "right window yaw -30"
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|2|near|1",
+   "group": "proposed: far bank bush",
+   "at": [
+    2.4,
+    -1.301442230194747,
+    -145.9
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|3|near|1",
+   "group": "proposed: far bank bush",
+   "at": [
+    7.4,
+    1.6066056962944197,
+    -185.9
+   ],
+   "detailGroup": "bush",
+   "px": 30,
+   "where": "side window yaw 0"
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|4|near|1",
+   "group": "proposed: far bank bush",
+   "at": [
+    7.4,
+    1.6327655229532387,
+    -180.9
+   ],
+   "detailGroup": "bush",
+   "px": 3,
+   "where": "side window yaw 30"
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|5|near|1",
+   "group": "proposed: far bank bush",
+   "at": [
+    7.4,
+    1.3833704455745826,
+    -175.9
+   ],
+   "detailGroup": "bush",
+   "px": 1,
+   "where": "window shot yaw -30"
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|1|near|1",
+   "group": "proposed: far bank bush",
+   "at": [
+    7.4,
+    1.1129912351136215,
+    -170.9
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|2|near|1",
+   "group": "proposed: far bank bush",
+   "at": [
+    7.4,
+    0.9178179357615529,
+    -165.9
+   ],
+   "detailGroup": "bush",
+   "px": 3,
+   "where": "left window yaw -30"
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|3|near|1",
+   "group": "proposed: far bank bush",
+   "at": [
+    7.4,
+    0.7687026762347786,
+    -160.9
+   ],
+   "detailGroup": "bush",
+   "px": 1,
+   "where": "window shot yaw 0"
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|4|near|1",
+   "group": "proposed: far bank bush",
+   "at": [
+    7.4,
+    0.4388332631681804,
+    -155.9
+   ],
+   "detailGroup": "bush",
+   "px": 1,
+   "where": "left window yaw 0"
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|5|near|1",
+   "group": "proposed: far bank bush",
+   "at": [
+    7.4,
+    -0.22971164614753564,
+    -150.9
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|1|near|1",
+   "group": "proposed: far bank bush",
+   "at": [
+    7.4,
+    -0.7388202274839221,
+    -145.9
+   ],
+   "detailGroup": "bush",
+   "px": 1,
+   "where": "window shot yaw 0"
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|2|near|1",
+   "group": "proposed: far bank bush",
+   "at": [
+    7.4,
+    -1.1045133308822572,
+    -140.9
+   ],
+   "detailGroup": "bush",
+   "px": 4,
+   "where": "side window yaw -30"
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|3|near|1",
+   "group": "proposed: far bank bush",
+   "at": [
+    12.4,
+    1.6907894303400315,
+    -175.9
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|4|near|1",
+   "group": "proposed: far bank bush",
+   "at": [
+    12.4,
+    1.429955145670484,
+    -170.9
+   ],
+   "detailGroup": "bush",
+   "px": 2,
+   "where": "left window yaw 0"
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|5|near|1",
+   "group": "proposed: far bank bush",
+   "at": [
+    12.4,
+    1.1314274313094523,
+    -165.9
+   ],
+   "detailGroup": "bush",
+   "px": 33,
+   "where": "right window yaw 30"
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|1|near|1",
+   "group": "proposed: far bank bush",
+   "at": [
+    12.4,
+    0.7922802367855855,
+    -160.9
+   ],
+   "detailGroup": "bush",
+   "px": 48,
+   "where": "window shot yaw 0"
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|2|near|1",
+   "group": "proposed: far bank bush",
+   "at": [
+    12.4,
+    0.4313173959636965,
+    -155.9
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|3|near|1",
+   "group": "proposed: far bank bush",
+   "at": [
+    22.4,
+    1.1344202046332454,
+    -165.9
+   ],
+   "detailGroup": "bush",
+   "px": 52,
+   "where": "window shot yaw 0"
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|4|near|1",
+   "group": "proposed: far bank bush",
+   "at": [
+    22.4,
+    -0.12538369861164897,
+    -145.9
+   ],
+   "detailGroup": "bush",
+   "px": 6,
+   "where": "left window yaw -30"
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|2|near|2.8000000000000003",
+   "group": "proposed: rain tree (far bank plan)",
+   "at": [
+    69.9,
+    2.2172035192758557,
+    -281.7
+   ],
+   "detailGroup": "far",
+   "px": 22,
+   "where": "middle window yaw -30"
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|4|near|2.8000000000000003",
+   "group": "proposed: rain tree (far bank plan)",
+   "at": [
+    86.7,
+    1.8499999999999999,
+    -296.1
+   ],
+   "detailGroup": "far",
+   "px": 1,
+   "where": "left window yaw 0"
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|2|near|2.8000000000000003",
+   "group": "proposed: rain tree (far bank plan)",
+   "at": [
+    93,
+    1.8499999999999999,
+    -305.1
+   ],
+   "detailGroup": "far",
+   "px": 2,
+   "where": "window shot yaw 0"
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|2|near|2.8000000000000003",
+   "group": "proposed: rain tree (far bank plan)",
+   "at": [
+    67.1,
+    2.11994614002278,
+    -290.3
+   ],
+   "detailGroup": "far",
+   "px": 18,
+   "where": "left window yaw -30"
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|1|near|2.8000000000000003",
+   "group": "proposed: rain tree (far bank plan)",
+   "at": [
+    74.9,
+    1.865764296724836,
+    -294.4
+   ],
+   "detailGroup": "far",
+   "px": 3,
+   "where": "window shot yaw -30"
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|4|near|2.8000000000000003",
+   "group": "proposed: rain tree (far bank plan)",
+   "at": [
+    82.2,
+    1.8499999999999999,
+    -302.8
+   ],
+   "detailGroup": "far",
+   "px": 4,
+   "where": "window shot yaw 60"
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|2|near|3.2",
+   "group": "proposed: rain tree (far bank plan)",
+   "at": [
+    85.8,
+    1.8499999999999999,
+    -313
+   ],
+   "detailGroup": "far",
+   "px": 17,
+   "where": "left window yaw 60"
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|2|near|3.2",
+   "group": "proposed: rain tree (far bank plan)",
+   "at": [
+    98.5,
+    1.8499999999999999,
+    -318.8
+   ],
+   "detailGroup": "far",
+   "px": 12,
+   "where": "middle window yaw 60"
+  },
+  {
+   "id": "pedada",
+   "key": "pedada|3|far|1",
+   "group": "proposed: pedada (far bank plan)",
+   "at": [
+    -141.7,
+    -0.28027807958909096,
+    -334.2
+   ],
+   "detailGroup": "far",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|2|near|2.8000000000000003",
+   "group": "proposed: rain tree (far bank plan)",
+   "at": [
+    -118.8,
+    -0.4505261523673008,
+    -283.1
+   ],
+   "detailGroup": "far",
+   "px": 23,
+   "where": "seat standing yaw -60"
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|1|near|2.8000000000000003",
+   "group": "proposed: rain tree (far bank plan)",
+   "at": [
+    -70,
+    0.34980747957846625,
+    -282.7
+   ],
+   "detailGroup": "far",
+   "px": 50,
+   "where": "right window yaw 30"
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|4|near|2.8000000000000003",
+   "group": "proposed: rain tree (far bank plan)",
+   "at": [
+    -72.9,
+    0.48592923059912546,
+    -275.9
+   ],
+   "detailGroup": "far",
+   "px": 4,
+   "where": "room middle yaw 30"
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|1|near|2.8000000000000003",
+   "group": "proposed: rain tree (far bank plan)",
+   "at": [
+    -78.1,
+    0.47806629747426516,
+    -286.5
+   ],
+   "detailGroup": "far",
+   "px": 99,
+   "where": "right window yaw -60"
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|4|near|2.8000000000000003",
+   "group": "proposed: rain tree (far bank plan)",
+   "at": [
+    -65.8,
+    -0.06099603548967332,
+    -293.6
+   ],
+   "detailGroup": "far",
+   "px": 39,
+   "where": "right window yaw 30"
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|1|near|2.8000000000000003",
+   "group": "proposed: rain tree (far bank plan)",
+   "at": [
+    -80.5,
+    0.3846108514974208,
+    -278.3
+   ],
+   "detailGroup": "far",
+   "px": 30,
+   "where": "left window yaw -60"
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|4|near|2.4000000000000004",
+   "group": "proposed: rain tree (far bank plan)",
+   "at": [
+    -38.7,
+    0.3984150129432093,
+    -236.3
+   ],
+   "detailGroup": "far",
+   "px": 6,
+   "where": "room middle yaw 30"
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|1|far|1",
+   "group": "proposed: rain tree (near verge)",
+   "at": [
+    -152,
+    -1.85,
+    -10.3
+   ],
+   "detailGroup": "kept",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|2|far|1",
+   "group": "proposed: rain tree (near verge)",
+   "at": [
+    -140,
+    -1.85,
+    -10.3
+   ],
+   "detailGroup": "kept",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|3|near|1|tabebuiaDense",
+   "group": "proposed: rain tree (near verge)",
+   "at": [
+    -128,
+    -1.85,
+    -10.3
+   ],
+   "detailGroup": "kept",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|4|far|1",
+   "group": "proposed: rain tree (near verge)",
+   "at": [
+    -116,
+    -1.85,
+    -10.3
+   ],
+   "detailGroup": "kept",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|5|far|1",
+   "group": "proposed: rain tree (near verge)",
+   "at": [
+    -104,
+    -1.85,
+    -10.3
+   ],
+   "detailGroup": "kept",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|1|far|1",
+   "group": "proposed: rain tree (near verge)",
+   "at": [
+    -92,
+    -1.85,
+    -10.3
+   ],
+   "detailGroup": "kept",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|2|far|1",
+   "group": "proposed: rain tree (near verge)",
+   "at": [
+    -80,
+    -1.85,
+    -10.3
+   ],
+   "detailGroup": "kept",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|3|near|1|tabebuiaDense",
+   "group": "proposed: rain tree (near verge)",
+   "at": [
+    -68,
+    -1.85,
+    -10.3
+   ],
+   "detailGroup": "kept",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|4|near|1",
+   "group": "proposed: rain tree (near verge)",
+   "at": [
+    -56,
+    -1.85,
+    -10.3
+   ],
+   "detailGroup": "kept",
+   "px": 4,
+   "where": "right window yaw -60"
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|5|near|1",
+   "group": "proposed: rain tree (near verge)",
+   "at": [
+    -44,
+    -1.85,
+    -10.3
+   ],
+   "detailGroup": "kept",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|1|near|1",
+   "group": "proposed: rain tree (near verge)",
+   "at": [
+    -32,
+    -1.85,
+    -10.3
+   ],
+   "detailGroup": "kept",
+   "px": 220,
+   "where": "middle window yaw -30"
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|2|near|1",
+   "group": "proposed: rain tree (near verge)",
+   "at": [
+    -20,
+    -1.85,
+    -10.3
+   ],
+   "detailGroup": "kept",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|3|near|1|tabebuiaDense",
+   "group": "proposed: rain tree (near verge)",
+   "at": [
+    -8,
+    -1.85,
+    -10.3
+   ],
+   "detailGroup": "kept",
+   "px": 12185,
+   "where": "left window yaw 0"
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|4|near|1",
+   "group": "proposed: rain tree (near verge)",
+   "at": [
+    28,
+    -1.85,
+    -10.3
+   ],
+   "detailGroup": "kept",
+   "px": 34,
+   "where": "left window yaw 30"
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|5|near|1",
+   "group": "proposed: rain tree (near verge)",
+   "at": [
+    40,
+    -1.85,
+    -10.3
+   ],
+   "detailGroup": "kept",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|1|near|1",
+   "group": "proposed: rain tree (near verge)",
+   "at": [
+    52,
+    -1.85,
+    -10.3
+   ],
+   "detailGroup": "kept",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|2|far|1",
+   "group": "proposed: rain tree (near verge)",
+   "at": [
+    64,
+    -1.85,
+    -10.3
+   ],
+   "detailGroup": "kept",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|3|near|1|tabebuiaDense",
+   "group": "proposed: rain tree (near verge)",
+   "at": [
+    76,
+    -1.85,
+    -10.3
+   ],
+   "detailGroup": "kept",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|4|far|1",
+   "group": "proposed: rain tree (near verge)",
+   "at": [
+    88,
+    -1.85,
+    -10.3
+   ],
+   "detailGroup": "kept",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|5|far|1",
+   "group": "proposed: rain tree (near verge)",
+   "at": [
+    100,
+    -1.85,
+    -10.3
+   ],
+   "detailGroup": "kept",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|1|far|1",
+   "group": "proposed: rain tree (near verge)",
+   "at": [
+    112,
+    -1.85,
+    -10.3
+   ],
+   "detailGroup": "kept",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|2|far|1",
+   "group": "proposed: rain tree (near verge)",
+   "at": [
+    124,
+    -1.85,
+    -10.3
+   ],
+   "detailGroup": "kept",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|3|near|1|tabebuiaDense",
+   "group": "proposed: rain tree (near verge)",
+   "at": [
+    136,
+    -1.85,
+    -10.3
+   ],
+   "detailGroup": "kept",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "kuchingTree",
+   "key": "kuchingTree|4|far|1",
+   "group": "proposed: rain tree (near verge)",
+   "at": [
+    148,
+    -1.85,
+    -10.3
+   ],
+   "detailGroup": "kept",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|5|near|1",
+   "group": "proposed: near bank shrub",
+   "at": [
+    -159.07637766595,
+    -1.119558861819096,
+    -8.139117723638192
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|1|near|1",
+   "group": "proposed: near bank shrub",
+   "at": [
+    -156.84970489428378,
+    -0.9500603016931564,
+    -7.800120603386312
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|2|near|1",
+   "group": "proposed: near bank shrub",
+   "at": [
+    -154.10410890434866,
+    -0.9634398722322659,
+    -7.826879744464531
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|3|near|1",
+   "group": "proposed: near bank shrub",
+   "at": [
+    -152.2301976924296,
+    -1.012435438693501,
+    -7.924870877387002
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|4|near|1",
+   "group": "proposed: near bank shrub",
+   "at": [
+    -149.68254061746407,
+    -1.3446234401082622,
+    -8.589246880216523
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|5|near|1",
+   "group": "proposed: near bank shrub",
+   "at": [
+    -147.78112549115897,
+    -1.313251568679698,
+    -8.526503137359395
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|1|near|1",
+   "group": "proposed: near bank shrub",
+   "at": [
+    -145.05437017693177,
+    -1.312621093322523,
+    -8.525242186645045
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|2|near|1",
+   "group": "proposed: near bank shrub",
+   "at": [
+    -142.71834760890334,
+    -1.22804864785634,
+    -8.35609729571268
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|3|near|1",
+   "group": "proposed: near bank shrub",
+   "at": [
+    -140.8820622332393,
+    -1.232999049043283,
+    -8.365998098086566
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|4|near|1",
+   "group": "proposed: near bank shrub",
+   "at": [
+    -138.15583019773464,
+    -1.131791111235507,
+    -8.163582222471014
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|5|near|1",
+   "group": "proposed: near bank shrub",
+   "at": [
+    -135.8222547655924,
+    -1.0712489281361923,
+    -8.042497856272384
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|1|near|1",
+   "group": "proposed: near bank shrub",
+   "at": [
+    -133.52431711778033,
+    -1.0974389555910602,
+    -8.09487791118212
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|2|near|1",
+   "group": "proposed: near bank shrub",
+   "at": [
+    -131.45783684821785,
+    -1.2785732289683076,
+    -8.457146457936615
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|3|near|1",
+   "group": "proposed: near bank shrub",
+   "at": [
+    -129.1257214820011,
+    -1.1845027435617523,
+    -8.269005487123504
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|4|near|1",
+   "group": "proposed: near bank shrub",
+   "at": [
+    -126.59706007768385,
+    -1.1488320451322944,
+    -8.197664090264588
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|5|near|1",
+   "group": "proposed: near bank shrub",
+   "at": [
+    -124.66399935940267,
+    -1.2735034668818117,
+    -8.447006933763623
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|1|near|1",
+   "group": "proposed: near bank shrub",
+   "at": [
+    -122.20807899949126,
+    -1.027336703897454,
+    -7.954673407794908
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|2|near|1",
+   "group": "proposed: near bank shrub",
+   "at": [
+    -119.73901736899265,
+    -1.009733323720284,
+    -7.919466647440568
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|3|near|1",
+   "group": "proposed: near bank shrub",
+   "at": [
+    -117.3044974008108,
+    -1.066882094843313,
+    -8.033764189686625
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|4|near|1",
+   "group": "proposed: near bank shrub",
+   "at": [
+    -115.05811189869405,
+    -1.259984456943348,
+    -8.419968913886695
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|5|near|1",
+   "group": "proposed: near bank shrub",
+   "at": [
+    -112.7642095913178,
+    -1.2113558528013528,
+    -8.322711705602705
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|1|near|1",
+   "group": "proposed: near bank shrub",
+   "at": [
+    -110.41432223548169,
+    -1.2670520159229637,
+    -8.434104031845926
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|2|near|1",
+   "group": "proposed: near bank shrub",
+   "at": [
+    -108.2303254031575,
+    -1.3372887843241916,
+    -8.574577568648383
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|3|near|1",
+   "group": "proposed: near bank shrub",
+   "at": [
+    -105.90770185706194,
+    -1.0450598589144648,
+    -7.990119717828929
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|4|near|1",
+   "group": "proposed: near bank shrub",
+   "at": [
+    -103.64389177551482,
+    -1.3115872766217218,
+    -8.523174553243443
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|5|near|1",
+   "group": "proposed: near bank shrub",
+   "at": [
+    -101.43451079172071,
+    -1.165505632692948,
+    -8.231011265385895
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|1|near|1",
+   "group": "proposed: near bank shrub",
+   "at": [
+    -99.12865362088185,
+    -0.956953590833582,
+    -7.8139071816671635
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|2|near|1",
+   "group": "proposed: near bank shrub",
+   "at": [
+    -97.13741456419218,
+    -1.021179285296239,
+    -7.942358570592478
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|3|near|1",
+   "group": "proposed: near bank shrub",
+   "at": [
+    -94.55243769916696,
+    -0.9444682617671789,
+    -7.788936523534357
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|4|near|1",
+   "group": "proposed: near bank shrub",
+   "at": [
+    -92.32893478809845,
+    -1.1529740594653413,
+    -8.205948118930682
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|5|near|1",
+   "group": "proposed: near bank shrub",
+   "at": [
+    -89.9505944866686,
+    -1.18292876040563,
+    -8.26585752081126
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|1|near|1",
+   "group": "proposed: near bank shrub",
+   "at": [
+    -87.63490726817389,
+    -1.1458329823240638,
+    -8.191665964648127
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|2|near|1",
+   "group": "proposed: near bank shrub",
+   "at": [
+    -85.13297529877154,
+    -1.2306062475033104,
+    -8.36121249500662
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|3|near|1",
+   "group": "proposed: near bank shrub",
+   "at": [
+    -82.9945468666031,
+    -1.2964789908146486,
+    -8.492957981629297
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|4|near|1",
+   "group": "proposed: near bank shrub",
+   "at": [
+    -80.69016680251798,
+    -1.3506681533204392,
+    -8.601336306640878
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|5|near|1",
+   "group": "proposed: near bank shrub",
+   "at": [
+    -78.48188375472083,
+    -1.2778119847597555,
+    -8.455623969519511
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|1|near|1",
+   "group": "proposed: near bank shrub",
+   "at": [
+    -76.20501989289178,
+    -1.083823635056615,
+    -8.06764727011323
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|2|near|1",
+   "group": "proposed: near bank shrub",
+   "at": [
+    -73.91593546490176,
+    -1.2296400868147612,
+    -8.359280173629521
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|3|near|1",
+   "group": "proposed: near bank shrub",
+   "at": [
+    -71.34267417648799,
+    -1.181322458125651,
+    -8.2626449162513
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|4|near|1",
+   "group": "proposed: near bank shrub",
+   "at": [
+    -69.43833484109484,
+    -0.942408018661663,
+    -7.784816037323326
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|5|near|1",
+   "group": "proposed: near bank shrub",
+   "at": [
+    -66.71690087560557,
+    -1.1070829216577114,
+    -8.114165843315423
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|1|near|1",
+   "group": "proposed: near bank shrub",
+   "at": [
+    -64.91983307944604,
+    -1.0991066301660612,
+    -8.098213260332122
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|2|near|1",
+   "group": "proposed: near bank shrub",
+   "at": [
+    -62.17816436807618,
+    -1.3203598746191711,
+    -8.540719749238342
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|3|near|1",
+   "group": "proposed: near bank shrub",
+   "at": [
+    -60.21396375969046,
+    -0.9725560410600156,
+    -7.845112082120031
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|4|near|1",
+   "group": "proposed: near bank shrub",
+   "at": [
+    -58.00162689159618,
+    -1.092669678265229,
+    -8.085339356530458
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|5|near|1",
+   "group": "proposed: near bank shrub",
+   "at": [
+    -55.282483606366384,
+    -1.046076354761608,
+    -7.992152709523216
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|1|near|1",
+   "group": "proposed: near bank shrub",
+   "at": [
+    -53.41065831724549,
+    -1.1611058250907809,
+    -8.222211650181562
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|2|near|1",
+   "group": "proposed: near bank shrub",
+   "at": [
+    -51.10472750579933,
+    -1.075137426191941,
+    -8.050274852383883
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|3|near|1",
+   "group": "proposed: near bank shrub",
+   "at": [
+    -48.44459950374434,
+    -1.2013085401104764,
+    -8.302617080220951
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|4|near|1",
+   "group": "proposed: near bank shrub",
+   "at": [
+    -46.55997536294158,
+    -1.319829320712015,
+    -8.53965864142403
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|5|near|1",
+   "group": "proposed: near bank shrub",
+   "at": [
+    -44.2834455561358,
+    -1.1925953441578896,
+    -8.28519068831578
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|1|near|1",
+   "group": "proposed: near bank shrub",
+   "at": [
+    -41.55455818288024,
+    -1.197037439774722,
+    -8.294074879549443
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|2|near|1",
+   "group": "proposed: near bank shrub",
+   "at": [
+    -39.20734095773656,
+    -1.207088147890754,
+    -8.314176295781508
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|3|near|1",
+   "group": "proposed: near bank shrub",
+   "at": [
+    -36.801524705626036,
+    -1.346297983764671,
+    -8.592595967529341
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|4|near|1",
+   "group": "proposed: near bank shrub",
+   "at": [
+    -34.79081293526102,
+    -1.3525036200042815,
+    -8.605007240008563
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|5|near|1",
+   "group": "proposed: near bank shrub",
+   "at": [
+    -32.58102035727349,
+    -0.9581133233197034,
+    -7.816226646639406
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|1|near|1",
+   "group": "proposed: near bank shrub",
+   "at": [
+    -30.42134391218421,
+    -0.9859727490739898,
+    -7.871945498147979
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|2|near|1",
+   "group": "proposed: near bank shrub",
+   "at": [
+    -27.60401761676182,
+    -1.2506392667768524,
+    -8.401278533553704
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|3|near|1",
+   "group": "proposed: near bank shrub",
+   "at": [
+    -25.75471725310196,
+    -1.2088111685216427,
+    -8.317622337043286
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|4|near|1",
+   "group": "proposed: near bank shrub",
+   "at": [
+    -23.44841274721545,
+    -1.202707657502033,
+    -8.305415315004065
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|5|near|1",
+   "group": "proposed: near bank shrub",
+   "at": [
+    -20.88308885693547,
+    -1.2648100960580633,
+    -8.429620192116126
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|1|near|1",
+   "group": "proposed: near bank shrub",
+   "at": [
+    -18.46011930289675,
+    -1.0754332576692105,
+    -8.05086651533842
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|2|near|1",
+   "group": "proposed: near bank shrub",
+   "at": [
+    -16.585203439136933,
+    -1.298113310681656,
+    -8.496226621363311
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|3|near|1",
+   "group": "proposed: near bank shrub",
+   "at": [
+    -14.26740413960066,
+    -1.0141024705022574,
+    -7.928204941004514
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|4|near|1",
+   "group": "proposed: near bank shrub",
+   "at": [
+    -11.814720222214202,
+    -1.2952904265513645,
+    -8.490580853102728
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|5|near|1",
+   "group": "proposed: near bank shrub",
+   "at": [
+    -9.548053359659352,
+    -1.0393074278347194,
+    -7.978614855669439
+   ],
+   "detailGroup": "bush",
+   "px": 547,
+   "where": "middle window sitting yaw -30"
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|1|near|1",
+   "group": "proposed: near bank shrub",
+   "at": [
+    -7.347512655146384,
+    -1.1373832350643351,
+    -8.17476647012867
+   ],
+   "detailGroup": "bush",
+   "px": 3777,
+   "where": "window shot yaw -30"
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|2|near|1",
+   "group": "proposed: near bank shrub",
+   "at": [
+    -4.8957568995654235,
+    -1.289175466997549,
+    -8.478350933995097
+   ],
+   "detailGroup": "bush",
+   "px": 12152,
+   "where": "left window yaw 0"
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|3|near|1",
+   "group": "proposed: near bank shrub",
+   "at": [
+    -2.8352953688706855,
+    -1.1654671903233975,
+    -8.230934380646795
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|4|near|1",
+   "group": "proposed: near bank shrub",
+   "at": [
+    -0.3727566244080315,
+    -1.2835475030587986,
+    -8.467095006117598
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|5|near|1",
+   "group": "proposed: near bank shrub",
+   "at": [
+    6.474693106720259,
+    -1.20868504434824,
+    -8.31737008869648
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|1|near|1",
+   "group": "proposed: near bank shrub",
+   "at": [
+    11.420106419175898,
+    -1.1176192024629563,
+    -8.135238404925913
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|2|near|1",
+   "group": "proposed: near bank shrub",
+   "at": [
+    13.747006551688573,
+    -1.1021322727715597,
+    -8.104264545543119
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|3|near|1",
+   "group": "proposed: near bank shrub",
+   "at": [
+    15.721161365509069,
+    -1.2710275209415705,
+    -8.44205504188314
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|4|near|1",
+   "group": "proposed: near bank shrub",
+   "at": [
+    20.202725255582518,
+    -1.1323312776908279,
+    -8.164662555381655
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|5|near|1",
+   "group": "proposed: near bank shrub",
+   "at": [
+    22.835205229278692,
+    -1.0205444531515242,
+    -7.941088906303047
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|1|near|1",
+   "group": "proposed: near bank shrub",
+   "at": [
+    25.208757586171888,
+    -1.1680366195878016,
+    -8.236073239175603
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|2|near|1",
+   "group": "proposed: near bank shrub",
+   "at": [
+    29.66414301721383,
+    -0.9974911574367433,
+    -7.894982314873486
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|3|near|1",
+   "group": "proposed: near bank shrub",
+   "at": [
+    32.114958033664195,
+    -0.9770726764388382,
+    -7.854145352877676
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|4|near|1",
+   "group": "proposed: near bank shrub",
+   "at": [
+    34.33745829029944,
+    -1.1848117279354484,
+    -8.269623455870896
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|5|near|1",
+   "group": "proposed: near bank shrub",
+   "at": [
+    38.75414260397668,
+    -1.0784436239907518,
+    -8.056887247981503
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|1|near|1",
+   "group": "proposed: near bank shrub",
+   "at": [
+    41.107676100125566,
+    -0.9941581546328961,
+    -7.888316309265792
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|2|near|1",
+   "group": "proposed: near bank shrub",
+   "at": [
+    43.149817942222604,
+    -1.1100633386708796,
+    -8.120126677341759
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|3|near|1",
+   "group": "proposed: near bank shrub",
+   "at": [
+    48.25136890928263,
+    -1.034099210887216,
+    -7.9681984217744315
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|4|near|1",
+   "group": "proposed: near bank shrub",
+   "at": [
+    50.30891238600017,
+    -0.9770436607208104,
+    -7.854087321441621
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|5|near|1",
+   "group": "proposed: near bank shrub",
+   "at": [
+    52.865341654326784,
+    -1.1279920460889117,
+    -8.155984092177823
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|1|near|1",
+   "group": "proposed: near bank shrub",
+   "at": [
+    57.43896915297956,
+    -1.048384191072546,
+    -7.996768382145092
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|2|near|1",
+   "group": "proposed: near bank shrub",
+   "at": [
+    59.35649243234658,
+    -1.1408507649414241,
+    -8.181701529882847
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|3|near|1",
+   "group": "proposed: near bank shrub",
+   "at": [
+    61.85381220350974,
+    -1.333854815978557,
+    -8.567709631957113
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|4|near|1",
+   "group": "proposed: near bank shrub",
+   "at": [
+    66.10361392237246,
+    -0.9419329224852846,
+    -7.783865844970569
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|5|near|1",
+   "group": "proposed: near bank shrub",
+   "at": [
+    68.5617889455054,
+    -1.2267869358556347,
+    -8.35357387171127
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|1|near|1",
+   "group": "proposed: near bank shrub",
+   "at": [
+    70.98223840282299,
+    -1.3404634231375532,
+    -8.580926846275105
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|2|near|1",
+   "group": "proposed: near bank shrub",
+   "at": [
+    75.45687580117955,
+    -1.0252418057853356,
+    -7.950483611570671
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|3|near|1",
+   "group": "proposed: near bank shrub",
+   "at": [
+    78.00629536476917,
+    -1.101243809349835,
+    -8.10248761869967
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|4|near|1",
+   "group": "proposed: near bank shrub",
+   "at": [
+    80.2459874106571,
+    -1.224477673196234,
+    -8.348955346392467
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|5|near|1",
+   "group": "proposed: near bank shrub",
+   "at": [
+    85.01506044655105,
+    -1.0191437451262026,
+    -7.938287490252405
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|1|near|1",
+   "group": "proposed: near bank shrub",
+   "at": [
+    86.82038106247781,
+    -1.148007595576346,
+    -8.196015191152691
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|2|near|1",
+   "group": "proposed: near bank shrub",
+   "at": [
+    89.47763415109364,
+    -1.0889425531635062,
+    -8.077885106327011
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|3|near|1",
+   "group": "proposed: near bank shrub",
+   "at": [
+    93.75109707862136,
+    -0.9533560501644389,
+    -7.806712100328877
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|4|near|1",
+   "group": "proposed: near bank shrub",
+   "at": [
+    96.1041319758631,
+    -1.0624246508721262,
+    -8.024849301744252
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|5|near|1",
+   "group": "proposed: near bank shrub",
+   "at": [
+    98.84879695889536,
+    -1.1723324820213021,
+    -8.244664964042604
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|1|near|1",
+   "group": "proposed: near bank shrub",
+   "at": [
+    103.1148674454074,
+    -1.1312458603456617,
+    -8.162491720691323
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|2|near|1",
+   "group": "proposed: near bank shrub",
+   "at": [
+    105.50848888936449,
+    -1.0970223802840338,
+    -8.094044760568067
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|3|near|1",
+   "group": "proposed: near bank shrub",
+   "at": [
+    108.00034458725709,
+    -0.9668422597600148,
+    -7.8336845195200295
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|4|near|1",
+   "group": "proposed: near bank shrub",
+   "at": [
+    112.34530622311863,
+    -1.2707894172659144,
+    -8.441578834531828
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|5|near|1",
+   "group": "proposed: near bank shrub",
+   "at": [
+    114.92068290035235,
+    -1.2774108315398918,
+    -8.454821663079784
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|1|near|1",
+   "group": "proposed: near bank shrub",
+   "at": [
+    116.7499439300503,
+    -1.2142645382555202,
+    -8.32852907651104
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|2|near|1",
+   "group": "proposed: near bank shrub",
+   "at": [
+    121.66860024719493,
+    -1.276229124623351,
+    -8.452458249246702
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|3|near|1",
+   "group": "proposed: near bank shrub",
+   "at": [
+    123.75517460522235,
+    -1.1182235671160743,
+    -8.136447134232148
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|4|near|1",
+   "group": "proposed: near bank shrub",
+   "at": [
+    125.94091633255587,
+    -1.2713598660985008,
+    -8.442719732197002
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|5|near|1",
+   "group": "proposed: near bank shrub",
+   "at": [
+    130.65114614116024,
+    -1.12437311694026,
+    -8.14874623388052
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|1|near|1",
+   "group": "proposed: near bank shrub",
+   "at": [
+    133.02032045638185,
+    -1.247678805734031,
+    -8.39535761146806
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|2|near|1",
+   "group": "proposed: near bank shrub",
+   "at": [
+    135.45308920317328,
+    -1.1031195328757168,
+    -8.106239065751433
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|3|near|1",
+   "group": "proposed: near bank shrub",
+   "at": [
+    140.16188351823948,
+    -1.0560548736667261,
+    -8.012109747333453
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|4|near|1",
+   "group": "proposed: near bank shrub",
+   "at": [
+    142.4440076875966,
+    -1.09752870738972,
+    -8.09505741477944
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|5|near|1",
+   "group": "proposed: near bank shrub",
+   "at": [
+    144.6216339562554,
+    -1.08535310305655,
+    -8.0707062061131
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|1|near|1",
+   "group": "proposed: near bank shrub",
+   "at": [
+    149.37427406744104,
+    -1.0636272583995015,
+    -8.027254516799003
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|2|near|1",
+   "group": "proposed: near bank shrub",
+   "at": [
+    151.4399390668609,
+    -1.0799762459751219,
+    -8.059952491950243
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|3|near|1",
+   "group": "proposed: near bank shrub",
+   "at": [
+    153.5974753175863,
+    -1.021842603632249,
+    -7.9436852072644974
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  },
+  {
+   "id": "oakBush",
+   "key": "oakBush|4|near|1",
+   "group": "proposed: near bank shrub",
+   "at": [
+    158.48300963938246,
+    -1.2560180333815516,
+    -8.412036066763102
+   ],
+   "detailGroup": "bush",
+   "px": 0,
+   "where": null
+  }
+ ],
+ "stray": 25801
+}

@@ -9,10 +9,14 @@ export const vineGlsl = /* glsl */ `  #if WIND_VINE
     // A vine, held at its top: it swings downwind with the wind there like a pendulum (its spring),
     // each strand on its own (its own phase) and later further down it, so a swing runs down the
     // strand; its leaves flip on their petioles.
-    float hold = clamp((windKind.x - local.y) / ${f(W.vine.length)}, 0.0, 1.0);
+    // Its own frame: the vine's matrix, or, joined with others into one mesh (vegetation/joinVines.js),
+    // the origin and scale it had (its height in its own space from them: the vines only turn about y).
+    vec3 origin = windOrigin.w > 0.0 ? windOrigin.xyz : modelMatrix[3].xyz;
+    float height = windOrigin.w > 0.0 ? (w.y - windOrigin.y) / windOrigin.w : local.y;
+    float hold = clamp((windKind.x - height) / ${f(W.vine.length)}, 0.0, 1.0);
     if (hold <= 0.0) return vec3(0.0);
-    float ph = windHash(floor(modelMatrix[3].xyz * 4.0)); // the whole vine's phase, or its strand's
-    if (windLimb.w > 0.0) ph = windHash(windLimb.xyz + floor(modelMatrix[3].xyz * 4.0));
+    float ph = windHash(floor(origin * 4.0)); // the whole vine's phase, or its strand's
+    if (windLimb.w > 0.0) ph = windHash(windLimb.xyz + floor(origin * 4.0));
     vec2 sp = windSpring(w.xz, windKind.z + ${f(W.vine.down)} * hold, ${f(springOf(SP.vine))});
     float wind = windFloor(sp.x) * gain;
     float sway = windNoise(${f(TAU / 3.1)} * t * (0.85 + 0.3 * ph) - hold * ${f(W.vine.wave)}, ph);

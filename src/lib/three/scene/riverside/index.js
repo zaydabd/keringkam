@@ -43,6 +43,8 @@ import { BRIDGE, bridgePoint, bridgeClash, underBridge } from './bridgePlace.js'
 import { buildLayoutPlaceholders } from './landscapePlan.js';
 import { farBankPlanEntries, farBankPlanFlora, plannedOut } from './farBankPlan.js';
 import { buildFloraStylised } from '../../vegetation/stylised.js';
+import { isRemoved } from './removedPlants.js';
+import { zoneOf } from './treeZones.js';
 import { HIDDEN_PLANTS } from './hiddenPlants.js';
 import { DESIGN_BY_SEED } from '../../vegetation/plants/kuchingTree.js';
 import { buildNearWaterfront } from './waterfront.js';
@@ -88,7 +90,8 @@ const FAR_LEAVES = { from: 170, step: 0.25, max: 2 };
 // ink's lines fade out by 26 m (style/toon.js fade), with room for the eye moving round the room.
 const INK_CLEAR = 40;
 
-export function createRiverside({ compactPlants = false, gradientMap, seed = 0, fog, haze = OUTSIDE_THEME.air.daylight, light = 1, key = 1, sun, mode, stage, flora = null, layout = null, grass = null }) {
+// `low`: the low presets' tree rules (quality.js treeGroups): the deleted plants, the detail groups, the leaf cards.
+export function createRiverside({ leafTight = 0, low = false, leafGrow = 1, keepMirror = false, branchReach = Infinity, compactPlants = false, gradientMap, seed = 0, fog, haze = OUTSIDE_THEME.air.daylight, light = 1, key = 1, sun, mode, stage, flora = null, layout = null, grass = null }) {
   const group = new THREE.Group();
   const disposables = [];
   const S = SITE;
@@ -278,7 +281,7 @@ export function createRiverside({ compactPlants = false, gradientMap, seed = 0, 
   // --- The river: one plane at the water level, under both banks' toes (water.js) --------------
   // It mirrors everything else out here: those meshes are also on MIRROR_LAYER, the water is not.
   const E = S.extent;
-  const water = createWater({ level: S.water, layer: MIRROR_LAYER, pale: haze, fog, light: light * SKY_KEY, key, sun });
+  const water = createWater({ keep: keepMirror, level: S.water, layer: MIRROR_LAYER, pale: haze, fog, light: light * SKY_KEY, key, sun });
   disposables.push(water);
   const wind = { strength: WIND.strength, dir: [...WIND.dir] }; // the one wind control (setWind below)
   water.setWind(wind.strength, wind.dir);
@@ -392,7 +395,7 @@ export function createRiverside({ compactPlants = false, gradientMap, seed = 0, 
     if (grow > 1) e.leaves = (e.leaves ?? 1) * grow;
   }
   const stylised = flora === 'stylised' ? buildFloraStylised(floraEntries, {
-    eye: WINDOW_EYE, layer: MIRROR_LAYER, chunk: FLORA_CHUNK, compact: compactPlants,
+    eye: WINDOW_EYE, layer: MIRROR_LAYER, chunk: FLORA_CHUNK, leafGrow, leafTight, low, removed: low ? isRemoved : null, compact: compactPlants, branchReach,
     // The pink trumpet trees are the full detailed tree at any distance, not the far blob crown (the
     // user, 2026-12-09: "putting the pink tree as normal trees ... dont reduce the detail"); the
     // river shows their lite copy, as for every near tree. Not the belt behind the house (never seen).
@@ -402,7 +405,7 @@ export function createRiverside({ compactPlants = false, gradientMap, seed = 0, 
     // by the stairs and our side's verge trees (the nearest) at their own slider, the bushes at
     // theirs (the user, 2026-12-09). The far pink ones above go by distance with the rest (the user,
     // 2026-12-10: "include them with the other trees in the sliders").
-    trees: { ids: ['kuchingTree'], bushes: ['oakBush'], from: [WINDOW_EYE[0], WINDOW_EYE[2]], keep: (c) => /by the stairs|near verge/.test(c.group) },
+    trees: { ids: ['kuchingTree'], bushes: ['oakBush'], from: [WINDOW_EYE[0], WINDOW_EYE[2]], keep: (c) => /by the stairs|near verge/.test(c.group), zone: low ? zoneOf : null },
     // The plants never seen from inside the house (hiddenPlants.js), for the Graphics panel's Hidden trees.
     hidden: HIDDEN_PLANTS,
   }) : null;
@@ -463,6 +466,7 @@ export function createRiverside({ compactPlants = false, gradientMap, seed = 0, 
     sunDisc,
     /** ?flora=stylised: the plants' group (baked per FLORA_CHUNK square), or null: the view's culling (stage/viewCull.js). */
     flora: stylised?.group ?? null,
+    floraPlaced: stylised?.placed ?? [], // where each outside plant stands (research/memory/treemap.mjs)
     /** ?flora=stylised: { copies, triangles, meshes } of the plants, or null. */
     floraStats: stylised?.stats ?? null,
     /**
@@ -572,7 +576,7 @@ export function createRiverside({ compactPlants = false, gradientMap, seed = 0, 
         bridgeWas = bridgePending;
         mirrorTrim.dirty();
       }
-      mirrorTrim.update();
+      if (mirrorTrim.update()) water.redraw(); // what the river shows changed: a kept image is drawn again
       if (hasRiver && group.visible) water.renderMirror(renderer, scene, camera);
     },
     setWaterView(v) {

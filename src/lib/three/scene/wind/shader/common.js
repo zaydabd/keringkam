@@ -28,6 +28,7 @@ uniform sampler2D windTex;
 attribute vec4 windRoot; // the plant's base (object space) and height (object units)
 attribute vec4 windLimb; // the limb this point swings with: its joint (object space) and length (object units); length 0: none
 attribute vec4 windTwig; // and its twig
+attribute vec4 windOrigin; // a joined vine's own origin (world) and scale (vegetation/joinVines.js); a vine reads it in place of its matrix
 attribute float windFree; // a fabric's: m this point moves in a full push (0 where it rests on something)
 ${perObject ? 'attribute float windCode;\nfloat windMode;\nvec4 windKind;\nvec2 windParts;' : 'uniform float windMode;\nuniform vec4 windKind;\nuniform vec2 windParts;'} // plants: bend, natural, branch, lag; vine: top, sway, lag; grass: -, sway, shiver. Parts: limbs, twigs
 float windTurn; // a card's turn on its stalk (rad), and how far edge-on (share of its width): set by windMove

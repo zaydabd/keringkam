@@ -45,6 +45,7 @@ import { createHouse } from './house/index.js';
 import { createMeter } from './post/meter.js';
 import { createExposure } from './settings/exposure.js';
 import { OUTLINES, SHADOWS, TEXTURES, TREE_REACH, normalise, treeDetailOf } from './settings/quality.js';
+import { cardGrowth } from '../vegetation/tree.js';
 import { createPerfRun } from './shared/perf.js';
 import { createMetrics } from './shared/metrics.js';
 import { INTERIOR_THEME, OUTSIDE_THEME, CLAY_LOOK } from './themes/index.js';
@@ -66,6 +67,7 @@ import { createTimeOfDay } from './settings/timeOfDay.js';
 import { NO_INK_LAYER, MIRROR_LAYER } from './shared/layers.js';
 import { SHOTS } from './stage/shots.js';
 import { createFrameCounter } from './stage/frameRate.js';
+import { warmShaders } from './stage/warmShaders.js';
 import { createViewCull } from './stage/viewCull.js';
 import { createPost } from './post/post.js';
 import { createFabricFloat } from './house/fabricFloat.js';
@@ -98,9 +100,10 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
   // (Outlines Light), the trees past the ink's fade are left out of the edge buffer: their lines
   // were 0 there anyway.
   let treeKey = null;
+  const setInkSkip = (q) => post.outline.setSkip(OUTLINES[q.outlines]?.farInk === 0 ? landscape.farInkMeshes?.() ?? [] : []);
   const INK_FAR = 34; // m from the window: the ink's lines fade out by 26 m (toon.js fade), with room for the eye moving round the room
   function applyTrees(q) {
-    post.outline.setSkip(OUTLINES[q.outlines]?.farInk === 0 ? landscape.farInkMeshes?.() ?? [] : []);
+    setInkSkip(q);
     // Outline detail (style/inkTrim.js): the plants' least seen parts first; with no ink on the view
     // outside (Light), every part past INK_FAR m, where the lines have faded out, is left out too.
     inkTrim.set({ amount: q.inkDetail / 100, farCut: OUTLINES[q.outlines]?.farInk === 0 ? INK_FAR : Infinity });
@@ -110,7 +113,12 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
     const key = [q.treeFull, q.treeFurthest, q.keptTrees, q.bushDetail, q.branchDetail].join();
     if (key === treeKey) return;
     treeKey = key;
-    const drawn = landscape.setTrees?.({ fullUpTo: q.treeFull >= TREE_REACH ? Infinity : q.treeFull, atFurthest: treeDetailOf(q.treeFurthest), kept: treeDetailOf(q.keptTrees), bushes: treeDetailOf(q.bushDetail), branches: q.branchDetail / 100 });
+    // The user's groups (riverside/treeZones.js): the one tree in front (hero) at the stair trees'
+    // detail; the best group at the bushes' (50 on Lightest), down to the furthest's (worst), the two
+    // between evenly (the user, 2026-12-16: "that one tree ... keep at 70 but everything else ... keep at 50").
+    const hero = treeDetailOf(q.keptTrees), best = Math.min(hero, treeDetailOf(q.bushDetail)), worst = Math.min(best, treeDetailOf(q.treeFurthest));
+    const zones = q.treeGroups !== 'on' ? null : { hero, best, second: best - (best - worst) / 3, third: best - (2 * (best - worst)) / 3, worst };
+    const drawn = landscape.setTrees?.({ zones, fullUpTo: q.treeFull >= TREE_REACH ? Infinity : q.treeFull, atFurthest: treeDetailOf(q.treeFurthest), kept: treeDetailOf(q.keptTrees), bushes: treeDetailOf(q.bushDetail), branches: q.branchDetail / 100 });
     if (!drawn) return;
     shadows.redraw(); // the trees' shadows from their new shapes
     if (debug) console.info('[trees]', JSON.stringify(drawn));
@@ -235,7 +243,9 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
   // Outside: the Sarawak River at Kuching (riverside/index.js). ?off=outside hides it (the windows
   // then show plain daylight). ?debug=flat and ?debug=silhouette also apply to it.
   const outsideAt = performance.now();
-  const landscape = own(createRiverside({ compactPlants: Q.compactPlants === 'on', gradientMap, seed, fog: scene.fog, haze: AIR.daylight, light: LIGHT, key: AIR.key, sun: sun.userData.toSun, mode: clay ? 'clay' : debug === 'flat' || debug === 'silhouette' ? debug : undefined, stage, flora, layout: params.get('layout'), grass: params.get('grass') }));
+  // The plants outside the tree falloff (the pedadas) with leaf cards as coarse as the furthest Kuching trees' (the square: their clumps are bigger too).
+  const lowTrees = Q.treeGroups === 'on';
+  const landscape = own(createRiverside({ leafTight: Q.leafTight / 100, low: lowTrees, leafGrow: lowTrees ? cardGrowth(treeDetailOf(Q.treeFurthest)) ** 2 : 1, keepMirror: Q.reflection === 'kept', compactPlants: Q.compactPlants === 'on', branchReach: Q.branchReach >= TREE_REACH ? Infinity : Q.branchReach, gradientMap, seed, fog: scene.fog, haze: AIR.daylight, light: LIGHT, key: AIR.key, sun: sun.userData.toSun, mode: clay ? 'clay' : debug === 'flat' || debug === 'silhouette' ? debug : undefined, stage, flora, layout: params.get('layout'), grass: params.get('grass') }));
   const outsideMs = performance.now() - outsideAt;
   if (clay) scene.fog = null; // no haze
   landscape.group.visible = !off.has('outside');
@@ -308,9 +318,13 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
   // what they leave undrawn goes, both trims score the plants now, and the plants' vertex data then
   // leaves the page once it is on the graphics card (riverside/index.js prune, release).
   landscape.prune?.();
+  // The room's plants too (the user, 2026-12-16: "okay for this create a new branch"): a mesh per material, not per plant.
+  house.prunePlants?.();
+  // The plants are joined into fewer meshes now (vegetation/joinMeshes.js): the lists of meshes made before are made again.
+  viewCull?.rescan();
+  setInkSkip(Q);
   inkTrim.swap(true);
   inkTrim.swap(false);
-  landscape.release?.({ renderer, scene, camera });
   wind?.patchOverrides(post.outline.overrides); // the ink's lines move with what they outline
   // The sun's effects (effects/index.js): dust in the beams, the curtains' glow, the floor's
   // bounce, the sun's disc and the clouds' shade.
@@ -367,7 +381,7 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
     perf?.begin();
     const dt = Math.min(timer.getDelta(), 0.1);
     for (const item of items) item.update(clockParam ?? timer.getElapsed(), dt); // the scene's items (house/, riverside/)
-    shadows.update(); // the lights whose shadows move this frame
+    shadows.update(); // the lights whose shadows move this frame (only their moving parts drawn)
     rig.step(dt, resolution.height);
     if (meterDue && resolution.width) {
       meterDue = false;
@@ -395,7 +409,7 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
       // after 12 s without them).
       readyCalled = true;
       if (perf) perfLoad.readyAtMs = Math.round(performance.now());
-      if (debug) console.info('triangles', renderer.info.render.triangles, 'calls', renderer.info.render.calls);
+      if (debug) console.info('triangles', renderer.info.render.triangles, 'calls', renderer.info.render.calls, 'programs', renderer.info.programs.length);
       onReady?.();
     }
     if (readyCalled) {
@@ -423,11 +437,12 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
   // Inspection handle for profiling scripts (?perf or ?debug only): stop the loop, draw one frame.
   if (perf || debug) {
     window.__interior = {
-      renderer, scene, camera, composer: post.composer, outline: post.outline, landscape, setShot: rig.setShot, takram: post.takram,
+      renderer, scene, camera, composer: post.composer, outline: post.outline, landscape, setShot: rig.setShot, takram: post.takram, shadows,
       get aoComputes() { return post.ao?.computes ?? null; }, // frames the AO was worked out (ao.js)
       stop: () => cancelAnimationFrame(frame),
       viewCull,
       draw() {
+        shadows.update();
         camera.updateMatrixWorld();
         viewCull?.update(camera);
         post.setView();
@@ -436,7 +451,17 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
       },
     };
   }
-  frame = requestAnimationFrame(tick);
+  // The shaders built first, side by side (stage/warmShaders.js), so the first frames do not stop
+  // the page while each is built in turn.
+  const built = performance.now();
+  const compiling = warmShaders(renderer, scene, camera, { target: debug === 'nopost' ? null : post.composer.readBuffer, overrides: post.outline.overrides });
+  compiling.then(() => {
+    if (destroyed) return;
+    perfLoad.compileMs = Math.round(performance.now() - built);
+    if (debug) console.info('[shaders] built in', perfLoad.compileMs, 'ms', renderer.info.programs.length, 'programs');
+    landscape.release?.({ renderer, scene, camera });
+    frame = requestAnimationFrame(tick);
+  });
 
   return {
     setShot: (name, immediate) => void rig.setShot(name, immediate),

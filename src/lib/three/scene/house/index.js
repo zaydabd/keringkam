@@ -17,6 +17,8 @@ import { buildHangings } from './hangings.js';
 import { windowHangingProposal, roomPlantsProposal } from './garden/plants.js';
 import { buildFloraStylised } from '../../vegetation/stylised.js';
 import { gardenChoice, buildGarden, buildBeds } from './garden/garden.js';
+import { joinVines } from '../../vegetation/joinVines.js';
+import { joinMeshes, shareColours } from '../../vegetation/joinMeshes.js';
 import { shadeWalls, glossBoards, buildContactShadows } from './surfaces.js';
 import { maskOf } from './helpers.js';
 import { loadFabrics } from './fabricLoader.js';
@@ -169,6 +171,12 @@ export function createHouse({ renderer, scene, camera, theme: THEME, params, deb
   // room's own walls still cast the house's shadow on the ground. The ground takes the haze: it
   // runs far inland.
   if (!clay) materials.ground.fog = true;
+  // Its parts that differ only in colour drawn as one mesh (vegetation/joinMeshes.js shareColours):
+  // `shared` gives the material each part now draws with.
+  const swapped = shareColours(shell);
+  for (const m of new Set(swapped.values())) own(m);
+  const shared = (m) => swapped.get(m) ?? m;
+  stats.shellJoined = joinMeshes(shell);
   shell.visible = !stage && !off.has('house');
   group.add(shell);
 
@@ -186,7 +194,7 @@ export function createHouse({ renderer, scene, camera, theme: THEME, params, deb
 
   let vineBlockout = null;
   if (flora === 'stylised') {
-    vineBlockout = own(buildFloraStylised([...windowHangingProposal(PLAN, { skipMiddle: true }), ...roomPlantsProposal(PLAN)], { potColour: THEME.materials.pot, shadow: { lights: ['sun'] } })); // their shadows in the sun patches
+    vineBlockout = own(buildFloraStylised([...windowHangingProposal(PLAN, { skipMiddle: true }), ...roomPlantsProposal(PLAN)], { potColour: THEME.materials.pot, shadow: { lights: ['sun'] }, palette: true })); // their shadows in the sun patches
     vineBlockout.group.visible = !stage;
     group.add(vineBlockout.group);
     stats.plants = vineBlockout.stats;
@@ -208,12 +216,17 @@ export function createHouse({ renderer, scene, camera, theme: THEME, params, deb
     outsideShell: shell,
     /** The room's plants (vegetation/stylised.js), or null: the wind sways them (scene/wind/). */
     roomPlants: vineBlockout?.group ?? null,
+    /** The room's plants joined into fewer meshes (vegetation/joinMeshes.js), once their settings are applied (scene/index.js). */
+    prunePlants: () => {
+      vineBlockout?.prune();
+      if (garden) stats.garden.vinesJoined = joinVines(garden.group); // the garden's vines: a mesh per part, not per vine
+    },
     /** The grass round the house (outside only): the scene's mix adjusts it (scene/style/mix.js). */
-    outsideGround: clay ? null : materials.ground,
+    outsideGround: clay ? null : shared(materials.ground),
     /** The house's outside paint (house/exterior.js; nothing in the room uses it): the blend's bounce (scene/style/blend.js). */
-    outsideMaterials: clay ? [] : ['clad', 'zinc', 'trim', 'post', 'concrete', 'ground', 'earth'].map((k) => materials[k]),
+    outsideMaterials: clay ? [] : [...new Set(['clad', 'zinc', 'trim', 'post', 'concrete', 'ground', 'earth'].map((k) => shared(materials[k])))],
     /** The house's ground outside (the lawn, the bank's earth, the concrete): it takes the blend's shadows. */
-    outsideShadowed: clay ? [] : [materials.ground, materials.earth, materials.concrete],
+    outsideShadowed: clay ? [] : [...new Set([materials.ground, materials.earth, materials.concrete].map(shared))],
     /** The garden's shadow casters (garden.js), for the blend (scene/style/blend.js). */
     outsideCasters: garden?.casters ?? [],
     stats,

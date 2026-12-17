@@ -2,7 +2,7 @@
   import { onMount } from 'svelte';
   import { fade } from 'svelte/transition';
   import { createScene } from '../three/scene/index.js';
-  import { loadQuality, saveQuality, loadShowFps, saveShowFps, loadWalk, saveWalk, normalise } from '../three/scene/settings/quality.js';
+  import { loadQuality, saveQuality, loadShowFps, saveShowFps, loadWalk, saveWalk, normalise, BAKED_HOURS, bakedHour } from '../three/scene/settings/quality.js';
   import GraphicsPanel from './interior/GraphicsPanel.svelte';
   import ViewMenus from './interior/ViewMenus.svelte';
   import FabricPanel from './interior/FabricPanel.svelte';
@@ -39,7 +39,11 @@
   }
   // The Look panel (scene/settings/look.js): the outside's colour mix, shadows, bounce and tones, kept in this
   // browser. The mix changes colours once, at load, so it reloads (dropping any ?mix= in the address).
-  let look = $state(loadLook());
+  // Baked clouds (quality.js clouds): the time of day is one of a few, each baked into the sky.
+  const hours = quality.clouds === 'baked' ? BAKED_HOURS : null;
+  const loaded = loadLook();
+  if (hours) loaded.hour = bakedHour(loaded.hour);
+  let look = $state(loaded);
   let lookOpen = $state(false);
   // Phones: Walk, Look and Graphics fold into one Menu button, so the top keeps clear.
   let menuOpen = $state(false);
@@ -57,7 +61,9 @@
   function applyQuality(next) {
     quality = next;
     saveQuality(next);
-    window.location.reload();
+    // Without any ?quality= in the address: it picks a preset for the page load over the saved
+    // settings, so what was saved would not show (the user, 2026-12-16: "the slider doesnt work save and reload").
+    reloadWithOption('quality', null);
   }
 
   // Export / Import (the Look panel's buttons): every Look and Graphics setting in one JSON file.
@@ -140,7 +146,7 @@
     </div>
   </header>
 
-  <LookPanel open={lookOpen} {look} onchange={applyLook} onexport={exportSettings} onimport={importSettings} />
+  <LookPanel open={lookOpen} {look} {hours} onchange={applyLook} onexport={exportSettings} onimport={importSettings} />
 
   <GraphicsPanel open={settingsOpen} {quality} {drawn} {showFps} onapply={applyQuality} ontogglefps={toggleFps} />
 

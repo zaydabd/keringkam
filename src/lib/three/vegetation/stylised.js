@@ -16,9 +16,11 @@ import { plant as satinPothos } from './plants/satinPothos.js';
 import { plant as aglaonema } from './plants/aglaonema.js';
 import { plant as bougainvillea } from './plants/bougainvillea.js';
 import { plant as schismatoglottis } from './plants/schismatoglottis.js';
-import { BRANCH_PX, createTree } from './tree.js';
+import { BRANCH_PX, cardGrowth, createTree } from './tree.js';
+import { setFarFlecks } from './farTree.js';
 import { FOLIAGE_SUN } from './celFoliage.js';
 import { sliceInstances, toLeafInstances, trianglesOf } from './leafInstances.js';
+import { joinMeshes } from './joinMeshes.js';
 
 import { labelWind } from '../windLabel.js';
 import { labelShadow } from '../shadowLabel.js';
@@ -39,7 +41,7 @@ function copyRank(c) {
 }
 
 // `lite`: the same bush with fewer triangles, for the river's reflection (tree.js LITE).
-const oakBush = { id: 'oakBush', label: 'Oak bush', lite: true, create: ({ seed, lite = false, detail }) => createTree({ seed, kind: 'oakBush', lite, detail }), switchAt: Infinity };
+const oakBush = { id: 'oakBush', label: 'Oak bush', lite: true, create: ({ seed, lite = false, detail, low = false, tight = 0 }) => createTree({ seed, kind: 'oakBush', lite, detail, low, tight }), switchAt: Infinity };
 
 // Layout group → plant. Groups not listed (the rubber plant, trailing markers, grass, fern, the
 // window vines that already exist) get nothing.
@@ -183,6 +185,12 @@ function copiesOf(entries, eye) {
   return out;
 }
 
+// The squares (FLORA_CHUNK) from this row of z away from the house get the palette join: past the
+// stairs, z -4 (measured on the top-down map, research/memory/treemap.mjs; 2026-12-16).
+const PALETTE_CELL_Z = -4;
+/** A baked mesh's square ([cx, cz], from the ` [cx,cz]` its name ends with), or null. */
+const cellOfMesh = (o) => o.name.match(/\[(-?\d+),(-?\d+)\]$/)?.slice(1).map(Number) ?? null;
+
 /**
  * The plants for `entries`, plus a plain box for each planter entry (except the rubber plant's
  * pot: that plant was cancelled). `eye` picks each copy's level (null: all near). `layer` is
@@ -199,21 +207,26 @@ function copiesOf(entries, eye) {
  * detail of their own (`kept`), the bushes at theirs.
  * `hidden` ([[plant id, x, z]], or null): the copies standing there (within 5 cm) that setHidden
  * leaves out of the view; their mirror copies stay.
+ * `palette` (joinMeshes' option, or null): which meshes prune joins with a palette material; by
+ * default the squares past the stairs and the far trunks.
+ * `branchReach` (m from `trees.from`, or `eye`): the copies further have no branches, their leaves
+ * stay (the user, 2026-12-16: "priotize the brnaches only nearby.. and any far trees get cut").
  */
-export function buildFloraStylised(entries, { compact = false, eye = null, layer, potColour = 'white', shadow = null, chunk = 0, nearAlways = null, trees = null, hidden = null } = {}) {
+export function buildFloraStylised(entries, { palette = null, branchReach = Infinity, compact = false, eye = null, layer, potColour = 'white', shadow = null, chunk = 0, nearAlways = null, trees = null, hidden = null, leafGrow = 1, removed = null, low = false, leafTight = 0 } = {}) {
   const root = new THREE.Group();
   root.name = 'flora-stylised';
   if (shadow) labelShadow(root, shadow);
   const models = new Map(); // `${id}|${seed}|${lod}|${leaves}` → { result, height, list: [copy] }
   const eyeV = eye && new THREE.Vector3(...eye);
   for (const c of copiesOf(entries, eye)) {
+    if (removed?.(c)) continue; // `removed(copy)`: copies left out of the scene altogether (riverside/removedPlants.js)
     const seed = c.seed ?? 1 + (c.index % SEEDS); // an entry's own `seed` wins (it picks a Kuching tree's design)
     const forced = nearAlways?.(c, seed);
     const variant = forced?.variant;
     const lod = c.lod ?? (forced ? 'near' : eyeV && eyeV.distanceTo(new THREE.Vector3(...c.at)) > c.plant.switchAt ? 'far' : 'near'); // an entry's own `lod` wins
     const key = `${c.plant.id}|${seed}|${lod}|${c.leaves ?? 1}${variant ? `|${variant}` : ''}`;
     if (!models.has(key)) {
-      const result = c.plant.create({ seed, lod, leaves: c.leaves, variant }); // `leaves`: a factor on the leaf clumps' size, where the plant takes one
+      const result = c.plant.create({ seed, lod, leaves: c.leaves, variant, grow: leafGrow, low, tight: leafTight }); // `tight`: Leaf tightness (tree.js); // `low`: the low presets' leaf rules (kuchingTree.js); // `grow`: the untuned plants' leaf cards (pedada.js), the panel's lower details; `leaves`: a factor on the leaf clumps' size, where the plant takes one
       result.group.updateMatrixWorld(true);
       const box = new THREE.Box3().setFromObject(result.group);
       // With a mirror layer, a plant that has a lite version (fewer triangles, kuchingTree.js) shows
@@ -222,13 +235,16 @@ export function buildFloraStylised(entries, { compact = false, eye = null, layer
       const lite = layer != null && c.plant.lite ? c.plant.create({ seed, lod, leaves: c.leaves, variant, lite: true }) : null;
       // `make(detail)`: the same model at a lower detail (setTrees), for the tuned trees.
       const tuned = !!trees && [...trees.ids, ...(trees.bushes ?? [])].includes(c.plant.id) && !!c.plant.lite && lod === 'near';
-      const make = tuned ? (detail, branchPx) => c.plant.create({ seed, lod, leaves: c.leaves, variant, detail, branchPx }) : null;
+      const make = tuned ? (detail, branchPx, front) => c.plant.create({ seed, lod, leaves: c.leaves, variant, detail, branchPx, front, low, tight: leafTight }) : null;
       // `px`: its branches can also go by their size on screen (setTrees `branches`; kuchingTree.js).
       models.set(key, { result, lite, make, px: tuned && !!c.plant.branchPx, top: box.max.y, spread: Math.max(box.max.x - box.min.x, box.max.z - box.min.z) / 2, list: [] });
     }
     // The tree detail's group (setTrees): a bush, a kept tree, or one by its distance.
-    if (trees) c.detailGroup = trees.bushes?.includes(c.plant.id) ? 'bush' : trees.keep?.(c) ? 'kept' : 'far';
+    // `trees.zone(copy)`: the user's detail groups (riverside/treeZones.js), before the others.
+    if (trees) c.detailGroup = trees.zone?.(c) ?? (trees.bushes?.includes(c.plant.id) ? 'bush' : trees.keep?.(c) ? 'kept' : 'far');
     models.get(key).list.push(c);
+    // Each copy for the research scripts' maps (research/uhd620/topdown.mjs).
+    (root.userData.copies ??= []).push({ id: c.plant.id, key, group: c.group, at: c.at, width: c.width, detailGroup: c.detailGroup ?? null });
   }
 
   const disposables = [];
@@ -270,6 +286,25 @@ export function buildFloraStylised(entries, { compact = false, eye = null, layer
     for (let i = 0; i < n; i++) root.set([c.at[0], c.at[1] + base, c.at[2], top * s - base], i * 4);
     g.setAttribute('windRoot', new THREE.BufferAttribute(root, 4));
     return g;
+  };
+  // A branches part with its trunk only (tree.js writeBranches: the trunk leads its index), as a part
+  // bakeCopy takes ({ geometry, matrixWorld, material, name }); null for a part without one.
+  const trunks = new Map();
+  const TRUNKS = ' (trunks)'; // the far trees' trunk-only meshes, by name
+  const isTrunks = (o) => o.name.includes(TRUNKS);
+  const trunkOf = (part) => {
+    const g = part.geometry, end = g.userData.trunkEnd;
+    if (!end || !g.index || end >= g.index.count) return null;
+    if (!trunks.has(part)) {
+      const index = g.index.array.subarray(0, end);
+      let max = 0;
+      for (const i of index) if (i > max) max = i;
+      const t = new THREE.BufferGeometry();
+      for (const [name, a] of Object.entries(g.attributes)) t.setAttribute(name, new THREE.BufferAttribute(a.array.slice(0, (max + 1) * a.itemSize), a.itemSize, a.normalized));
+      t.setIndex(new THREE.BufferAttribute(index.slice(), 1));
+      trunks.set(part, { geometry: t, matrixWorld: part.matrixWorld, material: part.material, name: part.name });
+    }
+    return trunks.get(part);
   };
   // The copies' geometries in one, with each copy's end in its index (`ends`).
   let released = false;
@@ -320,13 +355,28 @@ export function buildFloraStylised(entries, { compact = false, eye = null, layer
       if (!cells.has(cell)) cells.set(cell, []);
       cells.get(cell).push(c);
     }
-    for (const [cell, cellList] of cells) for (const [part, shows] of parts) {
+    const reachFrom = trees?.from ?? (eye && [eye[0], eye[2]]);
+    const near = (c) => !reachFrom || Math.hypot(c.at[0] - reachFrom[0], c.at[2] - reachFrom[1]) <= branchReach;
+    // The far copies' branches: their trunk only (the user, 2026-12-16: "keeps some of the trunks in
+    // the window view please"), a mesh of their own (setTrees leaves it as it is).
+    const jobs = [];
+    for (const [cell, all] of cells) for (const [part, shows] of parts) {
+      if (part.name !== 'branches' || shows === 'mirror') {
+        jobs.push([cell, part, shows, all, false]);
+        continue;
+      }
+      jobs.push([cell, part, shows, all.filter(near), false]);
+      const trunk = trunkOf(part);
+      if (trunk) jobs.push([cell, trunk, shows, all.filter((c) => !near(c)), true]);
+    }
+    for (const [cell, part, shows, cellList, trunkJob] of jobs) {
+      if (!cellList.length) continue;
       // A mirror-only mesh lists its copies by their rank (copyRank), so setMirrorAmount can draw
       // the first part of it: the copies under the amount, the same few everywhere.
       const copies = shows === 'mirror' ? [...cellList].sort((a, b) => copyRank(a) - copyRank(b)) : cellList;
       const { geometry, ends } = merged(copies.map((c) => bakeCopy(c, part, id, top)), !!part.material.userData.leafCards);
       const mesh = new THREE.Mesh(geometry, part.material);
-      mesh.name = `${key} ${part.name}${shows === 'mirror' ? ' (lite)' : ''}${cell ? ` [${cell}]` : ''}`;
+      mesh.name = `${key} ${part.name}${trunkJob ? TRUNKS : ''}${shows === 'mirror' ? ' (lite)' : ''}${cell ? ` [${cell}]` : ''}`;
       mesh.frustumCulled = true;
       if (shows === 'mirror') {
         mesh.layers.set(layer);
@@ -337,12 +387,14 @@ export function buildFloraStylised(entries, { compact = false, eye = null, layer
       const rec = shows === 'mirror' ? null : { mesh, copies, ends, gone: copies.map(isHidden), full: geometry, cut: null, twin: null, both: shows === 'both' && layer != null && !NO_MIRROR.has(id) };
       if (rec?.gone.some(Boolean)) viewRecs.push(rec);
       // A tuned tree's view mesh: setTrees bakes its copies again at their detail.
-      if (make && shows !== 'mirror') treeMeshes.push({ mesh, model, part: part.name, copies, levels: copies.map(() => '1.0|'), rec });
+      if (make && shows !== 'mirror' && !trunkJob) treeMeshes.push({ mesh, model, part: part.name, copies, levels: copies.map(() => '1.0|'), rec });
       root.add(mesh);
       disposables.push(geometry);
       stats.triangles += trianglesOf(geometry);
       stats.meshes++;
     }
+    trunks.forEach((t) => t.geometry.dispose());
+    trunks.clear();
     disposables.push(result); // its materials (and its own geometries)
     if (lite) disposables.push(lite);
     // The models are not drawn, only baked from: their geometries are emptied now, and setTrees
@@ -373,8 +425,10 @@ export function buildFloraStylised(entries, { compact = false, eye = null, layer
    * a lite version (both the view and the mirror) stay.
    */
   let mirrorAmount = 1;
+  let joined = false; // prune joined the meshes: the setters below no longer apply
   let mirrorBranches = true; // setMirrorBranches
   const setMirrorAmount = (f) => {
+    if (joined) return;
     mirrorAmount = f;
     for (const { mesh, ranks, ends, blob, branches } of mirrorMeshes) {
       let k = 0;
@@ -390,7 +444,7 @@ export function buildFloraStylised(entries, { compact = false, eye = null, layer
    * them: style/blend.js). Returns whether any changed.
    */
   const setBlobs = (on) => {
-    if (on === blobsOn) return false;
+    if (on === blobsOn || joined) return false;
     blobsOn = on;
     for (const { mesh, mirror } of blobMeshes) if (!mirror) mesh.visible = on;
     setMirrorAmount(mirrorAmount);
@@ -471,7 +525,7 @@ export function buildFloraStylised(entries, { compact = false, eye = null, layer
     applyHidden(rec);
   };
   const setHidden = (on) => {
-    if (on === hiddenOn || !hidden) return false;
+    if (on === hiddenOn || !hidden || joined) return false;
     hiddenOn = on;
     for (const rec of viewRecs) applyHidden(rec);
     return true;
@@ -479,7 +533,10 @@ export function buildFloraStylised(entries, { compact = false, eye = null, layer
   // The tuned copies' distances from `trees.from` (m; the kept trees -1, the bushes -2): the falloff
   // ends at the furthest.
   const from = trees && new THREE.Vector2(...trees.from);
-  const distOf = (c) => (c.detailGroup === 'bush' ? -2 : c.detailGroup === 'kept' ? -1 : from.distanceTo(new THREE.Vector2(c.at[0], c.at[2])));
+  // A zoned copy's `dist`: -10 and down, in this order (riverside/treeZones.js ZONES).
+  const ZONE_ORDER = ['best', 'second', 'third', 'worst', 'hero'];
+  const ZONE_CODE = Object.fromEntries(ZONE_ORDER.map((z, i) => [z, -10 - i]));
+  const distOf = (c) => ZONE_CODE[c.detailGroup] ?? (c.detailGroup === 'bush' ? -2 : c.detailGroup === 'kept' ? -1 : from.distanceTo(new THREE.Vector2(c.at[0], c.at[2])));
   for (const t of treeMeshes) {
     t.dists = t.copies.map(distOf);
     // Branch detail (setTrees `branches`): each copy's branches by their size on screen, from its
@@ -496,21 +553,29 @@ export function buildFloraStylised(entries, { compact = false, eye = null, layer
    * The Graphics panel's tree falloff (quality.js): the tuned copies nearer than `fullUpTo` m from
    * `trees.from` are drawn full; from there their detail falls in a straight line to `atFurthest`
    * (-1..1; 0 is the lite tree, -1 lower still: tree.js createTree `detail`) at the furthest copy;
-   * the kept trees are drawn at `kept`, the bushes at `bushes` (the same scale). In DETAIL_STEP steps. The meshes whose copies changed step are baked again (their
+   * the kept trees are drawn at `kept`, the bushes at `bushes` (the same scale). The falloff starts
+   * no higher than the lower of those two, so the trees behind the stairs and the verge are never
+   * more detailed than those in front of them (the user, 2026-12-16: "i see the triangles at the
+   * back more detailed than at the front switch it"). In DETAIL_STEP steps. The meshes whose copies changed step are baked again (their
    * geometry swapped; the materials stay). `branches` (0..1): the Branch detail, 1 every branch as
    * modelled, lower the branches of the plants that take it (the Kuching trees) by their size on
    * screen (tree.js BRANCH_PX), 0 the most. Returns { triangles, rebuilt, models, ms }.
    */
-  const setTrees = ({ fullUpTo = Infinity, atFurthest = 1, kept = 1, bushes = 1, branches = 1 } = {}) => {
+  // `zones` ({ hero, best, second, third, worst }, -1..1): the zoned copies' details; without it they are drawn full.
+  const setTrees = ({ fullUpTo = Infinity, atFurthest = 1, kept = 1, bushes = 1, branches = 1, zones = null } = {}) => {
+    if (joined) return null;
     const amount = Math.round((1 - branches) * 100) / 100;
     const step = (v) => Math.round(v / DETAIL_STEP) * DETAIL_STEP;
     const t0 = performance.now();
+    if (low) setFarFlecks(cardGrowth(atFurthest)); // the low presets: the far crowns' flecks as big as the furthest near trees' cards
     const span = furthest - fullUpTo;
     const levelOf = (d) => {
+      if (d <= -10) return step(zones?.[ZONE_ORDER[-10 - d]] ?? 1);
       if (d === -2) return step(bushes);
       if (d === -1) return step(kept);
-      if (d <= fullUpTo || span <= 0) return 1;
-      const v = 1 - (1 - atFurthest) * Math.min(1, (d - fullUpTo) / span);
+      const top = Math.min(1, Math.max(Math.min(kept, bushes), atFurthest));
+      if (d <= fullUpTo || span <= 0) return step(top);
+      const v = top - (top - atFurthest) * Math.min(1, (d - fullUpTo) / span);
       return Math.round(v / DETAIL_STEP) * DETAIL_STEP;
     };
     const used = new Set();
@@ -518,7 +583,9 @@ export function buildFloraStylised(entries, { compact = false, eye = null, layer
     for (const t of treeMeshes) {
       const key = t.mesh.name.split(' ')[0];
       // Each copy's model: `${detail}|${band}` (band empty: its branches as modelled).
-      const levels = t.dists.map((d, i) => `${levelOf(d).toFixed(1)}|${amount > 0 && t.bands ? `${t.bands[i]}~${amount}` : ''}`);
+      // The kept trees (d -1: by the stairs, our verge, in front) are made as `front` ones (finer leaves: kuchingTree.js).
+      const front = (d) => d === -1 || d === ZONE_CODE.hero || (low && d === ZONE_CODE.best); // the kept trees, the hero: finer leaves on every preset
+      const levels = t.dists.map((d, i) => { const l = levelOf(d); return `${l.toFixed(1)}|${amount > 0 && t.bands ? `${t.bands[i]}~${amount}` : ''}${front(d, l) ? '|front' : ''}`; });
       // A level other than the full model's needs a model of its own; so does the full model's, emptied after the first bake.
       const own = (s) => s !== '1.0|' || t.model.dropped;
       for (const s of levels) if (own(s)) used.add(`${key}@${s}`);
@@ -529,9 +596,9 @@ export function buildFloraStylised(entries, { compact = false, eye = null, layer
           if (own(s)) {
             const k = `${key}@${s}`;
             if (!levelModels.has(k)) {
-              const [l, b] = s.split('|');
+              const [l, b, f] = s.split('|');
               const band = b && Number(b.split('~')[0]);
-              const made = t.model.make(Number(l), band ? { perM: BRANCH_PX.perMAt1m / Number(band), amount } : null);
+              const made = t.model.make(Number(l), band ? { perM: BRANCH_PX.perMAt1m / Number(band), amount } : null, f === 'front');
               made.group.updateMatrixWorld(true);
               levelModels.set(k, made);
             }
@@ -581,6 +648,34 @@ export function buildFloraStylised(entries, { compact = false, eye = null, layer
         if (!mirrorMeshes.some((m) => m.mesh === mesh)) mesh.geometry.dispose();
         blobMeshes.splice(i, 1);
       }
+      // The meshes the same in all but their tree shape, joined per square (joinMeshes.js): after
+      // this the settings above cannot change (they are applied once, at load).
+      // `palette`: trees of different colours (bark, leaves) share one material too, each one's colours
+      // a row of a small table (the user, 2026-12-16: "everything above the 11 draw should have less than 4").
+      const joinedNow = joinMeshes(root, {
+        // Only the squares past the stairs and the far trunks: a palette costs the graphics card a
+        // little per pixel (about 1 ms measured in the near squares), and those fill most of the picture.
+        palette: palette ?? ((o) => isTrunks(o) || (cellOfMesh(o)?.[1] ?? Infinity) <= PALETTE_CELL_Z),
+        // The river's own copies (the mirror layer only) in one mesh each, not per square: the mirror's
+        // camera looks up from under the water, so far fewer of them fall out of its view (the user,
+        // 2026-12-16: "for reflections.. i thin we can reduce it significantly").
+        // The far trees' trunks too: small, and far, so few fall out of view.
+        cellOf: (o) => (layer != null && o.layers.mask === 1 << layer ? 'mirror' : isTrunks(o) ? 'trunks' : cellOfMesh(o)?.join() ?? ''), onJoined: (g) => {
+        for (const a of Object.values(g.attributes)) a.onUpload(onUploaded);
+        disposables.push(g);
+      } });
+      disposables.push(...joinedNow.materials);
+      stats.joined = { before: joinedNow.before, after: joinedNow.after, dropped: joinedNow.dropped, palettes: joinedNow.materials.length };
+      joined = true;
+      // The lists of the meshes made before (the setters' own) let go of them, and their vertex data
+      // with them: the meshes now drawn are on the root, and dispose() frees them through disposables.
+      const drawnNow = new Set();
+      root.traverse((o) => o.isMesh && drawnNow.add(o.geometry));
+      for (let i = disposables.length - 1; i >= 0; i--) if (disposables[i].isBufferGeometry && !drawnNow.has(disposables[i])) disposables.splice(i, 1);
+      treeMeshes.length = 0;
+      viewRecs.length = 0;
+      mirrorMeshes.length = 0;
+      blobMeshes.length = 0;
     },
     // `draw` ({ renderer, scene, camera }, optional): the scene drawn once, unseen (into a 1 px
     // target, every layer, no culling of the plants), so every drawn plant mesh is on the graphics

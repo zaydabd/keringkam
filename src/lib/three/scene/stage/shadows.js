@@ -13,6 +13,9 @@
 // When: every light at the start, when casters are added (the fabrics) and when the shadow
 // quality changes; the sun's when it moves (the time of day: it listens, onSun); and, while the
 // wind blows and Moving shadows is on, every frame for each light that lights something moving.
+// Those frames draw only the moving parts: the still ones (the room, the shell) are drawn once into
+// a kept copy of the light's depth (stillCache), which one full-screen draw puts back each frame
+// (the user, 2026-12-16: "draws need to go under 150"; the still shadows' ~20 draws, every frame).
 
 import * as THREE from 'three';
 import { shadowLabelOf } from '../../shadowLabel.js';
@@ -22,6 +25,57 @@ import { onSun } from '../settings/timeOfDay.js';
 
 /** The layer each light's shadow camera sees: the casters labelled for it are put on it. */
 const LAYER = { sun: SUN_SHADOW_LAYER, sky: FURNITURE_LAYER, side: SIDE_LAYER };
+
+// Writes the kept depth of the still casters back: a full-screen triangle pair at the kept depth, in
+// the shadow camera's whole view (each light draws one viewport). The depth test keeps the nearer
+// of it and the moving parts drawn with it, in any order.
+const STILL_VERTEX = /* glsl */ `
+  varying vec2 vUv;
+  void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`;
+const STILL_FRAGMENT = /* glsl */ `
+  uniform highp sampler2D still;
+  varying vec2 vUv;
+  void main() { gl_FragDepth = texture2D(still, vUv).r; }`;
+
+/**
+ * A light's kept still shadows: `target` (the depth of the still casters alone, the size and type of
+ * the light's own map) and `quad` (the mesh that writes it back, cast only for that light).
+ */
+function stillCache(light, layer) {
+  const map = light.shadow.map;
+  const target = new THREE.WebGLRenderTarget(map.width, map.height, { depthBuffer: true });
+  target.depthTexture = new THREE.DepthTexture(map.width, map.height, map.depthTexture.type);
+  target.depthTexture.format = map.depthTexture.format;
+  target.depthTexture.minFilter = target.depthTexture.magFilter = THREE.NearestFilter;
+  const material = new THREE.ShaderMaterial({ uniforms: { still: { value: target.depthTexture } }, vertexShader: STILL_VERTEX, fragmentShader: STILL_FRAGMENT, colorWrite: false,
+    // a program of its own per light: two lights' quads sharing one kept the first's texture in the
+    // shadow pass (measured: the sun's and the sky's together lost the room's shadows)
+    defines: { STILL_LAYER: layer },
+    // Both sides, fixed: the quad is its own depth material, and three's shadow step sets that
+    // material's side from the mesh's (its shadowSide, else the side flipped). Left to flip, it went
+    // Front, Back, Front... a frame each, and on the Back frames the quad was culled: the room's
+    // still shadows were lost every other frame (the user, 2026-12-16: "the light is flickering").
+    side: THREE.DoubleSide, shadowSide: THREE.DoubleSide });
+  const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), material);
+  quad.name = `${light.name || light.type} still shadows`;
+  quad.customDepthMaterial = material;
+  quad.castShadow = true;
+  quad.frustumCulled = false;
+  quad.visible = false; // only while the moving parts are drawn (update)
+  quad.layers.set(layer);
+  return {
+    target,
+    quad,
+    fits: () => light.shadow.map && light.shadow.map.width === target.width && light.shadow.map.height === target.height,
+    dispose() {
+      quad.removeFromParent();
+      quad.geometry.dispose();
+      material.dispose();
+      target.depthTexture.dispose();
+      target.dispose();
+    },
+  };
+}
 
 /** Whether a material moves in the wind (its label says so; 'still' does not). */
 const moves = (m) => {
@@ -98,7 +152,8 @@ function depthTwin(m, cutout) {
  * redraw(name?), setMoving(on), setWind(on), update(), refresh(), stats, dispose() }:
  * add(root) makes the labelled meshes under `root` cast (again safe: each once); redraw draws
  * one light's shadows on the next frame (all with no name); update() once a frame, before
- * drawing; refresh() after the wind has patched the parts (their shadows take the move).
+ * drawing; refresh() after the wind has patched the parts
+ * (their shadows take the move).
  */
 export function createShadows(renderer, lights) {
   renderer.shadowMap.autoUpdate = true; // each light's own needsUpdate says when (below)
@@ -112,9 +167,85 @@ export function createShadows(renderer, lights) {
   const stats = { casters: 0, twins: 0, moving };
   let movingOn = true;
   let windOn = true;
+  let keepStill = true; // setKeepStill
+  const caches = {}; // light name -> its stillCache, made on its first moving frame
+  const stale = new Set(); // the lights whose still casters are drawn again on their next moving frame
 
   function redraw(name) {
-    for (const [n, light] of Object.entries(lights)) if (!name || n === name) light.shadow.needsUpdate = true;
+    for (const [n, light] of Object.entries(lights)) {
+      if (name && n !== name) continue;
+      light.shadow.needsUpdate = true;
+      stale.add(n);
+    }
+  }
+  // The meshes that cast for a light now (the plants are joined after add: vegetation/joinMeshes.js), moving or still.
+  const castersOf = (scene, name) => {
+    const still = [], moved = [];
+    scene.traverse((o) => {
+      if (!o.isMesh || !o.castShadow || !o.visible || !o.layers.isEnabled(LAYER[name]) || o === caches[name]?.quad) return;
+      (!Array.isArray(o.material) && moves(o.material) ? moved : still).push(o);
+    });
+    return { still, moved };
+  };
+  // three's own shadow step (WebGLShadowMap.render), run from inside a render (it needs the render's
+  // state): the lights planned by update() are drawn here first, the rest as three would.
+  const shadowMap = renderer.shadowMap;
+  const baseRender = shadowMap.render.bind(shadowMap);
+  const planned = new Set(); // the lights whose moving parts this frame draws (update)
+  shadowMap.render = (list, scene, camera) => {
+    if (planned.size && shadowMap.enabled && shadowMap.autoUpdate) {
+      for (const name of planned) if (list.includes(lights[name])) drawMoving(scene, camera, name);
+      planned.clear();
+    }
+    baseRender(list, scene, camera);
+  };
+  // Draws a light's shadow map now with the meshes `off` casting nothing meanwhile.
+  const drawOnly = (scene, camera, name, off) => {
+    for (const o of off) o.castShadow = false;
+    lights[name].shadow.needsUpdate = true;
+    baseRender([lights[name]], scene, camera);
+    for (const o of off) o.castShadow = true;
+  };
+  // A moving frame: the still casters from the kept depth (drawn again into it first when they
+  // changed), then the moving ones over it.
+  function drawMoving(scene, camera, name) {
+    const light = lights[name];
+    if (!light.shadow.map) return void (light.shadow.needsUpdate = true); // its first: three makes the map
+    if (!caches[name]?.fits()) {
+      caches[name]?.dispose();
+      caches[name] = stillCache(light, LAYER[name]);
+      scene.add(caches[name].quad);
+      stale.add(name);
+    }
+    const cache = caches[name];
+    const { still, moved } = castersOf(scene, name);
+    // The still casters as they stand (which, where): a part shown, hidden or moved by the view
+    // (a shot hides walls) draws the kept depth again, as a redraw would;
+    // and the light's own view of them (its shadow camera, set as three sets it).
+    light.shadow.updateMatrices(light, camera);
+    let key = still.length;
+    for (const v of [...light.shadow.camera.matrixWorldInverse.elements, ...light.shadow.camera.projectionMatrix.elements]) key = (Math.imul(key, 31) + Math.round(v * 1e4)) | 0;
+    for (const o of still) {
+      const e = o.matrixWorld.elements;
+      key = (Math.imul(key, 31) + o.id) | 0;
+      key = (Math.imul(key, 31) + Math.round((e[12] + e[13] * 3 + e[14] * 7 + e[0] + e[5] + e[10]) * 1000)) | 0;
+    }
+    if (key !== cache.key) {
+      cache.key = key;
+      stale.add(name);
+    }
+    if (stale.has(name)) {
+      stale.delete(name);
+      // The still casters alone, drawn straight into the kept target (three draws a light's shadows
+      // into its shadow.map): no copy between depth buffers, which the GL can clip or mask.
+      const map = light.shadow.map;
+      light.shadow.map = cache.target;
+      drawOnly(scene, camera, name, moved);
+      light.shadow.map = map;
+    }
+    cache.quad.visible = true;
+    drawOnly(scene, camera, name, still);
+    cache.quad.visible = false;
   }
   const stopListening = onSun(lights.sun, ({ moved }) => moved && redraw('sun')); // the time of day
 
@@ -167,9 +298,18 @@ export function createShadows(renderer, lights) {
       windOn = on;
       redraw();
     },
+    /** The still casters' kept depth on (the default) or off (every caster drawn each moving frame, as before: to compare). */
+    setKeepStill(on) {
+      keepStill = !!on;
+      redraw();
+    },
     update() {
       if (!movingOn || !windOn) return;
-      for (const [name, light] of Object.entries(lights)) if (moving[name]) light.shadow.needsUpdate = true;
+      for (const [name, light] of Object.entries(lights)) {
+        if (!moving[name]) continue;
+        if (!keepStill || light.isPointLight || !light.castShadow) light.shadow.needsUpdate = true;
+        else planned.add(name); // drawn in the frame's first render (shadowMap.render above)
+      }
     },
     refresh() {
       for (const t of twins.values()) if (t) t.needsUpdate = true;
@@ -178,6 +318,8 @@ export function createShadows(renderer, lights) {
     stats,
     dispose() {
       stopListening();
+      shadowMap.render = baseRender;
+      for (const c of Object.values(caches)) c.dispose();
       for (const t of twins.values()) t?.dispose();
     },
   };

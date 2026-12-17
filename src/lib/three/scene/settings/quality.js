@@ -13,6 +13,8 @@ import { sceneOptions } from '../../../utils/urlOptions.js';
  * every device pixel (up to MAX_PIXEL_RATIO).
  */
 export const RESOLUTIONS = {
+  // the Lightest preset's, for weak integrated GPUs (Intel UHD 620): a quarter of 1080p
+  '540p': { label: '540p', pixels: 960 * 540 },
   '720p': { label: '720p', pixels: 1280 * 720 },
   '1080p': { label: '1080p', pixels: 1920 * 1080 },
   '1440p': { label: '1440p', pixels: 2560 * 1440 },
@@ -104,6 +106,23 @@ export const OPTIONS = {
   // the points and the wind's joints stay as they are. Less memory, very slightly less exact (the
   // user, 2026-12-15: "make it a on off to see the difference").
   compactPlants: { label: 'Compact plant data', values: { off: 'Off', on: 'On' }, reload: true },
+  // For weak integrated GPUs (the Lightest preset, Intel UHD 620; the user, 2026-12-16). Takram's
+  // clouds (post/takramClouds.js) cost the same at any resolution: kept, they are worked out only
+  // after the view stops, then held and faded in; the painted sky shows while the view moves.
+  // Baked, they are drawn into the sky once (and again for a new time of day or cloud cover), and
+  // the time of day is one of BAKED_HOURS (the user, 2026-12-16: "for time of day only allow a few options").
+  clouds: { label: 'Clouds', values: { live: 'Every frame', kept: 'Kept while still', baked: 'Baked into the sky' }, reload: true },
+  // The river's mirror image (riverside/water.js): kept, it is drawn again only when the view moves.
+  reflection: { label: 'River reflection', values: { live: 'Every frame', kept: 'Kept while still' }, reload: true },
+  // The low presets' tree rules (the user, 2026-12-16, for the UHD 620): the user's detail groups
+  // (riverside/treeZones.js), the plants never seen deleted (riverside/removedPlants.js), and the
+  // lower details' leaf cards (tree.js LOW_CARDS, kuchingTree.js, pedada.js, farTree.js flecks). Off,
+  // the trees are as they were before (the user: "when we go back to normal settings our original stuff is back to normal").
+  treeGroups: { label: 'Tree groups', values: { off: 'Off', on: 'On' }, reload: true },
+  // The glow's blur (post/bloom.js): levels halved (12 draws, the design) or quartered (6, a little coarser).
+  glowSteps: { label: 'Glow', values: { halves: 'Fine', quarters: 'Fewer passes' }, reload: true },
+  // The beams of sunlight in the room's air (post/sunRays.js): two passes.
+  sunRays: { label: 'Sun rays', values: { off: 'Off', on: 'On' }, reload: true },
 };
 
 /**
@@ -136,12 +155,18 @@ export const SLIDERS = {
   // The trees left out of the falloff (by the stairs, our verge) and the bushes,
   // each at one detail (the same scale; the user, 2026-12-09: "make sliders first").
   keptTrees: { label: 'Stair and near trees', min: 0, max: 100, step: 10, release: true, note: (v) => detailNote(v) },
-  bushDetail: { label: 'Bush detail', min: 0, max: 100, step: 10, release: true, note: (v) => detailNote(v) },
+  // The user's main (green) group's detail, every bush in it (scene/index.js zones; was the bushes' own).
+  bushDetail: { label: 'Main group detail', min: 0, max: 100, step: 5, release: true, note: (v) => detailNote(v) },
   treeFurthest: { label: 'Detail at the furthest', min: 0, max: 100, step: 10, release: true, note: (v) => (v === 50 ? "The river's copy at the furthest tree." : v > 0 ? `${v}% at the furthest tree.` : 'The lowest at the furthest tree.') },
   // The Kuching trees' branches by their size on screen (tree.js BRANCH_PX, vegetation/stylised.js setTrees), the
   // user's ask (2026-12-15: "make slider for branches then set it to zero"): 100 every branch as
   // modelled; lower leaves out the limbs and twigs under a pixel or two wide and gives the rest
   // fewer sides and rings, by their width on screen; 0 the most. The leaves are not touched.
+  // Branches only on the trees near the window (the user, 2026-12-16: "priotize the brnaches only nearby.. and any far trees get cut"): the trees further have their leaves only.
+  branchReach: { label: 'Branches up to', min: 0, max: TREE_REACH, step: 10, reload: true, note: (v) => (v >= TREE_REACH ? 'Every tree has its branches.' : `Trees past ${v} m from the window: leaves only.`) },
+  // The leaves pulled closer into each clump (tree.js createTree `tight`), so none look as if they
+  // float off the crown (the user, 2026-12-16); 0 as first designed. Not the river's copy.
+  leafTight: { label: 'Leaf tightness', min: 0, max: 100, step: 10, reload: true, note: (v) => (v > 0 ? `${v}%: the outer leaves pulled in.` : 'As first designed.') },
   branchDetail: { label: 'Branch detail', min: 0, max: 100, step: 10, release: true, note: (v) => (v === 100 ? 'Every branch as modelled.' : v > 0 ? `${v}%: the thinnest branches on screen go.` : 'Only the branches you can see.') },
 };
 
@@ -152,12 +177,35 @@ export const SLIDERS = {
  * device pixels a CSS pixel, off at 2 or more (the lines are 2 pixels wide there, and SMAA took 8%
  * of the sharpness at 2x, measured).
  */
+/**
+ * The Graphics panel's sections (GraphicsPanel.svelte), each with its settings in order and a short
+ * note (the user, 2026-12-16: "group options together ... the settings are very messy"). Every
+ * setting of OPTIONS and SLIDERS is in one of them (tests/qualitySliders.test.mjs).
+ */
+export const GROUPS = [
+  { label: 'Screen', keys: ['resolution', 'aa', 'ao', 'outlines', 'inkDetail'], note: 'Resolution: the most pixels drawn; a bigger screen is stretched. Anti-aliasing Auto: off at 2× and above. Ambient occlusion Auto: half while the view moves, full when it stops. Outlines Light: no lines on the view outside, lighter creases. Outline detail: fewer outlined plant parts, the hidden ones first.' },
+  { label: 'Light and sky', keys: ['shadows', 'movingShadows', 'clouds', 'sunRays', 'glowSteps'], note: 'Kept clouds are worked out once the view stops; baked ones are drawn into the sky, with a few times of day. Glow Fewer passes: a little coarser, half the draws.' },
+  { label: 'River', keys: ['reflection', 'reflectTrees', 'reflectGrass', 'reflectDetail', 'mirrorBranches'], note: 'How much of the trees and grass the river mirrors. Kept: drawn again only when the view moves.' },
+  { label: 'Trees', keys: ['treeGroups', 'keptTrees', 'bushDetail', 'treeFull', 'treeFurthest', 'branchReach', 'branchDetail', 'leafTight', 'blobTrees', 'hiddenTrees'], note: 'Tree groups: the detail groups drawn on the map, the plants never seen left out, coarser far leaves. Stair and near trees: the big tree in front at the left stair. Main group detail: the trees round the stairs; the groups behind step down from it to Detail at the furthest. Without groups, the far bank loses detail in a straight line from Full-detail trees up to the furthest. Blob trees: the simple trees far behind the shore row. Remove hidden trees: the parts never seen from the house (the river still shows them).' },
+  { label: 'Grass', keys: ['grassDetail', 'grassDensity'], note: 'Grass detail Low: the far blades drawn simpler. Grass density: fewer blades, the rest drawn wider.' },
+  { label: 'Memory', keys: ['textures', 'compactPlants'], note: 'Texture detail and compact plant data: less memory on the graphics card.' },
+];
+
 export const PRESETS = {
-  low: { label: 'Low', resolution: '720p', ao: 'off', shadows: 'low', movingShadows: 'off', outlines: 'off', aa: 'auto', textures: 'low', reflectTrees: 50, reflectGrass: 50, reflectDetail: 5, grassDetail: 'low', grassDensity: 50, inkDetail: 100, treeFull: 0, treeFurthest: 0, keptTrees: 50, bushDetail: 50, branchDetail: 0, blobTrees: 'on', hiddenTrees: 'on', mirrorBranches: 'off', compactPlants: 'off' },
-  medium: { label: 'Medium', resolution: '1080p', ao: 'half', shadows: 'high', movingShadows: 'on', outlines: 'light', aa: 'auto', textures: 'high', reflectTrees: 100, reflectGrass: 100, reflectDetail: 5, grassDetail: 'low', grassDensity: 100, inkDetail: 100, treeFull: 150, treeFurthest: 75, keptTrees: 100, bushDetail: 100, branchDetail: 0, blobTrees: 'on', hiddenTrees: 'on', mirrorBranches: 'off', compactPlants: 'off' },
-  high: { label: 'High', resolution: '1080p', ao: 'auto', shadows: 'high', movingShadows: 'on', outlines: 'light', aa: 'auto', textures: 'high', reflectTrees: 100, reflectGrass: 100, reflectDetail: 5, grassDetail: 'high', grassDensity: 100, inkDetail: 100, treeFull: TREE_REACH, treeFurthest: 100, keptTrees: 100, bushDetail: 100, branchDetail: 0, blobTrees: 'on', hiddenTrees: 'on', mirrorBranches: 'off', compactPlants: 'off' },
+  // Lightest: Low for weak integrated GPUs (Intel UHD 620, 24 fps the aim): 540p, no anti-aliasing,
+  // the clouds baked into the sky (a few times of day), the river's mirror kept while the view holds
+  // still, no sun rays.
+  lightest: { label: 'Lightest', resolution: '540p', ao: 'off', shadows: 'low', movingShadows: 'off', outlines: 'off', aa: 'off', textures: 'low', reflectTrees: 50, reflectGrass: 50, reflectDetail: 5, grassDetail: 'low', grassDensity: 50, inkDetail: 100, treeFull: 0, treeFurthest: 0, keptTrees: 70, bushDetail: 35, branchDetail: 0, leafTight: 100, branchReach: 100, blobTrees: 'on', hiddenTrees: 'on', mirrorBranches: 'off', compactPlants: 'off', clouds: 'baked', reflection: 'kept', sunRays: 'off', treeGroups: 'on', glowSteps: 'quarters' },
+  low: { label: 'Low', resolution: '720p', ao: 'off', shadows: 'low', movingShadows: 'off', outlines: 'off', aa: 'auto', textures: 'low', reflectTrees: 50, reflectGrass: 50, reflectDetail: 5, grassDetail: 'low', grassDensity: 50, inkDetail: 100, treeFull: 0, treeFurthest: 0, keptTrees: 70, bushDetail: 50, branchDetail: 0, leafTight: 100, branchReach: 100, blobTrees: 'on', hiddenTrees: 'on', mirrorBranches: 'off', compactPlants: 'off', clouds: 'live', reflection: 'live', sunRays: 'on', treeGroups: 'on', glowSteps: 'quarters' },
+  medium: { label: 'Medium', resolution: '1080p', ao: 'half', shadows: 'high', movingShadows: 'on', outlines: 'light', aa: 'auto', textures: 'high', reflectTrees: 100, reflectGrass: 100, reflectDetail: 5, grassDetail: 'low', grassDensity: 100, inkDetail: 100, treeFull: 150, treeFurthest: 75, keptTrees: 100, bushDetail: 100, branchDetail: 0, leafTight: 100, branchReach: 100, blobTrees: 'on', hiddenTrees: 'on', mirrorBranches: 'off', compactPlants: 'off', clouds: 'live', reflection: 'live', sunRays: 'on', treeGroups: 'off', glowSteps: 'halves' },
+  high: { label: 'High', resolution: '1080p', ao: 'auto', shadows: 'high', movingShadows: 'on', outlines: 'light', aa: 'auto', textures: 'high', reflectTrees: 100, reflectGrass: 100, reflectDetail: 5, grassDetail: 'high', grassDensity: 100, inkDetail: 100, treeFull: TREE_REACH, treeFurthest: 100, keptTrees: 100, bushDetail: 100, branchDetail: 0, leafTight: 100, branchReach: 100, blobTrees: 'on', hiddenTrees: 'on', mirrorBranches: 'off', compactPlants: 'off', clouds: 'live', reflection: 'live', sunRays: 'on', treeGroups: 'off', glowSteps: 'halves' },
 };
 export const DEFAULT_PRESET = 'high';
+
+/** The times of day (h) the Look panel offers when the clouds are baked: each one is a new bake. A design choice. */
+export const BAKED_HOURS = [8, 10, 12, 14.5, 17];
+/** The baked time of day nearest `hour`. */
+export const bakedHour = (hour) => BAKED_HOURS.reduce((a, b) => (Math.abs(b - hour) < Math.abs(a - hour) ? b : a));
 
 const KEYS = [...Object.keys(OPTIONS), ...Object.keys(SLIDERS)];
 /** A setting's value, checked: a choice from OPTIONS, or a number in a slider's range (rounded to its step); else undefined. */

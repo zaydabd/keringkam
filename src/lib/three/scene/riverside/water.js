@@ -136,9 +136,15 @@ const f = (n) => n.toFixed(5);
 // The glare path: the sun's height (sine) it is full under and gone above, the lobe's tightness
 // (across: a power, side to side; along: up and down, a sine), its strength (times the sky's pale light).
 const GLARE = { low: 0.35, high: 0.7, across: 250, along: 0.5, strength: 7 };
+// A kept mirror image (`keep`, the River reflection setting's "Kept while still") is drawn again
+// when the view moves, when redraw() is called, and at least this often (s), so slow changes (the
+// time of day, the plants' sway) still reach the river. A design choice.
+const KEPT_REFRESH_S = 5;
 
-export function createWater({ level, layer = 2, paint = OUTSIDE_THEME.water.paint, foam = OUTSIDE_THEME.water.foam, shallow = OUTSIDE_THEME.water.shallow, caustic = OUTSIDE_THEME.water.caustic, shapes = OUTSIDE_THEME.water.shapes, bankFoam = OUTSIDE_THEME.water.bankFoam, pierFoam = OUTSIDE_THEME.water.pierFoam, body = OUTSIDE_THEME.water.body, film = OUTSIDE_THEME.water.film, silt = OUTSIDE_THEME.water.silt, filmAmount = OUTSIDE_THEME.water.filmAmount, bodyLight = OUTSIDE_THEME.water.bodyLight, pale = OUTSIDE_THEME.air.daylight, sun = new THREE.Vector3(0, 1, 0), light = 1, key = 1, fog, gain = OUTSIDE_THEME.water.gain, chop = OUTSIDE_THEME.water.chop, streak = OUTSIDE_THEME.water.streak, glint = OUTSIDE_THEME.water.glint, shade = 0.8, reach = 14 }) {
+export function createWater({ keep = false, level, layer = 2, paint = OUTSIDE_THEME.water.paint, foam = OUTSIDE_THEME.water.foam, shallow = OUTSIDE_THEME.water.shallow, caustic = OUTSIDE_THEME.water.caustic, shapes = OUTSIDE_THEME.water.shapes, bankFoam = OUTSIDE_THEME.water.bankFoam, pierFoam = OUTSIDE_THEME.water.pierFoam, body = OUTSIDE_THEME.water.body, film = OUTSIDE_THEME.water.film, silt = OUTSIDE_THEME.water.silt, filmAmount = OUTSIDE_THEME.water.filmAmount, bodyLight = OUTSIDE_THEME.water.bodyLight, pale = OUTSIDE_THEME.air.daylight, sun = new THREE.Vector3(0, 1, 0), light = 1, key = 1, fog, gain = OUTSIDE_THEME.water.gain, chop = OUTSIDE_THEME.water.chop, streak = OUTSIDE_THEME.water.streak, glint = OUTSIDE_THEME.water.glint, shade = 0.8, reach = 14 }) {
   const target = new THREE.WebGLRenderTarget(2, 2, { type: THREE.HalfFloatType });
+  const keptView = new Float64Array(32).fill(NaN); // the camera's matrixWorld and projection the kept image was drawn from
+  let keptAt = -Infinity; // s, performance.now: when the kept image was drawn
   const textureMatrix = new THREE.Matrix4();
   const material = new THREE.ShaderMaterial({
     uniforms: {
@@ -448,7 +454,11 @@ ${WAVES.map((w) => `        keep = band(p, dpx, dpy, vec2(${f(w.dir[0])}, ${f(w.
       });
       U.uPiers.value = Math.min(footprints.length, STYLE.piers);
     },
-    /** Draws the mirror image for this frame. Call before the main render. */
+    /** A kept mirror image is drawn again on the next renderMirror. */
+    redraw() {
+      keptAt = -Infinity;
+    },
+    /** Draws the mirror image for this frame (kept: only when the view moved, see KEPT_REFRESH_S). Call before the main render. */
     renderMirror(renderer, scene, camera) {
       material.uniforms.uEta.value = camera.position.y < level ? N_WATER / N_AIR : N_AIR / N_WATER;
       if (camera.position.y <= level) {
@@ -458,9 +468,23 @@ ${WAVES.map((w) => `        keep = band(p, dpx, dpy, vec2(${f(w.dir[0])}, ${f(w.
       renderer.getDrawingBufferSize(size);
       const w = Math.max(2, Math.round(size.x / 2));
       const h = Math.max(2, Math.round(size.y / 2));
-      if (target.width !== w || target.height !== h) target.setSize(w, h);
+      if (target.width !== w || target.height !== h) {
+        target.setSize(w, h);
+        keptAt = -Infinity;
+      }
 
       camera.updateMatrixWorld();
+      if (keep) {
+        const now = performance.now() / 1000;
+        const same = keptView.every((v, i) => v === (i < 16 ? camera.matrixWorld.elements[i] : camera.projectionMatrix.elements[i - 16]));
+        if (same && now - keptAt < KEPT_REFRESH_S) {
+          material.uniforms.uMirrorOn.value = 1;
+          return;
+        }
+        keptView.set(camera.matrixWorld.elements);
+        keptView.set(camera.projectionMatrix.elements, 16);
+        keptAt = now;
+      }
       eye.setFromMatrixPosition(camera.matrixWorld);
       rot.extractRotation(camera.matrixWorld);
       look.set(0, 0, -1).applyMatrix4(rot).add(eye);
