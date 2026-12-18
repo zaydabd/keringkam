@@ -6,7 +6,7 @@ were measured on 2026-12-16 at the "Look out of the window" view, 1240×894, on 
 absolute times.
 
 Settings live in `src/lib/three/scene/settings/quality.js` (OPTIONS, SLIDERS, PRESETS, GROUPS).
-They apply on **Save and reload**. `?quality=lightest|low|medium|high` in the address picks a
+A change applies at once: resolution, anti-aliasing, AO, shadows, moving shadows and the grass while the page runs; the rest (marked *reloads* in the panel) load the page again straight away, because they are built in at load or their data is freed after it. `?quality=lightest|low|medium|high` in the address picks a
 preset for that one load and wins over saved settings.
 
 ## Where a frame goes

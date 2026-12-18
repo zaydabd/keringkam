@@ -17,8 +17,8 @@
   // A fabric's view shows its panel (showcase/fabrics.js) in place of the view menus and the credit.
   const fabric = $derived(FABRIC_SHOWCASE.find((f) => f.shot === shot));
   let scene;
-  // Graphics settings (quality.js), kept in this browser. Texture detail is made at load, so
-  // changing it reloads the page; the rest apply at once.
+  // Graphics settings (quality.js), kept in this browser. Each change shows at once: the live ones
+  // while the page runs, the rest by loading the page again (applyQuality).
   let quality = $state(loadQuality());
   let settingsOpen = $state(false);
   let drawn = $state(null);
@@ -55,12 +55,13 @@
     if (LOOK[key]?.reload) reloadWithOption('mix', null);
     else scene?.setLook(next);
   }
-  // The Graphics panel's Save: the settings are kept and the page loads again with them (the user,
-  // 2026-12-15: "settings should only be on save then you apply then reload the page"): nothing is
-  // kept in memory to change them while it runs.
+  // A Graphics panel change, kept and shown at once (the user, 2026-12-18: "get rid of the save and
+  // reload.. just ensure every setting has immediate effect if possible"): the scene changes the
+  // live settings itself; for any other the page loads again with them.
   function applyQuality(next) {
     quality = next;
     saveQuality(next);
+    if (scene && !scene.setQuality(next).reload) return;
     // Without any ?quality= in the address: it picks a preset for the page load over the saved
     // settings, so what was saved would not show (the user, 2026-12-16: "the slider doesnt work save and reload").
     reloadWithOption('quality', null);

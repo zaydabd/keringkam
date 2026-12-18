@@ -44,7 +44,7 @@ import { createRiverside, OBJECTS } from './riverside/index.js';
 import { createHouse } from './house/index.js';
 import { createMeter } from './post/meter.js';
 import { createExposure } from './settings/exposure.js';
-import { OUTLINES, SHADOWS, TEXTURES, TREE_REACH, normalise, treeDetailOf } from './settings/quality.js';
+import { OUTLINES, SHADOWS, TEXTURES, TREE_REACH, isLive, normalise, treeDetailOf } from './settings/quality.js';
 import { cardGrowth } from '../vegetation/tree.js';
 import { createPerfRun } from './shared/perf.js';
 import { createMetrics } from './shared/metrics.js';
@@ -105,11 +105,15 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
   let treeKey = null;
   const setInkSkip = (q) => post.outline.setSkip(OUTLINES[q.outlines]?.farInk === 0 ? landscape.farInkMeshes?.() ?? [] : []);
   const INK_FAR = 34; // m from the window: the ink's lines fade out by 26 m (toon.js fade), with room for the eye moving round the room
-  function applyTrees(q) {
+  // The ink on the plants: Outlines and Outline detail.
+  function applyInk(q) {
     setInkSkip(q);
     // Outline detail (style/inkTrim.js): the plants' least seen parts first; with no ink on the view
     // outside (Light), every part past INK_FAR m, where the lines have faded out, is left out too.
     inkTrim.set({ amount: q.inkDetail / 100, farCut: OUTLINES[q.outlines]?.farInk === 0 ? INK_FAR : Infinity });
+  }
+  function applyTrees(q) {
+    applyInk(q);
     if (landscape.setBlobs?.(q.blobTrees === 'on')) outside.repaint(); // their painted shadows go with them
     landscape.setMirrorBranches?.(q.mirrorBranches === 'on'); // Reflected branches: the river only
     if (landscape.setHidden?.(true)) shadows.redraw(); // the plants and bridge parts no one sees from the house, always left out (riverside/unseenPlants.js; the user, 2026-12-18: "remove hidden trees indefinitely")
@@ -323,7 +327,7 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
   const inkTrim = own(createInkTrim([scene], WINDOW_EYE));
   post.outline.setTrim(inkTrim);
   applyTrees(Q); // after the post: it sets the ink pass's skipped trees
-  // The settings stay as they are until the page loads again (the Graphics panel's Save reloads):
+  // The settings stay as they are until the page loads again (except the live ones, setQuality; a change to any other reloads the page):
   // what they leave undrawn goes, both trims score the plants now, and the plants' vertex data then
   // leaves the page once it is on the graphics card (riverside/index.js prune, release).
   landscape.prune?.();
@@ -500,10 +504,28 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
      * reload for them: the texture detail is made at load.
      */
     setQuality(next) {
-      // The settings are applied at load only (the user, 2026-12-15: "settings should only be on
-      // save then you apply then reload the page"): the panel saves them and reloads.
+      // Every change shows at once (the user, 2026-12-18: "get rid of the save and reload.. just
+      // ensure every setting has immediate effect if possible"). The `live` settings (quality.js
+      // isLive) change here; any other is built in at load, so the panel reloads the page for it.
       const n = normalise(next);
-      return { reload: Object.keys(n).some((k) => n[k] !== Q[k]) };
+      const changed = Object.keys(n).filter((k) => n[k] !== Q[k]);
+      if (changed.some((k) => !isLive(k))) return { reload: true };
+      Object.assign(Q, n); // post.js and stage/resolution.js read Q as they go
+      if (changed.includes('resolution') || changed.includes('aa')) resolution.resize(true); // the pixel ratio, and SMAA on or off for it
+      if (changed.includes('shadows')) {
+        const S = shadowSize();
+        for (const [light, size] of [[sun, S.sun], [sky, S.sky], [side, S.side]]) {
+          if (!light?.shadow || light.shadow.mapSize.x === size) continue;
+          light.shadow.mapSize.setScalar(size);
+          light.shadow.map?.dispose(); // three makes it again at the new size
+          light.shadow.map = null;
+        }
+        shadows.redraw();
+      }
+      shadows.setMoving(Q.movingShadows === 'on');
+      post.applyQuality(); // AO
+      applyGrass(Q);
+      return { reload: false };
     },
     destroy() {
       destroyed = true;

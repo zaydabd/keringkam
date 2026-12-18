@@ -1,7 +1,9 @@
 // Graphics settings: every number that trades picture for speed, in one place, and the presets the
-// settings panel offers (components/Interior.svelte). createScene takes the settings at load
-// and setQuality changes them while the page runs; only the texture detail needs a reload (the
-// painted textures are made at load). The debug query switches (?dpr, ?maxpx, ?aores, ?aosamples,
+// settings panel offers (components/Interior.svelte). createScene takes the settings at load. A
+// change shows at once (the user, 2026-12-18: "get rid of the save and reload.. just ensure every
+// setting has immediate effect if possible"): the `live` ones while the page runs (scene/index.js
+// setQuality); the others are built into the scene at load (or freed after it, to save memory), so
+// changing one reloads the page at once. The debug query switches (?dpr, ?maxpx, ?aores, ?aosamples,
 // ?aa, ?paint, ?fabrics) still win over these. Measured costs: research/INTERIOR-NOTES.md, pass p1.
 
 import { sceneOptions } from '../../../utils/urlOptions.js';
@@ -78,42 +80,44 @@ export const OUTLINES = {
  * so they stand still while the parts move.
  */
 
-/** The settings the panel shows, in order, with their choices. */
+/** The settings the panel shows, in order, with their choices. `live`: changed while the page runs. */
 export const OPTIONS = {
-  resolution: { label: 'Resolution', values: Object.fromEntries(Object.entries(RESOLUTIONS).map(([k, v]) => [k, v.label])) },
-  ao: { label: 'Ambient occlusion', values: { off: 'Off', half: 'Half', auto: 'Auto', full: 'Full' } },
-  shadows: { label: 'Shadows', values: { low: 'Low', high: 'High' } },
-  movingShadows: { label: 'Moving shadows', values: { off: 'Off', on: 'On' } },
+  resolution: { label: 'Resolution', values: Object.fromEntries(Object.entries(RESOLUTIONS).map(([k, v]) => [k, v.label])), live: true },
+  ao: { label: 'Ambient occlusion', values: { off: 'Off', half: 'Half', auto: 'Auto', full: 'Full' }, live: true },
+  shadows: { label: 'Shadows', values: { low: 'Low', high: 'High' }, live: true },
+  movingShadows: { label: 'Moving shadows', values: { off: 'Off', on: 'On' }, live: true },
+  // Outlines and Outline detail reload: the ink's trim of the plants (style/inkTrim.js) is worked
+  // out from their leaf data, which is freed once it is on the graphics card.
   outlines: { label: 'Outlines', values: { off: 'Off', light: 'Light', full: 'Full' } },
-  aa: { label: 'Anti-aliasing', values: { off: 'Off', auto: 'Auto', on: 'SMAA' } },
-  textures: { label: 'Texture detail', values: { low: 'Low', high: 'High' }, reload: true },
+  aa: { label: 'Anti-aliasing', values: { off: 'Off', auto: 'Auto', on: 'SMAA' }, live: true },
+  textures: { label: 'Texture detail', values: { low: 'Low', high: 'High' } },
   // The far bank's grass: Low draws the far blades with 2 triangles, not 6 (riverside/fur.js
-  // FAR_FUR_LOD). `live`: changed as it is picked, nothing else redone.
+  // FAR_FUR_LOD).
   grassDetail: { label: 'Grass detail', values: { low: 'Low', high: 'High' }, live: true },
   // The far Kuching trees with blob crowns (vegetation/farTree.js), behind the shore row: off
   // hides them in the view and the river (the user, 2026-12-09; on by default).
-  blobTrees: { label: 'Blob trees', values: { off: 'Off', on: 'On' }, live: true },
+  blobTrees: { label: 'Blob trees', values: { off: 'Off', on: 'On' } },
   // The branches of the trees and bushes in the river's reflection (vegetation/stylised.js
   // setMirrorBranches): off leaves them out, the leaves stay (the user, 2026-12-15: "cut like
   // branches from the tree cut completely").
-  mirrorBranches: { label: 'Reflected branches', values: { off: 'Off', on: 'On' }, live: true },
+  mirrorBranches: { label: 'Reflected branches', values: { off: 'Off', on: 'On' } },
   // The outside plants' vertex data in fewer bytes (vegetation/stylised.js packAttributes): colour
   // and shade in 1 byte a number, facing in 1, the texture spot and card corner in 2, instead of 4;
   // the points and the wind's joints stay as they are. Less memory, very slightly less exact (the
   // user, 2026-12-15: "make it a on off to see the difference").
-  compactPlants: { label: 'Compact plant data', values: { off: 'Off', on: 'On' }, reload: true },
+  compactPlants: { label: 'Compact plant data', values: { off: 'Off', on: 'On' } },
   // For weak integrated GPUs (the Lightest preset, Intel UHD 620; the user, 2026-12-16). Takram's
   // clouds (post/takramClouds.js) cost the same at any resolution: kept, they are worked out only
   // after the view stops, then held and faded in; the painted sky shows while the view moves.
   // Baked, they are drawn into the sky once (and again for a new time of day or cloud cover), and
   // the time of day is one of BAKED_HOURS (the user, 2026-12-16: "for time of day only allow a few options").
-  clouds: { label: 'Clouds', values: { live: 'Every frame', kept: 'Kept while still', baked: 'Baked into the sky' }, reload: true },
+  clouds: { label: 'Clouds', values: { live: 'Every frame', kept: 'Kept while still', baked: 'Baked into the sky' } },
   // The river's mirror image (riverside/water.js): kept, it is drawn again only when the view moves.
-  reflection: { label: 'River reflection', values: { live: 'Every frame', kept: 'Kept while still' }, reload: true },
+  reflection: { label: 'River reflection', values: { live: 'Every frame', kept: 'Kept while still' } },
   // The glow's blur (post/bloom.js): levels halved (12 draws, the design) or quartered (6, a little coarser).
-  glowSteps: { label: 'Glow', values: { halves: 'Fine', quarters: 'Fewer passes' }, reload: true },
+  glowSteps: { label: 'Glow', values: { halves: 'Fine', quarters: 'Fewer passes' } },
   // The beams of sunlight in the room's air (post/sunRays.js): two passes.
-  sunRays: { label: 'Sun rays', values: { off: 'Off', on: 'On' }, reload: true },
+  sunRays: { label: 'Sun rays', values: { off: 'Off', on: 'On' } },
 };
 
 /**
@@ -130,10 +134,10 @@ export const SLIDERS = {
   // The share of the reflection's triangles drawn (style/mirrorTrim.js), the user's ask (2026-12-15:
   // "take out the items starting with the inside then out ... keep what resembles the item"): the
   // insides and backs of the plants' clumps and the thin poles go first; the solid pieces stay.
-  reflectDetail: { label: 'Reflection detail', min: 0, max: 100, step: 1, release: true, note: (v) => (v === 100 ? 'The whole reflection.' : `${v}% of the reflection's triangles, the hidden ones first.`) },
+  reflectDetail: { label: 'Reflection detail', min: 0, max: 100, step: 1, note: (v) => (v === 100 ? 'The whole reflection.' : `${v}% of the reflection's triangles, the hidden ones first.`) },
   reflectGrass: { label: 'Reflected grass', min: 0, max: 100, step: 5, note: (v) => (v > 0 ? `${v}% in the river.` : 'None in the river.') },
   // The far bank's grass in the view (riverside/fur.js farFurGrass), the user's ask (2026-12-08).
-  grassDensity: { label: 'Grass density', min: 0, max: 100, step: 5, note: (v) => (v > 0 ? `${v}% of the blades.` : 'No blades.') },
+  grassDensity: { label: 'Grass density', min: 0, max: 100, step: 5, live: true, note: (v) => (v > 0 ? `${v}% of the blades.` : 'No blades.') },
   // The ink pass's plants (style/inkTrim.js), the user's ask (2026-12-10): the share of their parts
   // outlined, the ones hidden from the window first (the back and inside of each clump), the front last.
   inkDetail: { label: 'Outline detail', min: 0, max: 100, step: 10, note: (v) => (v === 100 ? 'Every part outlined.' : v > 0 ? `${v}% of the plants' parts, the hidden ones go first.` : 'No plant outlines.') },
@@ -143,17 +147,17 @@ export const SLIDERS = {
   // The front tree (the big one at the left stair, and the stair and verge trees) at keptTrees; the
   // main group at bushDetail; the back group at treeFurthest; the two groups between step evenly
   // from the main group to the back. A group behind is never finer than one in front (scene/index.js
-  // applyTrees). `release`: applied when the slider is let go (the trees are baked again).
-  keptTrees: { label: 'Front tree', min: 0, max: 100, step: 10, release: true, note: (v) => detailNote(v) },
-  bushDetail: { label: 'Main group', min: 0, max: 100, step: 5, release: true, note: (v) => detailNote(v) },
-  treeFurthest: { label: 'Back group', min: 0, max: 100, step: 10, release: true, note: (v) => detailNote(v) },
+  // applyTrees).
+  keptTrees: { label: 'Front tree', min: 0, max: 100, step: 10, note: (v) => detailNote(v) },
+  bushDetail: { label: 'Main group', min: 0, max: 100, step: 5, note: (v) => detailNote(v) },
+  treeFurthest: { label: 'Back group', min: 0, max: 100, step: 10, note: (v) => detailNote(v) },
   // The Kuching trees' branches by their size on screen (tree.js BRANCH_PX, vegetation/stylised.js setTrees), the
   // user's ask (2026-12-15: "make slider for branches then set it to zero"): 100 every branch as
   // modelled; lower leaves out the limbs and twigs under a pixel or two wide and gives the rest
   // fewer sides and rings, by their width on screen; 0 the most. The leaves are not touched.
   // Branches only on the trees near the window (the user, 2026-12-16: "priotize the brnaches only nearby.. and any far trees get cut"): the trees further have their leaves only.
-  branchReach: { label: 'Branches up to', min: 0, max: TREE_REACH, step: 10, reload: true, note: (v) => (v >= TREE_REACH ? 'Every tree has its branches.' : `Trees past ${v} m from the window: leaves only.`) },
-  branchDetail: { label: 'Branch detail', min: 0, max: 100, step: 10, release: true, note: (v) => (v === 100 ? 'Every branch as modelled.' : v > 0 ? `${v}%: the thinnest branches on screen go.` : 'Only the branches you can see.') },
+  branchReach: { label: 'Branches up to', min: 0, max: TREE_REACH, step: 10, note: (v) => (v >= TREE_REACH ? 'Every tree has its branches.' : `Trees past ${v} m from the window: leaves only.`) },
+  branchDetail: { label: 'Branch detail', min: 0, max: 100, step: 10, note: (v) => (v === 100 ? 'Every branch as modelled.' : v > 0 ? `${v}%: the thinnest branches on screen go.` : 'Only the branches you can see.') },
 };
 
 /**
@@ -286,3 +290,6 @@ export function saveWalk(on) {
     // storage blocked: the button lasts until the page closes
   }
 }
+
+/** Whether a setting changes while the page runs (`live`); the others reload the page. */
+export const isLive = (key) => !!(OPTIONS[key] ?? SLIDERS[key])?.live;
