@@ -55,9 +55,11 @@ const PIER_REACH = 8;
  * the bridge fully.. why is it half like that"): the half on our side was mostly behind the room's
  * left wall and curtain, so the cut to what is seen (bridgeSeen.js) left only scraps of it. Every
  * part (the deck, the tower and its pier, the cables, the flags, the splashes, the mirror's copy)
- * is cut where the model's x passes KEEP_TO, midway between the two tower piers.
+ * is cut where the model's x passes KEEP_TO: KEEP_MORE metres past midway between the two tower piers,
+ * towards ours (the user, 2026-12-18: "you took out too much bridge.. add a few meters more").
  */
-export const KEEP_TO = (BRIDGE.model.piers[0][0] + BRIDGE.model.piers[1][0]) / 2; // model x; the far end is at 0.7, ours at 97.1
+const KEEP_MORE = 6;
+export const KEEP_TO = (BRIDGE.model.piers[0][0] + BRIDGE.model.piers[1][0]) / 2 + KEEP_MORE / BRIDGE.scale; // model x; the far end is at 0.7, ours at 97.1
 
 /** The model's plan x of a world point [x, z] (bridgePoint undone, for the x only). */
 export function modelX([wx, wz], place) {
