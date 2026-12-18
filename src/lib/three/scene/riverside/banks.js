@@ -230,7 +230,7 @@ export function buildFarBank(w, { seed = 0, paint = null } = {}) {
   // house and leave gaps in front of the Assembly's river front and round the bridge's tower pier;
   // the pier stands in the river, well clear of the bank (site.js bridge).
   const reach = (s) => Math.hypot(s.x, s.z + 5); // distance from the house (the ticks below)
-  const railing = buildRailing(w, stations, { kerbY: () => kerbY, lattice: false, minSize: FAR_FRONT.drawn });
+  const railing = buildRailing(w, stations, { kerbY: () => kerbY, lattice: true, minSize: FAR_FRONT.drawn }); // lattice: the same railing our waterfront had (the user, 2026-12-18: "the railing should be the railing we had from the waterfront before")
   stats.railing = { posts: railing.posts, bays: railing.bays, gaps: railing.gaps };
   contract.range('far street above the water (m), estimated', top - S.water, 2, 2.8); // 2.5 m (pass e13; was 1.5)
   contract.range('far street width (m), estimated', F.rough - K.width, 5, 10);
@@ -301,7 +301,7 @@ export function buildFarBank(w, { seed = 0, paint = null } = {}) {
   }
   contract.min('every tick roots above the water (m)', lowestPlant - S.water, 0.15);
   const tri = w.triangles();
-  contract.range('triangles', (tri.paint ?? 0) + (tri.blade ?? 0) + (tri.paving ?? 0), 4000, 30000); // 23,562 built (2026-12-18: the railing along the whole far bank; was 11,612 since e11)
+  contract.range('triangles', (tri.paint ?? 0) + (tri.blade ?? 0) + (tri.paving ?? 0), 4000, 150000); // 129,726 built (2026-12-18: our old waterfront's lattice railing along the whole far bank; 23,562 with plain posts and rail, 11,612 since e11)
 
   /** Height of the bank at a point: the nearest station, moved along the line to the point. */
   const groundAt = (x, z) => {
