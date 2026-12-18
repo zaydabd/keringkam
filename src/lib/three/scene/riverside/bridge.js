@@ -56,10 +56,12 @@ const PIER_REACH = 8;
  * left wall and curtain, so the cut to what is seen (bridgeSeen.js) left only scraps of it. Every
  * part (the deck, the tower and its pier, the cables, the flags, the splashes, the mirror's copy)
  * is cut where the model's x passes KEEP_TO: KEEP_MORE metres past midway between the two tower piers,
- * towards ours (the user, 2026-12-18: "you took out too much bridge.. add a few meters more").
+ * towards ours (the user, 2026-12-18: "you took out too much bridge.. add a few meters more", then
+ * "more", "moree"). That added stretch is drawn whole, also where the house never sees it.
  */
-const KEEP_MORE = 15;
-export const KEEP_TO = (BRIDGE.model.piers[0][0] + BRIDGE.model.piers[1][0]) / 2 + KEEP_MORE / BRIDGE.scale; // model x; the far end is at 0.7, ours at 97.1
+const KEEP_MORE = 25;
+const KEEP_FROM = (BRIDGE.model.piers[0][0] + BRIDGE.model.piers[1][0]) / 2; // model x, midway between the tower piers
+export const KEEP_TO = KEEP_FROM + KEEP_MORE / BRIDGE.scale; // model x; the far end is at 0.7, ours at 97.1
 
 /** The model's plan x of a world point [x, z] (bridgePoint undone, for the x only). */
 export function modelX([wx, wz], place) {
@@ -496,8 +498,16 @@ export function createBridge({ place, water, bankY, material, flagMaterial = nul
     if (!data || data.triangles !== wholeTriangles) return null; // another model than the one measured: left whole
     const newId = new Int32Array(keep.length);
     for (let t = 0, k = 0; t < keep.length; t++) newId[t] = keep[t] ? k++ : -1;
+    // shown: the seen triangles, and every triangle of the stretch added past midway (KEEP_FROM to
+    // KEEP_TO), so the longer deck is whole there and not the scraps the seen cut leaves
+    const shown = new Uint8Array(n / 3), P = full.attributes.position.array;
+    for (let i = 0; i < data.seen.length; i += 2) for (let t = data.seen[i]; t < data.seen[i] + data.seen[i + 1]; t++) if (newId[t] >= 0) shown[newId[t]] = 1;
+    for (let t = 0; t < n / 3; t++) {
+      const o = t * 9;
+      if (modelX([(P[o] + P[o + 3] + P[o + 6]) / 3, (P[o + 2] + P[o + 5] + P[o + 8]) / 3], place) > KEEP_FROM) shown[t] = 1;
+    }
     const index = [];
-    for (let i = 0; i < data.seen.length; i += 2) for (let t = data.seen[i]; t < data.seen[i] + data.seen[i + 1]; t++) if (newId[t] >= 0) index.push(newId[t] * 3, newId[t] * 3 + 1, newId[t] * 3 + 2);
+    for (let t = 0; t < n / 3; t++) if (shown[t]) index.push(t * 3, t * 3 + 1, t * 3 + 2);
     const cut = new THREE.BufferGeometry();
     for (const [name, a] of Object.entries(full.attributes)) cut.setAttribute(name, a);
     cut.setIndex(new (n > 65535 ? THREE.Uint32BufferAttribute : THREE.Uint16BufferAttribute)(index, 1));
@@ -567,7 +577,7 @@ export function createBridge({ place, water, bankY, material, flagMaterial = nul
       const P = inked.geometry.attributes.position;
       let reach = -Infinity;
       for (let i = 0; i < P.count; i++) reach = Math.max(reach, modelX([P.getX(i), P.getZ(i)], place));
-      fc.max('how far the kept half reaches past the cut (model units; a triangle keeps by its centre)', reach - KEEP_TO, 3);
+      fc.max('how far the kept half reaches past the cut (model units; a triangle keeps by its centre, and the deck has long ones)', reach - KEEP_TO, 6);
       fc.range('half size of a pier at the water (m)', Math.max(...footprints.flatMap((f) => f.h)), 3, 15);
       fc.max('splash cards', splashCount, 200);
       report.pierContract = fc.assert();
