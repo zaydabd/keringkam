@@ -89,9 +89,9 @@ const FAR_LEAVES = { from: 170, step: 0.25, max: 2 };
 // ink's lines fade out by 26 m (style/toon.js fade), with room for the eye moving round the room.
 const INK_CLEAR = 40;
 
-// `low`: the lower details' leaf cards (tree.js LOW_CARDS; scene/index.js lowTrees). `unseen`: quality.js
-// hiddenTrees; 'all' leaves the plants never seen from the house out of the whole scene (unseenPlants.js).
-export function createRiverside({ leafTight = 0, low = false, unseen = 'off', leafGrow = 1, keepMirror = false, branchReach = Infinity, compactPlants = false, gradientMap, seed = 0, fog, haze = OUTSIDE_THEME.air.daylight, light = 1, key = 1, sun, mode, stage, flora = null, layout = null, grass = null }) {
+// `low`: the lower details' leaf cards (tree.js LOW_CARDS; scene/index.js lowTrees). The plants never seen
+// from the house are always left out (unseenPlants.js).
+export function createRiverside({ leafTight = 0, low = false, leafGrow = 1, keepMirror = false, branchReach = Infinity, compactPlants = false, gradientMap, seed = 0, fog, haze = OUTSIDE_THEME.air.daylight, light = 1, key = 1, sun, mode, stage, flora = null, layout = null, grass = null }) {
   const group = new THREE.Group();
   const disposables = [];
   const S = SITE;
@@ -395,7 +395,7 @@ export function createRiverside({ leafTight = 0, low = false, unseen = 'off', le
     if (grow > 1) e.leaves = (e.leaves ?? 1) * grow;
   }
   const stylised = flora === 'stylised' ? buildFloraStylised(floraEntries, {
-    eye: WINDOW_EYE, layer: MIRROR_LAYER, chunk: FLORA_CHUNK, leafGrow, leafTight, low, removed: unseen === 'all' ? isGone : null, compact: compactPlants, branchReach,
+    eye: WINDOW_EYE, layer: MIRROR_LAYER, chunk: FLORA_CHUNK, leafGrow, leafTight, low, removed: isGone, compact: compactPlants, branchReach,
     // The pink trumpet trees are the full detailed tree at any distance, not the far blob crown (the
     // user, 2026-12-09: "putting the pink tree as normal trees ... dont reduce the detail"); the
     // river shows their lite copy, as for every near tree. Not the belt behind the house (never seen).
@@ -407,7 +407,7 @@ export function createRiverside({ leafTight = 0, low = false, unseen = 'off', le
     // the other trees in the sliders").
     trees: { ids: ['kuchingTree'], bushes: ['oakBush'], from: [WINDOW_EYE[0], WINDOW_EYE[2]], keep: (c) => /by the stairs|near verge/.test(c.group), group: (c, bush) => groupOf(c, { kept: /by the stairs|near verge/.test(c.group), bush }) },
     // The plants never seen from inside the house that leave the view (unseenPlants.js), for the
-    // Graphics panel's Remove hidden trees.
+    // scene's setHidden, always on.
     hidden: HIDDEN_FROM_VIEW,
   }) : null;
   if (stylised) group.add(stylised.group);
@@ -513,7 +513,7 @@ export function createRiverside({ leafTight = 0, low = false, unseen = 'off', le
     },
     /**
      * The plants never seen from inside the house (unseenPlants.js) and the bridge's unseen triangles
-     * (bridgeSeen.js) left out of the view or not (the Graphics panel's Remove hidden trees). Returns whether that changed.
+     * (bridgeSeen.js) left out of the view or not (always out: scene/index.js applyTrees). Returns whether that changed.
      */
     setHidden(on) {
       const plants = stylised?.setHidden(on) ?? false;

@@ -1,5 +1,5 @@
-// The bridge triangles seen from inside the house; the rest are left out of the view when the
-// Graphics panel's Remove hidden trees is on (bridge.js setHidden; the user, 2026-12-14: "also get
+// The bridge triangles seen from inside the house; the rest are always left out of the view (bridge.js
+// setHidden; was the Graphics panel's Remove hidden trees; the user, 2026-12-14: "also get
 // rid of parts of the bridge i cant see"). The river still reflects the whole bridge.
 //
 // Measured 2026-12-14 (research/hidden-trees/bridge.mjs): a triangle-id pass over the scene's depth

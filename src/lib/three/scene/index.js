@@ -112,7 +112,7 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
     inkTrim.set({ amount: q.inkDetail / 100, farCut: OUTLINES[q.outlines]?.farInk === 0 ? INK_FAR : Infinity });
     if (landscape.setBlobs?.(q.blobTrees === 'on')) outside.repaint(); // their painted shadows go with them
     landscape.setMirrorBranches?.(q.mirrorBranches === 'on'); // Reflected branches: the river only
-    if (landscape.setHidden?.(q.hiddenTrees !== 'off')) shadows.redraw(); // the plants no one sees from the house (riverside/unseenPlants.js)
+    if (landscape.setHidden?.(true)) shadows.redraw(); // the plants and bridge parts no one sees from the house, always left out (riverside/unseenPlants.js; the user, 2026-12-18: "remove hidden trees indefinitely")
     const key = [q.treeFurthest, q.keptTrees, q.bushDetail, q.branchDetail].join();
     if (key === treeKey) return;
     treeKey = key;
@@ -254,7 +254,7 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
   // group's (the square: their clumps are bigger too).
   const LOW_LEAVES_FROM = 50; // the back group's detail (quality.js treeFurthest) at or under which they apply
   const lowTrees = Q.treeFurthest <= LOW_LEAVES_FROM;
-  const landscape = own(createRiverside({ leafTight: LEAF_TIGHT, low: lowTrees, unseen: Q.hiddenTrees, leafGrow: lowTrees ? cardGrowth(treeDetailOf(Q.treeFurthest)) ** 2 : 1, keepMirror: Q.reflection === 'kept', compactPlants: Q.compactPlants === 'on', branchReach: Q.branchReach >= TREE_REACH ? Infinity : Q.branchReach, gradientMap, seed, fog: scene.fog, haze: AIR.daylight, light: LIGHT, key: AIR.key, sun: sun.userData.toSun, mode: clay ? 'clay' : debug === 'flat' || debug === 'silhouette' ? debug : undefined, stage, flora, layout: params.get('layout'), grass: params.get('grass') }));
+  const landscape = own(createRiverside({ leafTight: LEAF_TIGHT, low: lowTrees, leafGrow: lowTrees ? cardGrowth(treeDetailOf(Q.treeFurthest)) ** 2 : 1, keepMirror: Q.reflection === 'kept', compactPlants: Q.compactPlants === 'on', branchReach: Q.branchReach >= TREE_REACH ? Infinity : Q.branchReach, gradientMap, seed, fog: scene.fog, haze: AIR.daylight, light: LIGHT, key: AIR.key, sun: sun.userData.toSun, mode: clay ? 'clay' : debug === 'flat' || debug === 'silhouette' ? debug : undefined, stage, flora, layout: params.get('layout'), grass: params.get('grass') }));
   const outsideMs = performance.now() - outsideAt;
   if (clay) scene.fog = null; // no haze
   landscape.group.visible = !off.has('outside');

@@ -1,11 +1,10 @@
-// The outside plants never seen from inside the house, for the Graphics panel's Remove hidden trees
-// (quality.js hiddenTrees, at load). One list (the tidy-up, 2026-12-18: these were two lists,
-// removedPlants.js and hiddenPlants.js, with 14 plants in both). Each plant is marked:
-//   'view'  left out of the view on From the view and on Everywhere; the river keeps its copy
-//   'gone'  left out of the whole scene, the view and the river, on Everywhere only
-//   'both'  left out of the view on From the view, and of the whole scene on Everywhere
-// From the view is Medium and High (the picture as designed: the river keeps every reflection);
-// Everywhere is Lightest and Low.
+// The outside plants never seen from inside the house, always left out on every preset (the user,
+// 2026-12-18: "for remove hidden trees everywhere setting make sure that is the only thing.. so get
+// rid of that setting and remove hidden trees indefinitely"; was the Remove hidden trees setting).
+// One list (the tidy-up, 2026-12-18: these were two lists, removedPlants.js and hiddenPlants.js,
+// with 14 plants in both). Each plant is marked:
+//   'view'  left out of the view; the river keeps its copy
+//   'gone', 'both'  left out of the whole scene, the view and the river
 //
 // 'view' and 'both', measured 2026-12-14 (research/hidden-trees/hidden.mjs, map
 // research/hidden-trees/topdown.png): each copy taken out of the picture in turn, from 11 spots in the
@@ -19,8 +18,8 @@
 // those within 12 m of a copy that shows are kept, so the view's edges are not cut off (not on our
 // side, our verge and bank: the user, 2026-12-16, "you still didnt get rid of the trees"; and "delete
 // all trees not possible in view only keeping a small amount near the extreme edge of the view").
-// Left out at High, a crown behind the pink trumpet tree leaves a gap of sky and the river loses some
-// reflections (window shot, 2026-12-18), so Medium and High keep them.
+// At High a crown behind the pink trumpet tree leaves a small gap of sky and the river loses some
+// reflections (window shot, 2026-12-18); the user chose to leave them out anyway.
 // [plant id, x, z, mark]: where the copy stands (m), matched within 5 cm.
 
 export const UNSEEN_PLANTS = [
@@ -252,7 +251,7 @@ export const UNSEEN_PLANTS = [
 ];
 
 const at = (c) => ([id, x, z]) => id === c.plant.id && Math.abs(c.at[0] - x) < 0.05 && Math.abs(c.at[2] - z) < 0.05;
-/** Whether a plant copy (vegetation/stylised.js copiesOf) leaves the whole scene on Everywhere. */
+/** Whether a plant copy (vegetation/stylised.js copiesOf) leaves the whole scene. */
 export const isGone = (c) => UNSEEN_PLANTS.some((e) => e[3] !== 'view' && at(c)(e));
-/** The copies left out of the view on From the view, as [plant id, x, z] (vegetation/stylised.js `hidden`). */
+/** The copies left out of the view, as [plant id, x, z] (vegetation/stylised.js `hidden`). */
 export const HIDDEN_FROM_VIEW = UNSEEN_PLANTS.filter((e) => e[3] !== 'gone').map(([id, x, z]) => [id, x, z]);

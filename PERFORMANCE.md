@@ -71,7 +71,8 @@ Below full detail the leaves become fewer, bigger cards, spread evenly and pulle
 | Branches up to (m) | Branch triangles | Trees further than this have leaves only. |
 | Branch detail | Branch triangles | Thin branches on screen go first. Leaves are never cut. |
 | Blob trees | Small | The simple trees far behind the shore row. |
-| Remove hidden trees | Triangles | The plants never seen from the house (`riverside/unseenPlants.js`, one list), at load. *From the view*: the river keeps every reflection. *Everywhere*: most leave the river too (a crown behind the pink tree leaves a small gap of sky). |
+
+The plants never seen from the house (`riverside/unseenPlants.js`) are always left out, on every preset, and most of them from the river too (on High a crown behind the pink tree leaves a small gap of sky).
 
 Two size rules are separate on purpose: the far rain trees' leaf clumps grow with distance
 (`riverside/index.js FAR_LEAVES`, so far crowns do not go see-through), and each plant kind swaps to
@@ -94,7 +95,6 @@ its far model past its `switchAt` distance (only the far Kuching trees' blob cro
 | Clouds | Baked | Every frame | Every frame | Every frame |
 | Reflection | Kept | Every frame | Every frame | Every frame |
 | Front / Main / Back group | 70 / 35 / 0 | 70 / 50 / 0 | 100 / 100 / 75 | 100 / 100 / 100 |
-| Remove hidden trees | Everywhere | Everywhere | From the view | From the view |
 
 Medium and High are the design. Lightest and Low trade some of the look for speed.
 
