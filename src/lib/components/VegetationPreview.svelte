@@ -25,7 +25,7 @@
       leaves: params.has('leaves') ? num('leaves', 1) : undefined,
       bare: params.has('bare'),
       variant: params.get('variant') ?? undefined,
-      themes: { interior: INTERIOR_THEME, outside: OUTSIDE_THEME }, // the scene's looks, for grassPatch and bushRow
+      themes: { interior: INTERIOR_THEME, outside: OUTSIDE_THEME }, // the scene's looks, for plants that take their colours from them
       azimuth: num('az', 0),
       elevation: num('el', 4),
       onStats: (s) => (stats = s),
