@@ -8,7 +8,7 @@ const out = argv.find((a) => !a.startsWith('--')) ?? 'mem.json';
 const base = args.url ?? 'http://localhost:5174';
 const browser = await chromium.launch({ channel: 'chrome', headless: true, args: ['--enable-precise-memory-info', '--ignore-gpu-blocklist', '--use-angle=d3d11', '--js-flags=--expose-gc'] });
 const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
-await page.goto(`${base}/?debug=1&quality=high`, { waitUntil: 'domcontentloaded' });
+await page.goto(`${base}/?debug=1&${args.q ?? 'quality=high'}`, { waitUntil: 'domcontentloaded' });
 await page.waitForFunction(() => window.__interior && !document.querySelector('.veil'), null, { timeout: 600000, polling: 500 });
 await page.evaluate(() => window.__interior.setShot('window', true));
 await page.waitForTimeout(8000);

@@ -2,7 +2,7 @@
   import { onMount } from 'svelte';
   import { fade } from 'svelte/transition';
   import { createScene } from '../three/scene/index.js';
-  import { loadQuality, saveQuality, loadShowFps, saveShowFps, loadWalk, saveWalk, normalise, BAKED_HOURS, bakedHour } from '../three/scene/settings/quality.js';
+  import { loadQuality, saveQuality, loadShowFps, saveShowFps, loadWalk, saveWalk, saveDebug, LIVE_DEBUG, normalise, BAKED_HOURS, bakedHour } from '../three/scene/settings/quality.js';
   import GraphicsPanel from './interior/GraphicsPanel.svelte';
   import ViewMenus from './interior/ViewMenus.svelte';
   import FabricPanel from './interior/FabricPanel.svelte';
@@ -55,13 +55,13 @@
     if (LOOK[key]?.reload) reloadWithOption('mix', null);
     else scene?.setLook(next);
   }
-  // A Graphics panel change, kept and shown at once (the user, 2026-12-18: "get rid of the save and
-  // reload.. just ensure every setting has immediate effect if possible"): the scene changes the
-  // live settings itself; for any other the page loads again with them.
+  // A Graphics panel change. With the Debug switch on (quality.js LIVE_DEBUG) it is shown at once:
+  // the scene changes the live settings itself, and for any other the page loads again with them.
+  // Off, this is the panel's Save and reload: kept, and the page loads again with them.
   function applyQuality(next) {
     quality = next;
     saveQuality(next);
-    if (scene && !scene.setQuality(next).reload) return;
+    if (LIVE_DEBUG && scene && !scene.setQuality(next).reload) return;
     // Without any ?quality= in the address: it picks a preset for the page load over the saved
     // settings, so what was saved would not show (the user, 2026-12-16: "the slider doesnt work save and reload").
     reloadWithOption('quality', null);
@@ -149,7 +149,7 @@
 
   <LookPanel open={lookOpen} {look} {hours} onchange={applyLook} onexport={exportSettings} onimport={importSettings} />
 
-  <GraphicsPanel open={settingsOpen} {quality} {drawn} {showFps} onapply={applyQuality} ontogglefps={toggleFps} />
+  <GraphicsPanel open={settingsOpen} {quality} {drawn} {showFps} debug={LIVE_DEBUG} onapply={applyQuality} ontogglefps={toggleFps} ondebug={(on) => (saveDebug(on), reloadWithOption('live', null))} />
 
   {#if fabric}
     <FabricPanel {fabric} onshot={(name) => scene?.setShot(name)} onbox={(rect) => scene?.setFloatBox(rect)} />

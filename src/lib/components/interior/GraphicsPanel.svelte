@@ -1,17 +1,29 @@
 <script>
-  // The Graphics panel (quality.js): the preset, each setting, and the FPS switch. Every change
-  // applies at once (the user, 2026-12-18: "get rid of the save and reload.. just ensure every
-  // setting has immediate effect if possible"): a live one while the page runs, any other by
-  // loading the page again (marked "reloads"). A slider that rebuilds or reloads applies when it is let go.
+  // The Graphics panel (quality.js): the preset, each setting, and the FPS and Debug switches. The
+  // Debug switch (quality.js LIVE_DEBUG) decides how a change applies (the user, 2026-12-18: "for
+  // the debug... it is supposed to be the one deciding if there is save and reload or not"):
+  //   - off: the changes are a draft until Save, which keeps them and loads the page again;
+  //   - on: each applies at once, a live one while the page runs, any other by loading the page
+  //     again (marked "reloads"); a slider that rebuilds or reloads applies when it is let go.
   import { fade } from 'svelte/transition';
   import { GROUPS, OPTIONS, PRESETS, SLIDERS, isLive, presetOf, presetSettings } from '../../three/scene/settings/quality.js';
 
-  let { open, quality, drawn, showFps, onapply, ontogglefps } = $props();
-  // A slider being dragged that reloads: shown here until it is let go.
+  let { open, quality, drawn, showFps, debug, onapply, ontogglefps, ondebug } = $props();
+  // Debug off: the draft, the saved settings until a control changes it.
+  let draft = $state(null);
+  // Debug on: a slider being dragged that rebuilds or reloads, shown here until it is let go.
   let dragging = $state(null);
-  const shown = $derived(dragging ? { ...quality, ...dragging } : quality);
+  const shown = $derived(draft ?? (dragging ? { ...quality, ...dragging } : quality));
   const preset = $derived(presetOf(shown));
-  const set = (next) => onapply(next);
+  const changed = $derived(!!draft && Object.keys(draft).some((k) => draft[k] !== quality[k]));
+  const set = (next) => (debug ? onapply(next) : (draft = next));
+  // A slider's value as it moves: straight in (Debug off: the draft; on: a live one), else held until let go.
+  const slide = (key, s, v) => (!debug || s.live ? set({ ...shown, [key]: v }) : (dragging = { [key]: v }));
+  const release = (key, s, v) => {
+    if (!debug || s.live) return;
+    dragging = null;
+    set({ ...quality, [key]: v });
+  };
 </script>
 
 {#if open}
@@ -32,7 +44,7 @@
         {#each g.keys as key (key)}
           {#if OPTIONS[key]}
             <label>
-              <span>{OPTIONS[key].label}{#if !isLive(key)}<small>reloads</small>{/if}</span>
+              <span>{OPTIONS[key].label}{#if debug && !isLive(key)}<small>reloads</small>{/if}</span>
               <select value={shown[key]} onchange={(e) => set({ ...shown, [key]: e.currentTarget.value })}>
                 {#each Object.entries(OPTIONS[key].values) as [value, text] (value)}
                   <option {value}>{text}</option>
@@ -44,12 +56,12 @@
             <label class="slider">
               <span>
                 {s.label}
-                <small>{s.note(shown[key])}{#if !isLive(key)} · reloads{/if}</small>
+                <small>{s.note(shown[key])}{#if debug && !isLive(key)} · reloads{/if}</small>
               </span>
               <input
                 type="range" min={s.min} max={s.max} step={s.step} value={shown[key]}
-                oninput={(e) => (s.live ? set({ ...quality, [key]: Number(e.currentTarget.value) }) : (dragging = { [key]: Number(e.currentTarget.value) }))}
-                onchange={(e) => { if (!s.live) { dragging = null; set({ ...quality, [key]: Number(e.currentTarget.value) }); } }}
+                oninput={(e) => slide(key, s, Number(e.currentTarget.value))}
+                onchange={(e) => release(key, s, Number(e.currentTarget.value))}
               />
             </label>
           {/if}
@@ -57,6 +69,12 @@
         <p class="note">{g.note}</p>
       </details>
     {/each}
+    {#if !debug}
+      <div class="actions">
+        <button type="button" disabled={!changed} onclick={() => onapply($state.snapshot(draft))}>Save and reload</button>
+        <button type="button" disabled={!changed} onclick={() => (draft = null)}>Cancel</button>
+      </div>
+    {/if}
     <label>
       Show FPS
       <input type="checkbox" checked={showFps} onchange={(e) => ontogglefps(e.currentTarget.checked)} />
@@ -64,7 +82,11 @@
     {#if drawn}
       <p class="note">Drawing {drawn.width} × {drawn.height} for a {drawn.cssWidth} × {drawn.cssHeight} window.</p>
     {/if}
-    <p class="note">Changes apply at once. The ones marked "reloads" load the page again. FPS: frames a second, and the time between frames.</p>
+    <label>
+      <span>Debug<small>changes apply at once; uses more memory</small></span>
+      <input type="checkbox" checked={debug} onchange={(e) => ondebug(e.currentTarget.checked)} />
+    </label>
+    <p class="note">{debug ? 'Debug: changes apply at once; the ones marked "reloads" load the page again.' : 'Changes apply when you press Save, which reloads the page.'} FPS: frames a second, and the time between frames. Switching Debug reloads the page.</p>
   </section>
 {/if}
 
@@ -104,6 +126,24 @@
   .group summary {
     font-weight: 600;
     cursor: pointer;
+  }
+  .actions {
+    display: flex;
+    gap: 8px;
+  }
+  .actions button {
+    flex: 1;
+    padding: 6px 8px;
+    border: 1px solid rgba(var(--cream-rgb), 0.5);
+    border-radius: 6px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+  }
+  .actions button:disabled {
+    opacity: 0.4;
+    cursor: default;
   }
   .settings option {
     color: var(--brown);

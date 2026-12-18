@@ -1,9 +1,7 @@
 // Graphics settings: every number that trades picture for speed, in one place, and the presets the
-// settings panel offers (components/Interior.svelte). createScene takes the settings at load. A
-// change shows at once (the user, 2026-12-18: "get rid of the save and reload.. just ensure every
-// setting has immediate effect if possible"): the `live` ones while the page runs (scene/index.js
-// setQuality); the others are built into the scene at load (or freed after it, to save memory), so
-// changing one reloads the page at once. The debug query switches (?dpr, ?maxpx, ?aores, ?aosamples,
+// settings panel offers (components/Interior.svelte). createScene takes the settings at load. How a
+// change applies is the Debug switch's (LIVE_DEBUG, below): off, on Save, which reloads the page;
+// on, at once (scene/index.js setQuality for the `live` ones, a reload for the rest). The debug query switches (?dpr, ?maxpx, ?aores, ?aosamples,
 // ?aa, ?paint, ?fabrics) still win over these. Measured costs: research/INTERIOR-NOTES.md, pass p1.
 
 import { sceneOptions } from '../../../utils/urlOptions.js';
@@ -290,14 +288,36 @@ export function saveWalk(on) {
 }
 
 /**
- * Debug switch: the plants' data is kept after load, so more settings change while the page runs
- * (the user, 2026-12-18: "regarding reload.. ensure no performance enhancements are taken.. this is
- * just for debug.. later we can remove it for performance"). On, the speed-ups that free or join
- * the plants after load are skipped (scene/index.js: landscape.prune and release,
- * house.prunePlants): more memory and draw calls than the site will have. The settings marked
- * `debugLive` (the trees, the outlines, the reflection) then change live; off, they reload.
+ * The Debug switch (the Graphics panel's checkbox, kept in this browser; ?live=1 or ?live=0 for one
+ * load). It decides how the settings apply (the user, 2026-12-18: "for the debug... it is supposed
+ * to be the one deciding if there is save and reload or not"):
+ *   - off (the default, what visitors get): the panel's Save and reload applies them, and the
+ *     speed-ups after load run (scene/index.js: landscape.prune and release, house.prunePlants;
+ *     post/post.js makes only the sun rays and glow the settings ask for);
+ *   - on: every change applies at once ("ensure no performance enhancements are taken.. this is
+ *     just for debug"): those speed-ups are skipped, so the `live` and `debugLive` settings change
+ *     while the page runs and the rest reload it at once. More memory and draw calls than the site.
+ * Read once at load: changing it reloads the page.
  */
-export const LIVE_DEBUG = true;
+const DEBUG = 'keringkam.debug';
+export function loadDebug() {
+  try {
+    const q = new URLSearchParams(window.location.search).get('live');
+    if (q === '1' || q === '0') return q === '1';
+    return localStorage.getItem(DEBUG) === '1';
+  } catch {
+    return false; // under Node (the tests) or storage blocked
+  }
+}
+
+export function saveDebug(on) {
+  try {
+    localStorage.setItem(DEBUG, on ? '1' : '0');
+  } catch {
+    // storage blocked: the switch lasts until the page closes
+  }
+}
+export const LIVE_DEBUG = loadDebug();
 
 /** Whether a setting changes while the page runs (`live`, or `debugLive` with LIVE_DEBUG); the others reload the page. */
 export const isLive = (key) => {
