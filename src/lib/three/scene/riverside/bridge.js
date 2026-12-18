@@ -58,7 +58,7 @@ const PIER_REACH = 8;
  * is cut where the model's x passes KEEP_TO: KEEP_MORE metres past midway between the two tower piers,
  * towards ours (the user, 2026-12-18: "you took out too much bridge.. add a few meters more").
  */
-const KEEP_MORE = 6;
+const KEEP_MORE = 15;
 export const KEEP_TO = (BRIDGE.model.piers[0][0] + BRIDGE.model.piers[1][0]) / 2 + KEEP_MORE / BRIDGE.scale; // model x; the far end is at 0.7, ours at 97.1
 
 /** The model's plan x of a world point [x, z] (bridgePoint undone, for the x only). */
