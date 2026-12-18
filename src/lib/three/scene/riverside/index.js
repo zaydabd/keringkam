@@ -475,6 +475,8 @@ export function createRiverside({ leafTight = 0, low = false, leafGrow = 1, keep
      * trees and bushes, `grass` the far bank's grass, each 0 (none) .. 1 (all); `detail` the share
      * of the reflection's triangles kept (style/mirrorTrim.js; the grass's blades too), 1 all.
      */
+    /** The River reflection setting: kept while still (true) or drawn every frame (water.js setKeep). */
+    setMirrorKept: (on) => water.setKeep(on),
     setReflection({ trees = 1, grass = 1, detail = 1 } = {}) {
       stylised?.setMirrorAmount(trees);
       furMirror?.userData.setAmount(grass * detail);

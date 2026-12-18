@@ -109,13 +109,13 @@ export const OPTIONS = {
   // after the view stops, then held and faded in; the painted sky shows while the view moves.
   // Baked, they are drawn into the sky once (and again for a new time of day or cloud cover), and
   // the time of day is one of BAKED_HOURS (the user, 2026-12-16: "for time of day only allow a few options").
-  clouds: { label: 'Clouds', values: { live: 'Every frame', kept: 'Kept while still', baked: 'Baked into the sky' } },
+  clouds: { label: 'Clouds', values: { live: 'Every frame', kept: 'Kept while still', baked: 'Baked into the sky' }, debugLive: true },
   // The river's mirror image (riverside/water.js): kept, it is drawn again only when the view moves.
-  reflection: { label: 'River reflection', values: { live: 'Every frame', kept: 'Kept while still' } },
+  reflection: { label: 'River reflection', values: { live: 'Every frame', kept: 'Kept while still' }, debugLive: true },
   // The glow's blur (post/bloom.js): levels halved (12 draws, the design) or quartered (6, a little coarser).
-  glowSteps: { label: 'Glow', values: { halves: 'Fine', quarters: 'Fewer passes' } },
+  glowSteps: { label: 'Glow', values: { halves: 'Fine', quarters: 'Fewer passes' }, debugLive: true },
   // The beams of sunlight in the room's air (post/sunRays.js): two passes.
-  sunRays: { label: 'Sun rays', values: { off: 'Off', on: 'On' } },
+  sunRays: { label: 'Sun rays', values: { off: 'Off', on: 'On' }, debugLive: true },
 };
 
 /**
@@ -172,7 +172,7 @@ export const SLIDERS = {
  */
 export const GROUPS = [
   { label: 'Screen', keys: ['resolution', 'aa', 'ao', 'outlines', 'inkDetail'], note: 'Resolution: the most pixels drawn; a bigger screen is stretched. Anti-aliasing Auto: off at 2× and above. Ambient occlusion Auto: half while the view moves, full when it stops. Outlines Light: no lines on the view outside, lighter creases. Outline detail: fewer outlined plant parts, the hidden ones first.' },
-  { label: 'Light and sky', keys: ['shadows', 'movingShadows', 'clouds', 'sunRays', 'glowSteps'], note: 'Kept clouds are worked out once the view stops; baked ones are drawn into the sky, with a few times of day. Glow Fewer passes: a little coarser, half the draws.' },
+  { label: 'Light and sky', keys: ['shadows', 'movingShadows', 'clouds', 'sunRays', 'glowSteps'], note: 'Kept clouds are worked out once the view stops; baked ones are drawn into the sky, with a few times of day (switching to or from Baked reloads). Glow Fewer passes: a little coarser, half the draws.' },
   { label: 'River', keys: ['reflection', 'reflectTrees', 'reflectGrass', 'reflectDetail', 'mirrorBranches'], note: 'How much of the trees and grass the river mirrors. Kept: drawn again only when the view moves.' },
   { label: 'Trees', keys: ['keptTrees', 'bushDetail', 'treeFurthest', 'branchReach', 'branchDetail', 'blobTrees'], note: 'The trees are in groups drawn on the map. Front tree: the big tree at the left stair and the trees by the stairs. Main group: the trees round the stairs. Back group: the furthest; the groups between step down to it. Below full detail the leaves are fewer, bigger cards. Blob trees: the simple trees far behind the shore row. The plants never seen from the house are always left out.' },
   { label: 'Grass', keys: ['grassDetail', 'grassDensity'], note: 'Grass detail Low: the far blades drawn simpler. Grass density: fewer blades, the rest drawn wider.' },

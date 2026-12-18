@@ -429,7 +429,13 @@ ${WAVES.map((w) => `        keep = band(p, dpx, dpy, vec2(${f(w.dir[0])}, ${f(w.
   const size = new THREE.Vector2();
   const reflectAbout = (v) => v.sub(point).reflect(up).add(point);
 
+  let keepOn = keep; // setKeep
   return {
+    /** The River reflection setting: kept while still (true) or drawn every frame. */
+    setKeep(on) {
+      keepOn = on;
+      keptAt = -Infinity;
+    },
     material,
     target,
     /** The wind: strength 0..1 and, if given, the direction it blows towards [x, z]. */
@@ -474,7 +480,7 @@ ${WAVES.map((w) => `        keep = band(p, dpx, dpy, vec2(${f(w.dir[0])}, ${f(w.
       }
 
       camera.updateMatrixWorld();
-      if (keep) {
+      if (keepOn) {
         const now = performance.now() / 1000;
         const same = keptView.every((v, i) => v === (i < 16 ? camera.matrixWorld.elements[i] : camera.projectionMatrix.elements[i - 16]));
         if (same && now - keptAt < KEPT_REFRESH_S) {

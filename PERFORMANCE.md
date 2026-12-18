@@ -6,7 +6,7 @@ were measured on 2026-12-16 at the "Look out of the window" view, 1240×894, on 
 absolute times.
 
 Settings live in `src/lib/three/scene/settings/quality.js` (OPTIONS, SLIDERS, PRESETS, GROUPS).
-A change applies at once: resolution, anti-aliasing, AO, shadows, moving shadows and the grass while the page runs; the rest (marked *reloads* in the panel) load the page again straight away. **For now `LIVE_DEBUG` (quality.js) is on**: the plants are not pruned, joined or freed after load, so the trees, outlines and reflection change live too, at the cost of more memory and draw calls than the site will have. Turn it off before measuring or shipping for speed. `?quality=lightest|low|medium|high` in the address picks a
+A change applies at once: resolution, anti-aliasing, AO, shadows, moving shadows and the grass while the page runs; the rest (marked *reloads* in the panel) load the page again straight away. **For now `LIVE_DEBUG` (quality.js) is on**: the plants are not pruned, joined or freed after load, and the sun rays and both glows are made, so the trees, outlines, reflection, sun rays, glow and clouds (not Baked) change live too; only Texture detail, Compact plant data and Branches up to reload, at the cost of more memory and draw calls than the site will have. Turn it off before measuring or shipping for speed. `?quality=lightest|low|medium|high` in the address picks a
 preset for that one load and wins over saved settings.
 
 ## Where a frame goes

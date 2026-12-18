@@ -511,6 +511,8 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
       const n = normalise(next);
       const changed = Object.keys(n).filter((k) => n[k] !== Q[k]);
       if (changed.some((k) => !isLive(k))) return { reload: true };
+      // Baked clouds are made at load (post/takramClouds.js), with the times of day they offer.
+      if (changed.includes('clouds') && (Q.clouds === 'baked' || n.clouds === 'baked')) return { reload: true };
       // The low-detail leaf rules are picked at load from the Back group (LOW_LEAVES_FROM).
       if (changed.includes('treeFurthest') && (lowTrees || n.treeFurthest <= LOW_LEAVES_FROM)) return { reload: true };
       Object.assign(Q, n); // post.js and stage/resolution.js read Q as they go
@@ -526,7 +528,9 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
         shadows.redraw();
       }
       shadows.setMoving(Q.movingShadows === 'on');
-      post.applyQuality(); // outlines, AO
+      post.applyQuality(); // outlines, AO, sun rays, glow, clouds
+      if (changed.includes('sunRays')) effects.refresh(); // the dust in the beams
+      if (changed.includes('reflection')) landscape.setMirrorKept?.(Q.reflection === 'kept');
       applyGrass(Q);
       // With LIVE_DEBUG: the trees, the ink on them and the reflection (quality.js debugLive).
       if (changed.some((k) => /^(outlines|inkDetail|keptTrees|bushDetail|treeFurthest|branchDetail|blobTrees|mirrorBranches)$/.test(k))) applyTrees(Q);
