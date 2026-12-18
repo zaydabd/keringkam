@@ -69,6 +69,9 @@ const FLORA_CHUNK = 60;
 
 export { SITE };
 /** The mirrored camera of the river draws this layer: the outside without the water. Lights must be on it too. */
+/** The pink tree in the left window (see createRiverside): where it stands [x, y, z], its height and width (m), its turn. */
+export const LEFT_PINK = { at: [-8.5, SITE.ground, -17], height: 8, width: 9, yaw: 0.6 };
+
 export const OBJECTS = ['farbank', 'forecourt', 'waterfront', 'river', 'assembly', 'bridge', 'boats', 'sky'];
 
 // The sky is keyed down like the rest of the outdoors, so its blue survives an exposure set for
@@ -157,6 +160,10 @@ export function createRiverside({ leafTight = 0, low = false, leafGrow = 1, keep
   if (want('forecourt')) reports.forecourt = buildForecourt(w); // the Assembly's river front on the embankment (pass e7)
   if (want('waterfront')) reports.waterfront = buildNearWaterfront(w); // our side: the waterfront's street and railing (pass e11)
   // Our side's planting (verge trees, bank shrubs, the belt behind the house) was deleted on 2026-12-18 (the user: 'get rid of the trees too at our side').
+  // One pink trumpet tree on our bank, its crown in the left window's view from the seat, over the bridge's cut end (the user,
+  // 2026-12-18: 'i need a fully detailed pink tree on the left window to cover the empty bridge'). Seed 3: the trumpet
+  // tree's design (kuchingTree.js DESIGN_BY_SEED); full detail at any distance, as every pink tree (nearAlways below).
+  if (flora && want('waterfront')) floraEntries.push({ group: 'proposed: rain tree (pink, left window)', kind: 'tree', ...LEFT_PINK, squash: 1, seed: 3, lod: 'near' });
 
   // --- Assembly building (planned, then compiled; measured on the user's Sketchfab model) -------
   if (want('assembly')) {
