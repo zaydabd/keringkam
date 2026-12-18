@@ -120,7 +120,7 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
     const key = [q.treeFurthest, q.keptTrees, q.bushDetail, q.branchDetail].join();
     if (key === treeKey) return;
     treeKey = key;
-    // The user's groups (riverside/treeZones.js): the one tree in front (hero) at the stair trees'
+    // The bands of the window view (riverside/treeView.js): the one tree in front (hero) at the stair trees'
     // detail; the best group at the bushes' (50 on Lightest), down to the furthest's (worst), the two
     // between evenly (the user, 2026-12-16: "that one tree ... keep at 70 but everything else ... keep at 50").
     const hero = treeDetailOf(q.keptTrees), best = Math.min(hero, treeDetailOf(q.bushDetail)), worst = Math.min(best, treeDetailOf(q.treeFurthest));

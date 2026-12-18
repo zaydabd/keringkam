@@ -56,27 +56,29 @@ Other facts:
 | Reflected branches | Triangles | Leaves stay, branches go. |
 
 ### Trees (the biggest lever)
-One rule decides how detailed a tree is, on every preset: **the groups drawn on the map**
-(`riverside/treeZones.js`, the user's loops of 2026-12-16). Every Kuching tree and oak bush is in one
-of five groups: hero, best, second, third, worst. A tree off the map takes its nearest mapped tree's
-group; the stair and verge trees go with the hero. A group behind is never finer than one in front.
+One rule decides how a tree is drawn, on every preset: **where it stands in the window view**
+(`riverside/treeView.js`, the user's graph of 2026-12-18: depth straight out against degrees to the
+side, `research/tree-view/graph-user.png`). Behind the user's line on that graph a Kuching tree is a
+blob, and in front of it never; the trees inside their circle are left out. Every other Kuching tree and
+oak bush is in a band round the middle of the view: best (the middle, nearest), second, third, worst
+(deep or to the side); the stair and verge trees are the hero. A band behind is never finer than one in front.
 Below full detail the leaves become fewer, bigger cards, spread evenly and pulled into their clumps
 (`tree.js LOW_CARDS`); the trees in front keep the design's card size. At full detail (High) the groups change nothing: every tree is as designed.
 
 | Setting | Cost | Look |
 |---|---|---|
 | Front tree | The hero's triangles | The big tree at the left stair, and the stair and verge trees. |
-| Main group | The trees round the stairs | The best group. |
-| Back group | The furthest trees | The worst group; the two between step evenly from the main group. |
+| Main group | The middle of the view | The best band. |
+| Back group | Deep or to the side | The worst band; the two between step evenly from the main group. |
 | Branches up to (m) | Branch triangles | Trees further than this have leaves only. |
 | Branch detail | Branch triangles | Thin branches on screen go first. Leaves are never cut. |
-| Blob trees | Small | The simple trees far behind the shore row. |
+| Blob trees | Small | The trees behind the user's line. |
 
 The plants never seen from the house (`riverside/unseenPlants.js`) are always left out, on every preset, and most of them from the river too (on High a crown behind the pink tree leaves a small gap of sky).
 
 Two size rules are separate on purpose: the far rain trees' leaf clumps grow with distance
 (`riverside/index.js FAR_LEAVES`, so far crowns do not go see-through), and each plant kind swaps to
-its far model past its `switchAt` distance (only the far Kuching trees' blob crowns use it).
+its far model past its `switchAt` distance (the pedada's thinner crown; the Kuching trees in front of the house go by the line instead).
 
 ### Grass
 - **Grass detail:** Low draws the far blades with 2 triangles instead of 6.

@@ -44,7 +44,7 @@ import { buildLayoutPlaceholders } from './landscapePlan.js';
 import { farBankPlanEntries, farBankPlanFlora, plannedOut } from './farBankPlan.js';
 import { buildFloraStylised } from '../../vegetation/stylised.js';
 import { isGone, HIDDEN_FROM_VIEW } from './unseenPlants.js';
-import { groupOf } from './treeZones.js';
+import { groupOf, isBlob, isCut } from './treeView.js';
 import { DESIGN_BY_SEED } from '../../vegetation/plants/kuchingTree.js';
 import { buildNearWaterfront } from './waterfront.js';
 import { planAssembly, compileAssembly } from './assembly.js';
@@ -395,17 +395,21 @@ export function createRiverside({ leafTight = 0, low = false, leafGrow = 1, keep
     if (grow > 1) e.leaves = (e.leaves ?? 1) * grow;
   }
   const stylised = flora === 'stylised' ? buildFloraStylised(floraEntries, {
-    eye: WINDOW_EYE, layer: MIRROR_LAYER, chunk: FLORA_CHUNK, leafGrow, leafTight, low, removed: isGone, compact: compactPlants, branchReach,
+    eye: WINDOW_EYE, layer: MIRROR_LAYER, chunk: FLORA_CHUNK, leafGrow, leafTight, low, removed: (c) => isGone(c) || isCut(c), compact: compactPlants, branchReach,
     // The pink trumpet trees are the full detailed tree at any distance, not the far blob crown (the
     // user, 2026-12-09: "putting the pink tree as normal trees ... dont reduce the detail"); the
     // river shows their lite copy, as for every near tree. Not the belt behind the house (never seen).
     // Their crowns like the rain trees' (treeStudies.js tabebuiaDense), so the pink holds far off.
+    // Blob or full by the user's line in the window view (treeView.js isBlob; the user, 2026-12-18:
+    // "everything ahead of the red line are blobs ... get rid of every other blobs"); the trees
+    // inside their circle left out (isCut).
+    far: (c) => (c.plant.id === 'kuchingTree' ? isBlob(c) : null),
     nearAlways: (c, seed) => c.plant.id === 'kuchingTree' && DESIGN_BY_SEED[(seed - 1) % DESIGN_BY_SEED.length] === 'tabebuia' && !/behind the house/.test(c.group) && { variant: 'tabebuiaDense' },
-    // The Graphics panel's tree detail (setTrees): every tree and bush in one of the user's groups
-    // (treeZones.js groupOf); the trees by the stairs and our side's verge trees with the hero. The
-    // far pink ones above are in the groups with the rest (the user, 2026-12-10: "include them with
-    // the other trees in the sliders").
-    trees: { ids: ['kuchingTree'], bushes: ['oakBush'], from: [WINDOW_EYE[0], WINDOW_EYE[2]], keep: (c) => /by the stairs|near verge/.test(c.group), group: (c, bush) => groupOf(c, { kept: /by the stairs|near verge/.test(c.group), bush }) },
+    // The Graphics panel's tree detail (setTrees): every tree and bush in a band by its place in the
+    // window view (treeView.js groupOf); the trees by the stairs and our side's verge trees with the
+    // hero. The far pink ones above are in the bands with the rest (the user, 2026-12-10: "include
+    // them with the other trees in the sliders").
+    trees: { ids: ['kuchingTree'], bushes: ['oakBush'], from: [WINDOW_EYE[0], WINDOW_EYE[2]], keep: (c) => /by the stairs|near verge/.test(c.group), group: (c) => groupOf(c, { kept: /by the stairs|near verge/.test(c.group) }) },
     // The plants never seen from inside the house that leave the view (unseenPlants.js), for the
     // scene's setHidden, always on.
     hidden: HIDDEN_FROM_VIEW,
@@ -492,7 +496,7 @@ export function createRiverside({ leafTight = 0, low = false, leafGrow = 1, keep
     },
     /**
      * The trees' detail by group (the Graphics panel, quality.js): `zones` ({ hero, best, second,
-     * third, worst }, -1..1; treeZones.js), `branches` the Branch detail (vegetation/stylised.js setTrees). Returns { triangles, rebuilt, models, ms }, or null without the plants.
+     * third, worst }, -1..1; treeView.js), `branches` the Branch detail (vegetation/stylised.js setTrees). Returns { triangles, rebuilt, models, ms }, or null without the plants.
      */
     /**
      * After the Graphics settings are applied at load: the plants' undrawn meshes go, the

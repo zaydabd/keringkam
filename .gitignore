@@ -16,3 +16,4 @@ research/**/*.png
 !research/far-bank-plan/*.png
 !research/waterfront-plan/*.png
 .worktrees/
+!research/tree-view/*.png

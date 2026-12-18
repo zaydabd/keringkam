@@ -201,9 +201,11 @@ const cellOfMesh = (o) => o.name.match(/\[(-?\d+),(-?\d+)\]$/)?.slice(1).map(Num
  * lists each copy as { kind: 'plant', id, at, height, radius } (m; the radius is its widest half).
  * `nearAlways(copy, seed)`: a copy it names is drawn near (the full model) at any distance; an
  * object returned gives its `variant` (a named design, where the plant has them: kuchingTree).
+ * `far(copy)` (or null): true draws the copy far (a Kuching tree's blob crown), false near; null
+ * (or no `far`) leaves it to its distance from `eye` (the plant's switchAt). nearAlways wins.
  * `trees` ({ ids, bushes, from: [x, z], keep(copy), group(copy, isBush) }, or null): the Graphics
  * panel's tree detail for the near copies of the plants in `ids` and `bushes` that take a `detail`
- * (setTrees, below): `group` names each copy's detail group (riverside/treeZones.js groupOf); `keep`
+ * (setTrees, below): `group` names each copy's detail group (riverside/treeView.js groupOf); `keep`
  * the trees in front (by the stairs, our verge), which keep the design's leaf cards; `from` is where
  * the Branch detail measures their distance.
  * `hidden` ([[plant id, x, z]], or null): the copies standing there (within 5 cm) that setHidden
@@ -213,7 +215,7 @@ const cellOfMesh = (o) => o.name.match(/\[(-?\d+),(-?\d+)\]$/)?.slice(1).map(Num
  * `branchReach` (m from `trees.from`, or `eye`): the copies further have no branches, their leaves
  * stay (the user, 2026-12-16: "priotize the brnaches only nearby.. and any far trees get cut").
  */
-export function buildFloraStylised(entries, { palette = null, branchReach = Infinity, compact = false, eye = null, layer, potColour = 'white', shadow = null, chunk = 0, nearAlways = null, trees = null, hidden = null, leafGrow = 1, removed = null, low = false, leafTight = 0 } = {}) {
+export function buildFloraStylised(entries, { palette = null, branchReach = Infinity, compact = false, eye = null, layer, potColour = 'white', shadow = null, chunk = 0, nearAlways = null, far = null, trees = null, hidden = null, leafGrow = 1, removed = null, low = false, leafTight = 0 } = {}) {
   const root = new THREE.Group();
   root.name = 'flora-stylised';
   if (shadow) labelShadow(root, shadow);
@@ -224,7 +226,8 @@ export function buildFloraStylised(entries, { palette = null, branchReach = Infi
     const seed = c.seed ?? 1 + (c.index % SEEDS); // an entry's own `seed` wins (it picks a Kuching tree's design)
     const forced = nearAlways?.(c, seed);
     const variant = forced?.variant;
-    const lod = c.lod ?? (forced ? 'near' : eyeV && eyeV.distanceTo(new THREE.Vector3(...c.at)) > c.plant.switchAt ? 'far' : 'near'); // an entry's own `lod` wins
+    const farNow = forced ? false : far?.(c); // `far(copy)`: true or false decides; null leaves it to the distance
+    const lod = c.lod ?? (farNow != null ? (farNow ? 'far' : 'near') : eyeV && eyeV.distanceTo(new THREE.Vector3(...c.at)) > c.plant.switchAt ? 'far' : 'near'); // an entry's own `lod` wins
     const key = `${c.plant.id}|${seed}|${lod}|${c.leaves ?? 1}${variant ? `|${variant}` : ''}`;
     if (!models.has(key)) {
       const result = c.plant.create({ seed, lod, leaves: c.leaves, variant, grow: leafGrow, low, tight: leafTight }); // `tight`: Leaf tightness (tree.js); // `low`: the lower details' leaf rules (kuchingTree.js); // `grow`: the untuned plants' leaf cards (pedada.js), the panel's lower details; `leaves`: a factor on the leaf clumps' size, where the plant takes one
@@ -240,7 +243,7 @@ export function buildFloraStylised(entries, { palette = null, branchReach = Infi
       // `px`: its branches can also go by their size on screen (setTrees `branches`; kuchingTree.js).
       models.set(key, { result, lite, make, px: tuned && !!c.plant.branchPx, top: box.max.y, spread: Math.max(box.max.x - box.min.x, box.max.z - box.min.z) / 2, list: [] });
     }
-    // The tree detail's group (setTrees): the user's groups (riverside/treeZones.js).
+    // The tree detail's group (setTrees): its place in the window view (riverside/treeView.js).
     if (trees) { c.detailGroup = trees.group(c, !!trees.bushes?.includes(c.plant.id)); c.inFront = !!trees.keep?.(c); }
     models.get(key).list.push(c);
     // Each copy for the research scripts' maps (research/uhd620/topdown.mjs).
