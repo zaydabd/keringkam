@@ -25,8 +25,6 @@ import { createContract } from './contract.js';
 import { SITE, rgbTable } from '../world/site.js';
 import { OUTSIDE_THEME } from '../themes/index.js';
 import { sub, add, scale, cross, dot, norm } from '../../../utils/vec3.js';
-import { NEAR_LAYOUT, benchXs } from './nearLayout.js';
-import { HOUSE } from '../world/house.js';
 
 const UP = [0, 1, 0];
 
@@ -59,68 +57,6 @@ export function nearStations() {
   const N = SITE.near, out = [];
   for (let x = N.x0; x <= N.x1 + 1e-9; x += N.step) out.push({ x, z: N.waterline, tx: 1, tz: 0, nx: 0, nz: 1, s: x - N.x0 });
   return out;
-}
-
-/**
- * The near railing as one straight run, for its shadow (scene/style/blend.js railingShadow): the plane
- * its posts and lattice stand in (z), the kerb top they stand on (base), the first and last
- * posts' x, and the sizes. buildRailing puts its posts at these places along nearStations.
- */
-export function nearRailing() {
-  const N = SITE.near, R = WATERFRONT.railing;
-  const posts = Math.floor((N.x1 - N.x0) / R.spacing + 1e-9) + 1;
-  return { z: N.waterline + R.inset, base: SITE.ground + WATERFRONT.kerb.rise, x0: N.x0, x1: N.x0 + (posts - 1) * R.spacing, R };
-}
-
-/**
- * The steps' treads (buildSteps), top first: each tread's top `y` and the z its block runs between
- * (`za` inland, `zb` its front edge), the riser and the path's foot. The flight starts T.lead out
- * from the slope's top, so every tread stands clear above the grass slope (the slope falls one
- * riser per tread too); the top tread reaches back into the terrace.
- */
-function stepTreads() {
-  const T = NEAR_LAYOUT.steps, G = HOUSE.ground, top = SITE.ground;
-  const n = Math.round((G.y - top) / T.rise), riser = (G.y - top) / n;
-  const treads = [];
-  for (let i = 0; i < n; i++) treads.push({ y: G.y - i * riser, za: G.z0 + 0.3 - i * T.tread, zb: G.z0 - T.lead - (i + 1) * T.tread });
-  return { treads, riser, zFoot: G.z0 - T.lead - n * T.tread };
-}
-
-/** The steps' side walls stand this far above their tread. */
-const CHEEK_RISE = 0.25;
-
-/**
- * The steps' solid parts as boxes [x0, y0, z0, x1, y1, z1], for their shadow (scene/style/blend.js):
- * per tread its block, and each side wall with its coping (as one box the coping's width).
- */
-export function nearStepBoxes() {
-  const T = NEAR_LAYOUT.steps, top = SITE.ground, [x0, x1] = T.x;
-  const boxes = [];
-  for (const { y, za, zb } of stepTreads().treads) {
-    const wall = y + CHEEK_RISE + T.cap;
-    boxes.push([x0, top, zb, x1, y, za], [x0 - T.cheek - T.cap, top, zb, x0 + T.cap, wall, za], [x1 - T.cap, top, zb, x1 + T.cheek + T.cap, wall, za]);
-  }
-  return boxes;
-}
-
-/**
- * The near street's edges where the ground meets something standing on or beside it, for the
- * blend's soft edge shadows (scene/style/blend.js): each { name, a, b ([x, z] ends), side (unit [x, z]
- * towards the shaded side) }. The paving at the kerb's step and at the grass verge (not across the
- * steps' path), and the grass and the path beside and in front of the steps.
- */
-export function nearEdges() {
-  const N = SITE.near, K = WATERFRONT.kerb, T = NEAR_LAYOUT.steps, G = HOUSE.ground;
-  const zKerb = N.waterline + K.width, zIn = N.waterline + N.width, [x0, x1] = T.x;
-  const { zFoot } = stepTreads(), out = x0 - T.cheek - T.cap, outR = x1 + T.cheek + T.cap, back = G.z0 + 0.3;
-  return [
-    { name: 'kerb', a: [N.x0, zKerb], b: [N.x1, zKerb], side: [0, 1] },
-    { name: 'verge', a: [N.x0, zIn], b: [x0, zIn], side: [0, -1] },
-    { name: 'verge', a: [x1, zIn], b: [N.x1, zIn], side: [0, -1] },
-    { name: 'steps', a: [out, zFoot], b: [out, back], side: [-1, 0] },
-    { name: 'steps', a: [outR, zFoot], b: [outR, back], side: [1, 0] },
-    { name: 'steps', a: [out, zFoot], b: [outR, zFoot], side: [0, -1] },
-  ];
 }
 
 /** The circles' offset in front of the lattice bars' plane (m): a named allowance, under 0.02 px from the window. */
@@ -271,123 +207,32 @@ export function paveQuad(w, a, b, c, d) {
 }
 
 /**
- * Our side of the river (SITE.near): from the water, a concrete edge face, the kerb, the paved
- * street, then grass up to the house. Returns { contract, stats, triangles }.
+ * Our side of the river (SITE.near): the grass from under the house down to the water, ending in
+ * a plain concrete edge face. The street, its railing, the benches and the steps were deleted on
+ * 2026-12-18 (the user: "the waterfront at the near the house isnt visible ... delete that water
+ * front"): from the window the bougainvillea covers all of it. The far bank keeps its street and
+ * railing (banks.js). Returns { contract, stats, triangles }.
  */
 export function buildNearWaterfront(w) {
-  const N = SITE.near, K = WATERFRONT.kerb;
-  const top = SITE.ground, zw = N.waterline; // the street is the house's ground: the stilts stand on it
-  const kerbTop = top + K.rise, deep = SITE.water - WATERFRONT.edgeDepth;
-  const zKerb = zw + K.width, zIn = zw + N.width, zHouse = N.house;
-  const tris = { edge: 0, kerb: 0, paving: 0, grass: 0 };
+  const N = SITE.near;
+  const top = SITE.ground, zw = N.waterline; // the grass is the house's ground: the stilts stand on it
+  const deep = SITE.water - WATERFRONT.edgeDepth;
+  const tris = { edge: 0, grass: 0 };
   let edgeLow = Infinity;
-  // along x in steps, so the paving's quads stay small enough for the fog and the lighting
+  // along x in steps, so the quads stay small enough for the fog and the lighting
   for (let x = N.x0; x < N.x1 - 1e-9; x += N.step) {
     const x1 = Math.min(N.x1, x + N.step);
     // the edge face, facing the river (-z)
-    const face = [[x1, deep, zw], [x, deep, zw], [x, kerbTop, zw], [x1, kerbTop, zw]];
+    const face = [[x1, deep, zw], [x, deep, zw], [x, top, zw], [x1, top, zw]];
     w.quad('paint', ...face, FRONT_PAINT.edge);
-    edgeLow = Math.min(edgeLow, ...face.map((p) => p[1]));
+    edgeLow = Math.min(edgeLow, ...face.map((q) => q[1]));
     tris.edge += 2;
-    // the kerb: its top, and the small step down to the paving
-    w.quad('paint', [x, kerbTop, zw], [x, kerbTop, zKerb], [x1, kerbTop, zKerb], [x1, kerbTop, zw], FRONT_PAINT.kerb);
-    w.quad('paint', [x, kerbTop, zKerb], [x, top, zKerb], [x1, top, zKerb], [x1, kerbTop, zKerb], FRONT_PAINT.kerb);
-    tris.kerb += 4;
-    tris.paving += paveQuad(w, [x, top, zKerb], [x, top, zIn], [x1, top, zIn], [x1, top, zKerb]);
-    // grass from the street to under the house
-    w.quad('paint', [x, top, zIn], [x, top, zHouse], [x1, top, zHouse], [x1, top, zIn], FRONT_PAINT.grass);
+    // grass from the water's edge to under the house
+    w.quad('paint', [x, top, zw], [x, top, N.house], [x1, top, N.house], [x1, top, zw], FRONT_PAINT.grass);
     tris.grass += 2;
   }
-  const railing = buildRailing(w, nearStations(), { kerbY: () => kerbTop, lattice: true });
-  tris.benches = buildBenches(w, top);
-  const steps = buildSteps(w, top, zIn);
-  tris.steps = steps.tris;
-
   const c = createContract('near waterfront');
-  c.range('street above the water (m), estimated', top - SITE.water, 2, 2.8); // 2.35 m (pass e13; was 1.35)
+  c.range('bank above the water (m), estimated', top - SITE.water, 2, 2.8);
   c.min('edge face below the water (m)', SITE.water - edgeLow, 0.3);
-  c.range('street width (m), estimated', N.width - K.width, 5, 10);
-  checkFooting(c, 'near', railing, K.width, kerbTop);
-  c.min('lattice circles off the bars\' plane (m)', railing.coplanar, 0.001);
-  c.is('railing gaps (none on our side)', railing.gaps, 0);
-  c.min('railing bays', railing.bays, Math.floor((N.x1 - N.x0) / WATERFRONT.railing.spacing) - 1);
-  c.max('top step above the terrace (m)', Math.abs(steps.topY - HOUSE.ground.y), 1e-9);
-  c.max('step riser (m)', steps.riser, 0.19);
-  return { contract: c.assert(), stats: { posts: railing.posts, bays: railing.bays, benches: benchXs().length }, triangles: { ...tris, railing: railing.tris }, shadows: nearShadows() };
-}
-
-/**
- * The near waterfront's own shadows, painted or traced by the blend (scene/style/blend.js
- * shadowShapes): each bench as a box from under its seat to the top of its back, the railing at
- * the water and the steps (traced: too fine, or on a slope, for a map) and the street's edges.
- */
-export function nearShadows() {
-  const B = NEAR_LAYOUT.bench;
-  return [
-    ...benchXs().map((x) => ({ kind: 'box', at: [x, 0, B.z], hx: B.length / 2, hz: B.seat.depth / 2, h0: B.seat.height - 0.05, h1: B.seat.height + B.back.height })),
-    { kind: 'railing', ...nearRailing() },
-    { kind: 'steps', boxes: nearStepBoxes() },
-    ...nearEdges().map((e) => ({ kind: 'edge', ...e })),
-  ];
-}
-
-/**
- * The benches on the paving's inland edge (nearLayout.js), facing the river (-z): wooden slats on
- * an iron frame at each end. Returns the triangle count.
- */
-function buildBenches(w, top) {
-  const B = NEAR_LAYOUT.bench, S = B.seat, K = B.back;
-  const half = B.length / 2, d = S.depth, z0 = B.z - d / 2; // z0: the seat's front edge
-  const slatGap = (d - S.slats * S.slat) / (S.slats - 1);
-  let tris = 0;
-  const box = (cx, cy, cz, hx, hy, hz, colour) => {
-    w.box('paint', [cx, cy, cz], [hx, 0, 0], [0, hy, 0], [0, 0, hz], colour);
-    tris += 12;
-  };
-  for (const x of benchXs()) {
-    for (const e of [-1, 1]) {
-      const ex = x + e * (half - 0.12); // the frames stand a little in from the ends
-      box(ex, top + S.height / 2, z0 + 0.06, B.leg / 2, S.height / 2, B.leg / 2, FRONT_PAINT.iron); // front leg
-      box(ex, top + (S.height + K.height) / 2, z0 + d - 0.04, B.leg / 2, (S.height + K.height) / 2, B.leg / 2, FRONT_PAINT.iron); // back leg, up to the backrest's top
-      box(ex, top + S.height - 0.03, B.z, B.leg / 2, 0.02, d / 2, FRONT_PAINT.iron); // the rail under the slats
-    }
-    for (let i = 0; i < S.slats; i++) box(x, top + S.height + 0.015, z0 + S.slat / 2 + i * (S.slat + slatGap), half, 0.015, S.slat / 2, FRONT_PAINT.wood);
-    for (let i = 0; i < K.slats; i++) {
-      const y = top + S.height + 0.12 + (i * (K.height - 0.12)) / (K.slats - 1);
-      box(x, y, z0 + d - 0.04 + 0.04, half, 0.04, 0.012, FRONT_PAINT.wood);
-    }
-  }
-  return tris;
-}
-
-/**
- * The steps from the house's terrace down the grass bank to the street (nearLayout.js steps):
- * solid blocks from the street up, one per tread, with a low cheek wall each side, then a paved
- * path across the verge to the street. Returns { tris, topY, riser } for the contract.
- */
-function buildSteps(w, top, zIn) {
-  const T = NEAR_LAYOUT.steps;
-  const [x0, x1] = T.x, xc = (x0 + x1) / 2;
-  const { treads, riser, zFoot } = stepTreads();
-  let tris = 0, topY = -Infinity;
-  const block = (cx, hx, y1, za, zb, colour) => {
-    w.box('paint', [cx, (top + y1) / 2, (za + zb) / 2], [hx, 0, 0], [0, (y1 - top) / 2, 0], [0, 0, Math.abs(za - zb) / 2], colour);
-    tris += 12;
-  };
-  // tread 0 at the top, level with the terrace (stepTreads)
-  for (const { y: y1, za, zb } of treads) {
-    topY = Math.max(topY, y1);
-    block(xc, (x1 - x0) / 2, y1, za, zb, FRONT_PAINT.steps);
-    // the tread's lip: a little proud of the riser, a shade darker, so each step reads
-    w.box('paint', [xc, y1 - T.nosing, zb - T.nosing / 2], [(x1 - x0) / 2, 0, 0], [0, T.nosing, 0], [0, 0, T.nosing / 2], FRONT_PAINT.kerb);
-    tris += 12;
-    // the side walls, stepping down with the treads, each capped with a coping that overhangs it
-    for (const cx of [x0 - T.cheek / 2, x1 + T.cheek / 2]) {
-      block(cx, T.cheek / 2, y1 + CHEEK_RISE, za, zb, FRONT_PAINT.stepCheek);
-      w.box('paint', [cx, y1 + CHEEK_RISE + T.cap / 2, (za + zb) / 2], [T.cheek / 2 + T.cap, 0, 0], [0, T.cap / 2, 0], [0, 0, Math.abs(za - zb) / 2 + 0.001], FRONT_PAINT.kerb);
-      tris += 12;
-    }
-  }
-  tris += paveQuad(w, [x0, top + 0.01, zIn], [x0, top + 0.01, zFoot], [x1, top + 0.01, zFoot], [x1, top + 0.01, zIn]);
-  return { tris, topY, riser };
+  return { contract: c.assert(), stats: {}, triangles: tris };
 }

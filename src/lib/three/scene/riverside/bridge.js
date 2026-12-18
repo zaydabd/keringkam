@@ -49,6 +49,54 @@ const SOFT = ['body', 'cable'];
 // A tower pier's foot lies within this of its centre (model units; measured 5.1 to 5.5). The pier
 // part also holds the ramps' feet on the banks, at the same height, 29 and more away.
 const PIER_REACH = 8;
+
+/**
+ * Only the half of the bridge by the Assembly is built (the user, 2026-12-18: "delete that half of
+ * the bridge fully.. why is it half like that"): the half on our side was mostly behind the room's
+ * left wall and curtain, so the cut to what is seen (bridgeSeen.js) left only scraps of it. Every
+ * part (the deck, the tower and its pier, the cables, the flags, the splashes, the mirror's copy)
+ * is cut where the model's x passes KEEP_TO, midway between the two tower piers.
+ */
+export const KEEP_TO = (BRIDGE.model.piers[0][0] + BRIDGE.model.piers[1][0]) / 2; // model x; the far end is at 0.7, ours at 97.1
+
+/** The model's plan x of a world point [x, z] (bridgePoint undone, for the x only). */
+export function modelX([wx, wz], place) {
+  const a = THREE.MathUtils.degToRad(place.yaw);
+  return ((wx - place.x) * Math.cos(a) + (wz - place.z) * Math.sin(a)) / BRIDGE.scale;
+}
+
+/** For a non-indexed triangle geometry: which triangles keep (their centre on the Assembly's side of KEEP_TO). */
+function keptTriangles(geometry, place) {
+  const P = geometry.attributes.position.array, n = P.length / 9, keep = new Uint8Array(n);
+  for (let t = 0; t < n; t++) {
+    const o = t * 9;
+    keep[t] = modelX([(P[o] + P[o + 3] + P[o + 6]) / 3, (P[o + 2] + P[o + 5] + P[o + 8]) / 3], place) < KEEP_TO ? 1 : 0;
+  }
+  return keep;
+}
+
+/** A non-indexed geometry with only the triangles `keep` marks (every attribute copied). */
+function compact(geometry, keep) {
+  const kept = keep.reduce((k, v) => k + v, 0), out = new THREE.BufferGeometry();
+  for (const [name, a] of Object.entries(geometry.attributes)) {
+    const size = a.itemSize, per = 3 * size, arr = new a.array.constructor(kept * per);
+    let o = 0;
+    for (let t = 0; t < keep.length; t++) if (keep[t]) { arr.set(a.array.subarray(t * per, t * per + per), o); o += per; }
+    out.setAttribute(name, new THREE.BufferAttribute(arr, size));
+  }
+  out.computeBoundingSphere();
+  return out;
+}
+
+/** The cables' line segments with both ends on the Assembly's side of KEEP_TO. */
+function keptLines(geometry, place) {
+  const P = geometry.attributes.position.array, pos = [];
+  for (let i = 0; i < P.length; i += 6) if (modelX([P[i], P[i + 2]], place) < KEEP_TO && modelX([P[i + 3], P[i + 5]], place) < KEEP_TO) pos.push(...P.subarray(i, i + 6));
+  geometry.dispose();
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  return g;
+}
 const SPLASH = { spacing: 4.2, width: 3.6, rows: [[0.2, 0.8]], sink: 0.1, facing: 0.3, period: 4.5, chance: [0.2, 0.95], duty: [0.25, 0.5], height: [0.5, 1], alpha: 0.55 };
 
 /** Reads the model file (see scripts/build-bridge.mjs for the layout). */
@@ -437,13 +485,17 @@ export function createBridge({ place, water, bankY, material, flagMaterial = nul
   // the whole bridge stays in the mirror, in a mirror-only twin. { mesh, full, cut, twin }.
   let hiddenOn = false;
   let cuts = [];
-  const cutOf = (mesh) => {
+  // whole: the model's triangles before our half is cut (BRIDGE_SEEN counts these); keep: those
+  // kept (keptTriangles), in order; mesh.geometry is already the kept half.
+  const cutOf = (mesh, wholeTriangles, keep) => {
     const data = BRIDGE_SEEN[mesh.name];
     const full = mesh.geometry;
     const n = full.attributes.position.count;
-    if (!data || data.triangles !== n / 3) return null; // another model than the one measured: left whole
+    if (!data || data.triangles !== wholeTriangles) return null; // another model than the one measured: left whole
+    const newId = new Int32Array(keep.length);
+    for (let t = 0, k = 0; t < keep.length; t++) newId[t] = keep[t] ? k++ : -1;
     const index = [];
-    for (let i = 0; i < data.seen.length; i += 2) for (let t = data.seen[i]; t < data.seen[i] + data.seen[i + 1]; t++) index.push(t * 3, t * 3 + 1, t * 3 + 2);
+    for (let i = 0; i < data.seen.length; i += 2) for (let t = data.seen[i]; t < data.seen[i] + data.seen[i + 1]; t++) if (newId[t] >= 0) index.push(newId[t] * 3, newId[t] * 3 + 1, newId[t] * 3 + 2);
     const cut = new THREE.BufferGeometry();
     for (const [name, a] of Object.entries(full.attributes)) cut.setAttribute(name, a);
     cut.setIndex(new (n > 65535 ? THREE.Uint32BufferAttribute : THREE.Uint16BufferAttribute)(index, 1));
@@ -479,23 +531,28 @@ export function createBridge({ place, water, bankY, material, flagMaterial = nul
         mesh.geometry = geometry;
         mesh.frustumCulled = true;
       };
-      set(inked, bridgeGeometry(parts, at, colors, INKED));
-      set(soft, bridgeGeometry(parts, at, colors, SOFT));
-      cuts = [inked, soft].map(cutOf).filter(Boolean);
+      cuts = [[inked, INKED], [soft, SOFT]].map(([mesh, names]) => {
+        const whole = bridgeGeometry(parts, at, colors, names), keep = keptTriangles(whole, place);
+        set(mesh, compact(whole, keep));
+        whole.dispose();
+        return cutOf(mesh, keep.length, keep);
+      }).filter(Boolean);
       applyHidden();
-      const footprints = pierFootprints(parts, place);
+      const footprints = pierFootprints(parts, place).filter((f) => modelX(f.c, place) < KEEP_TO);
       let splashCount = 0;
       if (splashes) {
         const sp = splashGeometry(footprints, water, splash.flow);
         set(splashes, sp.geometry);
         splashCount = sp.count;
       }
-      set(lines, cableLines(parts, at, colors.cable).geometry);
+      set(lines, keptLines(cableLines(parts, at, colors.cable).geometry, place));
       let flagCount = 0;
       if (flags) {
         const f = flagGeometry(parts, at, OUTSIDE_THEME.bridgeFlags.map(([hex, share]) => [rgb(hex), share]));
-        set(flags, f.geometry);
-        flagCount = f.count;
+        const keep = keptTriangles(f.geometry, place);
+        set(flags, compact(f.geometry, keep));
+        f.geometry.dispose();
+        flagCount = Math.round((f.count * keep.reduce((k, v) => k + v, 0)) / Math.max(1, keep.length)); // each banner has the same number of triangles
       }
       const report = checkBridge(inked.geometry, at);
       report.triangles = (inked.geometry.attributes.position.count + soft.geometry.attributes.position.count) / 3;
@@ -504,7 +561,11 @@ export function createBridge({ place, water, bankY, material, flagMaterial = nul
       report.footprints = footprints;
       // The foam round the piers and the splashes take their places from these (measured: about 9 m).
       const fc = createContract('pier footprints');
-      fc.is('tower piers with a footprint', footprints.length, BRIDGE.model.piers.length);
+      fc.is('tower piers with a footprint (only the one by the Assembly: ours went with its half)', footprints.length, BRIDGE.model.piers.filter(([x]) => x < KEEP_TO).length);
+      const P = inked.geometry.attributes.position;
+      let reach = -Infinity;
+      for (let i = 0; i < P.count; i++) reach = Math.max(reach, modelX([P.getX(i), P.getZ(i)], place));
+      fc.max('how far the kept half reaches past the cut (model units; a triangle keeps by its centre)', reach - KEEP_TO, 3);
       fc.range('half size of a pier at the water (m)', Math.max(...footprints.flatMap((f) => f.h)), 3, 15);
       fc.max('splash cards', splashCount, 200);
       report.pierContract = fc.assert();

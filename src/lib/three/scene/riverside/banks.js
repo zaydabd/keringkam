@@ -102,11 +102,11 @@ export const FAR_RELIEF = {
 };
 
 /**
- * The far waterfront (pass e11; sizes ESTIMATED, as on our side, see waterfront.js): the railing's
- * reach from the house (beyond it the railing is under a pixel tall in the window shot), and the
- * gap round the bridge's tower pier, which stands at the water. The street's top is SITE.far.roughY.
+ * The far waterfront (pass e11; sizes ESTIMATED, as on our side, see waterfront.js): how far from
+ * the house the street's edge shadows reach (beyond it they are under a pixel in the window shot),
+ * and how thick the far railing is drawn. The street's top is SITE.far.roughY.
  */
-export const FAR_FRONT = { reach: 330, pierClear: 16, drawn: 0.14 }; // pierClear: round a tower pier's centre (the model's piers are about 26 m long) // drawn: the far posts and top rail are drawn this thick (real about 0.06-0.08 m), about 1 px at 120-150 m (a stylisation, e11 gate)
+export const FAR_FRONT = { reach: 330, drawn: 0.14 }; // reach: now only the street's edge shadows (farEdges); the railing runs the whole bank // drawn: the far posts and top rail are drawn this thick (real about 0.06-0.08 m), about 1 px at 120-150 m (a stylisation, e11 gate)
 
 /**
  * The far street's edges for the blend's soft edge shadows (scene/style/blend.js, painted into its far
@@ -225,27 +225,20 @@ export function buildFarBank(w, { seed = 0, paint = null } = {}) {
     stats.street += 8;
   }
   // The railing, plain posts and the top rail (at 120 m and more its lattice, the posts' feet and
-  // the bottom rail would be under 2 px), out to
-  // FAR_FRONT.reach from the house; none in front of the Assembly's river front (it has a sloped
-  // edge and no railing, U2) or round the bridge's tower piers (bridge.js).
-  const reach = (s) => Math.hypot(s.x, s.z + 5); // distance from the house
-  const piers = bridgePiers();
-  const byPier = (p, slack = 0) => piers.some(([x, z]) => Math.hypot(p.x - x, p.z - z) < FAR_FRONT.pierClear + slack);
-  const skip = (st) => underForecourt(st.x, F.foot) || byPier(st);
-  const near = stations.filter((st) => reach(st) < FAR_FRONT.reach);
-  const railing = buildRailing(w, near, { kerbY: () => kerbY, lattice: false, skip, minSize: FAR_FRONT.drawn });
+  // the bottom rail would be under 2 px), along the whole far bank with no gaps (the user,
+  // 2026-12-18: "whole farbank should have railing"). It used to stop FAR_FRONT.reach from the
+  // house and leave gaps in front of the Assembly's river front and round the bridge's tower pier;
+  // the pier stands in the river, well clear of the bank (site.js bridge).
+  const reach = (s) => Math.hypot(s.x, s.z + 5); // distance from the house (the ticks below)
+  const railing = buildRailing(w, stations, { kerbY: () => kerbY, lattice: false, minSize: FAR_FRONT.drawn });
   stats.railing = { posts: railing.posts, bays: railing.bays, gaps: railing.gaps };
   contract.range('far street above the water (m), estimated', top - S.water, 2, 2.8); // 2.5 m (pass e13; was 1.5)
   contract.range('far street width (m), estimated', F.rough - K.width, 5, 10);
   checkFooting(contract, 'far', railing, K.width, kerbY);
-  contract.min('far railing bays', railing.bays, 100);
-  // the gaps: measured from the emitted posts and the skipped stations, not the skip rule's count
-  // slack: a post stands 0.18 m in from its station, which moves its x where the waterline runs across x
-  const inFront = (p, slack = 0) => underForecourt(p.x - slack, F.foot) && underForecourt(p.x + slack, F.foot);
-  contract.is('far posts in front of the Assembly or at the pier', railing.footing.filter((p) => inFront(p, 0.5) || byPier(p, -0.5)).length, 0); // posts stand 0.18 m in from their stations: half a metre's slack
-  contract.is('far railing gaps with neither cause', railing.skipped.filter((p) => !inFront(p) && !byPier(p)).length, 0);
-  contract.min('far railing gap stations in front of the Assembly', railing.skipped.filter((p) => inFront(p)).length, 1);
-  if (near.some((st) => byPier(st))) contract.min('far railing gap stations at a pier', railing.skipped.filter((p) => byPier(p)).length, 1);
+  contract.is('far railing gaps', railing.gaps, 0);
+  contract.min('far railing bays: the whole far bank', railing.bays, Math.floor((stations.at(-1).s - stations[0].s) / WATERFRONT.railing.spacing) - 1);
+  const piers = bridgePiers();
+  contract.min('a bridge tower pier from the far railing (m)', Math.min(...railing.footing.flatMap((p) => piers.map(([x, z]) => Math.hypot(p.x - x, p.z - z)))), 5);
 
   // The land beyond, to where the haze ends: one polygon at the terrace's height.
   const E = S.extent;
@@ -308,7 +301,7 @@ export function buildFarBank(w, { seed = 0, paint = null } = {}) {
   }
   contract.min('every tick roots above the water (m)', lowestPlant - S.water, 0.15);
   const tri = w.triangles();
-  contract.range('triangles', (tri.paint ?? 0) + (tri.blade ?? 0) + (tri.paving ?? 0), 4000, 20000); // 11,612 built (e11: the street and railing in place of the mud, reeds and tufts)
+  contract.range('triangles', (tri.paint ?? 0) + (tri.blade ?? 0) + (tri.paving ?? 0), 4000, 30000); // 23,562 built (2026-12-18: the railing along the whole far bank; was 11,612 since e11)
 
   /** Height of the bank at a point: the nearest station, moved along the line to the point. */
   const groundAt = (x, z) => {

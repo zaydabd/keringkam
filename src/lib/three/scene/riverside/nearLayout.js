@@ -11,7 +11,8 @@
 //   7 steps          from the house's terrace down the bank to the street
 //   - tree belt      far behind the house, so the horizon from the street is not empty
 // Nothing tall stands in the middle window's view (VIEW below). Every place and size is a design
-// choice, not a survey: ESTIMATES.
+// choice, not a survey: ESTIMATES. Since 2026-12-18 the street, kerb, railing, benches and steps
+// are not built (waterfront.js buildNearWaterfront: the user had them deleted); the plants stay.
 
 import { SITE } from '../world/site.js';
 import { HOUSE } from '../world/house.js';
