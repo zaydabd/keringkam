@@ -38,7 +38,7 @@ import { buildFarBank, BANK_PAINT } from './banks.js';
 import { FAR_GRASS_GROUND } from './grass.js';
 import { buildFarFur, FAR_FUR } from './fur.js';
 import { createGrassBladeMaterial } from '../../vegetation/grassBlades.js';
-import { bladePatches, farBankProposal, nearBankProposal, farBankShoreRow, rainTreesAtStairs, SHORE_ROW, bareKapokToRainAndTrumpet } from './plants.js';
+import { bladePatches, farBankProposal, farBankShoreRow, rainTreesAtStairs, SHORE_ROW, bareKapokToRainAndTrumpet } from './plants.js';
 import { BRIDGE, bridgePoint, bridgeClash, underBridge } from './bridgePlace.js';
 import { buildLayoutPlaceholders } from './landscapePlan.js';
 import { farBankPlanEntries, farBankPlanFlora, plannedOut } from './farBankPlan.js';
@@ -156,8 +156,7 @@ export function createRiverside({ leafTight = 0, low = false, leafGrow = 1, keep
   }
   if (want('forecourt')) reports.forecourt = buildForecourt(w); // the Assembly's river front on the embankment (pass e7)
   if (want('waterfront')) reports.waterfront = buildNearWaterfront(w); // our side: the waterfront's street and railing (pass e11)
-  // Our side's planting (nearLayout.js: the waterfront plan, 2026-12-03): verge trees, bank shrubs, the belt behind the house.
-  if (flora && want('waterfront')) floraEntries.push(...nearBankProposal({ rand: mulberry32(829 + seed) }));
+  // Our side's planting (verge trees, bank shrubs, the belt behind the house) was deleted on 2026-12-18 (the user: 'get rid of the trees too at our side').
 
   // --- Assembly building (planned, then compiled; measured on the user's Sketchfab model) -------
   if (want('assembly')) {
