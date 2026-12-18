@@ -2,7 +2,7 @@
   // The Graphics panel (quality.js): the preset, each setting, and the FPS switch. Every change
   // applies at once (the user, 2026-12-18: "get rid of the save and reload.. just ensure every
   // setting has immediate effect if possible"): a live one while the page runs, any other by
-  // loading the page again (marked "reloads"). A slider that reloads applies when it is let go.
+  // loading the page again (marked "reloads"). A slider that rebuilds or reloads applies when it is let go.
   import { fade } from 'svelte/transition';
   import { GROUPS, OPTIONS, PRESETS, SLIDERS, isLive, presetOf, presetSettings } from '../../three/scene/settings/quality.js';
 
@@ -48,8 +48,8 @@
               </span>
               <input
                 type="range" min={s.min} max={s.max} step={s.step} value={shown[key]}
-                oninput={(e) => (isLive(key) ? set({ ...quality, [key]: Number(e.currentTarget.value) }) : (dragging = { [key]: Number(e.currentTarget.value) }))}
-                onchange={(e) => { if (!isLive(key)) { dragging = null; set({ ...quality, [key]: Number(e.currentTarget.value) }); } }}
+                oninput={(e) => (s.live ? set({ ...quality, [key]: Number(e.currentTarget.value) }) : (dragging = { [key]: Number(e.currentTarget.value) }))}
+                onchange={(e) => { if (!s.live) { dragging = null; set({ ...quality, [key]: Number(e.currentTarget.value) }); } }}
               />
             </label>
           {/if}

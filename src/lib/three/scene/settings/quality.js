@@ -86,9 +86,7 @@ export const OPTIONS = {
   ao: { label: 'Ambient occlusion', values: { off: 'Off', half: 'Half', auto: 'Auto', full: 'Full' }, live: true },
   shadows: { label: 'Shadows', values: { low: 'Low', high: 'High' }, live: true },
   movingShadows: { label: 'Moving shadows', values: { off: 'Off', on: 'On' }, live: true },
-  // Outlines and Outline detail reload: the ink's trim of the plants (style/inkTrim.js) is worked
-  // out from their leaf data, which is freed once it is on the graphics card.
-  outlines: { label: 'Outlines', values: { off: 'Off', light: 'Light', full: 'Full' } },
+  outlines: { label: 'Outlines', values: { off: 'Off', light: 'Light', full: 'Full' }, debugLive: true },
   aa: { label: 'Anti-aliasing', values: { off: 'Off', auto: 'Auto', on: 'SMAA' }, live: true },
   textures: { label: 'Texture detail', values: { low: 'Low', high: 'High' } },
   // The far bank's grass: Low draws the far blades with 2 triangles, not 6 (riverside/fur.js
@@ -96,11 +94,11 @@ export const OPTIONS = {
   grassDetail: { label: 'Grass detail', values: { low: 'Low', high: 'High' }, live: true },
   // The far Kuching trees with blob crowns (vegetation/farTree.js), behind the shore row: off
   // hides them in the view and the river (the user, 2026-12-09; on by default).
-  blobTrees: { label: 'Blob trees', values: { off: 'Off', on: 'On' } },
+  blobTrees: { label: 'Blob trees', values: { off: 'Off', on: 'On' }, debugLive: true },
   // The branches of the trees and bushes in the river's reflection (vegetation/stylised.js
   // setMirrorBranches): off leaves them out, the leaves stay (the user, 2026-12-15: "cut like
   // branches from the tree cut completely").
-  mirrorBranches: { label: 'Reflected branches', values: { off: 'Off', on: 'On' } },
+  mirrorBranches: { label: 'Reflected branches', values: { off: 'Off', on: 'On' }, debugLive: true },
   // The outside plants' vertex data in fewer bytes (vegetation/stylised.js packAttributes): colour
   // and shade in 1 byte a number, facing in 1, the texture spot and card corner in 2, instead of 4;
   // the points and the wind's joints stay as they are. Less memory, very slightly less exact (the
@@ -130,17 +128,17 @@ export const TREE_REACH = 400; // m: past the furthest detailed Kuching tree fro
 export const treeDetailOf = (v) => v / 50 - 1;
 const detailNote = (v) => (v === 100 ? 'Full detail.' : v === 50 ? "The river's copy." : v > 0 ? `${v}%.` : 'The lowest.');
 export const SLIDERS = {
-  reflectTrees: { label: 'Reflected trees and bushes', min: 0, max: 100, step: 5, note: (v) => (v > 0 ? `${v}% in the river.` : 'None in the river.') },
+  reflectTrees: { label: 'Reflected trees and bushes', min: 0, max: 100, step: 5, debugLive: true, note: (v) => (v > 0 ? `${v}% in the river.` : 'None in the river.') },
   // The share of the reflection's triangles drawn (style/mirrorTrim.js), the user's ask (2026-12-15:
   // "take out the items starting with the inside then out ... keep what resembles the item"): the
   // insides and backs of the plants' clumps and the thin poles go first; the solid pieces stay.
-  reflectDetail: { label: 'Reflection detail', min: 0, max: 100, step: 1, note: (v) => (v === 100 ? 'The whole reflection.' : `${v}% of the reflection's triangles, the hidden ones first.`) },
-  reflectGrass: { label: 'Reflected grass', min: 0, max: 100, step: 5, note: (v) => (v > 0 ? `${v}% in the river.` : 'None in the river.') },
+  reflectDetail: { label: 'Reflection detail', min: 0, max: 100, step: 1, debugLive: true, note: (v) => (v === 100 ? 'The whole reflection.' : `${v}% of the reflection's triangles, the hidden ones first.`) },
+  reflectGrass: { label: 'Reflected grass', min: 0, max: 100, step: 5, debugLive: true, note: (v) => (v > 0 ? `${v}% in the river.` : 'None in the river.') },
   // The far bank's grass in the view (riverside/fur.js farFurGrass), the user's ask (2026-12-08).
   grassDensity: { label: 'Grass density', min: 0, max: 100, step: 5, live: true, note: (v) => (v > 0 ? `${v}% of the blades.` : 'No blades.') },
   // The ink pass's plants (style/inkTrim.js), the user's ask (2026-12-10): the share of their parts
   // outlined, the ones hidden from the window first (the back and inside of each clump), the front last.
-  inkDetail: { label: 'Outline detail', min: 0, max: 100, step: 10, note: (v) => (v === 100 ? 'Every part outlined.' : v > 0 ? `${v}% of the plants' parts, the hidden ones go first.` : 'No plant outlines.') },
+  inkDetail: { label: 'Outline detail', min: 0, max: 100, step: 10, debugLive: true, note: (v) => (v === 100 ? 'Every part outlined.' : v > 0 ? `${v}% of the plants' parts, the hidden ones go first.` : 'No plant outlines.') },
   // The tree detail: the user's groups on the map (riverside/treeZones.js; the user, 2026-12-16), the
   // one rule on every preset (the tidy-up, 2026-12-18: "check on our approach on everything"). Each
   // group's detail on the same scale (treeDetailOf: 100 full, 50 the river's lite copy, 0 the lowest).
@@ -148,16 +146,16 @@ export const SLIDERS = {
   // main group at bushDetail; the back group at treeFurthest; the two groups between step evenly
   // from the main group to the back. A group behind is never finer than one in front (scene/index.js
   // applyTrees).
-  keptTrees: { label: 'Front tree', min: 0, max: 100, step: 10, note: (v) => detailNote(v) },
-  bushDetail: { label: 'Main group', min: 0, max: 100, step: 5, note: (v) => detailNote(v) },
-  treeFurthest: { label: 'Back group', min: 0, max: 100, step: 10, note: (v) => detailNote(v) },
+  keptTrees: { label: 'Front tree', min: 0, max: 100, step: 10, debugLive: true, note: (v) => detailNote(v) },
+  bushDetail: { label: 'Main group', min: 0, max: 100, step: 5, debugLive: true, note: (v) => detailNote(v) },
+  treeFurthest: { label: 'Back group', min: 0, max: 100, step: 10, debugLive: true, note: (v) => detailNote(v) },
   // The Kuching trees' branches by their size on screen (tree.js BRANCH_PX, vegetation/stylised.js setTrees), the
   // user's ask (2026-12-15: "make slider for branches then set it to zero"): 100 every branch as
   // modelled; lower leaves out the limbs and twigs under a pixel or two wide and gives the rest
   // fewer sides and rings, by their width on screen; 0 the most. The leaves are not touched.
   // Branches only on the trees near the window (the user, 2026-12-16: "priotize the brnaches only nearby.. and any far trees get cut"): the trees further have their leaves only.
   branchReach: { label: 'Branches up to', min: 0, max: TREE_REACH, step: 10, note: (v) => (v >= TREE_REACH ? 'Every tree has its branches.' : `Trees past ${v} m from the window: leaves only.`) },
-  branchDetail: { label: 'Branch detail', min: 0, max: 100, step: 10, note: (v) => (v === 100 ? 'Every branch as modelled.' : v > 0 ? `${v}%: the thinnest branches on screen go.` : 'Only the branches you can see.') },
+  branchDetail: { label: 'Branch detail', min: 0, max: 100, step: 10, debugLive: true, note: (v) => (v === 100 ? 'Every branch as modelled.' : v > 0 ? `${v}%: the thinnest branches on screen go.` : 'Only the branches you can see.') },
 };
 
 /**
@@ -291,5 +289,18 @@ export function saveWalk(on) {
   }
 }
 
-/** Whether a setting changes while the page runs (`live`); the others reload the page. */
-export const isLive = (key) => !!(OPTIONS[key] ?? SLIDERS[key])?.live;
+/**
+ * Debug switch: the plants' data is kept after load, so more settings change while the page runs
+ * (the user, 2026-12-18: "regarding reload.. ensure no performance enhancements are taken.. this is
+ * just for debug.. later we can remove it for performance"). On, the speed-ups that free or join
+ * the plants after load are skipped (scene/index.js: landscape.prune and release,
+ * house.prunePlants): more memory and draw calls than the site will have. The settings marked
+ * `debugLive` (the trees, the outlines, the reflection) then change live; off, they reload.
+ */
+export const LIVE_DEBUG = true;
+
+/** Whether a setting changes while the page runs (`live`, or `debugLive` with LIVE_DEBUG); the others reload the page. */
+export const isLive = (key) => {
+  const o = OPTIONS[key] ?? SLIDERS[key];
+  return !!(o?.live || (LIVE_DEBUG && o?.debugLive));
+};

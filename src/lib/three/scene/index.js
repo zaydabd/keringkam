@@ -44,7 +44,7 @@ import { createRiverside, OBJECTS } from './riverside/index.js';
 import { createHouse } from './house/index.js';
 import { createMeter } from './post/meter.js';
 import { createExposure } from './settings/exposure.js';
-import { OUTLINES, SHADOWS, TEXTURES, TREE_REACH, isLive, normalise, treeDetailOf } from './settings/quality.js';
+import { LIVE_DEBUG, OUTLINES, SHADOWS, TEXTURES, TREE_REACH, isLive, normalise, treeDetailOf } from './settings/quality.js';
 import { cardGrowth } from '../vegetation/tree.js';
 import { createPerfRun } from './shared/perf.js';
 import { createMetrics } from './shared/metrics.js';
@@ -330,9 +330,10 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
   // The settings stay as they are until the page loads again (except the live ones, setQuality; a change to any other reloads the page):
   // what they leave undrawn goes, both trims score the plants now, and the plants' vertex data then
   // leaves the page once it is on the graphics card (riverside/index.js prune, release).
-  landscape.prune?.();
+  // Skipped while debugging (quality.js LIVE_DEBUG): the data is kept so the settings change live.
+  if (!LIVE_DEBUG) landscape.prune?.();
   // The room's plants too (the user, 2026-12-16: "okay for this create a new branch"): a mesh per material, not per plant.
-  house.prunePlants?.();
+  if (!LIVE_DEBUG) house.prunePlants?.();
   // The plants are joined into fewer meshes now (vegetation/joinMeshes.js): the lists of meshes made before are made again.
   viewCull?.rescan();
   setInkSkip(Q);
@@ -472,7 +473,7 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
     if (destroyed) return;
     perfLoad.compileMs = Math.round(performance.now() - built);
     if (debug) console.info('[shaders] built in', perfLoad.compileMs, 'ms', renderer.info.programs.length, 'programs');
-    landscape.release?.({ renderer, scene, camera });
+    if (!LIVE_DEBUG) landscape.release?.({ renderer, scene, camera }); // kept while debugging (quality.js LIVE_DEBUG)
     frame = requestAnimationFrame(tick);
   });
 
@@ -510,6 +511,8 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
       const n = normalise(next);
       const changed = Object.keys(n).filter((k) => n[k] !== Q[k]);
       if (changed.some((k) => !isLive(k))) return { reload: true };
+      // The low-detail leaf rules are picked at load from the Back group (LOW_LEAVES_FROM).
+      if (changed.includes('treeFurthest') && (lowTrees || n.treeFurthest <= LOW_LEAVES_FROM)) return { reload: true };
       Object.assign(Q, n); // post.js and stage/resolution.js read Q as they go
       if (changed.includes('resolution') || changed.includes('aa')) resolution.resize(true); // the pixel ratio, and SMAA on or off for it
       if (changed.includes('shadows')) {
@@ -523,8 +526,11 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
         shadows.redraw();
       }
       shadows.setMoving(Q.movingShadows === 'on');
-      post.applyQuality(); // AO
+      post.applyQuality(); // outlines, AO
       applyGrass(Q);
+      // With LIVE_DEBUG: the trees, the ink on them and the reflection (quality.js debugLive).
+      if (changed.some((k) => /^(outlines|inkDetail|keptTrees|bushDetail|treeFurthest|branchDetail|blobTrees|mirrorBranches)$/.test(k))) applyTrees(Q);
+      if (changed.some((k) => k.startsWith('reflect'))) landscape.setReflection?.({ trees: Q.reflectTrees / 100, grass: Q.reflectGrass / 100, detail: Q.reflectDetail / 100 });
       return { reload: false };
     },
     destroy() {
