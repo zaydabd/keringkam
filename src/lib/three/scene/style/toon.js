@@ -103,6 +103,7 @@ const OUTLINE_SHADER = {
     tDiffuse: { value: null },
     tEdge: { value: null },
     tDepth: { value: null },
+    tSceneDepth: { value: null },
     tNoise: { value: null }, // the random lattice of the hand and grain noise (fieldNoiseTexture)
     pixelRatio: { value: 1 }, // the hand and the grain are sized in CSS pixels, the same at any ratio
     resolution: { value: new THREE.Vector2(1, 1) },
@@ -135,7 +136,7 @@ const OUTLINE_SHADER = {
   `,
   fragmentShader: /* glsl */ `
     #include <packing>
-    uniform sampler2D tDiffuse, tEdge, tDepth;
+    uniform sampler2D tDiffuse, tEdge, tDepth, tSceneDepth;
     uniform vec2 resolution, fade, farDepth;
     uniform mat3 viewRotation;
     uniform float focal, pixelRatio;
@@ -215,6 +216,13 @@ const OUTLINE_SHADER = {
       float farEdge = max(max(smoothstep(farDepth.x, farDepth.y, lap / i0), creaseLine), seam * 0.6);
       farEdge *= farInk * mix(1.0, 0.5, smoothstep(80.0, 800.0, nearest)); // fainter in the haze
       edge = max(edge, farEdge * outside);
+      // The colour pass includes the actual swaying, alpha-tested leaves, even
+      // when outline detail skips them. Test the output pixel before wobble.
+      // Allow for sloping surfaces and keep edges from the nearest ink sample.
+      float front = -perspectiveDepthToViewZ(texture2D(tSceneDepth, vUv).x, cameraNear, cameraFar);
+      float visibleInk = 1.0 - smoothstep(0.002, 0.01, (nearest - front) / max(front, 0.001));
+      edge *= visibleInk;
+      seam *= visibleInk;
       edge *= 1.0 - pressure * 0.5 * (1.0 - hand.w); // uneven pressure: the line thins and breaks
       edge *= lines;
       col = mix(base.rgb, ink, edge * strength);

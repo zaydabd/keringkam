@@ -1,5 +1,5 @@
 // The interior's post-processing (scene/index.js): the scene, the sun rays' march, takram's clouds,
-// ambient occlusion, the ink, the watercolour pigment, the sun rays added in, the glow, the finish
+// the ink, ambient occlusion, the watercolour pigment, the sun rays added in, the glow, the finish
 // (tone map and grade) and anti-aliasing, in that order.
 
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
@@ -56,7 +56,20 @@ export function createPost(renderer, scene, camera, { theme, outsideGrade = null
   // the rays alone, ?takramview the clouds' shadow length.
   const takram = sun && sky?.material?.map && !clay && !stage && !off.has('clouds') ? createTakramClouds(renderer, composer, camera, sun, params.get('takramview'), Q.clouds, sky) : null;
   if (takram) composer.addPass(takram.pass);
-  // Ambient occlusion (ao.js): darkens under the furniture and in the corners; before the ink.
+  // Read the original scene depth before AO swaps the composer's colour buffers.
+  // Rays and clouds already provide depth textures on most presets.
+  const inkPass = !off.has('ink') && !clay;
+  const inkDepths = [];
+  if (inkPass) {
+    for (const target of [composer.renderTarget1, composer.renderTarget2]) {
+      if (!target.depthTexture) {
+        target.depthTexture = new THREE.DepthTexture(target.width, target.height);
+        inkDepths.push(target.depthTexture);
+      }
+    }
+    composer.addPass(new ShaderPass(outline.material));
+  }
+  // Ambient occlusion (ao.js): darkens under the furniture and in the corners.
   // The AO setting (quality.js AO): full is at most one AO pixel a CSS pixel, half is half that a
   // side, auto is half while the view moves and full when it holds still, off skips the pass.
   // ?aores=k: the AO buffer at k times the drawing buffer; ?aosamples=n (debug,
@@ -65,8 +78,6 @@ export function createPost(renderer, scene, camera, { theme, outsideGrade = null
   const aoScale = (moving = false) => aoRes ?? (moving ? (AO.moving[Q.ao] ?? AO.scale[Q.ao]) : AO.scale[Q.ao]) * Math.min(1, 1 / renderer.getPixelRatio());
   const ao = off.has('ao') || stage ? null : createAO(scene, camera, theme.light.ao, { view: debug === 'ao', bufferScale: aoScale, samples: num('aosamples') });
   if (ao) composer.addPass(ao);
-  const inkPass = !off.has('ink') && !clay;
-  if (inkPass) composer.addPass(new ShaderPass(outline.material));
   // Watercolour (watercolour.js): pigment in linear light, then the finish pass.
   const pigment = new ShaderPass(PIGMENT_SHADER);
   const finish = new ShaderPass(FINISH_SHADER);
@@ -169,7 +180,10 @@ export function createPost(renderer, scene, camera, { theme, outsideGrade = null
       pigmentField.setView(camera);
     },
     render(dt) {
-      if (inkPass) outline.render();
+      if (inkPass) {
+        outline.material.uniforms.tSceneDepth.value = composer.readBuffer.depthTexture;
+        outline.render();
+      }
       composer.render(dt);
     },
     /** A pass's name for the ?perf timings. */
@@ -180,6 +194,7 @@ export function createPost(renderer, scene, camera, { theme, outsideGrade = null
       bloom?.pass.dispose();
       takram?.dispose();
       outline.dispose();
+      for (const depth of inkDepths) depth.dispose();
       cardAtlas.dispose();
       solid.dispose();
       pigment.dispose();
