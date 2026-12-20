@@ -134,7 +134,7 @@ export function buildForecourt(w, R = FORECOURT) {
     return false;
   };
   const cells = Math.max(1, Math.round(W.cascade / K.cell));
-  const toRiver = (u, o) => { const f = frameAt(u); return [-f.nx, 0, -f.nz]; };
+  const toRiver = (u) => { const f = frameAt(u); return [-f.nx, 0, -f.nz]; };
   for (let k = 0; k < K.tiers; k++) {
     const o0 = F.foot + k * d, o1 = o0 + d, y = tierTop(k), yLow = k ? tierTop(k - 1) : slopeAt(F.foot) - 0.05;
     for (let i = 0; i < cells; i++) {
@@ -142,7 +142,7 @@ export function buildForecourt(w, R = FORECOURT) {
       const p = pale(u0 - uCascade, u1 - uCascade, o0 - F.foot, o1 - F.foot);
       if (p) stats.pale++;
       face(at(u0, o0, y), at(u1, o0, y), at(u1, o1, y), at(u0, o1, y), p ? C.pattern : C.cascade, 'up');
-      face(at(u0, o0, yLow), at(u1, o0, yLow), at(u1, o0, y), at(u0, o0, y), p ? C.patternShade : C.cascadeRiser, toRiver(u0, o0));
+      face(at(u0, o0, yLow), at(u1, o0, yLow), at(u1, o0, y), at(u0, o0, y), p ? C.patternShade : C.cascadeRiser, toRiver(u0));
     }
   }
   contract.range('cascade: rise per tier (m)', tierTop(1) - tierTop(0), 0.15, 0.4);
@@ -187,7 +187,7 @@ export function buildForecourt(w, R = FORECOURT) {
       const u0 = uc - Q.width / 2 + i * Q.cell, y0 = base + 0.2 + j * Q.cell;
       const inSign = u0 + Q.cell > signL && u0 < signR && y0 + Q.cell > signB && y0 < signT;
       if (inSign || ((i + j) % 3 && (i - j + 300) % 3)) continue; // only the lattice's lines get a cell
-      face(at(u0, front, y0), at(u0 + Q.cell, front, y0), at(u0 + Q.cell, front, y0 + Q.cell), at(u0, front, y0 + Q.cell), C.lattice, toRiver(u0, front));
+      face(at(u0, front, y0), at(u0 + Q.cell, front, y0), at(u0 + Q.cell, front, y0 + Q.cell), at(u0, front, y0 + Q.cell), C.lattice, toRiver(u0));
     }
   }
   // the name: a block per letter, centred, two lines
@@ -200,7 +200,7 @@ export function buildForecourt(w, R = FORECOURT) {
     [...text].forEach((ch, k) => {
       if (ch === ' ') return;
       const u0 = left + k * pitch + (pitch - gw) / 2;
-      face(at(u0, front - 0.02, y0), at(u0 + gw, front - 0.02, y0), at(u0 + gw, front - 0.02, y0 + gh), at(u0, front - 0.02, y0 + gh), C.sign, toRiver(u0, front));
+      face(at(u0, front - 0.02, y0), at(u0 + gw, front - 0.02, y0), at(u0 + gw, front - 0.02, y0 + gh), at(u0, front - 0.02, y0 + gh), C.sign, toRiver(u0));
       glyphs++;
     });
   });

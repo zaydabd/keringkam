@@ -92,7 +92,7 @@ export function createShadowPainter(renderer) {
     depthWrite: false,
   });
   const quad = new THREE.PlaneGeometry(1, 1);
-  const camera = new THREE.OrthographicCamera(); // unused: the vertex shader places the quads itself
+  const camera = new THREE.OrthographicCamera(); // WebGLRenderer needs a camera, while the shader places the quads.
   const clear = new THREE.Color();
 
   function paint(shapes, texel, maxSize, target = null) {

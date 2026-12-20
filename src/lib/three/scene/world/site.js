@@ -9,7 +9,6 @@
 // painting's composition.
 
 import * as THREE from 'three';
-import { mulberry32 } from '../../../utils/rng.js';
 
 // The window shot's eye (scene/index.js SHOTS.window). Blades and leaf cards are wound to face it.
 export const WINDOW_EYE = [-0.475, 1.5, -4.62];

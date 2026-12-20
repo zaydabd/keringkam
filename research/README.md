@@ -23,7 +23,7 @@ not kept in git; the ones made so far are in `D:\Downloads\keringkam-media\`, in
 | `scenes/` | The scene ideas (reference pictures). |
 | `architecture/` | A generated page of the code's structure. |
 | `fabric-showcase/` | How the fabrics are shown (mockup). |
-| `phone-ui/` | The phone layout: tests and ideas. |
+| [`archive/phone-ui/`](archive/phone-ui/) | Archived phone layout experiments and their screenshot scripts. |
 | `tree-sliders/` | Tree detail sliders: triangle counts at each setting (2026-12-09 to 12-10). |
 | `kuching-budget/` | The Kuching and pink trees' triangle budget (500k / 100k). |
 | `hidden-trees/` | Which plants and bridge parts are never seen from the house (2026-12-14). |

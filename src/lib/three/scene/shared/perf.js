@@ -12,7 +12,7 @@
 //               also split into the passes
 // Also: build and first-frame times, the cost of the shot switch itself (setShot), long frames, and memory counts.
 // The result goes to window.__perf (scripts wait on .done), to the console, and to a panel on the
-// page, so a run on a phone can be read without a console. research/tools/perf-run.cjs drives it.
+// page, so a run on a phone can be read without a console. scripts/measure/gpu-times.cjs drives it.
 
 const START_FRAMES = 10; // the first frames (shader builds, uploads, the shadow map) are reported apart
 const MIN_FRAMES = 10; // a hold lasts at least this many frames, however slow they are

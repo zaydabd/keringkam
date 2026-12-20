@@ -517,7 +517,7 @@ export function buildFloraStylised(entries, { palette = null, branchReach = Infi
     const was = disposables.indexOf(rec.full);
     if (was >= 0) disposables.splice(was, 1);
     rec.full.dispose();
-    rec.cut?.dispose();
+    if (rec.cut !== rec.full) rec.cut?.dispose();
     if (rec.twin) {
       rec.twin.removeFromParent();
       rec.twin.geometry.dispose();
@@ -649,7 +649,6 @@ export function buildFloraStylised(entries, { palette = null, branchReach = Infi
         // The far trees' trunks too: small, and far, so few fall out of view.
         cellOf: (o) => (layer != null && o.layers.mask === 1 << layer ? 'mirror' : isTrunks(o) ? 'trunks' : cellOfMesh(o)?.join() ?? ''), onJoined: (g) => {
         for (const a of Object.values(g.attributes)) a.onUpload(onUploaded);
-        disposables.push(g);
       } });
       disposables.push(...joinedNow.materials);
       stats.joined = { before: joinedNow.before, after: joinedNow.after, dropped: joinedNow.dropped, palettes: joinedNow.materials.length };
@@ -658,7 +657,10 @@ export function buildFloraStylised(entries, { palette = null, branchReach = Infi
       // with them: the meshes now drawn are on the root, and dispose() frees them through disposables.
       const drawnNow = new Set();
       root.traverse((o) => o.isMesh && drawnNow.add(o.geometry));
-      for (let i = disposables.length - 1; i >= 0; i--) if (disposables[i].isBufferGeometry && !drawnNow.has(disposables[i])) disposables.splice(i, 1);
+      for (let i = disposables.length - 1; i >= 0; i--) {
+        if (disposables[i].isBufferGeometry) disposables.splice(i, 1);
+      }
+      disposables.push(...drawnNow);
       treeMeshes.length = 0;
       viewRecs.length = 0;
       mirrorMeshes.length = 0;
@@ -700,12 +702,13 @@ export function buildFloraStylised(entries, { palette = null, branchReach = Infi
       return true;
     },
     dispose: () => {
-      disposables.forEach((d) => d.dispose());
-      for (const t of treeMeshes) t.rec.full.dispose();
+      const owned = new Set(disposables);
+      for (const t of treeMeshes) owned.add(t.rec.full);
       for (const rec of viewRecs) {
-        rec.cut?.dispose();
-        rec.twin?.geometry.dispose();
+        if (rec.cut) owned.add(rec.cut);
+        if (rec.twin) owned.add(rec.twin.geometry);
       }
+      for (const d of owned) d.dispose();
       for (const made of levelModels.values()) made.dispose();
     },
   };

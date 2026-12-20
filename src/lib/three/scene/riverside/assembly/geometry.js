@@ -132,28 +132,6 @@ export function foldedRoof(writer, c, R, colors, { rings = R.rings, gold = 'gold
   return { eave: eave.map(drop), top: lower };
 }
 
-/** One arm of an arch: from a column's spring point to the apex, `n` straight pieces. */
-export function archArm(pointAt, h, rise, pointed, n = 4) {
-  const pts = [];
-  if (pointed) {
-    // a circle centred level with the spring, on the far side of the bay: starts vertical,
-    // meets the other arm at a point
-    const rho = (h * h + rise * rise) / (2 * h);
-    const tMax = Math.acos(1 - h / rho);
-    for (let k = 0; k <= n; k++) {
-      const t = (k / n) * tMax;
-      pts.push(pointAt(rho - rho * Math.cos(t), rho * Math.sin(t)));
-    }
-  } else {
-    // a quarter ellipse: a low, rounded arch
-    for (let k = 0; k <= n; k++) {
-      const t = (k / n) * (Math.PI / 2);
-      pts.push(pointAt(h * (1 - Math.cos(t)), rise * Math.sin(t)));
-    }
-  }
-  return pts;
-}
-
 /**
  * A ring of "tree" columns: each a shaft rising to the spring height, then two arms curving into
  * the bays on either side, where they meet the neighbours' arms. A thin mullion stands in the

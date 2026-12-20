@@ -2,7 +2,6 @@
 // and the far-bank planting. vegetation/stylised.js grows the plants at these entries.
 
 import { mulberry32 } from '../../../utils/rng.js';
-import { SITE } from '../world/site.js';
 
 /**
  * Patches of the grass blades of the banks, read back from their geometry: each blade's root is

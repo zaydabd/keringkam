@@ -179,7 +179,7 @@ export function buildFarBank(w, { seed = 0, paint = null } = {}) {
   const columns = sections[0].map(([o]) => o);
   const wallCol = sections[0].findIndex(([o]) => o === F.wall.offset);
   // A band's paint by the offset its quads start at.
-  const band = (k, o, L) => {
+  const band = (o, L) => {
     if (o < F.path) return C.path;
     if (o < F.foot) return C.verge;
     if (o < slopeLow) return L > 0.5 ? C.lawnFoot : C.meadow;
@@ -187,7 +187,7 @@ export function buildFarBank(w, { seed = 0, paint = null } = {}) {
     return L > 0.5 ? C.terrace : C.meadowFar;
   };
   const stats = { stations: stations.length, columns: columns.length, quads: 0, street: 0, ticks: 0, wall: 0, land: 0, relief: {} };
-  sweep(w, 'paint', rows, (i, k) => band(k, columns[k], (lawnAt(stations[i]) + lawnAt(stations[i + 1])) / 2), false, stats);
+  sweep(w, 'paint', rows, (i, k) => band(columns[k], (lawnAt(stations[i]) + lawnAt(stations[i + 1])) / 2), false, stats);
 
   const contract = createContract('far bank');
   checkSweep(contract, w, 'paint', rows, stations);
@@ -203,7 +203,7 @@ export function buildFarBank(w, { seed = 0, paint = null } = {}) {
   }))));
   contract.max('embankment straight: relief on its foot, slope and crest (m)', bend, 1e-9);
   const natural = stations.map((st, i) => [st, sections[i]]).filter(([st]) => lawnAt(st) === 0);
-  const rolls = natural.map(([st, c]) => c[c.findIndex(([o]) => o === F.crest)][1] - F.meadowY);
+  const rolls = natural.map(([, c]) => c[c.findIndex(([o]) => o === F.crest)][1] - F.meadowY);
   stats.relief.meadow = [Math.min(...rolls), Math.max(...rolls)].map((v) => +v.toFixed(2));
   contract.min('meadow rolls at the crest distance (m, highest minus lowest)', stats.relief.meadow[1] - stats.relief.meadow[0], 1.5);
   contract.near('land behind fades flat at its edge (m)', Math.max(...sections.map((c) => Math.abs(c[c.length - 1][1] - F.backY))), 0, 1e-6);

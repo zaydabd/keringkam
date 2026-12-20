@@ -16,7 +16,8 @@ hour is one call.
     paint, and `garden/` (the garden and the house's plant placement).
   - **riverside/** (`createRiverside`): from where the garden ends to the far bank. That covers
     the waterfront, forecourt, river, boats, bridge, the Assembly building, the banks and the far
-    bank's grass and plants, plus its own paint and sky.
+    bank's grass and plants, plus its own paint and sky. Its `dispose()` owns the riverside geometry
+    and delegates cleanup to its bridge, vegetation, and other builders with their own resources.
 - **post/**: the passes on the finished image (`post.js`, in order): the sun rays' march
   (`sunRays.js`), takram's clouds (`takramClouds.js`, `takramWeather.js`), AO (`ao.js`), the ink,
   the watercolour pigment (`watercolour.js`), the sun rays added in, the glow (`bloom.js`), the

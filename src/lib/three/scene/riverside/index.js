@@ -289,6 +289,7 @@ export function createRiverside({ leafTight = 0, low = false, leafGrow = 1, keep
   for (const name of Object.keys(materials)) {
     if (!w.slots.has(name)) continue;
     const mesh = new THREE.Mesh(geometry(name), materials[name]);
+    disposables.push(mesh.geometry);
     mesh.name = name;
     // The paving is not mirrored: the river hides its reflection behind the kerb and the edge
     // face (pass e11 tidy: 0.003% of the window shot's pixels change, under the 1% rule).
@@ -307,7 +308,13 @@ export function createRiverside({ leafTight = 0, low = false, leafGrow = 1, keep
   if (want('river')) {
     const river = new THREE.PlaneGeometry(E.x1 - E.x0, E.z1 - E.z0, 1, 1).rotateX(-Math.PI / 2).translate((E.x0 + E.x1) / 2, S.water, (E.z0 + E.z1) / 2);
     river.setAttribute('color', new THREE.Float32BufferAttribute(new Array(river.attributes.position.count * 3).fill(0.5), 3)); // one part, for the ink pass
-    const riverMesh = new THREE.Mesh(river, mode === 'silhouette' ? new THREE.MeshBasicMaterial({ color: '#8a8a8a', fog: false }) : mode === 'clay' ? toon() : water.material);
+    let riverMaterial = water.material;
+    if (mode === 'silhouette') {
+      riverMaterial = new THREE.MeshBasicMaterial({ color: '#8a8a8a', fog: false });
+      disposables.push(riverMaterial);
+    } else if (mode === 'clay') riverMaterial = toon();
+    const riverMesh = new THREE.Mesh(river, riverMaterial);
+    disposables.push(river);
     riverMesh.name = 'water';
     group.add(riverMesh);
     const c = createContract('river');
@@ -332,7 +339,7 @@ export function createRiverside({ leafTight = 0, low = false, leafGrow = 1, keep
     sky.name = 'sky';
     sky.layers.set(NO_INK_LAYER);
     sky.layers.enable(MIRROR_LAYER);
-    disposables.push(skyMat);
+    disposables.push(skyMat, sky.geometry);
     group.add(sky);
     if (mode !== 'silhouette' && mode !== 'clay' && sun) {
       sunDisc = createSunDisc({ toSun: sun, sky: skyMat.color });
@@ -608,7 +615,6 @@ export function createRiverside({ leafTight = 0, low = false, leafGrow = 1, keep
     },
     dispose() {
       mirrorTrim.dispose();
-      group.traverse((o) => o.geometry?.dispose());
       for (const d of disposables) d.dispose();
       stylised?.dispose();
     },

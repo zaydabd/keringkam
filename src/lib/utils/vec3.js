@@ -11,4 +11,3 @@ export const norm = (a) => {
   return [a[0] / l, a[1] / l, a[2] / l];
 };
 export const lerp = (a, b, t) => a + (b - a) * t;
-export const lerp3 = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];

@@ -2,7 +2,6 @@
 // writing its triangles into the material slots.
 
 import { OUTSIDE_THEME } from '../../themes/index.js';
-import { cross } from '../../../../utils/vec3.js';
 import { ASSEMBLY } from './plan.js';
 import { P, offset, beam, band, annulus, foldedRoof, treeColumn, zigzag, loft, roofTipRadius } from './geometry.js';
 

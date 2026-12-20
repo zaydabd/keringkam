@@ -7,7 +7,6 @@ import { HOUSE } from '../../world/house.js';
 import { LAYOUTS, LAYERS, WALLS } from './layouts.js';
 import { plant as bougainvillea, createBushFoliage } from '../../../vegetation/plants/bougainvillea.js';
 import { mulberry32 } from '../../../../utils/rng.js';
-import { valueFbm } from '../../../../utils/noise.js';
 import { HEDGE, hedgeLumps, createHedgeFoliage } from '../../../vegetation/plants/bougainvilleaHedge.js';
 import { NO_INK_LAYER, CARD_MASK_LAYER } from '../../shared/layers.js';
 // The garden's tree: main's new Kuching tree in its rain-tree design (treeStudies.js rainRoadside).
@@ -45,14 +44,8 @@ export const GARDEN = {
   // not clumps floating on bare stems). Its outside is covered in clumps of leaf and bract cards
   // `spacing` apart, on rings from just above the bed to the top of the dome. Sizes are guesses.
   // `core`: a solid body of this share of the slot that only the AO sees (see bushCore).
-  // `pink`: the share of flowers in the mix (the user: "60 green 40 pink"); `round`: a box hedge's
-  // edge radius.
-  // `grow`: how far a box hedge's leaves grow out past its cut, in patches (noise `growScale` per
-  // metre) on longer swells (`swell`, over a few metres), and `sprig` the share of clumps that stick
-  // out further still, by up to `sprigOut` (the user: "allow for some growth making it a bit
-  // uneven", then "more uneven"). `bract`: a flower card's size as a share of a leaf card's (the
-  // user: "spread out the flowers more or make it smaller"). Guesses, tuned by eye.
-  bush: { spacing: 0.1, clump: 0.12, card: 0.2, bract: 0.6, cards: 14, core: 0.85, pink: 0.4, round: 0.14, grow: 0.2, swell: 0.1, growScale: 3, sprig: 0.12, sprigOut: 0.2 },
+  // `pink`: the share of flowers in the mix. `bract`: a flower card's size as a share of a leaf card's.
+  bush: { spacing: 0.1, clump: 0.12, card: 0.2, bract: 0.6, cards: 14, core: 0.85, pink: 0.4 },
   // The wind's branch data (scene/wind/) for the leaves on a bush or hedge, which have no branches
   // of their own: a bush's clumps swing with one of `canes` canes round it (from near its base, by
   // which way they face) and with their sprig (the clumps in one `sprig` m cell swing as one, about
@@ -171,68 +164,6 @@ function placedLumps(sl, seed) {
     const j = l.centre.clone().addScaledVector(l.normal, -W.lumpIn);
     l.wind = { limb: null, twig: [j.x, j.y, j.z, W.lumpIn + l.r] };
     if (!inHouse(l.centre)) out.push(l);
-  }
-  return out;
-}
-
-/**
- * The clumps covering a box hedge (shape 'box'): a grid over its front, back, ends and flat top,
- * pushed onto a box with rounded edges (radius `round`), so it reads trimmed, not sharp, then out
- * a little where it has grown since its last trim (`grow`, `sprig`).
- */
-function hedgeClumps(sl, seed) {
-  const rand = mulberry32(seed);
-  const B = GARDEN.bush;
-  const base = baseOf(sl);
-  const hw = sl.w / 2;
-  const hd = sl.d / 2;
-  const r = Math.min(B.round, hd, sl.h / 2);
-  const clear = B.clump + B.card * 0.75;
-  const out = [];
-  const p = new THREE.Vector3();
-  const q = new THREE.Vector3();
-  const add = (x, y, z) => {
-    // Onto the rounded box: the nearest point of the box shrunk by r, pushed out by r.
-    q.set(THREE.MathUtils.clamp(x, -hw + r, hw - r), THREE.MathUtils.clamp(y, r, sl.h - r), THREE.MathUtils.clamp(z, -hd + r, hd - r));
-    p.set(x, y, z).sub(q);
-    if (p.lengthSq() < 1e-8) return;
-    const normal = p.clone().normalize(); // the trimmed surface's normal: the hedge shades as one shape
-    // Growth past the cut: smooth patches, and a few sprigs further out.
-    const wx = x + sl.at[0];
-    const wz = z + sl.at[1];
-    const patch = THREE.MathUtils.smoothstep(valueFbm((wx + wz) * B.growScale, (y + base) * B.growScale, seed, 3), 0.3, 0.85);
-    const swell = valueFbm((wx + wz) * 0.45, 0.5, seed + 7, 2);
-    const sprig = rand() < B.sprig ? B.sprigOut * (0.3 + 0.7 * rand()) : 0;
-    p.setLength(r * (0.95 + 0.1 * rand()) + B.grow * patch + B.swell * swell + sprig).add(q);
-    p.x += sl.at[0];
-    p.y += base;
-    p.z += sl.at[1];
-    if (inHouse(p, clear)) return;
-    // No flowers on a stray sprig: they would float clear of the hedge.
-    out.push({ centre: p.clone(), normal, b: sprig ? 0 : bractAt((p.y - base) / sl.h) });
-  };
-  const jit = () => (rand() - 0.5) * B.spacing * 0.4;
-  const steps = (len) => Math.max(1, Math.round(len / B.spacing));
-  const nx = steps(sl.w);
-  const ny = steps(sl.h);
-  const nz = steps(sl.d);
-  const y0 = B.clump * 0.4;
-  for (let i = 0; i <= nx; i++) {
-    const x = -hw + (i / nx) * sl.w;
-    for (let j = 0; j <= ny; j++) {
-      const y = y0 + (j / ny) * (sl.h - y0);
-      add(x + jit(), y + jit(), -hd); // front and back
-      add(x + jit(), y + jit(), hd);
-    }
-    for (let k = 1; k < nz; k++) add(x + jit(), sl.h, -hd + (k / nz) * sl.d + jit()); // top
-  }
-  for (let k = 1; k < nz; k++) {
-    const z = -hd + (k / nz) * sl.d;
-    for (let j = 0; j <= ny; j++) {
-      const y = y0 + (j / ny) * (sl.h - y0);
-      add(-hw, y + jit(), z + jit()); // the two ends
-      add(hw, y + jit(), z + jit());
-    }
   }
   return out;
 }

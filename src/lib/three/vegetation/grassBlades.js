@@ -1,6 +1,4 @@
-// Grass blades for instanced grass: the blade and tuft shapes, the look the user picked on the test
-// patch (plants/grassPatch.js, removed 2026-12-18: the look is chosen), and the trees' cel shading carried over to the blades. The far
-// bank's fur (scene/riverside/fur.js) places them; the test patch shows them on their own.
+// Blades and cel shading for the instanced grass on the far bank (scene/riverside/fur.js).
 // Every number here is a design choice tuned by eye, not a measurement.
 
 import * as THREE from 'three';
@@ -10,8 +8,7 @@ import { RAIN_LEAVES } from './plants/treeStudies.js';
 
 
 export const GRASS_BLADE = {
-  blade: { width: 0.34, lean: 0.35 }, // tuftGeometry: per unit of footprint; lean outward per unit of height
-  root: 0.38, // vertex colour at a blade's root (times the tuft's green): the dark under-fur
+  root: 0.38, // vertex colour at a blade's root, multiplied by its instance colour
   // The look the user chose on the test patch (plants/grassPatch.js, variant C, 26 Nov
   // 2026): broad blades combed one way like brush marks, with light tips. Sizes in m at `spacing`
   // m between cells; the bank scales them with its own spacing. `comb`: how far a blade lies over;
@@ -42,32 +39,6 @@ export const GRASS_BLADE = {
     strengths: { soft: { proxyWeight: 0.6, tilt: 0.25 }, strong: { proxyWeight: 0.9, tilt: 0.5 } },
   },
 };
-
-/** One tuft in unit space: three blades round the origin, 1 m tall, leaning outward. */
-export function tuftGeometry() {
-  const B = GRASS_BLADE;
-  const pos = [], col = [], nor = [];
-  for (let b = 0; b < 3; b++) {
-    const a = (b / 3) * Math.PI * 2 + 0.4;
-    const out = [Math.cos(a), Math.sin(a)];
-    const side = [-out[1], out[0]];
-    const r = 0.22; // root off the centre
-    const root = [out[0] * r, out[1] * r];
-    const w = B.blade.width / 2;
-    pos.push(root[0] - side[0] * w, 0, root[1] - side[1] * w);
-    pos.push(root[0] + side[0] * w, 0, root[1] + side[1] * w);
-    pos.push(root[0] + out[0] * B.blade.lean, 1, root[1] + out[1] * B.blade.lean);
-    col.push(B.root, B.root, B.root, B.root, B.root, B.root, 1, 1, 1);
-    // Lit as ground cover: normals mostly up, so the fur shades like the lawn it replaces.
-    for (let k = 0; k < 3; k++) nor.push(out[0] * 0.3, 1, out[1] * 0.3);
-  }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-  g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
-  g.normalizeNormals();
-  return g;
-}
 
 /**
  * One blade in unit space: a tapered strip of `seg` sections, root at the origin, 1 m tall,

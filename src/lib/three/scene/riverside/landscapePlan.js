@@ -11,23 +11,6 @@ export const ROLE_COLOUR = {
   existing: '#7f8f76', existingFlower: '#c48aa8',
 };
 
-/**
- * The Assembly's base as seen from above: for each of 180 directions round its centre, the
- * furthest point of the building within 3 m of the ground (m). `building` is its SlotWriter, in
- * the building's own frame (index.js only moves it).
- */
-export function assemblyFootprint(building, bins = 180) {
-  const r = new Array(bins).fill(0);
-  for (const s of building.slots.values())
-    for (let i = 0; i < s.position.length; i += 3) {
-      if (s.position[i + 1] > 3) continue;
-      const x = s.position[i], z = s.position[i + 2];
-      const k = Math.floor(((Math.atan2(z, x) / (2 * Math.PI) + 1) % 1) * bins) % bins;
-      r[k] = Math.max(r[k], Math.hypot(x, z));
-    }
-  return r;
-}
-
 /** The placeholders as two instanced meshes (trunks, crowns), from `existing` tree entries and `plan`. */
 export function buildLayoutPlaceholders(existing, plan) {
   const items = [

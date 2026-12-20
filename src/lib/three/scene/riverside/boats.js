@@ -215,7 +215,7 @@ const PARTS = {
   hatch({ B, w, at, C }) {
     // a raised framed panel lying on each slope of the after roof (B3: white in a green frame; B1:
     // an orange-edged panel). Which slopes carry one is not visible in every photo: both do here.
-    const H = B.roof.hatch, R = B.roof;
+    const H = B.roof.hatch;
     const half = roofHalf(B, 0);
     const P = (x, u, lift) => [x, roofTop(B, x, u) + lift, u * half];
     const n = 4, f = 0.06;

@@ -52,13 +52,6 @@ export const WATERFRONT = {
   },
 };
 
-/** The near street (site.js SITE.near): a straight waterline along x, land towards the house. */
-export function nearStations() {
-  const N = SITE.near, out = [];
-  for (let x = N.x0; x <= N.x1 + 1e-9; x += N.step) out.push({ x, z: N.waterline, tx: 1, tz: 0, nx: 0, nz: 1, s: x - N.x0 });
-  return out;
-}
-
 /** The circles' offset in front of the lattice bars' plane (m): a named allowance, under 0.02 px from the window. */
 const ARC_LIFT = 0.002;
 
@@ -83,7 +76,7 @@ function arc(w, slot, c, u, v, r, a0, a1, width, segments, colour) {
 }
 
 /**
- * The railing along `stations` (from sampleLine or nearStations): posts every R.spacing metres of
+ * The railing along `stations`: posts every R.spacing metres of
  * the waterline, R.inset inland, standing at `kerbY(station)`; rails and (with `lattice`) the
  * panel between each pair (without it, plain posts and the top rail: the far bank).
  * `skip(station)` true leaves a gap (the far bank's river front and the bridge's pier). Posts and

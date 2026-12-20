@@ -35,10 +35,9 @@ function openings() {
 }
 
 /**
- * One wall of horizontal weatherboards. `along(a, y)` maps a position along the wall and a height
- * to the world; `ry` turns a board to lie along the wall; `tilt` is the lap's sign for that face.
+ * Cuts the rows of horizontal weatherboards around the openings and passes each piece to `place`.
  */
-function weatherboards(b, from, to, holes, job, place) {
+function weatherboards(from, to, holes, job, place) {
   const C = HOUSE.clad;
   let row = 0;
   for (let y = C.bottom; y < HOUSE.frieze - 0.01; y += C.board, row++) {
@@ -93,10 +92,10 @@ export function buildExterior(b) {
 
   // --- Walls: weatherboards, tilted so each board's foot stands proud of the one below ----------
   const lap = C.lap;
-  weatherboards(b, X0, X1, holes.back, 'house/clad/back', (a0, a1, y, h, r) => b.box('clad', a1 - a0, h, t, (a0 + a1) / 2, y, Z0 + t / 2 - 0.012, -lap, 0, 0, 0.12 + r * 0.04));
-  weatherboards(b, X0, X1, holes.front, 'house/clad/front', (a0, a1, y, h, r) => b.box('clad', a1 - a0, h, t, (a0 + a1) / 2, y, Z1 - t / 2 + 0.012, lap, 0, 0, 0.12 + r * 0.04));
-  weatherboards(b, Z0, Z1, holes.side, 'house/clad/right', (a0, a1, y, h, r) => b.box('clad', t, h, a1 - a0, X1 - t / 2 + 0.012, y, (a0 + a1) / 2, 0, 0, -lap, 0.12 + r * 0.04));
-  weatherboards(b, Z0, Z1, holes.left, 'house/clad/left', (a0, a1, y, h, r) => b.box('clad', t, h, a1 - a0, X0 + t / 2 - 0.012, y, (a0 + a1) / 2, 0, 0, lap, 0.12 + r * 0.04));
+  weatherboards(X0, X1, holes.back, 'house/clad/back', (a0, a1, y, h, r) => b.box('clad', a1 - a0, h, t, (a0 + a1) / 2, y, Z0 + t / 2 - 0.012, -lap, 0, 0, 0.12 + r * 0.04));
+  weatherboards(X0, X1, holes.front, 'house/clad/front', (a0, a1, y, h, r) => b.box('clad', a1 - a0, h, t, (a0 + a1) / 2, y, Z1 - t / 2 + 0.012, lap, 0, 0, 0.12 + r * 0.04));
+  weatherboards(Z0, Z1, holes.side, 'house/clad/right', (a0, a1, y, h, r) => b.box('clad', t, h, a1 - a0, X1 - t / 2 + 0.012, y, (a0 + a1) / 2, 0, 0, -lap, 0.12 + r * 0.04));
+  weatherboards(Z0, Z1, holes.left, 'house/clad/left', (a0, a1, y, h, r) => b.box('clad', t, h, a1 - a0, X0 + t / 2 - 0.012, y, (a0 + a1) / 2, 0, 0, lap, 0.12 + r * 0.04));
   // Behind the boards: a dark lining, in strips round the openings, so no gap shows daylight.
   liningStrips(b, holes, { X0, X1, Z0, Z1 });
 
@@ -109,7 +108,7 @@ export function buildExterior(b) {
   }
 
   // --- Window and door surrounds, outside: white architraves, sills, reveal linings -------------
-  const surround = (along, a0, a1, y0, y1, place) => {
+  const surround = (a0, a1, y0, y1, place) => {
     const w = a1 - a0;
     place(a0 - 0.05, (y0 + y1) / 2, 0.1, y1 - y0 + 0.1, 0.035); // jambs
     place(a1 + 0.05, (y0 + y1) / 2, 0.1, y1 - y0 + 0.1, 0.035);
@@ -118,17 +117,17 @@ export function buildExterior(b) {
     if (y0 > 0.05) place((a0 + a1) / 2, y0 - 0.03, w + 0.26, 0.06, 0.07); // sill
   };
   for (const [a0, a1, y0, y1] of holes.back) {
-    surround('x', a0, a1, Math.max(y0, 0), y1, (a, y, w, h, d) => b.box('trim', w, h, d, a, y, Z0 - d / 2 + 0.01, 0, 0, 0, 0.03));
+    surround(a0, a1, Math.max(y0, 0), y1, (a, y, w, h, d) => b.box('trim', w, h, d, a, y, Z0 - d / 2 + 0.01, 0, 0, 0, 0.03));
     reveal(b, 'x', a0, a1, y0, y1, z0 - 0.025, Z0);
   }
   for (const [a0, a1, y0, y1] of holes.side) {
-    surround('z', a0, a1, y0, y1, (a, y, w, h, d) => b.box('trim', d, h, w, X1 + d / 2 - 0.01, y, a, 0, 0, 0, 0.03));
+    surround(a0, a1, y0, y1, (a, y, w, h, d) => b.box('trim', d, h, w, X1 + d / 2 - 0.01, y, a, 0, 0, 0, 0.03));
     reveal(b, 'z', a0, a1, y0, y1, x1 + 0.025, X1);
   }
   // The door: a white surround, a planked leaf (closed), a step-sill.
   const D = HOUSE.door;
   const [da0, da1, , dy1] = holes.front[0];
-  surround('x', da0, da1, 0, dy1, (a, y, w, h, d) => b.box('trim', w, h, d, a, y, Z1 + d / 2 - 0.01, 0, 0, 0, 0.03));
+  surround(da0, da1, 0, dy1, (a, y, w, h, d) => b.box('trim', w, h, d, a, y, Z1 + d / 2 - 0.01, 0, 0, 0, 0.03));
   reveal(b, 'x', da0, da1, -0.01, dy1, z1 + 0.025, Z1);
   for (let k = 0, x = D.x - D.w / 2; k < 6; k++, x += D.w / 6) b.box('frame', D.w / 6 - 0.004, D.h, 0.04, x + D.w / 12, D.h / 2, z1 + 0.06, 0, 0, 0, 0.2);
   for (const y of [0.3, D.h / 2, D.h - 0.3]) b.box('frame', D.w - 0.06, 0.12, 0.025, D.x, y, z1 + 0.09, 0, 0, 0, 0.1); // ledges

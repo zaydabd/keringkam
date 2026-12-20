@@ -88,13 +88,8 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
   // The graphics settings (quality.js): the resolution, AO, shadows, anti-aliasing and texture
   // detail. setQuality changes them while the page runs.
   const Q = normalise(quality);
-  // Graphics: the far grass's settings (quality.js grassDetail and the grass sliders), redone
-  // only when one of them changed (it rewrites every blade: riverside/fur.js farFurGrass).
-  let grassKey = null;
+  // Graphics: a grass detail or density change rewrites every blade (riverside/fur.js).
   function applyGrass(q) {
-    const key = [q.grassDetail, q.grassDensity].join();
-    if (key === grassKey) return;
-    grassKey = key;
     const drawn = landscape.setGrass?.({ detail: q.grassDetail, density: q.grassDensity / 100 });
     if (debug && drawn) console.info('[grass]', JSON.stringify(drawn));
   }
@@ -160,8 +155,8 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
   renderer.toneMapping = THREE.NeutralToneMapping;
   renderer.info.autoReset = false; // count draw calls over all passes of a frame
   // The resolution (stage/resolution.js): the setting's pixels, stepped down while frames come
-  // slowly. Set before anything is made at it; sized on the first frame (onSize, once the camera
-  // rig and the post passes below exist).
+  // slowly. Choose the pixel ratio early, then size the passes before the first frame and when
+  // the canvas's CSS size or its graphics settings change.
   const resolution = own(createResolution({
     canvas, renderer, quality: Q, params,
     onSize(w, h, ratio) {
@@ -388,10 +383,9 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
   let readyCalled = false;
   function tick(now) {
     frame = requestAnimationFrame(tick);
-    resolution.resize();
     timer.update(now);
     renderer.info.reset();
-    const t0 = performance.now();
+    const t0 = perf || metrics.frame ? performance.now() : 0;
     perf?.begin();
     const dt = Math.min(timer.getDelta(), 0.1);
     for (const item of items) item.update(clockParam ?? timer.getElapsed(), dt); // the scene's items (house/, riverside/)
@@ -427,7 +421,7 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
       onReady?.();
     }
     if (readyCalled) {
-      metrics.frame({
+      metrics.frame?.({
         cpuMs: performance.now() - t0,
         frameMs: timer.getDelta() * 1000,
         camera,
@@ -474,6 +468,7 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
     perfLoad.compileMs = Math.round(performance.now() - built);
     if (debug) console.info('[shaders] built in', perfLoad.compileMs, 'ms', renderer.info.programs.length, 'programs');
     if (!LIVE_DEBUG) landscape.release?.({ renderer, scene, camera }); // kept while debugging (quality.js LIVE_DEBUG)
+    resolution.resize();
     frame = requestAnimationFrame(tick);
   });
 
@@ -510,6 +505,7 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
       // isLive) change here; any other is built in at load, so the panel reloads the page for it.
       const n = normalise(next);
       const changed = Object.keys(n).filter((k) => n[k] !== Q[k]);
+      if (!changed.length) return { reload: false };
       if (changed.some((k) => !isLive(k))) return { reload: true };
       // Baked clouds are made at load (post/takramClouds.js), with the times of day they offer.
       if (changed.includes('clouds') && (Q.clouds === 'baked' || n.clouds === 'baked')) return { reload: true };
@@ -527,20 +523,27 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
         }
         shadows.redraw();
       }
-      shadows.setMoving(Q.movingShadows === 'on');
-      post.applyQuality(); // outlines, AO, sun rays, glow, clouds
+      if (changed.includes('movingShadows')) shadows.setMoving(Q.movingShadows === 'on');
+      if (['outlines', 'ao', 'sunRays', 'glowSteps', 'clouds'].some((k) => changed.includes(k))) post.applyQuality();
       if (changed.includes('sunRays')) effects.refresh(); // the dust in the beams
       if (changed.includes('reflection')) landscape.setMirrorKept?.(Q.reflection === 'kept');
-      applyGrass(Q);
+      if (changed.includes('grassDetail') || changed.includes('grassDensity')) applyGrass(Q);
       // With LIVE_DEBUG: the trees, the ink on them and the reflection (quality.js debugLive).
       if (changed.some((k) => /^(outlines|inkDetail|keptTrees|bushDetail|treeFurthest|branchDetail|blobTrees|mirrorBranches)$/.test(k))) applyTrees(Q);
-      if (changed.some((k) => k.startsWith('reflect'))) landscape.setReflection?.({ trees: Q.reflectTrees / 100, grass: Q.reflectGrass / 100, detail: Q.reflectDetail / 100 });
+      if (['reflectTrees', 'reflectGrass', 'reflectDetail'].some((k) => changed.includes(k))) {
+        landscape.setReflection?.({ trees: Q.reflectTrees / 100, grass: Q.reflectGrass / 100, detail: Q.reflectDetail / 100 });
+      }
       return { reload: false };
     },
     destroy() {
+      if (destroyed) return;
       destroyed = true;
       cancelAnimationFrame(frame);
-      scene.traverse((o) => o.geometry?.dispose());
+      if (window.__interior?.scene === scene) delete window.__interior;
+      for (const root of scene.children) {
+        // Riverside disposes its own meshes, including its bridge and vegetation.
+        if (root !== landscape.group) root.traverse((o) => o.geometry?.dispose());
+      }
       for (const x of owned.reverse()) x.dispose();
     },
   };

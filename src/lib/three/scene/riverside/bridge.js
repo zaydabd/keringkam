@@ -602,8 +602,8 @@ export function createBridge({ place, water, bankY, material, flagMaterial = nul
       }
       splashMat?.dispose();
       lineMaterial.dispose();
-      lines.geometry.dispose();
-      for (const m of group.children) m.geometry.dispose();
+      const geometries = new Set([lines.geometry, ...group.children.map((m) => m.geometry)]);
+      for (const geometry of geometries) geometry.dispose();
     },
   };
 }

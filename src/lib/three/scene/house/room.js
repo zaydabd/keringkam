@@ -23,9 +23,9 @@ function boardRuns(from, to, edges, job) {
 
 /**
  * A wall of vertical boards along one axis. `openings` are [a0, a1, y0, y1] along that axis; boards
- * stop at their edges. `at(a, y, w, h)` returns the box centre and size for a board piece.
+ * stop at their edges. `at(a, y, w, h)` places a piece at that centre and size.
  */
-function boardWall(b, from, to, top, openings, job, at) {
+function boardWall(from, to, top, openings, job, at) {
   const edges = openings.flatMap((o) => [o[0], o[1]]);
   for (const [a0, a1] of boardRuns(from, to, edges, job)) {
     const mid = (a0 + a1) / 2;
@@ -52,13 +52,13 @@ export function buildRoom(b) {
   b.box('frame', x1 - x0, 0.02, z1 - z0, (x0 + x1) / 2, -0.045, (z0 + z1) / 2, 0, 0, 0, 0);
   // Back wall (the window wall), boards outside the room line so the inner face is at z0.
   const back = PLAN.backWindows.map((w) => [w.x0, w.x1, 0, W.y1]);
-  boardWall(b, x0, x1, top, back, 'room/walls/back', (a, y, w, h) => b.box('wall', w, h, 0.025, a, y, z0 - 0.0125, 0, 0, 0, THEME.wallTint));
+  boardWall(x0, x1, top, back, 'room/walls/back', (a, y, w, h) => b.box('wall', w, h, 0.025, a, y, z0 - 0.0125, 0, 0, 0, THEME.wallTint));
   // Right wall, with the window near the camera.
   const s = PLAN.sideWindow;
-  boardWall(b, z0, z1, top, [[s.z0, s.z1, s.y0, W.y1]], 'room/walls/side', (a, y, w, h) => b.box('wall', 0.025, h, w, x1 + 0.0125, y, a, 0, 0, 0, THEME.wallTint));
+  boardWall(z0, z1, top, [[s.z0, s.z1, s.y0, W.y1]], 'room/walls/side', (a, y, w, h) => b.box('wall', 0.025, h, w, x1 + 0.0125, y, a, 0, 0, 0, THEME.wallTint));
   // Left and front walls (out of shot: they close the room and cast shadows). Ceiling boards.
-  boardWall(b, z0, z1, top, [], 'room/walls/left', (a, y, w, h) => b.box('wall', 0.025, h, w, x0 - 0.0125, y, a, 0, 0, 0, THEME.wallTint));
-  boardWall(b, x0, x1, top, [], 'room/walls/front', (a, y, w, h) => b.box('wall', w, h, 0.025, a, y, z1 + 0.0125, 0, 0, 0, THEME.wallTint));
+  boardWall(z0, z1, top, [], 'room/walls/left', (a, y, w, h) => b.box('wall', 0.025, h, w, x0 - 0.0125, y, a, 0, 0, 0, THEME.wallTint));
+  boardWall(x0, x1, top, [], 'room/walls/front', (a, y, w, h) => b.box('wall', w, h, 0.025, a, y, z1 + 0.0125, 0, 0, 0, THEME.wallTint));
   for (const [a0, a1] of boardRuns(z0, z1, [], 'room/ceiling')) b.box('ceiling', x1 - x0, 0.02, a1 - a0 - 0.004, (x0 + x1) / 2, top + 0.01, (a0 + a1) / 2);
   for (let x = x0 + 0.6; x < x1; x += 1.2) b.box('ceiling', 0.1, 0.14, z1 - z0, x, top - 0.07, (z0 + z1) / 2);
 

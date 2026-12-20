@@ -56,6 +56,30 @@ export const CLOUDS_START = 0.6;
 const VERSION = 2;
 const STORE = 'keringkam.look';
 const KEYS = Object.keys(LOOK);
+const hourIn = (h) => Math.min(TIME_OF_DAY.to, Math.max(TIME_OF_DAY.from, h));
+
+/** Validates saved or imported Look settings without reading browser state. */
+export function normaliseLook(saved = {}) {
+  const look = Object.fromEntries(KEYS.map((k) => [k, typeof saved[k] === 'boolean' ? saved[k] : !LOOK[k].off]));
+  const read = (key, start, min = 0, max = 1) => Number.isFinite(saved[key])
+    ? Math.min(max, Math.max(min, saved[key]))
+    : start;
+  return Object.assign(look, {
+    windStrength: read('windStrength', WIND_START),
+    lean: read('lean', LEAN.start, LEAN.min, LEAN.max),
+    pickup: read('pickup', PICKUP_START),
+    curtains: read('curtains', CURTAINS.start, CURTAINS.min, CURTAINS.max),
+    leafBits: read('leafBits', LEAF_BITS_START),
+    rays: read('rays', SUN_RAYS_START),
+    curtainGlow: read('curtainGlow', CURTAIN_GLOW_START),
+    sunBounce: read('sunBounce', SUN_BOUNCE_START),
+    bloom: read('bloom', GLOW_START),
+    clouds: read('clouds', CLOUDS_START),
+    brightness: read('brightness', BRIGHTNESS.start, BRIGHTNESS.min, BRIGHTNESS.max),
+    cloudShade: read('cloudShade', CLOUD_SHADE_START),
+    hour: Number.isFinite(saved.hour) ? hourIn(saved.hour) : TIME_OF_DAY.start,
+  });
+}
 
 /**
  * The switches: all on but the sine (the wind slider sets the wind), as saved in this browser, and
@@ -65,41 +89,13 @@ const KEYS = Object.keys(LOOK);
  * win over the saved ones without saving.
  */
 export function loadLook() {
-  const look = Object.fromEntries(KEYS.map((k) => [k, !LOOK[k].off]));
-  look.windStrength = WIND_START;
-  look.lean = LEAN.start;
-  look.pickup = PICKUP_START;
-  look.curtains = CURTAINS.start;
-  look.leafBits = LEAF_BITS_START;
-  look.rays = SUN_RAYS_START;
-  look.curtainGlow = CURTAIN_GLOW_START;
-  look.sunBounce = SUN_BOUNCE_START;
-  look.bloom = GLOW_START;
-  look.clouds = CLOUDS_START;
-  look.brightness = BRIGHTNESS.start;
-  look.cloudShade = CLOUD_SHADE_START;
-  look.hour = TIME_OF_DAY.start;
-  const hourIn = (h) => Math.min(TIME_OF_DAY.to, Math.max(TIME_OF_DAY.from, h));
+  let saved = {};
   try {
-    const saved = JSON.parse(localStorage.getItem(STORE) ?? '{}');
-    for (const k of KEYS) if (typeof saved[k] === 'boolean') look[k] = saved[k];
-    if (typeof saved.windStrength === 'number') look.windStrength = Math.min(1, Math.max(0, saved.windStrength));
-    if (typeof saved.lean === 'number') look.lean = Math.min(LEAN.max, Math.max(LEAN.min, saved.lean));
-    if (typeof saved.pickup === 'number') look.pickup = Math.min(1, Math.max(0, saved.pickup));
-    if (typeof saved.leafBits === 'number') look.leafBits = Math.min(1, Math.max(0, saved.leafBits));
-    if (typeof saved.rays === 'number') look.rays = Math.min(1, Math.max(0, saved.rays));
-    if (typeof saved.curtainGlow === 'number') look.curtainGlow = Math.min(1, Math.max(0, saved.curtainGlow));
-    if (typeof saved.sunBounce === 'number') look.sunBounce = Math.min(1, Math.max(0, saved.sunBounce));
-    if (typeof saved.bloom === 'number') look.bloom = Math.min(1, Math.max(0, saved.bloom));
-    const current = saved.v === VERSION;
-    if (typeof saved.brightness === 'number') look.brightness = Math.min(BRIGHTNESS.max, Math.max(BRIGHTNESS.min, saved.brightness));
-    if (typeof saved.clouds === 'number') look.clouds = Math.min(1, Math.max(0, saved.clouds));
-    if (typeof saved.cloudShade === 'number') look.cloudShade = Math.min(1, Math.max(0, saved.cloudShade));
-    if (current && typeof saved.hour === 'number') look.hour = hourIn(saved.hour);
-    if (typeof saved.curtains === 'number') look.curtains = Math.min(CURTAINS.max, Math.max(CURTAINS.min, saved.curtains));
+    saved = JSON.parse(localStorage.getItem(STORE) ?? '{}') ?? {};
   } catch {
     // storage blocked or not there (tools under Node): the defaults
   }
+  const look = normaliseLook({ ...saved, hour: saved.v === VERSION ? saved.hour : undefined });
   const p = sceneOptions();
   if (p.get('mix') === 'off') look.mix = false;
   if (p.get('sway') === 'off') look.wind = false;

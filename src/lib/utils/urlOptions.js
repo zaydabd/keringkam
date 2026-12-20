@@ -31,8 +31,15 @@ export function hashOptions() {
 
 /** Loads the page again with one scene option set, or removed when `value` is null. */
 export function reloadWithOption(name, value) {
+  reloadWithOptions({ [name]: value });
+}
+
+/** Updates several scene options in one navigation. */
+export function reloadWithOptions(options) {
   const url = new URL(window.location.href);
-  if (value == null) url.searchParams.delete(name);
-  else url.searchParams.set(name, value);
+  for (const [name, value] of Object.entries(options)) {
+    if (value == null) url.searchParams.delete(name);
+    else url.searchParams.set(name, value);
+  }
   window.location.assign(url);
 }

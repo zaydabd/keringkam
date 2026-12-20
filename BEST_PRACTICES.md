@@ -14,9 +14,9 @@ Before you commit, check that:
 
 - [ ] There are no secrets (API keys, passwords) in the code or in `VITE_` variables.
 - [ ] three.js code lives in `src/lib/three/`, not inside components.
-- [ ] Every three.js object you created is disposed when its component is removed.
+- [ ] Each geometry, material, texture, and render target has an owner that disposes it when no longer needed.
 - [ ] Computed values use `$derived`, not `$effect`.
-- [ ] `npx sv check` passes.
+- [ ] `npm run check` passes.
 - [ ] No value or helper is copied into a second file: it is imported from the one place that owns it (section 6).
 - [ ] A number with a meaning has a name, not a bare literal (section 6).
 - [ ] `npm test` passes (tests/guards.test.mjs: seeds, garden layout, furniture, Assembly geometry; update a value there only when the change is meant).
@@ -112,7 +112,7 @@ src/
 1. **Keep three.js code out of components.** Put it in `src/lib/three/` as plain JS with two functions, `init(canvas)` and `destroy()`. The component only calls them.
 2. **Give each component one job,** and keep it small.
 3. **Name files clearly:** `PascalCase.svelte` for components (`SceneView.svelte`) and `camelCase.js` for modules (`createScene.js`).
-4. **Run `npx sv check` before committing.** (The command comes from https://svelte.dev/docs/svelte/getting-started)
+4. **Run `npm run check` before committing.** The pull-request workflow also runs the tests and the Pages build.
 
 ---
 

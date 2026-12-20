@@ -2,13 +2,14 @@
   import { onMount } from 'svelte';
   import { fade } from 'svelte/transition';
   import { createScene } from '../three/scene/index.js';
-  import { loadQuality, saveQuality, loadShowFps, saveShowFps, loadWalk, saveWalk, saveDebug, LIVE_DEBUG, normalise, BAKED_HOURS, bakedHour } from '../three/scene/settings/quality.js';
+  import { loadQuality, loadShowFps, saveShowFps, loadWalk, saveWalk, saveDebug, LIVE_DEBUG, BAKED_HOURS, bakedHour } from '../three/scene/settings/quality.js';
   import GraphicsPanel from './interior/GraphicsPanel.svelte';
   import ViewMenus from './interior/ViewMenus.svelte';
   import FabricPanel from './interior/FabricPanel.svelte';
   import { FABRIC_SHOWCASE } from '../showcase/index.js';
   import LookPanel from './interior/LookPanel.svelte';
-  import { LOOK, loadLook, saveLook } from '../three/scene/settings/look.js';
+  import { LOOK, loadLook } from '../three/scene/settings/look.js';
+  import { applySettings, settingsFromFile, SETTINGS_FILE } from '../three/scene/settings/profile.js';
   import { reloadWithOption } from '../utils/urlOptions.js';
 
   let canvas;
@@ -19,7 +20,8 @@
   let scene;
   // Graphics settings (quality.js), kept in this browser. Each change shows at once: the live ones
   // while the page runs, the rest by loading the page again (applyQuality).
-  let quality = $state(loadQuality());
+  const initialQuality = loadQuality();
+  let quality = $state(initialQuality);
   let settingsOpen = $state(false);
   let drawn = $state(null);
   // The frame-rate counter beside the Graphics button: a switch in the panel, kept in this browser.
@@ -40,7 +42,7 @@
   // The Look panel (scene/settings/look.js): the outside's colour mix, shadows, bounce and tones, kept in this
   // browser. The mix changes colours once, at load, so it reloads (dropping any ?mix= in the address).
   // Baked clouds (quality.js clouds): the time of day is one of a few, each baked into the sky.
-  const hours = quality.clouds === 'baked' ? BAKED_HOURS : null;
+  const hours = initialQuality.clouds === 'baked' ? BAKED_HOURS : null;
   const loaded = loadLook();
   if (hours) loaded.hour = bakedHour(loaded.hour);
   let look = $state(loaded);
@@ -49,30 +51,26 @@
   let menuOpen = $state(false);
   // Phones: the words about the room fold into an "About" button.
   let aboutOpen = $state(false);
+  function changeSettings(change) {
+    if (change.look) look = change.look;
+    if (change.quality) quality = change.quality;
+    applySettings(change, { scene, liveDebug: LIVE_DEBUG });
+  }
   function applyLook(next, key) {
-    look = next;
-    saveLook(next);
-    if (LOOK[key]?.reload) reloadWithOption('mix', null);
-    else scene?.setLook(next);
+    changeSettings({ look: next, reloadMix: LOOK[key]?.reload });
   }
   // A Graphics panel change. With the Debug switch on (quality.js LIVE_DEBUG) it is shown at once:
   // the scene changes the live settings itself, and for any other the page loads again with them.
   // Off, this is the panel's Save and reload: kept, and the page loads again with them.
   function applyQuality(next) {
-    quality = next;
-    saveQuality(next);
-    if (LIVE_DEBUG && scene && !scene.setQuality(next).reload) return;
-    // Without any ?quality= in the address: it picks a preset for the page load over the saved
-    // settings, so what was saved would not show (the user, 2026-12-16: "the slider doesnt work save and reload").
-    reloadWithOption('quality', null);
+    changeSettings({ quality: next });
   }
 
   // Export / Import (the Look panel's buttons): every Look and Graphics setting in one JSON file.
   // An imported file is read like the saved settings (look.js loadLook, quality.js normalise):
   // unknown or out-of-range values fall back to the defaults or the limits.
-  const FILE = { app: 'keringkam-settings', version: 1 };
   function exportSettings() {
-    const data = { ...FILE, look: $state.snapshot(look), graphics: $state.snapshot(quality), showFps, walk: walking };
+    const data = { ...SETTINGS_FILE, look: $state.snapshot(look), graphics: $state.snapshot(quality), showFps, walk: walking };
     const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
     const a = Object.assign(document.createElement('a'), { href: url, download: 'keringkam-settings.json' });
     a.click();
@@ -86,24 +84,14 @@
     } catch {
       data = null;
     }
-    if (data?.app !== FILE.app) {
+    const change = settingsFromFile(data, { look, quality });
+    if (!change) {
       alert('That file is not a Keringkam settings file.');
       return;
     }
     if (typeof data.showFps === 'boolean') toggleFps(data.showFps);
     if (typeof data.walk === 'boolean' && data.walk !== walking) toggleWalk();
-    const mix = look.mix;
-    if (data.look && typeof data.look === 'object') {
-      saveLook({ ...$state.snapshot(look), ...data.look }); // stored, then read back with loadLook's checks
-      look = loadLook();
-    }
-    if (data.graphics && typeof data.graphics === 'object') {
-      const next = normalise({ ...$state.snapshot(quality), ...data.graphics });
-      applyQuality(next);
-      return;
-    }
-    if (look.mix !== mix) reloadWithOption('mix', null);
-    else scene?.setLook($state.snapshot(look));
+    changeSettings(change);
   }
 
   onMount(() => {
