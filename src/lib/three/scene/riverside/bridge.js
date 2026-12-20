@@ -586,7 +586,7 @@ export function createBridge({ place, water, bankY, material, flagMaterial = nul
   return {
     mesh: group,
     ready,
-    /** The Graphics panel's Remove hidden trees: on, the triangles never seen from the house are left out of the view (bridgeSeen.js). Returns whether it changed. */
+    /** Always on (scene/index.js applyTrees; was the Graphics panel's Remove hidden trees): the triangles never seen from the house are left out of the view (bridgeSeen.js). Returns whether it changed. */
     setHidden(on) {
       if (on === hiddenOn) return false;
       hiddenOn = on;

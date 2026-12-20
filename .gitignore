@@ -9,3 +9,11 @@ public/basis/
 
 # Personal Claude Code settings (not shared)
 .claude/settings.local.json
+
+# Screenshots and test outputs live in ../keringkam-media, not git (the tidy-up, 2026-12-18).
+# The plans' own pictures stay.
+research/**/*.png
+!research/far-bank-plan/*.png
+!research/waterfront-plan/*.png
+.worktrees/
+!research/tree-view/*.png

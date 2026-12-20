@@ -1,9 +1,9 @@
-// The bridge triangles seen from inside the house; the rest are left out of the view when the
-// Graphics panel's Remove hidden trees is on (bridge.js setHidden; the user, 2026-12-14: "also get
+// The bridge triangles seen from inside the house; the rest are always left out of the view (bridge.js
+// setHidden; was the Graphics panel's Remove hidden trees; the user, 2026-12-14: "also get
 // rid of parts of the bridge i cant see"). The river still reflects the whole bridge.
 //
 // Measured 2026-12-14 (research/hidden-trees/bridge.mjs): a triangle-id pass over the scene's depth
-// from the 11 spots in the room (hiddenPlants.js), in tiles of about 0.01 degrees a pixel over the
+// from the 11 spots in the room (unseenPlants.js), in tiles of about 0.01 degrees a pixel over the
 // bridge (5x the window shot at 1080p) and in wide 90 degree views; a triangle counts as seen if
 // any pixel of any view shows it. Per mesh (bridge.js createBridge: the inked parts and the soft
 // ones): its triangle count, to check the model is the one measured, and the seen triangles as

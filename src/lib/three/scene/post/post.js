@@ -9,7 +9,7 @@ import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
 import { createOutline } from '../style/toon.js';
 import { PIGMENT_SHADER, FINISH_SHADER, createPigmentField } from './watercolour.js';
 import { createAO } from './ao.js';
-import { AO, OUTLINES } from '../settings/quality.js';
+import { AO, LIVE_DEBUG, OUTLINES } from '../settings/quality.js';
 import { EXPOSURE } from '../settings/exposure.js';
 import * as THREE from 'three';
 import { INK_MASK_LAYER, CARD_MASK_LAYER, SOFT_INK_LAYER } from '../shared/layers.js';
@@ -49,7 +49,11 @@ export function createPost(renderer, scene, camera, { theme, outsideGrade = null
   // The sun rays (sunRays.js): beams in the room's air, worked out from the scene's depth right
   // after it is drawn, added in after the watercolour's pigment. Not with the Sun rays setting off
   // (quality.js sunRays), in the clay theme, the stage or with ?off=rays.
-  const rays = sun && Q.sunRays !== 'off' && !clay && !stage && !off.has('rays') ? createSunRays(composer, camera, sun) : null;
+  // With LIVE_DEBUG (quality.js) they are made even when off, so the setting switches them live.
+  const sunRays = sun && (LIVE_DEBUG || Q.sunRays !== 'off') && !clay && !stage && !off.has('rays') ? createSunRays(composer, camera, sun) : null;
+  let raysAmount = 1; // the Look panel's Sun rays slider (effects/index.js)
+  const showRays = () => sunRays?.setAmount(Q.sunRays === 'off' ? 0 : raysAmount);
+  const rays = sunRays && { ...sunRays, setAmount: (a) => ((raysAmount = a), showRays()) };
   if (rays) composer.addPass(rays.march);
   // Takram's clouds and their rays (takramClouds.js), over the painted sky (`sky`, the dome). Not in
   // the clay theme, the stage, without the painted sky or with ?off=clouds. ?takramview=rays shows
@@ -104,8 +108,19 @@ export function createPost(renderer, scene, camera, { theme, outsideGrade = null
   if (rays) composer.addPass(rays.add);
   // Glow on the bright parts (bloom.js), in linear light before the tone map. Not in the clay
   // theme, the stage or ?off=bloom.
-  const bloom = clay || stage || off.has('bloom') ? null : createBloom({ step: Q.glowSteps === 'quarters' ? 4 : 2 });
-  if (bloom) composer.addPass(bloom.pass);
+  // With LIVE_DEBUG (quality.js) both glows are made and the Glow setting picks one, live.
+  const glowOf = (steps) => createBloom({ step: steps === 'quarters' ? 4 : 2 });
+  const blooms = clay || stage || off.has('bloom') ? null : LIVE_DEBUG ? { halves: glowOf('halves'), quarters: glowOf('quarters') } : { [Q.glowSteps]: glowOf(Q.glowSteps) };
+  for (const b of Object.values(blooms ?? {})) composer.addPass(b.pass);
+  let glowAmount = 1; // the Look panel's Glow slider (effects/index.js)
+  const showGlow = () => { for (const [k, b] of Object.entries(blooms ?? {})) b.setAmount(k === Q.glowSteps ? glowAmount : 0); };
+  const bloom = blooms && {
+    get pass() {
+      return blooms[Q.glowSteps] ? blooms[Q.glowSteps].pass : Object.values(blooms)[0].pass;
+    },
+    setAmount: (a) => ((glowAmount = a), showGlow()),
+    setExposure: (e) => Object.values(blooms).forEach((b) => b.setExposure(e)),
+  };
   // No grade over the screen for now (the user, 2026-12-03: "i dont want a blanket grade on the
   // entire screen"): tone map and encode only. ?grade=on brings back the room's grade and the
   // outside's own (themes/outside.js grade).
@@ -148,11 +163,16 @@ export function createPost(renderer, scene, camera, { theme, outsideGrade = null
     if (f) for (const k in f) outline.material.uniforms[k].value = inkBase[k] * f[k];
     for (const [u, v] of overrides) u.value = v;
     if (ao) ao.enabled = Q.ao !== 'off' || aoRes !== null;
+    showRays(); // Sun rays
+    showGlow(); // Glow
+    takram?.setMode(Q.clouds); // Clouds, between Every frame and Kept (Baked is made at load)
   }
   applyQuality();
 
   return {
     composer, outline, ao, inkPass, rays, bloom, takram,
+    /** Whether the Sun rays setting is on (the dust in the beams goes with them: effects/index.js). */
+    raysOn: () => Q.sunRays !== 'off',
     applyQuality,
     setPixelRatio: (ratio) => composer.setPixelRatio(ratio),
     /** Sizes every pass for a canvas of w x h CSS pixels at the renderer's pixel ratio. */
@@ -191,7 +211,7 @@ export function createPost(renderer, scene, camera, { theme, outsideGrade = null
     dispose() {
       ao?.dispose(); // GTAOPass's own targets and materials
       rays?.dispose();
-      bloom?.pass.dispose();
+      for (const b of Object.values(blooms ?? {})) b.pass.dispose();
       takram?.dispose();
       outline.dispose();
       for (const depth of inkDepths) depth.dispose();

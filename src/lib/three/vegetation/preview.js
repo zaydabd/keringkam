@@ -32,7 +32,7 @@ export const PLANTS = {
 // leaves: the leaf-clump factor, for plants that take one (kuchingTree); undefined → the plant's own.
 // variant: a named design variant, for plants that have them (kuchingTree, treeStudy).
 // themes: the scene's looks ({ interior, outside }), handed in by the page (VegetationPreview.svelte),
-// for plants that take their colours from them (grassPatch, bushRow).
+// for plants that take their colours from them.
 function build(def, seed, lod, leaves, variant, themes) {
   if (lod === 'auto' && def.switchAt) {
     return makeLOD(def.create({ seed, lod: 'near', leaves, variant, themes }), def.create({ seed, lod: 'far', variant, themes }), def.switchAt);

@@ -468,7 +468,7 @@ the time between frames, CPU time in the frame function, GPU time per pass
 (`EXT_disjoint_timer_query_webgl2`, where the browser has it), and draw calls and triangles per pass.
 The result shows in a panel on the page, in the console and in `window.__perf`.
 - On any device: open `/?perf#/interior` and read the panel when it appears (about 10 s).
-- Headless: `node research/tools/perf-run.cjs out.json --size=wide|phone --dpr=n [--gl=default]`.
+- Headless: `node scripts/measure/gpu-times.cjs out.json --size=wide|phone --dpr=n [--gl=default]`.
 
 **Warning: the numbers below come from SwiftShader, a software renderer on 4 CPU cores. They are not
 real GPU or phone timings.** Use them only to compare passes and shots with each other. Under

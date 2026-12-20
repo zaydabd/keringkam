@@ -132,7 +132,7 @@ const OUT = {
  * (TAKRAM_CLOUDS.baked). Returns { pass, clouds, setCover(k), cover(), dispose() }.
  */
 export function createTakramClouds(renderer, composer, camera, sun, view = null, mode = 'live', dome = null) {
-  const kept = mode === 'kept';
+  let kept = mode === 'kept'; // setMode
   const baked = mode === 'baked' && !!dome;
   const T = TAKRAM_CLOUDS;
   const toSun = sun.userData.toSun ?? sun.position.clone().sub(sun.target.position).normalize();
@@ -443,6 +443,13 @@ export function createTakramClouds(renderer, composer, camera, sun, view = null,
     pass,
     clouds,
     bake, // baked clouds: their cubes (for checks)
+    /** The Clouds setting, between 'live' and 'kept' (quality.js clouds); 'baked' is made at load. */
+    setMode(m) {
+      if (baked || m === 'baked' || kept === (m === 'kept')) return;
+      kept = m === 'kept';
+      settled = 0;
+      overMaterial.uniforms.fade.value = 1;
+    },
     /** The Clouds slider (0 clear .. 1). */
     setCover(k) {
       const c = THREE.MathUtils.clamp(k, 0, 1);

@@ -1,5 +1,5 @@
 // Grass blades for instanced grass: the blade and tuft shapes, the look the user picked on the test
-// patch (plants/grassPatch.js), and the trees' cel shading carried over to the blades. The far
+// patch (plants/grassPatch.js, removed 2026-12-18: the look is chosen), and the trees' cel shading carried over to the blades. The far
 // bank's fur (scene/riverside/fur.js) places them; the test patch shows them on their own.
 // Every number here is a design choice tuned by eye, not a measurement.
 

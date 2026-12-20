@@ -2,7 +2,7 @@
   import { onMount } from 'svelte';
   import { fade } from 'svelte/transition';
   import { createScene } from '../three/scene/index.js';
-  import { loadQuality, saveQuality, loadShowFps, saveShowFps, loadWalk, saveWalk, normalise, BAKED_HOURS, bakedHour } from '../three/scene/settings/quality.js';
+  import { loadQuality, saveQuality, loadShowFps, saveShowFps, loadWalk, saveWalk, saveDebug, LIVE_DEBUG, normalise, BAKED_HOURS, bakedHour } from '../three/scene/settings/quality.js';
   import GraphicsPanel from './interior/GraphicsPanel.svelte';
   import ViewMenus from './interior/ViewMenus.svelte';
   import FabricPanel from './interior/FabricPanel.svelte';
@@ -17,8 +17,8 @@
   // A fabric's view shows its panel (showcase/fabrics.js) in place of the view menus and the credit.
   const fabric = $derived(FABRIC_SHOWCASE.find((f) => f.shot === shot));
   let scene;
-  // Graphics settings (quality.js), kept in this browser. Texture detail is made at load, so
-  // changing it reloads the page; the rest apply at once.
+  // Graphics settings (quality.js), kept in this browser. Each change shows at once: the live ones
+  // while the page runs, the rest by loading the page again (applyQuality).
   let quality = $state(loadQuality());
   let settingsOpen = $state(false);
   let drawn = $state(null);
@@ -55,12 +55,13 @@
     if (LOOK[key]?.reload) reloadWithOption('mix', null);
     else scene?.setLook(next);
   }
-  // The Graphics panel's Save: the settings are kept and the page loads again with them (the user,
-  // 2026-12-15: "settings should only be on save then you apply then reload the page"): nothing is
-  // kept in memory to change them while it runs.
+  // A Graphics panel change. With the Debug switch on (quality.js LIVE_DEBUG) it is shown at once:
+  // the scene changes the live settings itself, and for any other the page loads again with them.
+  // Off, this is the panel's Save and reload: kept, and the page loads again with them.
   function applyQuality(next) {
     quality = next;
     saveQuality(next);
+    if (LIVE_DEBUG && scene && !scene.setQuality(next).reload) return;
     // Without any ?quality= in the address: it picks a preset for the page load over the saved
     // settings, so what was saved would not show (the user, 2026-12-16: "the slider doesnt work save and reload").
     reloadWithOption('quality', null);
@@ -148,7 +149,7 @@
 
   <LookPanel open={lookOpen} {look} {hours} onchange={applyLook} onexport={exportSettings} onimport={importSettings} />
 
-  <GraphicsPanel open={settingsOpen} {quality} {drawn} {showFps} onapply={applyQuality} ontogglefps={toggleFps} />
+  <GraphicsPanel open={settingsOpen} {quality} {drawn} {showFps} debug={LIVE_DEBUG} onapply={applyQuality} ontogglefps={toggleFps} ondebug={(on) => (saveDebug(on), reloadWithOption('live', null))} />
 
   {#if fabric}
     <FabricPanel {fabric} onshot={(name) => scene?.setShot(name)} onbox={(rect) => scene?.setFloatBox(rect)} />

@@ -40,12 +40,12 @@ import { buildFarFur, FAR_FUR } from './fur.js';
 import { createGrassBladeMaterial } from '../../vegetation/grassBlades.js';
 import { bladePatches, farBankProposal, farBankShoreRow, rainTreesAtStairs, SHORE_ROW, bareKapokToRainAndTrumpet } from './plants.js';
 import { BRIDGE, bridgePoint, bridgeClash, underBridge } from './bridgePlace.js';
+import { bankRow } from './bankRow.js';
 import { buildLayoutPlaceholders } from './landscapePlan.js';
 import { farBankPlanEntries, farBankPlanFlora, plannedOut } from './farBankPlan.js';
 import { buildFloraStylised } from '../../vegetation/stylised.js';
-import { isRemoved } from './removedPlants.js';
-import { zoneOf } from './treeZones.js';
-import { HIDDEN_PLANTS } from './hiddenPlants.js';
+import { isGone, HIDDEN_FROM_VIEW } from './unseenPlants.js';
+import { groupOf, isBlob, isCut } from './treeView.js';
 import { DESIGN_BY_SEED } from '../../vegetation/plants/kuchingTree.js';
 import { buildNearWaterfront } from './waterfront.js';
 import { planAssembly, compileAssembly } from './assembly.js';
@@ -93,7 +93,8 @@ const FAR_LEAVES = { from: 170, step: 0.25, max: 2 };
 // ink's lines fade out by 26 m (style/toon.js fade), with room for the eye moving round the room.
 const INK_CLEAR = 40;
 
-// `low`: the low presets' tree rules (quality.js treeGroups): the deleted plants, the detail groups, the leaf cards.
+// `low`: the lower details' leaf cards (tree.js LOW_CARDS; scene/index.js lowTrees). The plants never seen
+// from the house are always left out (unseenPlants.js).
 export function createRiverside({ leafTight = 0, low = false, leafGrow = 1, keepMirror = false, branchReach = Infinity, compactPlants = false, gradientMap, seed = 0, fog, haze = OUTSIDE_THEME.air.daylight, light = 1, key = 1, sun, mode, stage, flora = null, layout = null, grass = null }) {
   const group = new THREE.Group();
   const disposables = [];
@@ -126,35 +127,46 @@ export function createRiverside({ leafTight = 0, low = false, leafGrow = 1, keep
     const { place } = reports.farbank;
     const forecourt = forecourtFrame().xRange;
     floraEntries.push(...farBankProposal({ place, forecourt, rand: mulberry32(613 + seed), stepPlanting: flora === 'stylised' }));
-    // Each tree keeps the design its place in the list gave it (vegetation/stylised.js: seed 1 +
-    // index mod 5), pinned here so trees moved or left out below do not change the others.
-    floraEntries.forEach((e, i) => { if (e.kind === 'tree' && e.seed == null) e.seed = 1 + (i % 5); });
-    // A tree whose crown would reach into the bridge's far landing (the user saw some poking
-    // through its ramps) steps away from the nearest deck, BRIDGE_STEPS metres at a time, onto the
-    // ground there; one that finds no clear place is left out. SHORE_ROW.crown: the share of the
-    // crown kept clear.
-    const { groundAt } = reports.farbank;
-    const clash = (e, x, z) => bridgeClash([x, z], (e.width * SHORE_ROW.crown) / 2, e.height);
-    for (let i = floraEntries.length - 1; i >= 0; i--) {
-      const e = floraEntries[i];
-      const hit = e.kind === 'tree' && clash(e, e.at[0], e.at[2]);
-      if (!hit) continue;
-      const dx = e.at[0] - hit[0], dz = e.at[2] - hit[1], n = Math.hypot(dx, dz) || 1;
-      const step = BRIDGE_STEPS.map((d) => [e.at[0] + (dx / n) * d, e.at[2] + (dz / n) * d]).find(([x, z]) => !clash(e, x, z));
-      if (step) e.at = [step[0], groundAt(step[0], step[1]) - 0.05, step[1]];
-      else floraEntries.splice(i, 1);
-    }
-    // The shore tree row (plants.js), clear of the trees above, with two trees at the bridge's far
-    // ramp foot (the model's first end; BRIDGE.model.ends).
-    const avoid = floraEntries.filter((e) => e.kind === 'tree').map((e) => [e.at[0], e.at[2]]);
-    floraEntries.push(...farBankShoreRow({ place, forecourt, avoid, bridgeFoot: bridgePoint(BRIDGE.model.ends[0], S.bridge), underBridge }));
-    rainTreesAtStairs(floraEntries, { place, forecourt });
-    bareKapokToRainAndTrumpet(floraEntries, { place, forecourt, free: (e) => !clash(e, e.at[0], e.at[2]) });
-    // The far bank planting plan (farBankPlan.js, the user's OK 2026-12-03): the trees it takes out
-    // go, and its plants go in. Under ?layout=plan the plan is drawn as placeholders instead.
-    if (layout !== 'plan') {
-      for (let i = floraEntries.length - 1; i >= 0; i--) if (floraEntries[i].kind === 'tree' && plannedOut(floraEntries[i])) floraEntries.splice(i, 1);
-      floraEntries.push(...farBankPlanFlora(groundAt, { leaves: SHORE_ROW.leaves }));
+    if (layout !== 'plan' && flora === 'stylised') {
+      // Keep the beds from the seeded proposal and the bridge planting from the site plan.
+      // Only the three existing grove/apron trees east of the bridge stay in place.
+      const fixed = farBankPlanFlora(reports.farbank.groundAt, { leaves: SHORE_ROW.leaves })
+        .filter((e) => e.kind !== 'tree' || (e.at[0] > 0 && !isCut({ plant: { id: 'kuchingTree' }, at: e.at })));
+      for (let i = floraEntries.length - 1; i >= 0; i--) {
+        if (floraEntries[i].kind === 'tree') floraEntries.splice(i, 1);
+      }
+      floraEntries.push(...fixed, ...bankRow(reports.farbank));
+    } else {
+      // Each tree keeps the design its place in the list gave it (vegetation/stylised.js: seed 1 +
+      // index mod 5), pinned here so trees moved or left out below do not change the others.
+      floraEntries.forEach((e, i) => { if (e.kind === 'tree' && e.seed == null) e.seed = 1 + (i % 5); });
+      // A tree whose crown would reach into the bridge's far landing (the user saw some poking
+      // through its ramps) steps away from the nearest deck, BRIDGE_STEPS metres at a time, onto the
+      // ground there; one that finds no clear place is left out. SHORE_ROW.crown: the share of the
+      // crown kept clear.
+      const { groundAt } = reports.farbank;
+      const clash = (e, x, z) => bridgeClash([x, z], (e.width * SHORE_ROW.crown) / 2, e.height);
+      for (let i = floraEntries.length - 1; i >= 0; i--) {
+        const e = floraEntries[i];
+        const hit = e.kind === 'tree' && clash(e, e.at[0], e.at[2]);
+        if (!hit) continue;
+        const dx = e.at[0] - hit[0], dz = e.at[2] - hit[1], n = Math.hypot(dx, dz) || 1;
+        const step = BRIDGE_STEPS.map((d) => [e.at[0] + (dx / n) * d, e.at[2] + (dz / n) * d]).find(([x, z]) => !clash(e, x, z));
+        if (step) e.at = [step[0], groundAt(step[0], step[1]) - 0.05, step[1]];
+        else floraEntries.splice(i, 1);
+      }
+      // The shore tree row (plants.js), clear of the trees above, with two trees at the bridge's far
+      // ramp foot (the model's first end; BRIDGE.model.ends).
+      const avoid = floraEntries.filter((e) => e.kind === 'tree').map((e) => [e.at[0], e.at[2]]);
+      floraEntries.push(...farBankShoreRow({ place, forecourt, avoid, bridgeFoot: bridgePoint(BRIDGE.model.ends[0], S.bridge), underBridge }));
+      rainTreesAtStairs(floraEntries, { place, forecourt });
+      bareKapokToRainAndTrumpet(floraEntries, { place, forecourt, free: (e) => !clash(e, e.at[0], e.at[2]) });
+      // The far bank planting plan (farBankPlan.js, the user's OK 2026-12-03): the trees it takes out
+      // go, and its plants go in. Under ?layout=plan the plan is drawn as placeholders instead.
+      if (layout !== 'plan') {
+        for (let i = floraEntries.length - 1; i >= 0; i--) if (floraEntries[i].kind === 'tree' && plannedOut(floraEntries[i])) floraEntries.splice(i, 1);
+        floraEntries.push(...farBankPlanFlora(groundAt, { leaves: SHORE_ROW.leaves }));
+      }
     }
   }
   if (want('forecourt')) reports.forecourt = buildForecourt(w); // the Assembly's river front on the embankment (pass e7)
@@ -401,19 +413,24 @@ export function createRiverside({ leafTight = 0, low = false, leafGrow = 1, keep
     if (grow > 1) e.leaves = (e.leaves ?? 1) * grow;
   }
   const stylised = flora === 'stylised' ? buildFloraStylised(floraEntries, {
-    eye: WINDOW_EYE, layer: MIRROR_LAYER, chunk: FLORA_CHUNK, leafGrow, leafTight, low, removed: low ? isRemoved : null, compact: compactPlants, branchReach,
+    eye: WINDOW_EYE, layer: MIRROR_LAYER, chunk: FLORA_CHUNK, leafGrow, leafTight, low, removed: (c) => isGone(c) || isCut(c), compact: compactPlants, branchReach,
     // The pink trumpet trees are the full detailed tree at any distance, not the far blob crown (the
     // user, 2026-12-09: "putting the pink tree as normal trees ... dont reduce the detail"); the
     // river shows their lite copy, as for every near tree. Not the belt behind the house (never seen).
     // Their crowns like the rain trees' (treeStudies.js tabebuiaDense), so the pink holds far off.
+    // Blob or full by the user's line in the window view (treeView.js isBlob; the user, 2026-12-18:
+    // "everything ahead of the red line are blobs ... get rid of every other blobs"); the trees
+    // inside their circle left out (isCut).
+    far: (c) => (c.plant.id === 'kuchingTree' ? isBlob(c) : null),
     nearAlways: (c, seed) => c.plant.id === 'kuchingTree' && DESIGN_BY_SEED[(seed - 1) % DESIGN_BY_SEED.length] === 'tabebuia' && !/behind the house/.test(c.group) && { variant: 'tabebuiaDense' },
-    // The Graphics panel's tree detail (setTrees): detail by distance from the window; the trees
-    // by the stairs and our side's verge trees (the nearest) at their own slider, the bushes at
-    // theirs (the user, 2026-12-09). The far pink ones above go by distance with the rest (the user,
-    // 2026-12-10: "include them with the other trees in the sliders").
-    trees: { ids: ['kuchingTree'], bushes: ['oakBush'], from: [WINDOW_EYE[0], WINDOW_EYE[2]], keep: (c) => /by the stairs|near verge/.test(c.group), zone: low ? zoneOf : null },
-    // The plants never seen from inside the house (hiddenPlants.js), for the Graphics panel's Hidden trees.
-    hidden: HIDDEN_PLANTS,
+    // The Graphics panel's tree detail (setTrees): every tree and bush in a band by its place in the
+    // window view (treeView.js groupOf); the trees by the stairs and our side's verge trees with the
+    // hero. The far pink ones above are in the bands with the rest (the user, 2026-12-10: "include
+    // them with the other trees in the sliders").
+    trees: { ids: ['kuchingTree'], bushes: ['oakBush'], from: [WINDOW_EYE[0], WINDOW_EYE[2]], keep: (c) => /by the stairs|near verge/.test(c.group), group: (c) => groupOf(c, { kept: /by the stairs|near verge/.test(c.group) }) },
+    // The plants never seen from inside the house that leave the view (unseenPlants.js), for the
+    // scene's setHidden, always on.
+    hidden: HIDDEN_FROM_VIEW,
   }) : null;
   if (stylised) group.add(stylised.group);
   // ?flora=stylised: the far bank covered in grass like fur (fur.js), over its dark-green ground
@@ -480,6 +497,8 @@ export function createRiverside({ leafTight = 0, low = false, leafGrow = 1, keep
      * trees and bushes, `grass` the far bank's grass, each 0 (none) .. 1 (all); `detail` the share
      * of the reflection's triangles kept (style/mirrorTrim.js; the grass's blades too), 1 all.
      */
+    /** The River reflection setting: kept while still (true) or drawn every frame (water.js setKeep). */
+    setMirrorKept: (on) => water.setKeep(on),
     setReflection({ trees = 1, grass = 1, detail = 1 } = {}) {
       stylised?.setMirrorAmount(trees);
       furMirror?.userData.setAmount(grass * detail);
@@ -494,9 +513,8 @@ export function createRiverside({ leafTight = 0, low = false, leafGrow = 1, keep
       return setFurGrass?.(settings) ?? null;
     },
     /**
-     * The Kuching trees' falloff (the Graphics panel, quality.js): full up to `fullUpTo` m from the
-     * window, then a straight line down to `atFurthest` (-1..1) at the furthest; `kept` the stair,
-     * verge and pink trees, `bushes` the bushes (vegetation/stylised.js setTrees). Returns { triangles, rebuilt, models, ms }, or null without the plants.
+     * The trees' detail by group (the Graphics panel, quality.js): `zones` ({ hero, best, second,
+     * third, worst }, -1..1; treeView.js), `branches` the Branch detail (vegetation/stylised.js setTrees). Returns { triangles, rebuilt, models, ms }, or null without the plants.
      */
     /**
      * After the Graphics settings are applied at load: the plants' undrawn meshes go, the
@@ -518,8 +536,8 @@ export function createRiverside({ leafTight = 0, low = false, leafGrow = 1, keep
       return drawn;
     },
     /**
-     * The plants never seen from inside the house (hiddenPlants.js) and the bridge's unseen triangles
-     * (bridgeSeen.js) left out of the view or not (the Graphics panel's Remove hidden trees). Returns whether that changed.
+     * The plants never seen from inside the house (unseenPlants.js) and the bridge's unseen triangles
+     * (bridgeSeen.js) left out of the view or not (always out: scene/index.js applyTrees). Returns whether that changed.
      */
     setHidden(on) {
       const plants = stylised?.setHidden(on) ?? false;
