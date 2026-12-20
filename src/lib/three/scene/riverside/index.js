@@ -40,6 +40,7 @@ import { buildFarFur, FAR_FUR } from './fur.js';
 import { createGrassBladeMaterial } from '../../vegetation/grassBlades.js';
 import { bladePatches, farBankProposal, farBankShoreRow, rainTreesAtStairs, SHORE_ROW, bareKapokToRainAndTrumpet } from './plants.js';
 import { BRIDGE, bridgePoint, bridgeClash, underBridge } from './bridgePlace.js';
+import { bankRow } from './bankRow.js';
 import { buildLayoutPlaceholders } from './landscapePlan.js';
 import { farBankPlanEntries, farBankPlanFlora, plannedOut } from './farBankPlan.js';
 import { buildFloraStylised } from '../../vegetation/stylised.js';
@@ -123,35 +124,46 @@ export function createRiverside({ leafTight = 0, low = false, leafGrow = 1, keep
     const { place } = reports.farbank;
     const forecourt = forecourtFrame().xRange;
     floraEntries.push(...farBankProposal({ place, forecourt, rand: mulberry32(613 + seed), stepPlanting: flora === 'stylised' }));
-    // Each tree keeps the design its place in the list gave it (vegetation/stylised.js: seed 1 +
-    // index mod 5), pinned here so trees moved or left out below do not change the others.
-    floraEntries.forEach((e, i) => { if (e.kind === 'tree' && e.seed == null) e.seed = 1 + (i % 5); });
-    // A tree whose crown would reach into the bridge's far landing (the user saw some poking
-    // through its ramps) steps away from the nearest deck, BRIDGE_STEPS metres at a time, onto the
-    // ground there; one that finds no clear place is left out. SHORE_ROW.crown: the share of the
-    // crown kept clear.
-    const { groundAt } = reports.farbank;
-    const clash = (e, x, z) => bridgeClash([x, z], (e.width * SHORE_ROW.crown) / 2, e.height);
-    for (let i = floraEntries.length - 1; i >= 0; i--) {
-      const e = floraEntries[i];
-      const hit = e.kind === 'tree' && clash(e, e.at[0], e.at[2]);
-      if (!hit) continue;
-      const dx = e.at[0] - hit[0], dz = e.at[2] - hit[1], n = Math.hypot(dx, dz) || 1;
-      const step = BRIDGE_STEPS.map((d) => [e.at[0] + (dx / n) * d, e.at[2] + (dz / n) * d]).find(([x, z]) => !clash(e, x, z));
-      if (step) e.at = [step[0], groundAt(step[0], step[1]) - 0.05, step[1]];
-      else floraEntries.splice(i, 1);
-    }
-    // The shore tree row (plants.js), clear of the trees above, with two trees at the bridge's far
-    // ramp foot (the model's first end; BRIDGE.model.ends).
-    const avoid = floraEntries.filter((e) => e.kind === 'tree').map((e) => [e.at[0], e.at[2]]);
-    floraEntries.push(...farBankShoreRow({ place, forecourt, avoid, bridgeFoot: bridgePoint(BRIDGE.model.ends[0], S.bridge), underBridge }));
-    rainTreesAtStairs(floraEntries, { place, forecourt });
-    bareKapokToRainAndTrumpet(floraEntries, { place, forecourt, free: (e) => !clash(e, e.at[0], e.at[2]) });
-    // The far bank planting plan (farBankPlan.js, the user's OK 2026-12-03): the trees it takes out
-    // go, and its plants go in. Under ?layout=plan the plan is drawn as placeholders instead.
-    if (layout !== 'plan') {
-      for (let i = floraEntries.length - 1; i >= 0; i--) if (floraEntries[i].kind === 'tree' && plannedOut(floraEntries[i])) floraEntries.splice(i, 1);
-      floraEntries.push(...farBankPlanFlora(groundAt, { leaves: SHORE_ROW.leaves }));
+    if (layout !== 'plan' && flora === 'stylised') {
+      // Keep the beds from the seeded proposal and the bridge planting from the site plan.
+      // Only the three existing grove/apron trees east of the bridge stay in place.
+      const fixed = farBankPlanFlora(reports.farbank.groundAt, { leaves: SHORE_ROW.leaves })
+        .filter((e) => e.kind !== 'tree' || (e.at[0] > 0 && !isCut({ plant: { id: 'kuchingTree' }, at: e.at })));
+      for (let i = floraEntries.length - 1; i >= 0; i--) {
+        if (floraEntries[i].kind === 'tree') floraEntries.splice(i, 1);
+      }
+      floraEntries.push(...fixed, ...bankRow(reports.farbank));
+    } else {
+      // Each tree keeps the design its place in the list gave it (vegetation/stylised.js: seed 1 +
+      // index mod 5), pinned here so trees moved or left out below do not change the others.
+      floraEntries.forEach((e, i) => { if (e.kind === 'tree' && e.seed == null) e.seed = 1 + (i % 5); });
+      // A tree whose crown would reach into the bridge's far landing (the user saw some poking
+      // through its ramps) steps away from the nearest deck, BRIDGE_STEPS metres at a time, onto the
+      // ground there; one that finds no clear place is left out. SHORE_ROW.crown: the share of the
+      // crown kept clear.
+      const { groundAt } = reports.farbank;
+      const clash = (e, x, z) => bridgeClash([x, z], (e.width * SHORE_ROW.crown) / 2, e.height);
+      for (let i = floraEntries.length - 1; i >= 0; i--) {
+        const e = floraEntries[i];
+        const hit = e.kind === 'tree' && clash(e, e.at[0], e.at[2]);
+        if (!hit) continue;
+        const dx = e.at[0] - hit[0], dz = e.at[2] - hit[1], n = Math.hypot(dx, dz) || 1;
+        const step = BRIDGE_STEPS.map((d) => [e.at[0] + (dx / n) * d, e.at[2] + (dz / n) * d]).find(([x, z]) => !clash(e, x, z));
+        if (step) e.at = [step[0], groundAt(step[0], step[1]) - 0.05, step[1]];
+        else floraEntries.splice(i, 1);
+      }
+      // The shore tree row (plants.js), clear of the trees above, with two trees at the bridge's far
+      // ramp foot (the model's first end; BRIDGE.model.ends).
+      const avoid = floraEntries.filter((e) => e.kind === 'tree').map((e) => [e.at[0], e.at[2]]);
+      floraEntries.push(...farBankShoreRow({ place, forecourt, avoid, bridgeFoot: bridgePoint(BRIDGE.model.ends[0], S.bridge), underBridge }));
+      rainTreesAtStairs(floraEntries, { place, forecourt });
+      bareKapokToRainAndTrumpet(floraEntries, { place, forecourt, free: (e) => !clash(e, e.at[0], e.at[2]) });
+      // The far bank planting plan (farBankPlan.js, the user's OK 2026-12-03): the trees it takes out
+      // go, and its plants go in. Under ?layout=plan the plan is drawn as placeholders instead.
+      if (layout !== 'plan') {
+        for (let i = floraEntries.length - 1; i >= 0; i--) if (floraEntries[i].kind === 'tree' && plannedOut(floraEntries[i])) floraEntries.splice(i, 1);
+        floraEntries.push(...farBankPlanFlora(groundAt, { leaves: SHORE_ROW.leaves }));
+      }
     }
   }
   if (want('forecourt')) reports.forecourt = buildForecourt(w); // the Assembly's river front on the embankment (pass e7)
