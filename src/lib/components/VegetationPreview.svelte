@@ -30,7 +30,8 @@
       elevation: num('el', 4),
       onStats: (s) => (stats = s),
     });
-    if (params.has('d')) view.setView(num('az', 0), num('el', 4), num('d', 2.6), params.has('ty') ? num('ty', 0) : undefined);
+    if (params.has('d'))
+      view.setView(num('az', 0), num('el', 4), num('d', 2.6), params.has('ty') ? num('ty', 0) : undefined);
     return () => view.destroy();
   });
 

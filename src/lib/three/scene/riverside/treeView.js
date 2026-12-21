@@ -25,9 +25,27 @@ export function viewOf(at) {
 // The user's red line, read off their drawing on the graph (pixels to degrees and metres; their
 // hand, so about ±3 m): [side, depth] from left to right. Behind it (deeper), blobs.
 export const BLOB_LINE = [
-  [-33.3, 320], [-29.8, 299], [-26.1, 280], [-21.4, 265], [-19.9, 259], [-16.8, 240], [-14.3, 229],
-  [-11.8, 219], [-7.4, 206], [-3.7, 199], [-1.2, 195], [2.5, 185], [6.2, 176], [9.9, 159], [13.7, 144],
-  [16.1, 131], [19.2, 112], [22.3, 102], [26.1, 93], [29.2, 83], [32.6, 70],
+  [-33.3, 320],
+  [-29.8, 299],
+  [-26.1, 280],
+  [-21.4, 265],
+  [-19.9, 259],
+  [-16.8, 240],
+  [-14.3, 229],
+  [-11.8, 219],
+  [-7.4, 206],
+  [-3.7, 199],
+  [-1.2, 195],
+  [2.5, 185],
+  [6.2, 176],
+  [9.9, 159],
+  [13.7, 144],
+  [16.1, 131],
+  [19.2, 112],
+  [22.3, 102],
+  [26.1, 93],
+  [29.2, 83],
+  [32.6, 70],
 ];
 /** The line's depth at `side` degrees (flat past its ends). */
 export function lineDepth(side) {
@@ -47,8 +65,14 @@ export const CUT = { side: 15.5, depth: 291, rSide: 5.9, rDepth: 30 };
 // The detail bands round the middle of the view (a design choice, the graph's rings): a copy's
 // distance from the nearest middle point, in units of the far bank's depth (70 to 350 m) and the
 // view's half width (31°). Under 0.35 the best band, then second, third; the rest the worst.
-const NEAREST = 70, DEEP = 280, HALF_VIEW = 31;
-export const BANDS = [[0.35, 'best'], [0.5, 'second'], [0.8, 'third']];
+const NEAREST = 70,
+  DEEP = 280,
+  HALF_VIEW = 31;
+export const BANDS = [
+  [0.35, 'best'],
+  [0.5, 'second'],
+  [0.8, 'third'],
+];
 const score = ({ depth, side }) => Math.hypot(Math.max(0, depth - NEAREST) / DEEP, side / HALF_VIEW);
 
 /** In front of the window (not behind the house: those keep their old rules). */

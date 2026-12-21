@@ -13,7 +13,17 @@ export const ASSEMBLY = {
   brim: { tip: 70, valley: 53, inner: 27, top: 32.6, lip: 0.8 }, // slab from arcade.top to top, a lip on its edge
   pyramid: { radius: 42.5, base: 24, apex: 41.5 }, // square, edges along and across the radius
   // the bowl under the roof: its outline at the fold tips, (radius, height), bottom to top
-  bowl: { profile: [[29.5, 32.6], [29.5, 34.5], [33.6, 37.8], [37.9, 41.2], [42.3, 45.6], [46, 50]], valleyRatio: [0.95, 0.87] },
+  bowl: {
+    profile: [
+      [29.5, 32.6],
+      [29.5, 34.5],
+      [33.6, 37.8],
+      [37.9, 41.2],
+      [42.3, 45.6],
+      [46, 50],
+    ],
+    valleyRatio: [0.95, 0.87],
+  },
   // gold struts over the dark bowl, carrying the eave (pass e15c, after the photos: two crossing
   // struts per roof fold, an X lattice, and a rib up each fold's tip). ESTIMATES from the photos:
   // width and depth (m), how far they stand out from the bowl (m), straight pieces per strut.
@@ -34,7 +44,14 @@ export const ASSEMBLY = {
     fascia: 3.5, // its height
     rings: 16,
   },
-  neck: { top: 96.8, r1: 5.0, bands: [[89.5, 0.4], [96.3, 0.4]] }, // gold, ribbed; light bands
+  neck: {
+    top: 96.8,
+    r1: 5.0,
+    bands: [
+      [89.5, 0.4],
+      [96.3, 0.4],
+    ],
+  }, // gold, ribbed; light bands
   cone: { top: 109, r0: 4.4, r1: 0.7, ribs: 16 }, // dark, ribbed
   needle: { r: 0.5 },
   kiosk: { folds: 8, rValley: 3.4, rTip: 4.4, eave: 3.4, top: 6.2, spire: 7.4, legs: 2.6 },
@@ -63,8 +80,21 @@ export function planAssembly(settings = ASSEMBLY) {
   for (let i = 0; i < s.arcade.columns; i++) add('tree-column', 'arcade', { index: i });
   for (let i = 0; i < s.points; i++) add('pyramid', 'brim', { index: i });
   s.kiosks.row.forEach((x, i) => add('kiosk', 'podium', { index: i, x, z: s.kiosks.rowZ, scale: 1 }));
-  s.kiosks.sides.forEach((x, i) => add('kiosk', 'podium', { index: s.kiosks.row.length + i, x, z: s.kiosks.sideZ, scale: s.kiosks.sideScale }));
-  for (const [module, tier] of [['podium', 'podium'], ['terrace', 'podium'], ['infill', 'arcade'], ['brim', 'brim'], ['bowl', 'bowl'], ['payung', 'roof'], ['neck', 'neck'], ['cone', 'cone'], ['needle', 'needle']]) add(module, tier);
+  s.kiosks.sides.forEach((x, i) =>
+    add('kiosk', 'podium', { index: s.kiosks.row.length + i, x, z: s.kiosks.sideZ, scale: s.kiosks.sideScale }),
+  );
+  for (const [module, tier] of [
+    ['podium', 'podium'],
+    ['terrace', 'podium'],
+    ['infill', 'arcade'],
+    ['brim', 'brim'],
+    ['bowl', 'bowl'],
+    ['payung', 'roof'],
+    ['neck', 'neck'],
+    ['cone', 'cone'],
+    ['needle', 'needle'],
+  ])
+    add(module, tier);
   // Each surface region has one owner.
   const seen = new Set();
   const duplicates = [];

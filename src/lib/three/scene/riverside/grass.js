@@ -6,4 +6,6 @@ import { rgb } from '../world/site.js';
 import { OUTSIDE_THEME } from '../themes/index.js';
 
 // The bank's ground as grass: the worn path grassed over too (the whole bank covered).
-export const FAR_GRASS_GROUND = Object.fromEntries(Object.entries(OUTSIDE_THEME.fur.ground).map(([k, hex]) => [k, rgb(hex)]));
+export const FAR_GRASS_GROUND = Object.fromEntries(
+  Object.entries(OUTSIDE_THEME.fur.ground).map(([k, hex]) => [k, rgb(hex)]),
+);

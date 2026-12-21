@@ -46,7 +46,15 @@ export const BLEND = {
     boxDark: 0.9, // a bench's or hedge's
     // The height a plant's leaves fill, as shares of its height [bottom, top]: a tree's shadow is its
     // crown's, a bush's starts at the ground. By plant (vegetation/stylised.js ids; mound: a garden bush).
-    crown: { kuchingTree: [0.38, 1], pedada: [0.3, 1], nipah: [0.05, 0.95], oakBush: [0, 1], bougainvillea: [0, 1], mound: [0, 1], other: [0.25, 1] },
+    crown: {
+      kuchingTree: [0.38, 1],
+      pedada: [0.3, 1],
+      nipah: [0.05, 0.95],
+      oakBush: [0, 1],
+      bougainvillea: [0, 1],
+      mound: [0, 1],
+      other: [0.25, 1],
+    },
     trunk: { radius: 0.035, dark: 0.7 }, // a tree's trunk shadow: radius as a share of its height, darkness
     contact: { radius: 0.32, dark: 0.95 }, // the dark spot at a tree's foot, m
     railing: { dark: 1, soft: 0.01 }, // the railing's traced shadow: darkness (solid iron), and its edge's blur per m of the sun's ray (the sun's disc: about 0.009)
@@ -73,7 +81,8 @@ export const BLEND = {
 function ellipse(cx, cz, dx, dz, along, across, dark, soft) {
   const r = Math.max(along, across);
   return {
-    cx, cz,
+    cx,
+    cz,
     box: [cx - r, cz - r, cx + r, cz + r],
     paint: ellipsePaint(cx, cz, dx, dz, along, across, dark, soft),
   };
@@ -84,11 +93,21 @@ function ellipse(cx, cz, dx, dz, along, across, dark, soft) {
  * ([x, z], m): a bench's or a hedge's shadow. `edge`: the soft edge, m.
  */
 function swept(cx, cz, hx, hz, o0, o1, dark, edge) {
-  const steps = Math.min(32, 2 + Math.ceil(Math.hypot(o1[0] - o0[0], o1[1] - o0[1]) / Math.max(0.05, Math.min(hx, hz))));
-  const xs = [cx + o0[0], cx + o1[0]], zs = [cz + o0[1], cz + o1[1]];
+  const steps = Math.min(
+    32,
+    2 + Math.ceil(Math.hypot(o1[0] - o0[0], o1[1] - o0[1]) / Math.max(0.05, Math.min(hx, hz))),
+  );
+  const xs = [cx + o0[0], cx + o1[0]],
+    zs = [cz + o0[1], cz + o1[1]];
   return {
-    cx: (xs[0] + xs[1]) / 2, cz: (zs[0] + zs[1]) / 2,
-    box: [Math.min(...xs) - hx - edge, Math.min(...zs) - hz - edge, Math.max(...xs) + hx + edge, Math.max(...zs) + hz + edge],
+    cx: (xs[0] + xs[1]) / 2,
+    cz: (zs[0] + zs[1]) / 2,
+    box: [
+      Math.min(...xs) - hx - edge,
+      Math.min(...zs) - hz - edge,
+      Math.max(...xs) + hx + edge,
+      Math.max(...zs) + hz + edge,
+    ],
     paint: sweptPaint(cx, cz, hx, hz, o0, o1, dark, edge, steps),
   };
 }
@@ -98,10 +117,13 @@ function swept(cx, cz, hx, hz, o0, o1, dark, edge) {
  * over `width` m, as the traced edges (edgesShadow) but painted.
  */
 function band(a, b, side, width, dark) {
-  const len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, u = [(b[0] - a[0]) / len, (b[1] - a[1]) / len];
-  const xs = [a[0], b[0], a[0] + side[0] * width, b[0] + side[0] * width], zs = [a[1], b[1], a[1] + side[1] * width, b[1] + side[1] * width];
+  const len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1,
+    u = [(b[0] - a[0]) / len, (b[1] - a[1]) / len];
+  const xs = [a[0], b[0], a[0] + side[0] * width, b[0] + side[0] * width],
+    zs = [a[1], b[1], a[1] + side[1] * width, b[1] + side[1] * width];
   return {
-    cx: (a[0] + b[0]) / 2, cz: (a[1] + b[1]) / 2,
+    cx: (a[0] + b[0]) / 2,
+    cz: (a[1] + b[1]) / 2,
     box: [Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs)],
     paint: bandPaint(a, u, side, len, width, dark),
   };
@@ -121,7 +143,8 @@ export function shadowShapes(casters, toSun) {
   const off = [-L.x / L.y, -L.z / L.y]; // m along the ground per m of height
   const len = Math.hypot(off[0], off[1]);
   const dir = len > 1e-6 ? [off[0] / len, off[1] / len] : [1, 0];
-  const sinEl = L.y, cosEl = Math.sqrt(Math.max(0, 1 - L.y * L.y));
+  const sinEl = L.y,
+    cosEl = Math.sqrt(Math.max(0, 1 - L.y * L.y));
   const shapes = [];
   for (const c of casters) {
     if (c.kind === 'band') {
@@ -133,12 +156,17 @@ export function shadowShapes(casters, toSun) {
     if (c.hidden) continue; // not drawn now (the Graphics panel's Blob trees: vegetation/stylised.js setBlobs)
     const [x, , z] = c.at;
     if (c.kind === 'box') {
-      shapes.push(swept(x, z, c.hx, c.hz, [off[0] * c.h0, off[1] * c.h0], [off[0] * c.h1, off[1] * c.h1], S.boxDark, S.edge));
+      shapes.push(
+        swept(x, z, c.hx, c.hz, [off[0] * c.h0, off[1] * c.h0], [off[0] * c.h1, off[1] * c.h1], S.boxDark, S.edge),
+      );
       continue;
     }
     const [b0, b1] = S.crown[c.id] ?? S.crown.other;
-    const bottom = b0 * c.height, top = b1 * c.height;
-    const hc = (bottom + top) / 2, rv = (top - bottom) / 2, r = c.radius;
+    const bottom = b0 * c.height,
+      top = b1 * c.height;
+    const hc = (bottom + top) / 2,
+      rv = (top - bottom) / 2,
+      r = c.radius;
     // An upright ellipsoid's shadow on flat ground: as wide as the crown, longer along the sun's way.
     const along = Math.hypot(r * sinEl, rv * cosEl) / Math.max(sinEl, 0.05);
     shapes.push(ellipse(x + off[0] * hc, z + off[1] * hc, dir[0], dir[1], along, r, S.crownDark, S.soft));
@@ -185,7 +213,8 @@ const f = (v) => (Number.isInteger(v) ? v.toFixed(1) : String(+v.toFixed(5)));
  */
 function railingShadow(r) {
   if (!r) return null;
-  const R = r.R, S = BLEND.shadows.railing;
+  const R = r.R,
+    S = BLEND.shadows.railing;
   const uniforms = {
     blendRailRay: { value: new THREE.Vector4() }, // kx, ky (per m inland: along the railing, up it), reach (m inland; 0: none), blur per m
     blendRailBox: { value: new THREE.Vector4() }, // half widths seen along the ray: post, foot, cap, knob
@@ -198,17 +227,32 @@ function railingShadow(r) {
       U.blendRailRay.value.set(0, -1, 0, 0);
       return;
     }
-    const kx = L.x / L.z, ky = L.y / L.z;
+    const kx = L.x / L.z,
+      ky = L.y / L.z;
     const wide = (half, depthHalf, k) => half + depthHalf * Math.abs(k); // a box's half size seen along the ray
     const top = R.height + R.cap[1] + R.knob;
     const reach = (top + wide(R.knob / 2, R.knob / 2, ky) + 0.1) / Math.abs(ky);
     const span = (y, half, k) => [y - wide(half, half, k), y + wide(half, half, k)];
     U.blendRailRay.value.set(kx, ky, reach, S.soft / Math.abs(L.z));
-    U.blendRailBox.value.set(wide(R.post / 2, R.post / 2, kx), wide(R.foot[0] / 2, R.foot[0] / 2, kx), wide(R.cap[0] / 2, R.cap[0] / 2, kx), wide(R.knob / 2, R.knob / 2, kx));
-    U.blendRailRails.value.set(...span(R.height - R.topRail / 2, R.topRail / 2, ky), ...span(R.bottomRail[0], R.bottomRail[1] / 2, ky));
-    U.blendRailCaps.value.set(...span(R.height + R.cap[1] / 2, R.cap[1] / 2, ky), ...span(R.height + R.cap[1] + R.knob / 2, R.knob / 2, ky));
+    U.blendRailBox.value.set(
+      wide(R.post / 2, R.post / 2, kx),
+      wide(R.foot[0] / 2, R.foot[0] / 2, kx),
+      wide(R.cap[0] / 2, R.cap[0] / 2, kx),
+      wide(R.knob / 2, R.knob / 2, kx),
+    );
+    U.blendRailRails.value.set(
+      ...span(R.height - R.topRail / 2, R.topRail / 2, ky),
+      ...span(R.bottomRail[0], R.bottomRail[1] / 2, ky),
+    );
+    U.blendRailCaps.value.set(
+      ...span(R.height + R.cap[1] / 2, R.cap[1] / 2, ky),
+      ...span(R.height + R.cap[1] + R.knob / 2, R.knob / 2, ky),
+    );
   };
-  const [y0, y1] = R.panel, ym = (y0 + y1) / 2, sp = R.spacing, bar = R.bar / 2;
+  const [y0, y1] = R.panel,
+    ym = (y0 + y1) / 2,
+    sp = R.spacing,
+    bar = R.bar / 2;
   const glsl = /* glsl */ `
 uniform vec4 blendRailRay;
 uniform vec4 blendRailBox;
@@ -265,8 +309,11 @@ const vec3 = (v) => `vec3( ${v.map(f).join(', ')} )`;
  */
 function stepsShadow(st) {
   if (!st?.boxes.length) return null;
-  const S = BLEND.shadows.steps, B = st.boxes, n = B.length;
-  const lo = [0, 1, 2].map((k) => Math.min(...B.map((b) => b[k]))), hi = [3, 4, 5].map((k) => Math.max(...B.map((b) => b[k])));
+  const S = BLEND.shadows.steps,
+    B = st.boxes,
+    n = B.length;
+  const lo = [0, 1, 2].map((k) => Math.min(...B.map((b) => b[k]))),
+    hi = [3, 4, 5].map((k) => Math.max(...B.map((b) => b[k])));
   const uniforms = {
     blendStepsSun: { value: new THREE.Vector3(0, 1, 0) },
     blendStepsArea: { value: new THREE.Vector4(1, 0, 1, 0) }, // x0, x1, z0, z1: where the shadows can fall (empty: none)
@@ -276,9 +323,15 @@ function stepsShadow(st) {
       uniforms.blendStepsArea.value.set(1, 0, 1, 0);
       return;
     }
-    const fall = hi[1] - lo[1], off = [(-L.x / L.y) * fall, (-L.z / L.y) * fall]; // the farthest a shadow reaches
+    const fall = hi[1] - lo[1],
+      off = [(-L.x / L.y) * fall, (-L.z / L.y) * fall]; // the farthest a shadow reaches
     uniforms.blendStepsSun.value.copy(L);
-    uniforms.blendStepsArea.value.set(lo[0] + Math.min(0, off[0]), hi[0] + Math.max(0, off[0]), lo[2] + Math.min(0, off[1]), hi[2] + Math.max(0, off[1]));
+    uniforms.blendStepsArea.value.set(
+      lo[0] + Math.min(0, off[0]),
+      hi[0] + Math.max(0, off[0]),
+      lo[2] + Math.min(0, off[1]),
+      hi[2] + Math.max(0, off[1]),
+    );
   };
   const glsl = /* glsl */ `
 uniform vec3 blendStepsSun;
@@ -312,10 +365,12 @@ function edgesShadow(edges) {
   const list = edges.filter((e) => E[e.name]);
   if (!list.length) return '';
   const pad = Math.max(...list.map((e) => E[e.name].width));
-  const xs = list.flatMap((e) => [e.a[0], e.b[0]]), zs = list.flatMap((e) => [e.a[1], e.b[1]]);
+  const xs = list.flatMap((e) => [e.a[0], e.b[0]]),
+    zs = list.flatMap((e) => [e.a[1], e.b[1]]);
   const body = list.map((e) => {
     const { width, dark } = E[e.name];
-    const len = Math.hypot(e.b[0] - e.a[0], e.b[1] - e.a[1]), u = [(e.b[0] - e.a[0]) / len, (e.b[1] - e.a[1]) / len];
+    const len = Math.hypot(e.b[0] - e.a[0], e.b[1] - e.a[1]),
+      u = [(e.b[0] - e.a[0]) / len, (e.b[1] - e.a[1]) / len];
     return `  d = xz - vec2( ${f(e.a[0])}, ${f(e.a[1])} );
   t = dot( d, vec2( ${f(u[0])}, ${f(u[1])} ) );
   k = clamp( 1.0 - dot( d, vec2( ${f(e.side[0])}, ${f(e.side[1])} ) ) / ${f(width)}, 0.0, 1.0 ) * step( 0.0, dot( d, vec2( ${f(e.side[0])}, ${f(e.side[1])} ) ) );
@@ -404,7 +459,10 @@ function shadeToon(m, uniforms, { up, traced }) {
       .replace('#include <common>', '#include <common>\nvarying vec2 vBlendXZ;\nvarying float vBlendY;')
       .replace('#include <project_vertex>', `#include <project_vertex>\n${WORLD_VERTEX}`);
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', `#include <common>\nuniform float blendShade;\nvarying float vBlendY;\n${SHADOW_GLSL}\n${traced}`)
+      .replace(
+        '#include <common>',
+        `#include <common>\nuniform float blendShade;\nvarying float vBlendY;\n${SHADOW_GLSL}\n${traced}`,
+      )
       .replace(
         '#include <lights_fragment_end>',
         /* glsl */ `#include <lights_fragment_end>
@@ -426,7 +484,10 @@ function shadeCel(m, uniforms) {
     Object.assign(shader.uniforms, uniforms);
     shader.vertexShader = shader.vertexShader
       .replace('void main() {', 'varying vec2 vBlendXZ;\nvoid main() {')
-      .replace(/(gl_Position = [^;]*;)/, `$1\n  vBlendXZ = ( modelMatrix * instanceMatrix * vec4( position, 1.0 ) ).xz;`);
+      .replace(
+        /(gl_Position = [^;]*;)/,
+        `$1\n  vBlendXZ = ( modelMatrix * instanceMatrix * vec4( position, 1.0 ) ).xz;`,
+      );
     shader.fragmentShader = shader.fragmentShader
       .replace('void main() {', `uniform float blendCel;\n${SHADOW_GLSL}\nvoid main() {`)
       .replace(/(float shade = [^;]*;)/, '$1\n        shade *= 1.0 - blendCel * blendShadowAt( vBlendXZ );');
@@ -437,13 +498,20 @@ function shadeCel(m, uniforms) {
 /** A built-in lit material outside: its hemisphere (bounce) light becomes the outside's. */
 function bounceOutside(m, uniforms) {
   if (m.userData.blendBounce || m.isShaderMaterial) return false;
-  if (!(m.isMeshToonMaterial || m.isMeshStandardMaterial || m.isMeshLambertMaterial || m.isMeshPhongMaterial)) return false;
+  if (!(m.isMeshToonMaterial || m.isMeshStandardMaterial || m.isMeshLambertMaterial || m.isMeshPhongMaterial))
+    return false;
   m.userData.blendBounce = true;
   chainCompile(m, 'bounce', (shader) => {
     Object.assign(shader.uniforms, uniforms);
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <lights_pars_begin>', `#include <lights_pars_begin>\n${BOUNCE_GLSL}`)
-      .replace('#include <lights_fragment_begin>', THREE.ShaderChunk.lights_fragment_begin.replace(HEMI_CALL, 'blendBounce( hemisphereLights[ i ], geometryNormal )'));
+      .replace(
+        '#include <lights_fragment_begin>',
+        THREE.ShaderChunk.lights_fragment_begin.replace(
+          HEMI_CALL,
+          'blendBounce( hemisphereLights[ i ], geometryNormal )',
+        ),
+      );
   });
   return true;
 }
@@ -477,11 +545,17 @@ export function applyBlend({ renderer, casters, ground, roots, materials = [], l
   const isNear = (s) => Math.hypot(s.cx - centre[0], s.cz - centre[1]) < S.near.within;
   // The painted shadows for the sun `toSun`: the near and far maps.
   const painter = createShadowPainter(renderer);
-  let near = null, far = null;
+  let near = null,
+    far = null;
   const paint = (sunWay) => {
     const shapes = shadowShapes(casters, sunWay);
     near = painter.paint(shapes.filter(isNear), S.near.texel, S.maxSize, near?.target);
-    far = painter.paint(shapes.filter((s) => !isNear(s)), S.far.texel, S.maxSize, far?.target);
+    far = painter.paint(
+      shapes.filter((s) => !isNear(s)),
+      S.far.texel,
+      S.maxSize,
+      far?.target,
+    );
     return shapes;
   };
   const shapes = paint(toSun);
@@ -507,8 +581,17 @@ export function applyBlend({ renderer, casters, ground, roots, materials = [], l
   const traced = tracedShadows(casters);
   traced.set(toSun);
   Object.assign(shadowUniforms, traced.uniforms);
-  const stats = { casters: casters.length, shapes: shapes.length, near: near && { size: near.size, texel: near.texel }, far: far && { size: far.size, texel: far.texel }, traced: traced.parts, shadowed: 0, bounced: 0 };
-  for (const m of ground.toonUp ?? []) stats.shadowed += shadeToon(m, shadowUniforms, { up: true, traced: traced.glsl }) ? 1 : 0;
+  const stats = {
+    casters: casters.length,
+    shapes: shapes.length,
+    near: near && { size: near.size, texel: near.texel },
+    far: far && { size: far.size, texel: far.texel },
+    traced: traced.parts,
+    shadowed: 0,
+    bounced: 0,
+  };
+  for (const m of ground.toonUp ?? [])
+    stats.shadowed += shadeToon(m, shadowUniforms, { up: true, traced: traced.glsl }) ? 1 : 0;
   for (const m of ground.toon ?? []) stats.shadowed += shadeToon(m, shadowUniforms, { up: false, traced: '' }) ? 1 : 0;
   for (const m of ground.cel ?? []) stats.shadowed += shadeCel(m, shadowUniforms) ? 1 : 0;
   const lit = new Set(materials);

@@ -18,7 +18,10 @@ export function shadeWalls(material, top, windowWall = 1) {
   material.onBeforeCompile = (shader) => {
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying float vWallY;\nvarying float vWallFace;')
-      .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvWallY = (modelMatrix * vec4(transformed, 1.0)).y;\nvWallFace = objectNormal.z;');
+      .replace(
+        '#include <worldpos_vertex>',
+        '#include <worldpos_vertex>\nvWallY = (modelMatrix * vec4(transformed, 1.0)).y;\nvWallFace = objectNormal.z;',
+      );
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', '#include <common>\nvarying float vWallY;\nvarying float vWallFace;')
       .replace(
@@ -37,17 +40,28 @@ export function shadeWalls(material, top, windowWall = 1) {
  * from the windows (R2's foreground floor is in shade). `plankVariation` is how much one board's
  * polish differs from the next (0: all alike). `view` shows the mask alone.
  */
-export function glossBoards(material, { window, strength = 0.6, falloff = 0, plankVariation = 6, light = 1, view = false }) {
+export function glossBoards(
+  material,
+  { window, strength = 0.6, falloff = 0, plankVariation = 6, light = 1, view = false },
+) {
   const { z0 } = PLAN.room;
   const W = PLAN.window;
-  const wins = PLAN.backWindows.map((w) => `refl += box(H.x, ${w.x0.toFixed(2)}, ${w.x1.toFixed(2)}, wx) * open;`).join('\n      ');
+  const wins = PLAN.backWindows
+    .map((w) => `refl += box(H.x, ${w.x0.toFixed(2)}, ${w.x1.toFixed(2)}, wx) * open;`)
+    .join('\n      ');
   const blockers = furnitureBlockers()
-    .map(([x, z, ry, lo, hi, share]) => `seen -= ${share.toFixed(2)} * blocks(vGlossP, Rd, t, vec2(${x.toFixed(3)}, ${z.toFixed(3)}), ${ry.toFixed(4)}, vec3(${lo.map((v) => v.toFixed(3))}), vec3(${hi.map((v) => v.toFixed(3))}), ${hi[1] - lo[1] < hi[2] - lo[2]});`)
+    .map(
+      ([x, z, ry, lo, hi, share]) =>
+        `seen -= ${share.toFixed(2)} * blocks(vGlossP, Rd, t, vec2(${x.toFixed(3)}, ${z.toFixed(3)}), ${ry.toFixed(4)}, vec3(${lo.map((v) => v.toFixed(3))}), vec3(${hi.map((v) => v.toFixed(3))}), ${hi[1] - lo[1] < hi[2] - lo[2]});`,
+    )
     .join('\n        ');
   material.onBeforeCompile = (shader) => {
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vGlossP;')
-      .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvGlossP = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+      .replace(
+        '#include <worldpos_vertex>',
+        '#include <worldpos_vertex>\nvGlossP = (modelMatrix * vec4(transformed, 1.0)).xyz;',
+      );
     shader.fragmentShader = shader.fragmentShader
       .replace(
         '#include <common>',
@@ -125,7 +139,14 @@ function furnitureBlockers() {
     [x, z, ry, [-w / 2, 0.34, -d / 2], [w / 2, 0.44, d / 2], 1],
     [x, z, ry, [-w / 2, 0.44, -d / 2 - 0.06], [w / 2, back, -d / 2 + 0.04], 0.6],
   ]);
-  const tables = PLAN.tables.map(({ x0, x1, z0, z1, h }) => [(x0 + x1) / 2, (z0 + z1) / 2, 0, [(x0 - x1) / 2, h - 0.06, (z0 - z1) / 2], [(x1 - x0) / 2, h, (z1 - z0) / 2], 1]);
+  const tables = PLAN.tables.map(({ x0, x1, z0, z1, h }) => [
+    (x0 + x1) / 2,
+    (z0 + z1) / 2,
+    0,
+    [(x0 - x1) / 2, h - 0.06, (z0 - z1) / 2],
+    [(x1 - x0) / 2, h, (z1 - z0) / 2],
+    1,
+  ]);
   return [...seats, ...tables];
 }
 
@@ -139,7 +160,14 @@ function furnitureBlockers() {
 export function buildContactShadows(texture, light, footTexture = texture) {
   const group = new THREE.Group();
   const shade = THEME.light.contactShadow;
-  const mat = new THREE.MeshBasicMaterial({ map: texture, color: shade.color, transparent: true, opacity: shade.opacity, depthWrite: false, fog: false });
+  const mat = new THREE.MeshBasicMaterial({
+    map: texture,
+    color: shade.color,
+    transparent: true,
+    opacity: shade.opacity,
+    depthWrite: false,
+    fog: false,
+  });
   const core = mat.clone(); // a darker, tighter patch right under each piece
   core.opacity = shade.core;
   const patch = (x, z, w, d, ry = 0, m = mat) => {

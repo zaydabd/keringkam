@@ -16,7 +16,7 @@ Before you commit, check that:
 - [ ] three.js code lives in `src/lib/three/`, not inside components.
 - [ ] Each geometry, material, texture, and render target has an owner that disposes it when no longer needed.
 - [ ] Computed values use `$derived`, not `$effect`.
-- [ ] `npm run check` passes.
+- [ ] `npm run format:check`, `npm run lint` and `npm run check` pass. Use `npm run format` to fix formatting.
 - [ ] No value or helper is copied into a second file: it is imported from the one place that owns it (section 6).
 - [ ] A number with a meaning has a name, not a bare literal (section 6).
 - [ ] `npm test` passes (tests/guards.test.mjs: seeds, garden layout, furniture, Assembly geometry; update a value there only when the change is meant).
@@ -112,7 +112,7 @@ src/
 1. **Keep three.js code out of components.** Put it in `src/lib/three/` as plain JS with two functions, `init(canvas)` and `destroy()`. The component only calls them.
 2. **Give each component one job,** and keep it small.
 3. **Name files clearly:** `PascalCase.svelte` for components (`SceneView.svelte`) and `camelCase.js` for modules (`createScene.js`).
-4. **Run `npm run check` before committing.** The pull-request workflow also runs the tests and the Pages build.
+4. **Run the checks in the checklist before committing.** The pull-request workflow also verifies the Pages build.
 
 ---
 

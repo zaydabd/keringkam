@@ -39,7 +39,9 @@ function giveBranches(o) {
   const kind = o.userData.windKind;
   if (!g?.attributes.position || !kind) return;
   const names = ROOTED.has(kind) ? ['windLimb', 'windTwig'] : kind.startsWith('vine') ? ['windLimb', 'windOrigin'] : []; // a vine's own frame: zeros, its matrix (vegetation/joinVines.js)
-  for (const name of names) if (!g.attributes[name]) g.setAttribute(name, new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 4), 4));
+  for (const name of names)
+    if (!g.attributes[name])
+      g.setAttribute(name, new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 4), 4));
 }
 
 /**
@@ -94,7 +96,13 @@ export function gatherMovers({ roots, room, curtains, valances, shared, at }) {
   const stats = { materials: 0, kinds: {} };
   // A mesh without these attributes reads these (the curtains, grass and vines need no root; no
   // branch: length 0; only a fabric is free).
-  const defaults = { windRoot: [0, 0, 0, 1], windLimb: [0, 0, 0, 0], windTwig: [0, 0, 0, 0], windOrigin: [0, 0, 0, 0], windFree: [0] };
+  const defaults = {
+    windRoot: [0, 0, 0, 1],
+    windLimb: [0, 0, 0, 0],
+    windTwig: [0, 0, 0, 0],
+    windOrigin: [0, 0, 0, 0],
+    windFree: [0],
+  };
   const patch = (m, kind) => {
     const [mode, params, parts] = settings(kind, handed(m)); // its kind's numbers, its own over them
     seen.set(m, [mode, params]);
@@ -142,7 +150,13 @@ export function gatherMovers({ roots, room, curtains, valances, shared, at }) {
   for (const root of roots) walk(root, false);
   walk(room, true);
   for (const o of unlabelled) {
-    if (!o.parent?.name || !o.parent.children.some((c) => c !== o && /^(tree|crown|shrub|palm|vine|grass)/.test(windLabelOf([c.material].flat()[0])?.kind))) continue; // beside a plant's parts
+    if (
+      !o.parent?.name ||
+      !o.parent.children.some(
+        (c) => c !== o && /^(tree|crown|shrub|palm|vine|grass)/.test(windLabelOf([c.material].flat()[0])?.kind),
+      )
+    )
+      continue; // beside a plant's parts
     let path = '';
     for (let p = o; p; p = p.parent) path = `${p.name || p.type}/${path}`;
     console.warn(`[wind] no label, left still: ${path}`);
@@ -171,7 +185,13 @@ export function gatherMovers({ roots, room, curtains, valances, shared, at }) {
   const code = (o) => {
     const g = o.geometry;
     if (!g?.attributes.position || g.attributes.windCode) return;
-    g.setAttribute('windCode', new THREE.Uint8BufferAttribute(new Uint8Array(g.attributes.position.count).fill(CODES.indexOf(o.userData.windKind) + 1), 1));
+    g.setAttribute(
+      'windCode',
+      new THREE.Uint8BufferAttribute(
+        new Uint8Array(g.attributes.position.count).fill(CODES.indexOf(o.userData.windKind) + 1),
+        1,
+      ),
+    );
   };
   return { movers, seen, kinds, stats, patch, remember, code, defaults };
 }

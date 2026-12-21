@@ -101,7 +101,9 @@ body {
   }
 }
 .kk-fade {
-  transition: opacity 300ms ease, transform 300ms ease;
+  transition:
+    opacity 300ms ease,
+    transform 300ms ease;
 }
 .kk-out {
   opacity: 0;

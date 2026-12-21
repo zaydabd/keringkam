@@ -50,10 +50,7 @@ if (process.argv[2] === '--worker') {
       const { width, height } = await sharp(src).metadata();
       const scale = Math.min(1, maxSize / Math.max(width, height));
       const toFour = (n) => Math.max(4, Math.round((n * scale) / 4) * 4);
-      const png = await sharp(src)
-        .resize(toFour(width), toFour(height), { fit: 'fill' })
-        .png()
-        .toBuffer();
+      const png = await sharp(src).resize(toFour(width), toFour(height), { fit: 'fill' }).png().toBuffer();
       const ktx2 = await encodeToKTX2(new Uint8Array(png), {
         // ETC1S: smallest download; UASTC: close to the photo, its size cut by RDO and Zstandard.
         // Both transcode on every GPU.
@@ -78,13 +75,19 @@ async function main() {
   const force = process.argv.includes('--force');
   const sharp = (await import('sharp')).default;
 
-  const groups = fs.readdirSync(SRC_DIR).filter((g) => fs.statSync(path.join(SRC_DIR, g)).isDirectory()).sort();
+  const groups = fs
+    .readdirSync(SRC_DIR)
+    .filter((g) => fs.statSync(path.join(SRC_DIR, g)).isDirectory())
+    .sort();
   const manifest = [];
   const jobs = [];
 
   for (const group of groups) {
     fs.mkdirSync(path.join(OUT_DIR, group), { recursive: true });
-    for (const file of fs.readdirSync(path.join(SRC_DIR, group)).filter((f) => f.endsWith('.png')).sort()) {
+    for (const file of fs
+      .readdirSync(path.join(SRC_DIR, group))
+      .filter((f) => f.endsWith('.png'))
+      .sort()) {
       const src = path.join(SRC_DIR, group, file);
       const name = file.replace(/\.png$/, '');
       const outBase = path.join(OUT_DIR, group, name);
@@ -98,7 +101,11 @@ async function main() {
         const box = { left: Math.round(crop.u0 * width), top: Math.round(crop.v0 * height) };
         box.width = Math.max(1, Math.round(crop.u1 * width) - box.left);
         box.height = Math.max(1, Math.round(crop.v1 * height) - box.top);
-        await sharp(src).extract(box).resize(PHOTO_EDGE, PHOTO_EDGE, { fit: 'inside', withoutEnlargement: true }).webp({ quality: 85, alphaQuality: 85 }).toFile(photo);
+        await sharp(src)
+          .extract(box)
+          .resize(PHOTO_EDGE, PHOTO_EDGE, { fit: 'inside', withoutEnlargement: true })
+          .webp({ quality: 85, alphaQuality: 85 })
+          .toFile(photo);
       }
 
       // A small WebP thumbnail for the index view.
@@ -123,22 +130,31 @@ async function main() {
   const workers = Math.min(os.cpus().length, jobs.length);
   let done = 0;
   await Promise.all(
-    Array.from({ length: workers }, () => new Promise((resolve, reject) => {
-      // silent: the Basis encoder prints a lot to stdout
-      const child = fork(fileURLToPath(import.meta.url), ['--worker'], { silent: true });
-      child.stderr.pipe(process.stderr);
-      const next = () => {
-        const job = jobs.shift();
-        if (!job) { child.kill(); return resolve(); }
-        child.send(job);
-      };
-      child.on('message', ({ done: src }) => {
-        console.log(`[${++done}] ${path.relative(root, src)}`);
-        next();
-      });
-      child.on('exit', (code) => { if (code && jobs.length) reject(new Error(`worker exited ${code}`)); });
-      next();
-    })),
+    Array.from(
+      { length: workers },
+      () =>
+        new Promise((resolve, reject) => {
+          // silent: the Basis encoder prints a lot to stdout
+          const child = fork(fileURLToPath(import.meta.url), ['--worker'], { silent: true });
+          child.stderr.pipe(process.stderr);
+          const next = () => {
+            const job = jobs.shift();
+            if (!job) {
+              child.kill();
+              return resolve();
+            }
+            child.send(job);
+          };
+          child.on('message', ({ done: src }) => {
+            console.log(`[${++done}] ${path.relative(root, src)}`);
+            next();
+          });
+          child.on('exit', (code) => {
+            if (code && jobs.length) reject(new Error(`worker exited ${code}`));
+          });
+          next();
+        }),
+    ),
   );
 }
 
@@ -148,18 +164,42 @@ async function main() {
  * the bottom, as in three.js).
  */
 async function findCrop(sharp, src) {
-  const { data, info } = await sharp(src).resize(512, 512, { fit: 'inside' }).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  const { data, info } = await sharp(src)
+    .resize(512, 512, { fit: 'inside' })
+    .ensureAlpha()
+    .raw()
+    .toBuffer({ resolveWithObject: true });
   const { width: w, height: h } = info;
   const solid = (x, y) => data[(y * w + x) * 4 + 3] > 127;
   let [x0, x1, y0, y1] = [0, w - 1, 0, h - 1];
-  const row = (y) => { let n = 0; for (let x = x0; x <= x1; x++) n += solid(x, y); return n / (x1 - x0 + 1); };
-  const col = (x) => { let n = 0; for (let y = y0; y <= y1; y++) n += solid(x, y); return n / (y1 - y0 + 1); };
-  for (let moved = true; moved && x1 - x0 > 8 && y1 - y0 > 8; ) {
+  const row = (y) => {
+    let n = 0;
+    for (let x = x0; x <= x1; x++) n += solid(x, y);
+    return n / (x1 - x0 + 1);
+  };
+  const col = (x) => {
+    let n = 0;
+    for (let y = y0; y <= y1; y++) n += solid(x, y);
+    return n / (y1 - y0 + 1);
+  };
+  for (let moved = true; moved && x1 - x0 > 8 && y1 - y0 > 8;) {
     moved = false;
-    if (row(y0) < 0.95) { y0++; moved = true; }
-    if (row(y1) < 0.95) { y1--; moved = true; }
-    if (col(x0) < 0.95) { x0++; moved = true; }
-    if (col(x1) < 0.95) { x1--; moved = true; }
+    if (row(y0) < 0.95) {
+      y0++;
+      moved = true;
+    }
+    if (row(y1) < 0.95) {
+      y1--;
+      moved = true;
+    }
+    if (col(x0) < 0.95) {
+      x0++;
+      moved = true;
+    }
+    if (col(x1) < 0.95) {
+      x1--;
+      moved = true;
+    }
   }
   const round = (n) => Math.round(n * 1000) / 1000;
   return { u0: round(x0 / w), u1: round((x1 + 1) / w), v0: round(1 - (y1 + 1) / h), v1: round(1 - y0 / h) };

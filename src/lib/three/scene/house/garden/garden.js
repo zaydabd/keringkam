@@ -71,7 +71,11 @@ const VINE_LAYERS = new Set(['curtain', 'hanging']);
 /** Is a bed edge along a wall of the house (no kerb there)? */
 function onWall([ax, az], [bx, bz]) {
   const near = (a, b) => Math.abs(a - b) < 0.05;
-  return (near(az, WALLS.Z0 - 0.02) && near(bz, WALLS.Z0 - 0.02)) || (near(ax, WALLS.X1 + 0.02) && near(bx, WALLS.X1 + 0.02)) || (near(ax, WALLS.X0 - 0.02) && near(bx, WALLS.X0 - 0.02));
+  return (
+    (near(az, WALLS.Z0 - 0.02) && near(bz, WALLS.Z0 - 0.02)) ||
+    (near(ax, WALLS.X1 + 0.02) && near(bx, WALLS.X1 + 0.02)) ||
+    (near(ax, WALLS.X0 - 0.02) && near(bx, WALLS.X0 - 0.02))
+  );
 }
 
 /** Adds the layout's beds (mulch, and a concrete kerb on every edge not against the house) to the house's builder. */
@@ -83,7 +87,15 @@ export function buildBeds(b, layout) {
     b.add('earth', g, 0, false);
     bed.forEach((p, i) => {
       const q = bed[(i + 1) % bed.length];
-      if (!onWall(p, q)) b.beam('concrete', new THREE.Vector3(p[0], GH + K.h / 2, p[1]), new THREE.Vector3(q[0], GH + K.h / 2, q[1]), K.w, K.h, 0.04);
+      if (!onWall(p, q))
+        b.beam(
+          'concrete',
+          new THREE.Vector3(p[0], GH + K.h / 2, p[1]),
+          new THREE.Vector3(q[0], GH + K.h / 2, q[1]),
+          K.w,
+          K.h,
+          0.04,
+        );
     });
   }
 }
@@ -209,9 +221,18 @@ function bushWind(sl, base, p) {
   const around = (q) => Math.atan2((q.z - sl.at[1]) / sl.rz, (q.x - sl.at[0]) / sl.rx); // where on the slot's ellipse
   const share = (((around(p) / (2 * Math.PI)) % 1) + 1) % 1;
   const a = ((Math.floor(share * W.canes) + 0.5) / W.canes) * 2 * Math.PI;
-  const limb = [sl.at[0] + 0.3 * sl.rx * Math.cos(a), base + 0.05 * sl.h, sl.at[1] + 0.3 * sl.rz * Math.sin(a), Math.hypot(Math.max(sl.rx, sl.rz), sl.h)];
+  const limb = [
+    sl.at[0] + 0.3 * sl.rx * Math.cos(a),
+    base + 0.05 * sl.h,
+    sl.at[1] + 0.3 * sl.rz * Math.sin(a),
+    Math.hypot(Math.max(sl.rx, sl.rz), sl.h),
+  ];
   // The sprig: the cell's centre, moved in along the bush's normal there.
-  const c = new THREE.Vector3(Math.floor(p.x / W.sprig) + 0.5, Math.floor(p.y / W.sprig) + 0.5, Math.floor(p.z / W.sprig) + 0.5).multiplyScalar(W.sprig);
+  const c = new THREE.Vector3(
+    Math.floor(p.x / W.sprig) + 0.5,
+    Math.floor(p.y / W.sprig) + 0.5,
+    Math.floor(p.z / W.sprig) + 0.5,
+  ).multiplyScalar(W.sprig);
   const ac = around(c);
   const up = Math.max(0, c.y - base - half) / half;
   c.addScaledVector(new THREE.Vector3(Math.cos(ac) / sl.rx, up / half, Math.sin(ac) / sl.rz).normalize(), -W.sprigIn);
@@ -236,7 +257,9 @@ function trim(mesh, sl, grown = GARDEN.grown) {
     inside[v] = reachOf(sl, p) <= reach && p.y >= baseOf(sl) - 0.05 && !inHouse(p) ? 1 : 0;
   }
   const kept = [];
-  for (let t = 0; t < index.length; t += 3) if (inside[index[t]] && inside[index[t + 1]] && inside[index[t + 2]]) kept.push(index[t], index[t + 1], index[t + 2]);
+  for (let t = 0; t < index.length; t += 3)
+    if (inside[index[t]] && inside[index[t + 1]] && inside[index[t + 2]])
+      kept.push(index[t], index[t + 1], index[t + 2]);
   g.setIndex(kept);
   return kept.length / Math.max(1, index.length);
 }
@@ -273,8 +296,16 @@ export function buildGarden({ layout, noVines = false }) {
   const casters = []; // the blend's painted shadows (scene/style/blend.js): the hedges as boxes, the bushes as crowns
   for (const [n, sl] of slots.entries()) {
     if (noVines && VINE_LAYERS.has(sl.layer)) continue;
-    if (sl.shape === 'box') casters.push({ kind: 'box', at: [sl.at[0], baseOf(sl), sl.at[1]], hx: sl.w / 2, hz: sl.d / 2, h0: 0, h1: sl.h });
-    else if (sl.shape !== 'hang' && !VINE_LAYERS.has(sl.layer)) casters.push({ kind: 'plant', id: 'mound', at: [sl.at[0], baseOf(sl), sl.at[1]], height: sl.h, radius: Math.max(sl.rx ?? 0.5, sl.rz ?? 0.5) });
+    if (sl.shape === 'box')
+      casters.push({ kind: 'box', at: [sl.at[0], baseOf(sl), sl.at[1]], hx: sl.w / 2, hz: sl.d / 2, h0: 0, h1: sl.h });
+    else if (sl.shape !== 'hang' && !VINE_LAYERS.has(sl.layer))
+      casters.push({
+        kind: 'plant',
+        id: 'mound',
+        at: [sl.at[0], baseOf(sl), sl.at[1]],
+        height: sl.h,
+        radius: Math.max(sl.rx ?? 0.5, sl.rz ?? 0.5),
+      });
     const kind = PLANTS[LAYERS[sl.layer].plant];
     if (sl.shape === 'box') {
       // A box hedge is its leaves alone, on a body only the AO sees: no shrub inside to trim.
@@ -335,9 +366,15 @@ export function buildGarden({ layout, noVines = false }) {
 /** A bougainvillea slot's leaves (cards on clumps over its outside) and its AO body. */
 function bushParts(sl, n, coreMaterial, disposables, stats) {
   const B = GARDEN.bush;
-  const leaves = sl.shape === 'box'
-    ? createHedgeFoliage(1 + n, placedLumps(sl, 101 + n), HEDGE, (p, size) => !inHouse(p, size * 0.75))
-    : createBushFoliage(1 + n, bushClumps(sl, 101 + n), { radius: B.clump, card: B.card, bractCard: B.card * B.bract, count: B.cards });
+  const leaves =
+    sl.shape === 'box'
+      ? createHedgeFoliage(1 + n, placedLumps(sl, 101 + n), HEDGE, (p, size) => !inHouse(p, size * 0.75))
+      : createBushFoliage(1 + n, bushClumps(sl, 101 + n), {
+          radius: B.clump,
+          card: B.card,
+          bractCard: B.card * B.bract,
+          count: B.cards,
+        });
   leaves.mesh.name = `bush ${n}`;
   leaves.mesh.userData.windPlant = `garden ${n}`; // one plant with the slot's shrub (scene/wind/)
   cardsMaskInk(leaves.mesh);

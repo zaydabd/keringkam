@@ -53,7 +53,7 @@ export function bladeRadius(phi, shape = LEAF_SHAPE) {
   const notch = THREE.MathUtils.smoothstep(fromBase, 0, shape.notch);
   r *= 0.25 + 0.75 * notch;
   // Fine teeth.
-  const tooth = Math.abs(((phi / (Math.PI * 2)) * shape.teeth * 2) % 2 - 1);
+  const tooth = Math.abs((((phi / (Math.PI * 2)) * shape.teeth * 2) % 2) - 1);
   r *= 1 - shape.toothDepth * tooth * notch;
   return { r, vein };
 }
@@ -113,9 +113,12 @@ export function createLeafGeometry(shape = LEAF_SHAPE, paint = LEAF_PAINT) {
   const stalk = STALK_RADIUS.map((radius, end) => {
     const y = end * shape.petiole;
     const z = end * bend(0, y);
-    return [[radius, 0], [0, radius], [-radius, 0], [0, -radius]].map(
-      ([dx, dz]) => push(dx, y, paint.petiole, z + dz),
-    );
+    return [
+      [radius, 0],
+      [0, radius],
+      [-radius, 0],
+      [0, -radius],
+    ].map(([dx, dz]) => push(dx, y, paint.petiole, z + dz));
   });
   const [base, tip] = stalk;
   for (let i = 0; i < base.length; i++) {

@@ -48,7 +48,8 @@
   const touchStart = (e) => (touch = { x: e.touches[0].clientX, y: e.touches[0].clientY });
   function touchEnd(e) {
     if (!touch) return;
-    const dx = e.changedTouches[0].clientX - touch.x, dy = e.changedTouches[0].clientY - touch.y;
+    const dx = e.changedTouches[0].clientX - touch.x,
+      dy = e.changedTouches[0].clientY - touch.y;
     touch = null;
     if (Math.abs(dx) > SWIPE_PX && Math.abs(dx) > SWIPE_SIDEWAYS * Math.abs(dy)) go(dx < 0 ? 1 : -1);
   }
@@ -57,7 +58,8 @@
   let found = $state({});
   $effect(() => {
     const { shot, photo } = fabric;
-    if (photo && !found[shot]) fabricColours(photo).then((c) => {
+    if (photo && !found[shot])
+      fabricColours(photo).then((c) => {
         found[shot] = c;
       });
   });
@@ -75,7 +77,11 @@
 
 <svelte:window onresize={tell} />
 
-<div class="fabric" style="--card: {colours.card}; --accent: {colours.accent}; --photo: {fabric.photo ? `url(${fabric.photo})` : 'none'}" transition:fade={{ duration: 400 }}>
+<div
+  class="fabric"
+  style="--card: {colours.card}; --accent: {colours.accent}; --photo: {fabric.photo ? `url(${fabric.photo})` : 'none'}"
+  transition:fade={{ duration: 400 }}
+>
   <div class="stage">
     <div class="float" bind:this={box} role="img" aria-label={fabric.title}></div>
     <nav aria-label="Fabrics">
@@ -86,7 +92,9 @@
       <button class="round" type="button" aria-label="Next fabric" onclick={() => go(1)}>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18l6-6-6-6" /></svg>
       </button>
-      <button class="back" type="button" onclick={() => onshot('seat')}><span class="narrow" aria-hidden="true">←&nbsp;</span>Back<span class="wide">&nbsp;to the room</span></button>
+      <button class="back" type="button" onclick={() => onshot('seat')}>
+        <span class="narrow" aria-hidden="true">←&nbsp;</span>Back<span class="wide">&nbsp;to the room</span>
+      </button>
     </nav>
   </div>
 
@@ -112,7 +120,15 @@
   {#key fabric.shot}
     <!-- the swipe is a shortcut on top of the tabs, which are the buttons -->
     <!-- svelte-ignore a11y_no_static_element_interactions -->
-    <div class="cards" ontouchstart={touchStart} ontouchend={touchEnd} class:more bind:this={cards} onscroll={measure} in:fly={{ y: 16, duration: 600 }}>
+    <div
+      class="cards"
+      ontouchstart={touchStart}
+      ontouchend={touchEnd}
+      class:more
+      bind:this={cards}
+      onscroll={measure}
+      in:fly={{ y: 16, duration: 600 }}
+    >
       <!-- a tap anywhere on it opens and closes the cards on a phone; the button is the keyboard's way -->
       <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
       <article class="card main" onclick={tapCard}>
@@ -149,7 +165,14 @@
           <PictureStrip pictures={fabric.pictures} show={fabric.show} />
         </div>
       {/if}
-      <button class="scroll-hint" class:shown={below} type="button" tabindex="-1" aria-hidden="true" onclick={() => cards.scrollBy({ top: cards.clientHeight * SCROLL_STEP, behavior: 'smooth' })}>
+      <button
+        class="scroll-hint"
+        class:shown={below}
+        type="button"
+        tabindex="-1"
+        aria-hidden="true"
+        onclick={() => cards.scrollBy({ top: cards.clientHeight * SCROLL_STEP, behavior: 'smooth' })}
+      >
         Scroll for more
         <svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" /></svg>
       </button>
@@ -293,7 +316,8 @@
     top: 0;
     height: var(--band);
     background: var(--accent);
-    --band-weave: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='14'%3E%3Cpath d='M0 13.5L9 2.5L18 13.5' fill='none' stroke='black' stroke-width='1.4'/%3E%3Cpath d='M4.5 14L9 8.5L13.5 14Z'/%3E%3Cpath d='M0 .6h18' stroke='black'/%3E%3Ccircle cx='0' cy='7' r='1.1'/%3E%3Ccircle cx='18' cy='7' r='1.1'/%3E%3C/svg%3E") left center / 18px var(--band) repeat-x;
+    --band-weave: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='14'%3E%3Cpath d='M0 13.5L9 2.5L18 13.5' fill='none' stroke='black' stroke-width='1.4'/%3E%3Cpath d='M4.5 14L9 8.5L13.5 14Z'/%3E%3Cpath d='M0 .6h18' stroke='black'/%3E%3Ccircle cx='0' cy='7' r='1.1'/%3E%3Ccircle cx='18' cy='7' r='1.1'/%3E%3C/svg%3E")
+      left center / 18px var(--band) repeat-x;
     -webkit-mask: var(--band-weave);
     mask: var(--band-weave);
     border-bottom: 1px solid var(--line);

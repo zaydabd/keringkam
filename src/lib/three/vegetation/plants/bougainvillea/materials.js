@@ -125,11 +125,18 @@ export function createAtlas(size = 128) {
  * bands fall over the whole hedge, not over each small clump.
  */
 export function createCardMaterial(map, leafTones, bractTones, { crown = 0.25, wrap = 0.3 } = {}) {
-  const shared = { map: { value: map }, crown: { value: crown }, wrap: { value: wrap }, ...uniforms(leafTones, bractTones) };
-  const make = (edge) => labelWind(new THREE.ShaderMaterial({
-    uniforms: shared, // one set for both passes: a change to the tones or the sun reaches both
-    defines: edge ? { EDGE: '' } : {},
-    vertexShader: /* glsl */ `
+  const shared = {
+    map: { value: map },
+    crown: { value: crown },
+    wrap: { value: wrap },
+    ...uniforms(leafTones, bractTones),
+  };
+  const make = (edge) =>
+    labelWind(
+      new THREE.ShaderMaterial({
+        uniforms: shared, // one set for both passes: a change to the tones or the sun reaches both
+        defines: edge ? { EDGE: '' } : {},
+        vertexShader: /* glsl */ `
       attribute vec2 corner;
       attribute vec3 centre;
       attribute vec3 color;
@@ -159,7 +166,7 @@ export function createCardMaterial(map, leafTones, bractTones, { crown = 0.25, w
         vAo = ao;
         vKind = kind;
       }`,
-    fragmentShader: /* glsl */ `
+        fragmentShader: /* glsl */ `
       uniform sampler2D map;
       uniform vec3 sunDir;
       uniform float wrap;
@@ -200,12 +207,14 @@ export function createCardMaterial(map, leafTones, bractTones, { crown = 0.25, w
         gl_FragColor = vec4(col, a);
         #include <colorspace_fragment>
       }`,
-    side: THREE.DoubleSide,
-    // The edge pass blends and writes no depth: it lies over the cards behind (drawn by the solid
-    // pass just before) and under the cards in front (hidden by their depth).
-    transparent: edge,
-    depthWrite: !edge,
-  }), 'shrubLeaf');
+        side: THREE.DoubleSide,
+        // The edge pass blends and writes no depth: it lies over the cards behind (drawn by the solid
+        // pass just before) and under the cards in front (hidden by their depth).
+        transparent: edge,
+        depthWrite: !edge,
+      }),
+      'shrubLeaf',
+    );
   const solid = make(false);
   const edgeMaterial = make(true);
   solid.userData.edge = edgeMaterial; // so a later patch of the solid pass (wind/) reaches the edges too
@@ -213,7 +222,8 @@ export function createCardMaterial(map, leafTones, bractTones, { crown = 0.25, w
   // (the stylised plants copy meshes, so the hook is set from the material, on first draw). Not in
   // renders that swap every material (scene.overrideMaterial: the ink's masks, the AO's normals).
   function drawEdges(renderer, scene, camera, geometry) {
-    if (this.material === solid && !scene.overrideMaterial) renderer.renderBufferDirect(camera, scene, geometry, edgeMaterial, this, null);
+    if (this.material === solid && !scene.overrideMaterial)
+      renderer.renderBufferDirect(camera, scene, geometry, edgeMaterial, this, null);
   }
   solid.onBeforeRender = (renderer, scene, camera, geometry, object) => {
     if (object.onAfterRender !== drawEdges) object.onAfterRender = drawEdges;

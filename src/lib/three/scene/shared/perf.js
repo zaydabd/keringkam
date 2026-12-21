@@ -113,7 +113,11 @@ export function createPerfRun(renderer, { hold = 3, go, moving, load }) {
       for (const s of sectionNames) {
         if (s === 'switch') continue; // reported on its own
         const g = set.map((f) => f.gpu[s]).filter((v) => v != null);
-        passes[s] = { gpuMs: g.length ? stats(g).median : null, calls: median(set.map((f) => f.calls[s] ?? 0)), triangles: median(set.map((f) => f.triangles[s] ?? 0)) };
+        passes[s] = {
+          gpuMs: g.length ? stats(g).median : null,
+          calls: median(set.map((f) => f.calls[s] ?? 0)),
+          triangles: median(set.map((f) => f.triangles[s] ?? 0)),
+        };
       }
       phases[name] = {
         frames: set.length,
@@ -131,15 +135,28 @@ export function createPerfRun(renderer, { hold = 3, go, moving, load }) {
     }
     // Long frames: more than twice the median of their own phase, and slower than 30 fps.
     const long = frames
-      .filter((f) => f.phase !== 'start' && f.intervalMs != null && f.intervalMs > Math.max(2 * phases[f.phase].intervalMs.median, 1000 / 30))
-      .map((f) => ({ i: f.i, phase: f.phase, intervalMs: round(f.intervalMs), cpuMs: round(f.cpuMs), gpuMs: round(f.gpuMs) }));
+      .filter(
+        (f) =>
+          f.phase !== 'start' &&
+          f.intervalMs != null &&
+          f.intervalMs > Math.max(2 * phases[f.phase].intervalMs.median, 1000 / 30),
+      )
+      .map((f) => ({
+        i: f.i,
+        phase: f.phase,
+        intervalMs: round(f.intervalMs),
+        cpuMs: round(f.cpuMs),
+        gpuMs: round(f.gpuMs),
+      }));
     const memory = {
       geometries: info.memory.geometries,
       textures: info.memory.textures,
       programs: info.programs?.length ?? null,
       jsHeapMB: performance.memory ? round(performance.memory.usedJSHeapSize / 2 ** 20) : null,
     };
-    const sw = switchRec ? { cpuMs: round(switchRec.cpuMs), gpuMs: round(switchRec.gpu.switch ?? null), calls: switchRec.calls.switch } : null;
+    const sw = switchRec
+      ? { cpuMs: round(switchRec.cpuMs), gpuMs: round(switchRec.gpu.switch ?? null), calls: switchRec.calls.switch }
+      : null;
     return { env, load, switch: sw, phases, long, memory };
   }
 
@@ -149,7 +166,14 @@ export function createPerfRun(renderer, { hold = 3, go, moving, load }) {
     const phaseLines = Object.entries(r.phases).flatMap(([name, p]) => [
       `${name}: ${p.frames} frames, ${p.fps} fps, ${p.calls.map(n).join('-')} calls, ${p.triangles.map(n).join('-')} triangles`,
       `  frame ms ${f(p.intervalMs)}   cpu ms ${f(p.cpuMs)}   gpu ms ${f(p.gpuMs)}`,
-      ...(name === 'start' ? [] : [`  passes (gpu ms, calls): ${Object.entries(p.passes).filter(([, x]) => x.calls).map(([s, x]) => `${s} ${x.gpuMs ?? '-'}, ${x.calls}`).join('; ')}`]),
+      ...(name === 'start'
+        ? []
+        : [
+            `  passes (gpu ms, calls): ${Object.entries(p.passes)
+              .filter(([, x]) => x.calls)
+              .map(([s, x]) => `${s} ${x.gpuMs ?? '-'}, ${x.calls}`)
+              .join('; ')}`,
+          ]),
     ]);
     const text = [
       `PERF RUN  ${r.env.css.join('x')} css px, ratio ${r.env.pixelRatio}, buffer ${r.env.drawingBuffer.join('x')}`,
@@ -158,16 +182,34 @@ export function createPerfRun(renderer, { hold = 3, go, moving, load }) {
       `switch to window: cpu ${r.switch?.cpuMs} ms, gpu ${r.switch?.gpuMs ?? 'n/a'} ms`,
       `(ms values: median / p95 / max)`,
       ...phaseLines,
-      `long frames: ${r.long.length}${r.long.length ? ' (' + r.long.slice(0, 6).map((l) => `${l.phase} ${l.intervalMs}`).join(', ') + ')' : ''}`,
+      `long frames: ${r.long.length}${
+        r.long.length
+          ? ' (' +
+            r.long
+              .slice(0, 6)
+              .map((l) => `${l.phase} ${l.intervalMs}`)
+              .join(', ') +
+            ')'
+          : ''
+      }`,
       `memory: geometries ${r.memory.geometries}, textures ${r.memory.textures}, programs ${r.memory.programs}, JS heap ${r.memory.jsHeapMB ?? 'n/a'} MB`,
     ].join('\n');
     panel = document.createElement('pre');
     panel.className = 'perf-panel';
     panel.textContent = text;
     Object.assign(panel.style, {
-      position: 'fixed', left: '8px', top: '64px', right: '8px', margin: '0', padding: '8px 10px', zIndex: '50',
-      font: '11px/1.35 ui-monospace, monospace', color: 'var(--cream)', background: 'rgba(30, 18, 10, 0.82)',
-      whiteSpace: 'pre-wrap', pointerEvents: 'none',
+      position: 'fixed',
+      left: '8px',
+      top: '64px',
+      right: '8px',
+      margin: '0',
+      padding: '8px 10px',
+      zIndex: '50',
+      font: '11px/1.35 ui-monospace, monospace',
+      color: 'var(--cream)',
+      background: 'rgba(30, 18, 10, 0.82)',
+      whiteSpace: 'pre-wrap',
+      pointerEvents: 'none',
     });
     document.body.appendChild(panel);
   }

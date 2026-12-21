@@ -22,7 +22,16 @@ export function paintPlanks(seed = 1, { colours: C, pattern: P }) {
   const B = P.blots;
   for (let i = 0; i < B.count; i++) {
     const warm = r() < B.warmShare;
-    blot(g, W, r() * W, r() * H, vary(r, B.length), vary(r, B.width), warm ? css(C.blotWarm) : css(C.blotPale), vary(r, B.opacity));
+    blot(
+      g,
+      W,
+      r() * W,
+      r() * H,
+      vary(r, B.length),
+      vary(r, B.width),
+      warm ? css(C.blotWarm) : css(C.blotPale),
+      vary(r, B.opacity),
+    );
   }
 
   // Broad soft streaks of lighter and darker wood.
@@ -156,7 +165,8 @@ export function paintCarving(seed = 17, { colours: C, pattern: P }) {
     }
   };
   const nodes = (fn) => {
-    for (let i = -1; i <= S / 64 + 1; i++) for (let j = -1; j <= S / 64 + 1; j++) if ((i + j) % 2 === 0) fn(i * 64, j * 64, (i / 2 + j / 2) % 2 === 0);
+    for (let i = -1; i <= S / 64 + 1; i++)
+      for (let j = -1; j <= S / 64 + 1; j++) if ((i + j) % 2 === 0) fn(i * 64, j * 64, (i / 2 + j / 2) % 2 === 0);
   };
   const { back: Bk, front: Fr, hole: Ho, tone: To } = P;
   strips(Bk.strip, C.dark);
@@ -222,16 +232,45 @@ export function paintWindowLattice(seed, { colours: C, pattern: P }, { unit, hei
   // top to bottom about ym, the motif left to right about its centre (a vase at 0, rings at U/2).
   const lines = [];
   const rings = [];
-  for (const bot of [rail / 2, height - rail / 2]) lines.push([[-U, bot], [2 * U, bot]]); // outer rails
-  for (const y of [f0 - rail / 2, height - f0 + rail / 2]) lines.push([[-U, y], [2 * U, y]]); // inner rails
+  for (const bot of [rail / 2, height - rail / 2])
+    lines.push([
+      [-U, bot],
+      [2 * U, bot],
+    ]); // outer rails
+  for (const y of [f0 - rail / 2, height - f0 + rail / 2])
+    lines.push([
+      [-U, y],
+      [2 * U, y],
+    ]); // inner rails
   // The plait: two zigzag strands in opposite phase; "\" strokes are drawn last, so each strand
   // goes over, then under, along its length.
   const p = U / 4; // W1: the weave crosses about twice per quarter motif
   const plait = { up: [], down: [] };
-  for (const [y0, y1] of [[rail, rail + band], [height - f0 + rail, height - rail]]) {
+  for (const [y0, y1] of [
+    [rail, rail + band],
+    [height - f0 + rail, height - rail],
+  ]) {
     for (let x = -U; x < 2 * U; x += p) {
-      plait.up.push([[x, y0], [x + p / 2, y1]], [[x + p / 2, y0], [x + p, y1]]);
-      plait.down.push([[x, y1], [x + p / 2, y0]], [[x + p / 2, y1], [x + p, y0]]);
+      plait.up.push(
+        [
+          [x, y0],
+          [x + p / 2, y1],
+        ],
+        [
+          [x + p / 2, y0],
+          [x + p, y1],
+        ],
+      );
+      plait.down.push(
+        [
+          [x, y1],
+          [x + p / 2, y0],
+        ],
+        [
+          [x + p / 2, y1],
+          [x + p, y0],
+        ],
+      );
     }
   }
   // W1's motif: a vase (diamond waist, straight sides, a neck ending in two scroll rings by the
@@ -243,22 +282,50 @@ export function paintWindowLattice(seed, { colours: C, pattern: P }, { unit, hei
     for (const s of [1, -1]) {
       const y = (v) => ym + s * v * F; // v: 0 at the field's middle, 1 at its edge
       // the vase, half by half: waist diamond, side, shoulder, neck into a ring, ring up to the rail
-      lines.push([[cx - 0.15 * U, ym], [cx, y(0.22)], [cx + 0.15 * U, ym]]);
+      lines.push([
+        [cx - 0.15 * U, ym],
+        [cx, y(0.22)],
+        [cx + 0.15 * U, ym],
+      ]);
       for (const t of [1, -1]) {
         const x = (a) => cx + t * a * U;
-        lines.push([[cx, y(0.22)], [x(0.22), y(0.4)], [x(0.22), y(0.6)], [x(0.075), y(0.72)], [x(0.075), y(0.84) - s * R]]);
+        lines.push([
+          [cx, y(0.22)],
+          [x(0.22), y(0.4)],
+          [x(0.22), y(0.6)],
+          [x(0.075), y(0.72)],
+          [x(0.075), y(0.84) - s * R],
+        ]);
         rings.push({ x: x(0.075), y: y(0.84), r: R });
-        lines.push([[x(0.075), y(0.84) + s * R], [x(0.075), y(1.02)]]);
+        lines.push([
+          [x(0.075), y(0.84) + s * R],
+          [x(0.075), y(1.02)],
+        ]);
       }
       // between vases: from each ring of the pair, up, stepping out under the band
       for (const t of [1, -1]) {
         const x = (a) => bx + t * a * U;
-        lines.push([[x(0.075), ym + s * R], [x(0.075), y(0.45)], [x(0.17), y(0.65)], [x(0.17), y(1.02)]]);
+        lines.push([
+          [x(0.075), ym + s * R],
+          [x(0.075), y(0.45)],
+          [x(0.17), y(0.65)],
+          [x(0.17), y(1.02)],
+        ]);
       }
     }
     // the waist line through the diamond to the paired rings between vases
-    lines.push([[cx - U / 2 + 0.075 * U + R, ym], [cx - 0.15 * U, ym]], [[cx + 0.15 * U, ym], [bx - 0.075 * U - R, ym]]);
-    for (const t of [1, -1]) rings.push({ x: bx + t * 0.075 * U, y: ym, r: R }, { x: cx - U / 2 + t * 0.075 * U, y: ym, r: R }); // a touching pair
+    lines.push(
+      [
+        [cx - U / 2 + 0.075 * U + R, ym],
+        [cx - 0.15 * U, ym],
+      ],
+      [
+        [cx + 0.15 * U, ym],
+        [bx - 0.075 * U - R, ym],
+      ],
+    );
+    for (const t of [1, -1])
+      rings.push({ x: bx + t * 0.075 * U, y: ym, r: R }, { x: cx - U / 2 + t * 0.075 * U, y: ym, r: R }); // a touching pair
   }
 
   const stroke = (width, style, list) => {
@@ -356,7 +423,17 @@ export function paintCurtain(seed = 12, { colours: C, pattern: P }) {
   g.fillRect(0, 0, S, S);
   // uneven dye
   const D = P.dye;
-  for (let i = 0; i < D.count; i++) blot(g, S, r() * S, r() * S, vary(r, D.size), vary(r, D.size), r() < D.darkShare ? css(C.dye[0]) : css(C.dye[1]), vary(r, D.opacity));
+  for (let i = 0; i < D.count; i++)
+    blot(
+      g,
+      S,
+      r() * S,
+      r() * S,
+      vary(r, D.size),
+      vary(r, D.size),
+      r() < D.darkShare ? css(C.dye[0]) : css(C.dye[1]),
+      vary(r, D.opacity),
+    );
   const inks = C.inks;
   const M = P.motifs;
   const cell = M.cell; // large flowing shapes (R2), four or five across the tile
@@ -365,19 +442,43 @@ export function paintCurtain(seed = 12, { colours: C, pattern: P }) {
       g.fillStyle = inks[Math.floor(r() * inks.length)];
       g.globalAlpha = vary(r, M.opacity);
       const row = Math.round(y / cell);
-      motif(g, S, x + (r() - 0.5) * cell * 0.4 + (row % 2 ? cell / 2 : 0), y + (r() - 0.5) * cell * 0.3, cell * vary(r, M.main), r);
+      motif(
+        g,
+        S,
+        x + (r() - 0.5) * cell * 0.4 + (row % 2 ? cell / 2 : 0),
+        y + (r() - 0.5) * cell * 0.3,
+        cell * vary(r, M.main),
+        r,
+      );
       // a smaller patch of another colour inside it, and a third beside it
       g.fillStyle = inks[Math.floor(r() * inks.length)];
-      motif(g, S, x + (r() - 0.5) * cell * 0.3 + (row % 2 ? cell / 2 : 0), y + (r() - 0.5) * cell * 0.3, cell * vary(r, M.inner), r);
+      motif(
+        g,
+        S,
+        x + (r() - 0.5) * cell * 0.3 + (row % 2 ? cell / 2 : 0),
+        y + (r() - 0.5) * cell * 0.3,
+        cell * vary(r, M.inner),
+        r,
+      );
       g.fillStyle = inks[Math.floor(r() * inks.length)];
-      motif(g, S, x + cell * 0.5 + (r() - 0.5) * cell * 0.3, y + cell * 0.5 + (r() - 0.5) * cell * 0.3, cell * vary(r, M.beside), r);
+      motif(
+        g,
+        S,
+        x + cell * 0.5 + (r() - 0.5) * cell * 0.3,
+        y + cell * 0.5 + (r() - 0.5) * cell * 0.3,
+        cell * vary(r, M.beside),
+        r,
+      );
     }
   }
   g.globalAlpha = 1;
   // brush streaks down the cloth (folds catch the paint)
   const St = P.streaks;
   for (let i = 0; i < St.count; i++) {
-    g.fillStyle = r() < St.darkShare ? `rgba(${css(C.streaks[0])},${vary(r, St.darkOpacity)})` : `rgba(${css(C.streaks[1])},${vary(r, St.lightOpacity)})`;
+    g.fillStyle =
+      r() < St.darkShare
+        ? `rgba(${css(C.streaks[0])},${vary(r, St.darkOpacity)})`
+        : `rgba(${css(C.streaks[1])},${vary(r, St.lightOpacity)})`;
     g.fillRect(r() * S, 0, vary(r, St.width), S);
   }
   if (P.dabs) brushDabs(g, S, S, r, P.dabs, C.streaks);

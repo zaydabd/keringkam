@@ -72,7 +72,9 @@ export function createMeter(renderer) {
       this.measure(scene, camera)
         .then((average) => {
           const auto = MIDDLE_GREY / average;
-          console.info(`meter: ${name} average luminance ${average.toFixed(4)}, a meter would pick ${auto.toFixed(3)}, in use ${exposure.toFixed(3)} (${Math.log2(exposure / auto).toFixed(2)} stops from it)`);
+          console.info(
+            `meter: ${name} average luminance ${average.toFixed(4)}, a meter would pick ${auto.toFixed(3)}, in use ${exposure.toFixed(3)} (${Math.log2(exposure / auto).toFixed(2)} stops from it)`,
+          );
         })
         .catch(() => {}); // the scene was destroyed while the read was in flight
     },

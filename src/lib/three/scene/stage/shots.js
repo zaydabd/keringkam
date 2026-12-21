@@ -24,13 +24,18 @@ const FABRIC_SHOTS = {
   'right-chair': { eye: [-1.25, 1.1, -3.35], at: [-0.1, 0.6, -4.0], hang: 0.34 },
   window: { eye: [-2.47, 1.3, -4.3], at: [-2.47, 0.85, -5.5], hang: 0.3 },
 };
-for (const f of PLAN.fabrics) SHOTS[`fabric-${f.name}`] = { fov: 38, look: [0.04, 0.02], ev: 0, ...FABRIC_SHOTS[f.name], fabric: f.name };
+for (const f of PLAN.fabrics)
+  SHOTS[`fabric-${f.name}`] = { fov: 38, look: [0.04, 0.02], ev: 0, ...FABRIC_SHOTS[f.name], fabric: f.name };
 
 /** The fabric views for the menu: shot name, place, and the photo's real name (from its file name). */
 export const FABRIC_VIEWS = PLAN.fabrics.map((f) => {
   const photo = FABRIC_PHOTOS[fabricIndex(f.fabric)];
   const words = photo.group.split('-').join(' ');
-  return { shot: `fabric-${f.name}`, label: f.label, fabric: `${words.replace(/^./, (c) => c.toUpperCase())}, no. ${Number(photo.name.split('-').pop())}` };
+  return {
+    shot: `fabric-${f.name}`,
+    label: f.label,
+    fabric: `${words.replace(/^./, (c) => c.toUpperCase())}, no. ${Number(photo.name.split('-').pop())}`,
+  };
 });
 
 export const SHOT_MOVE_SECONDS = 2.2;

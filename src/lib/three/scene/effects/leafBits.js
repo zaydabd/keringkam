@@ -69,14 +69,17 @@ export function createLeafBits({ wind, plants, amount = 0.5 }) {
     for (let i = 0; i < c.count; i++) {
       p.fromBufferAttribute(c, i).applyMatrix4(near.matrixWorld);
       // Only its outside, the side towards the window: bits from deep in the bush stayed hidden in it.
-      if (p.y > mid && p.z > nearBox.max.z - F.front && p.x > win.x + F.across[0] && p.x < win.x + F.across[1]) across.push(p.clone());
+      if (p.y > mid && p.z > nearBox.max.z - F.front && p.x > win.x + F.across[0] && p.x < win.x + F.across[1])
+        across.push(p.clone());
     }
   }
 
   const U = look.uniforms;
   const material = new THREE.ShaderMaterial({
     uniforms: {
-      tone0: U.tone0, tone1: U.tone1, tone2: U.tone2,
+      tone0: U.tone0,
+      tone1: U.tone1,
+      tone2: U.tone2,
       bract: U.bract1,
       dim: { value: F.dim },
     },
@@ -136,8 +139,11 @@ export function createLeafBits({ wind, plants, amount = 0.5 }) {
   mesh.userData.noAO = true;
 
   const bits = [];
-  const v = new THREE.Vector3(), s = new THREE.Vector3(), m = new THREE.Matrix4();
-  const wd = new THREE.Vector3(), side = new THREE.Vector3();
+  const v = new THREE.Vector3(),
+    s = new THREE.Vector3(),
+    m = new THREE.Matrix4();
+  const wd = new THREE.Vector3(),
+    side = new THREE.Vector3();
   const rnd = (a, b) => a + Math.random() * (b - a);
   const wallZ = Math.min(win.z - 0.25, nearBox.max.z + 0.4); // the house's window wall (the wind blows a little towards it, +z)
   let owed = 0; // bits due but not yet made (the rate is a few a second)
@@ -147,10 +153,16 @@ export function createLeafBits({ wind, plants, amount = 0.5 }) {
   function spawn(src, isBush) {
     const p = new THREE.Vector3();
     if (!src) p.copy(across[Math.floor(Math.random() * across.length)]);
-    else p.fromBufferAttribute(src.geometry.attributes.centre, Math.floor(Math.random() * src.geometry.attributes.centre.count)).applyMatrix4(src.matrixWorld);
+    else
+      p.fromBufferAttribute(
+        src.geometry.attributes.centre,
+        Math.floor(Math.random() * src.geometry.attributes.centre.count),
+      ).applyMatrix4(src.matrixWorld);
     p.add(v.set(rnd(-0.03, 0.03), rnd(0, 0.03), rnd(-0.03, 0.03)));
     bits.push({
-      p, age: 0, fade: 0,
+      p,
+      age: 0,
+      fade: 0,
       bract: isBush && Math.random() < F.bract ? 1 : 0,
       life: rnd(...F.life),
       vel: new THREE.Vector3(0, F.lift, 0),
@@ -208,7 +220,10 @@ export function createLeafBits({ wind, plants, amount = 0.5 }) {
         B.tumble += B.spin * (0.4 + 0.6 * w) * dt;
         B.turn += B.twist * dt;
         // Comes in over 0.3 s, goes over its last 0.8 s (or at the house wall).
-        B.fade = Math.min(1, B.age / 0.3) * THREE.MathUtils.clamp((B.life - B.age) / 0.8, 0, 1) * THREE.MathUtils.clamp((wallZ - B.p.z) / 0.3, 0, 1);
+        B.fade =
+          Math.min(1, B.age / 0.3) *
+          THREE.MathUtils.clamp((B.life - B.age) / 0.8, 0, 1) *
+          THREE.MathUtils.clamp((wallZ - B.p.z) / 0.3, 0, 1);
         if (B.age >= B.life || (B.fade <= 0 && B.age > 0.3)) bits.splice(k, 1);
       }
       bits.forEach((B, n) => {

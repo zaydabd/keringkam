@@ -83,7 +83,12 @@ function writeStems(stems, { radial, every = 1 }) {
     const pick = (a) => a.filter((_, i) => i % every === 0 || i === a.length - 1);
     const pts = every > 1 ? pick(s.points) : s.points;
     const rad = every > 1 ? pick(s.radii) : s.radii;
-    tris += addTube(w, pts, rad, { radial: radial[s.level], colorAt: (v, u, t) => barkColor(s.level, t), closeStart: s.level === 0, wind: s.wind });
+    tris += addTube(w, pts, rad, {
+      radial: radial[s.level],
+      colorAt: (v, u, t) => barkColor(s.level, t),
+      closeStart: s.level === 0,
+      wind: s.wind,
+    });
   }
   const geometry = w.toGeometry();
   const material = labelWind(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 }), 'shrub');
@@ -98,16 +103,39 @@ function writeStems(stems, { radial, every = 1 }) {
  * clump, in proportion to its bract share (guess). A clump's `wind` ({ limb, twig }, each
  * [x, y, z, length] or null) is the branch data its cards swing with (scene/wind/).
  */
-export function writeCards(rand, list, { radius, count, leafCard, bractCard, cells, aoScale = 1, bractBias = 1, tuck = false, crown, wrap, keep }) {
-  const frame = crownFrame(list.map((c) => c.centre), radius);
-  const A = { position: [], normal: [], uv: [], corner: [], centre: [], color: [], ao: [], kind: [], windLimb: [], windTwig: [] };
+export function writeCards(
+  rand,
+  list,
+  { radius, count, leafCard, bractCard, cells, aoScale = 1, bractBias = 1, tuck = false, crown, wrap, keep },
+) {
+  const frame = crownFrame(
+    list.map((c) => c.centre),
+    radius,
+  );
+  const A = {
+    position: [],
+    normal: [],
+    uv: [],
+    corner: [],
+    centre: [],
+    color: [],
+    ao: [],
+    kind: [],
+    windLimb: [],
+    windTwig: [],
+  };
   const NONE = [0, 0, 0, 0];
   const indices = [];
   const p = new THREE.Vector3();
   const n = new THREE.Vector3();
   const q = new THREE.Vector3();
   const out = new THREE.Vector3();
-  const CORNERS = [[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]];
+  const CORNERS = [
+    [-0.5, -0.5],
+    [0.5, -0.5],
+    [0.5, 0.5],
+    [-0.5, 0.5],
+  ];
   let leaves = 0;
   let bracts = 0;
   for (const c of list) {
@@ -162,7 +190,18 @@ export function writeCards(rand, list, { radius, count, leafCard, bractCard, cel
     }
   }
   const geometry = new THREE.BufferGeometry();
-  const size = { position: 3, normal: 3, uv: 2, corner: 2, centre: 3, color: 3, ao: 1, kind: 1, windLimb: 4, windTwig: 4 };
+  const size = {
+    position: 3,
+    normal: 3,
+    uv: 2,
+    corner: 2,
+    centre: 3,
+    color: 3,
+    ao: 1,
+    kind: 1,
+    windLimb: 4,
+    windTwig: 4,
+  };
   for (const [k, v] of Object.entries(A)) geometry.setAttribute(k, new THREE.Float32BufferAttribute(v, size[k]));
   geometry.setIndex(indices);
   geometry.computeBoundingSphere();
@@ -249,7 +288,11 @@ function createFar(seed) {
  * (`crown`), so the bush reads as one shape in light, mid and dark.
  * Same shader and atlas as the far level, so a clump reads as a mass of leaves, not single cards.
  */
-export function createBushFoliage(seed, list, { radius = FAR.radius, card = FAR.card, bractCard = card, count = FAR.cards } = {}) {
+export function createBushFoliage(
+  seed,
+  list,
+  { radius = FAR.radius, card = FAR.card, bractCard = card, count = FAR.cards } = {},
+) {
   return writeCards(mulberry32(seed * 7919 + 41), list, {
     radius,
     count: () => count,

@@ -6,7 +6,6 @@ import { latticeFbm } from '../../utils/noise.js';
 import { createCelGrassMaterial } from './celFoliage.js';
 import { RAIN_LEAVES } from './plants/treeStudies.js';
 
-
 export const GRASS_BLADE = {
   root: 0.38, // vertex colour at a blade's root, multiplied by its instance colour
   // The look the user chose on the test patch (plants/grassPatch.js, variant C, 26 Nov
@@ -18,7 +17,20 @@ export const GRASS_BLADE = {
   // with `flowMin`/`lightMin` in m near the eye.
   // The user (26 Nov 2026): "the grass looks like it is always pushed by the wind". So the blades
   // stand up more (`comb` 0.9 to 0.32) and lean any way (`combSpread` 0.35 to pi), not all one way.
-  stroke: { spacing: 0.16, height: [0.28, 0.42], width: 0.16, comb: 0.32, combSpread: Math.PI, tip: 1.35, seg: 3, perCell: 2, flow: 25, flowMin: 4, light: 14, lightMin: 2.2 },
+  stroke: {
+    spacing: 0.16,
+    height: [0.28, 0.42],
+    width: 0.16,
+    comb: 0.32,
+    combSpread: Math.PI,
+    tip: 1.35,
+    seg: 3,
+    perCell: 2,
+    flow: 25,
+    flowMin: 4,
+    light: 14,
+    lightMin: 2.2,
+  },
   // The user (3 Dec 2026): "stylze the grass bit like the trees follow the guides". The trees'
   // cel shading (celFoliage.js), carried over to the blades: the rain tree's leaf ramp, each blade
   // lit from the ground under it (tilted by a slow noise, so the bank shades in broad patches)
@@ -45,7 +57,10 @@ export const GRASS_BLADE = {
  * curving over towards +x by `bend` m. Dark root to light tip (GRASS_BLADE.root to `tipLight`).
  */
 export function bladeGeometry({ seg = 4, width = 1, bend = 0.35, tipLight = 1 } = {}) {
-  const pos = [], col = [], nor = [], idx = [];
+  const pos = [],
+    col = [],
+    nor = [],
+    idx = [];
   for (let i = 0; i <= seg; i++) {
     const t = i / seg;
     const x = bend * t * t; // curved over: the lean grows towards the tip
@@ -73,7 +88,13 @@ export function bladeGeometry({ seg = 4, width = 1, bend = 0.35, tipLight = 1 } 
 export function createGrassBladeMaterial(strength = 'soft') {
   const C = GRASS_BLADE.cel;
   const { proxyWeight } = C.strengths[strength] ?? C.strengths.soft;
-  return createCelGrassMaterial({ tones: C.tones, paintRef: C.paintRef, paintMix: C.paintMix, shadeScale: C.shadeScale, proxyWeight });
+  return createCelGrassMaterial({
+    tones: C.tones,
+    paintRef: C.paintRef,
+    paintMix: C.paintMix,
+    shadeScale: C.shadeScale,
+    proxyWeight,
+  });
 }
 
 // latticeFbm is about -0.5..0.5 (5th to 95th percentile); this maps it to about 0..1.

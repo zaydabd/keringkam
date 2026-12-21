@@ -39,7 +39,14 @@ const GRADE = {
 /** The marks that are brushwork detail, and how they change: more, thinner, stronger strokes. */
 const FINE_MARKS = new Set(['streaks', 'lines', 'sheen', 'silver', 'checks', 'dye', 'tone']);
 const BRUSHWORK = { count: 3, width: 0.6, opacity: 1.5 };
-const SCALED = { count: 'count', width: 'width', thickness: 'width', opacity: 'opacity', darkOpacity: 'opacity', lightOpacity: 'opacity' };
+const SCALED = {
+  count: 'count',
+  width: 'width',
+  thickness: 'width',
+  opacity: 'opacity',
+  darkOpacity: 'opacity',
+  lightOpacity: 'opacity',
+};
 
 /** One mark setting times `by`: a number or a [from, by] pair; counts stay whole, opacities at most 1. */
 function scale(v, by, what) {
@@ -61,13 +68,18 @@ function moreBrushwork(value, key = '') {
 }
 
 /** Each texture's pattern with its brush dabs added. */
-const withDabs = (group, dabs) => Object.fromEntries(Object.entries(group).map(([k, t]) => [k, { ...t, pattern: { ...t.pattern, dabs } }]));
+const withDabs = (group, dabs) =>
+  Object.fromEntries(Object.entries(group).map(([k, t]) => [k, { ...t, pattern: { ...t.pattern, dabs } }]));
 
 const textures = moreBrushwork(ORIGINAL.textures);
 
 export const INTERIOR_THEME = {
   ...ORIGINAL,
-  textures: { ...textures, planks: withDabs(textures.planks, DABS.planks), curtains: withDabs(textures.curtains, DABS.curtains) },
+  textures: {
+    ...textures,
+    planks: withDabs(textures.planks, DABS.planks),
+    curtains: withDabs(textures.curtains, DABS.curtains),
+  },
   paint: { ...ORIGINAL.paint, detail: 2, bleed: 0 },
   grade: { ...ORIGINAL.grade, ...GRADE },
 };

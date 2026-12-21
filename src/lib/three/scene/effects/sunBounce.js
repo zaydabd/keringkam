@@ -66,7 +66,12 @@ export function createSunBounce({ renderer, sun, amount = 0.5 }) {
     magFilter: THREE.LinearFilter,
   });
   target.texture.name = 'sun patches';
-  const material = new THREE.ShaderMaterial({ ...MAP, uniforms: { ...shadow.uniforms, room: { value: room } }, depthTest: false, depthWrite: false });
+  const material = new THREE.ShaderMaterial({
+    ...MAP,
+    uniforms: { ...shadow.uniforms, room: { value: room } },
+    depthTest: false,
+    depthWrite: false,
+  });
   const quad = new FullScreenQuad(material);
   const texel = Math.max(room.z, room.w) / B.size; // m, the larger side
   const uniforms = {
@@ -80,7 +85,11 @@ export function createSunBounce({ renderer, sun, amount = 0.5 }) {
   const stats = { materials: 0 };
 
   const patch = (m) => {
-    if (seen.has(m) || !(m.isMeshToonMaterial || m.isMeshLambertMaterial || m.isMeshStandardMaterial || m.isMeshPhongMaterial)) return;
+    if (
+      seen.has(m) ||
+      !(m.isMeshToonMaterial || m.isMeshLambertMaterial || m.isMeshStandardMaterial || m.isMeshPhongMaterial)
+    )
+      return;
     seen.add(m);
     stats.materials++;
     chainCompile(m, 'sun-bounce', (shader) => {
@@ -133,7 +142,11 @@ uniform vec4 bounceShape; // reach in texels a metre of height, shift, least hei
       if (o.isMesh) for (const m of [o.material].flat()) if (m) patch(m);
     });
   }
-  const apply = () => uniforms.bounceColour.value.set(B.colour).multiply(sun.color).multiplyScalar(sun.intensity * B.strength * amount * 2);
+  const apply = () =>
+    uniforms.bounceColour.value
+      .set(B.colour)
+      .multiply(sun.color)
+      .multiplyScalar(sun.intensity * B.strength * amount * 2);
   function setAmount(a) {
     amount = THREE.MathUtils.clamp(a, 0, 1);
     apply();

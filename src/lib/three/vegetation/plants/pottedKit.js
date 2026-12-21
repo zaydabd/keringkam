@@ -13,7 +13,10 @@ export const hex = (h) => {
   return [c.r, c.g, c.b];
 };
 
-const makeCanvas = (w, h) => (typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(w, h) : Object.assign(document.createElement('canvas'), { width: w, height: h }));
+const makeCanvas = (w, h) =>
+  typeof OffscreenCanvas !== 'undefined'
+    ? new OffscreenCanvas(w, h)
+    : Object.assign(document.createElement('canvas'), { width: w, height: h });
 const toSrgb = (x) => {
   x = Math.min(1, Math.max(0, x));
   return 255 * (x <= 0.0031308 ? 12.92 * x : 1.055 * x ** (1 / 2.4) - 0.055);
@@ -57,7 +60,8 @@ export function paintTextures(w, h, fn, { bump: withBump = false } = {}) {
 /** Each point's share of the profile's length (0 at the first point, 1 at the last). */
 export function arcShares(profile) {
   const d = [0];
-  for (let i = 1; i < profile.length; i++) d.push(d[i - 1] + Math.hypot(profile[i][0] - profile[i - 1][0], profile[i][1] - profile[i - 1][1]));
+  for (let i = 1; i < profile.length; i++)
+    d.push(d[i - 1] + Math.hypot(profile[i][0] - profile[i - 1][0], profile[i][1] - profile[i - 1][1]));
   return d.map((x) => x / d[d.length - 1]);
 }
 
@@ -100,7 +104,10 @@ export function leafMatrix(l, scale) {
  * the middle), potRegion, soilRegion (atlas regions) }. Returns the triangle count.
  */
 export function addPotAndSoil(w, radial, { profile, arc, soilY, soilR, dome, potRegion, soilRegion }) {
-  const lathe = new THREE.LatheGeometry(profile.map(([r, y]) => new THREE.Vector2(r, y)), radial);
+  const lathe = new THREE.LatheGeometry(
+    profile.map(([r, y]) => new THREE.Vector2(r, y)),
+    radial,
+  );
   const off = w.vertexCount;
   const pos = lathe.attributes.position;
   const nrm = lathe.attributes.normal;

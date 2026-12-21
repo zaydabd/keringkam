@@ -10,7 +10,18 @@ export function buildHangings(b) {
   const { x1, z0 } = PLAN.room;
   const { z, y, size } = PLAN.hangings;
   const step = size * Math.SQRT1_2 * 1.06;
-  const cells = [[0, 0], [1, 0], [-1, 0], [0, 1], [1, 1], [-1, 1], [0, -1], [1, -1], [0, 2], [-1, -1]];
+  const cells = [
+    [0, 0],
+    [1, 0],
+    [-1, 0],
+    [0, 1],
+    [1, 1],
+    [-1, 1],
+    [0, -1],
+    [1, -1],
+    [0, 2],
+    [-1, -1],
+  ];
   cells.forEach(([i, j], k) => {
     const cz = z + (i + j) * step;
     const rand = dice('hangings', k); // this mat's own rolls: height, size, tilt
@@ -26,7 +37,13 @@ export function buildHangings(b) {
     b.place('frame', boxWithGrainUVs(0.014, s + 0.02, s + 0.02), M(x1 - 0.008, cy, cz, tilt, 0, 0), 0.1);
   });
   const p = PLAN.plate;
-  b.place('plate', new THREE.CylinderGeometry(p.r, p.r * 0.8, 0.02, 20).rotateX(Math.PI / 2), M(p.x, p.y, z0 + 0.012), 0.04, false);
+  b.place(
+    'plate',
+    new THREE.CylinderGeometry(p.r, p.r * 0.8, 0.02, 20).rotateX(Math.PI / 2),
+    M(p.x, p.y, z0 + 0.012),
+    0.04,
+    false,
+  );
   b.place('frame', new THREE.TorusGeometry(p.r * 0.72, 0.008, 4, 20), M(p.x, p.y, z0 + 0.024), 0.04, false);
   // A small framed print between the first two windows.
   b.box('frame', 0.24, 0.3, 0.02, -1.45, 1.62, z0 + 0.012);

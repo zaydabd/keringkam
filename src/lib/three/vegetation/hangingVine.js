@@ -32,7 +32,15 @@ export const HANGING_VINE = {
     bare: 0.2, // share of strands with leaves only near the top
     tendril: 0.25,
   },
-  tendril: { radius: 0.0012, tipRadius: 0.0006, radial: 4, turns: [1.5, 3], coil: [0.012, 0.004], length: [0.04, 0.08], samples: 30 },
+  tendril: {
+    radius: 0.0012,
+    tipRadius: 0.0006,
+    radial: 4,
+    turns: [1.5, 3],
+    coil: [0.012, 0.004],
+    length: [0.04, 0.08],
+    samples: 30,
+  },
   leaf: {
     crown: 21,
     crownSize: [0.085, 0.13],
@@ -61,7 +69,13 @@ export function createHangingVine({ seed = 1, species = HANGING_VINE, paint = HA
   const n0 = Math.ceil(B.length / B.step);
   for (let i = 0; i <= n0; i++) {
     const t = i / n0;
-    branchPoints.push(new THREE.Vector3(start.x + B.length * t, start.y - B.droop * t * t + range(rand, -0.004, 0.004), start.z + Math.sin(t * 3) * 0.02));
+    branchPoints.push(
+      new THREE.Vector3(
+        start.x + B.length * t,
+        start.y - B.droop * t * t + range(rand, -0.004, 0.004),
+        start.z + Math.sin(t * 3) * 0.02,
+      ),
+    );
   }
   const queue = [{ kind: 'branch', points: branchPoints, radii: taper(branchPoints.length, B.radius, B.tipRadius) }];
 
@@ -71,7 +85,10 @@ export function createHangingVine({ seed = 1, species = HANGING_VINE, paint = HA
     branches.push(job);
     if (job.kind === 'branch') {
       const s = species.strand;
-      const leans = shuffled(rand, Array.from({ length: s.count }, (_, i) => (i / Math.max(1, s.count - 1) - 0.5) * 0.3));
+      const leans = shuffled(
+        rand,
+        Array.from({ length: s.count }, (_, i) => (i / Math.max(1, s.count - 1) - 0.5) * 0.3),
+      );
       stratified(rand, s.count, ...s.slots, 0.5).forEach((t, i) => {
         const at = pointAt(job.points, t);
         const dir = new THREE.Vector3(leans[i], -1, range(rand, -0.35, 0.35));
@@ -83,12 +100,26 @@ export function createHangingVine({ seed = 1, species = HANGING_VINE, paint = HA
           length: range(rand, ...s.length),
         });
         // `limb`: the wind's branch data, the strand's top and length (its tendril swings with it).
-        queue.push({ kind: 'strand', points, radii: taper(points.length, s.radius, s.tipRadius), bare: rand() < s.bare, limb: branchJoint(points) });
+        queue.push({
+          kind: 'strand',
+          points,
+          radii: taper(points.length, s.radius, s.tipRadius),
+          bare: rand() < s.bare,
+          limb: branchJoint(points),
+        });
       });
     } else if (job.kind === 'strand' && rand() < species.strand.tendril) {
       const n = job.points.length;
       const T = species.tendril;
-      const points = growTendril(rand, job.points[n - 1], job.points[n - 1].clone().sub(job.points[n - 2]).normalize(), T);
+      const points = growTendril(
+        rand,
+        job.points[n - 1],
+        job.points[n - 1]
+          .clone()
+          .sub(job.points[n - 2])
+          .normalize(),
+        T,
+      );
       queue.push({ kind: 'tendril', points, radii: taper(points.length, T.radius, T.tipRadius), limb: job.limb });
     }
   }
@@ -98,7 +129,11 @@ export function createHangingVine({ seed = 1, species = HANGING_VINE, paint = HA
     strand: { radial: species.strand.radial, color: paint.strand },
     tendril: { radial: species.tendril.radial, color: paint.tendril },
   };
-  for (const b of branches) stats.triangles.stems += addTube(stems, b.points, b.radii, { ...style[b.kind], wind: { limb: b.limb ?? null, twig: null } });
+  for (const b of branches)
+    stats.triangles.stems += addTube(stems, b.points, b.radii, {
+      ...style[b.kind],
+      wind: { limb: b.limb ?? null, twig: null },
+    });
 
   // ---- Leaves. Heart leaves hang: the petiole leaves the stem sideways, the blade points down.
   const L = species.leaf;
@@ -150,7 +185,11 @@ export function createHangingVine({ seed = 1, species = HANGING_VINE, paint = HA
   // The crown: big leaves on the branch, pointing every way but mostly down and forward.
   for (let i = 0; i < L.crown; i++) {
     const at = pointAt(branch.points, (i + rand()) / L.crown);
-    place(at.point, new THREE.Vector3(range(rand, -1, 1), range(rand, -1, 0.5), range(rand, -0.8, 1)), range(rand, ...L.crownSize));
+    place(
+      at.point,
+      new THREE.Vector3(range(rand, -1, 1), range(rand, -1, 0.5), range(rand, -0.8, 1)),
+      range(rand, ...L.crownSize),
+    );
   }
 
   for (const b of branches) {
@@ -201,7 +240,11 @@ export function createHangingVine({ seed = 1, species = HANGING_VINE, paint = HA
   stats.leaves = leaves.length;
   stats.triangles.leaves = (leafGeometry.index.count / 3) * leaves.length;
   stats.triangles.total = stats.triangles.stems + stats.triangles.leaves;
-  stats.bounds = new THREE.Box3().setFromObject(group).getSize(new THREE.Vector3()).toArray().map((v) => +v.toFixed(3));
+  stats.bounds = new THREE.Box3()
+    .setFromObject(group)
+    .getSize(new THREE.Vector3())
+    .toArray()
+    .map((v) => +v.toFixed(3));
 
   return {
     group,

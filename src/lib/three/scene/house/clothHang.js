@@ -27,7 +27,11 @@ export function clothHang(geometry, on, touch = 0.02) {
   const links = Array.from({ length: m }, () => []);
   const index = geometry.index.array;
   for (let t = 0; t < index.length; t += 3) {
-    for (const [a, b] of [[index[t], index[t + 1]], [index[t + 1], index[t + 2]], [index[t + 2], index[t]]]) {
+    for (const [a, b] of [
+      [index[t], index[t + 1]],
+      [index[t + 1], index[t + 2]],
+      [index[t + 2], index[t]],
+    ]) {
       const [p, q] = [id[a], id[b]];
       if (p === q) continue;
       const d = Math.hypot(xyz[p * 3] - xyz[q * 3], xyz[p * 3 + 1] - xyz[q * 3 + 1], xyz[p * 3 + 2] - xyz[q * 3 + 2]);
@@ -43,7 +47,7 @@ export function clothHang(geometry, on, touch = 0.02) {
   const heap = [];
   const push = (d, p) => {
     heap.push([d, p]);
-    for (let c = heap.length - 1; c > 0; ) {
+    for (let c = heap.length - 1; c > 0;) {
       const up = (c - 1) >> 1;
       if (heap[up][0] <= heap[c][0]) break;
       [heap[up], heap[c]] = [heap[c], heap[up]];
@@ -55,8 +59,9 @@ export function clothHang(geometry, on, touch = 0.02) {
     const last = heap.pop();
     if (heap.length) {
       heap[0] = last;
-      for (let c = 0; ; ) {
-        const l = 2 * c + 1, r = l + 1;
+      for (let c = 0; ;) {
+        const l = 2 * c + 1,
+          r = l + 1;
         let s = c;
         if (l < heap.length && heap[l][0] < heap[s][0]) s = l;
         if (r < heap.length && heap[r][0] < heap[s][0]) s = r;
@@ -80,7 +85,8 @@ export function clothHang(geometry, on, touch = 0.02) {
     if (d > far[p]) continue;
     const l = links[p];
     for (let j = 0; j < l.length; j += 2) {
-      const q = l[j], e = d + l[j + 1];
+      const q = l[j],
+        e = d + l[j + 1];
       if (e < far[q]) {
         far[q] = e;
         push(e, q);

@@ -1,0 +1,14 @@
+.claude/
+.basic-memory/
+.dream-loop/
+.codex/
+.serena/
+.worktrees/
+dist/
+memory/
+public/
+research/
+src/assets/
+package-lock.json
+*.md
+.mcp.json

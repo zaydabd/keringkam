@@ -281,21 +281,45 @@ const MASK_FRAGMENT = /* glsl */ `
  * they hide the ink of what is behind them and get none. `cover` (default 0) raises their alpha
  * per mip level, to match a material that does (riverside/index.js keepCover).
  */
-export function createOutline(renderer, scene, camera, { layer = INK_LAYER, ink = '#000000', lineWidth = 1.3, mask = null } = {}) {
+export function createOutline(
+  renderer,
+  scene,
+  camera,
+  { layer = INK_LAYER, ink = '#000000', lineWidth = 1.3, mask = null } = {},
+) {
   const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType });
   target.depthTexture = new THREE.DepthTexture(1, 1);
   target.texture.minFilter = target.texture.magFilter = THREE.NearestFilter;
-  const edgeMaterial = new THREE.ShaderMaterial({ vertexShader: EDGE_VERTEX, fragmentShader: EDGE_FRAGMENT, side: THREE.DoubleSide });
-  const material = new THREE.ShaderMaterial({ ...OUTLINE_SHADER, uniforms: THREE.UniformsUtils.clone(OUTLINE_SHADER.uniforms) });
-  const masks = (Array.isArray(mask) ? mask : mask ? [mask] : []).map(({ layer: maskLayer, map, cover = 0, cells = 1 }) => {
-    map.updateMatrix();
-    const material = new THREE.ShaderMaterial({ uniforms: { map: { value: map }, uvTransform: { value: map.matrix }, cover: { value: cover }, cells: { value: cells } }, vertexShader: MASK_VERTEX, fragmentShader: MASK_FRAGMENT, side: THREE.DoubleSide });
-    // Only the cards have `corner` and `kind`. Without these defaults a mesh that lacks them (the
-    // window lattice, the bridge's soft parts) read whatever value the GPU last held there, so its
-    // mask was drawn shifted off it: the lattice's pattern showed as ghost lines on the walls.
-    material.defaultAttributeValues = { ...material.defaultAttributeValues, corner: [0, 0], kind: [0], spin: [1, 0] }; // spin: the tree leaves' turn (vegetation/tree.js SPIN_GLSL)
-    return { layer: maskLayer, material };
+  const edgeMaterial = new THREE.ShaderMaterial({
+    vertexShader: EDGE_VERTEX,
+    fragmentShader: EDGE_FRAGMENT,
+    side: THREE.DoubleSide,
   });
+  const material = new THREE.ShaderMaterial({
+    ...OUTLINE_SHADER,
+    uniforms: THREE.UniformsUtils.clone(OUTLINE_SHADER.uniforms),
+  });
+  const masks = (Array.isArray(mask) ? mask : mask ? [mask] : []).map(
+    ({ layer: maskLayer, map, cover = 0, cells = 1 }) => {
+      map.updateMatrix();
+      const material = new THREE.ShaderMaterial({
+        uniforms: {
+          map: { value: map },
+          uvTransform: { value: map.matrix },
+          cover: { value: cover },
+          cells: { value: cells },
+        },
+        vertexShader: MASK_VERTEX,
+        fragmentShader: MASK_FRAGMENT,
+        side: THREE.DoubleSide,
+      });
+      // Only the cards have `corner` and `kind`. Without these defaults a mesh that lacks them (the
+      // window lattice, the bridge's soft parts) read whatever value the GPU last held there, so its
+      // mask was drawn shifted off it: the lattice's pattern showed as ghost lines on the walls.
+      material.defaultAttributeValues = { ...material.defaultAttributeValues, corner: [0, 0], kind: [0], spin: [1, 0] }; // spin: the tree leaves' turn (vegetation/tree.js SPIN_GLSL)
+      return { layer: maskLayer, material };
+    },
+  );
   material.uniforms.ink.value.set(ink);
   const clear = new THREE.Color();
   material.uniforms.tNoise.value = fieldNoiseTexture();

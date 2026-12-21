@@ -22,7 +22,22 @@ export const SITE = {
   // the far bank moved back up to about 40 m (it was [-900, -585], [-420, -360], [-260, -285],
   // [-122, -207], [-27, -147]), so the smaller bridge's piers stand well clear of both banks;
   // from x 3 on it is unchanged (the forecourt starts there).
-  farLine: [[-900, -625], [-420, -400], [-260, -325], [-122, -247], [-50, -195], [-15, -140], [3, -109], [19.6, -83.5], [30, -67], [34, -57], [40, -40], [52, -10], [70, 30], [85, 70]],
+  farLine: [
+    [-900, -625],
+    [-420, -400],
+    [-260, -325],
+    [-122, -247],
+    [-50, -195],
+    [-15, -140],
+    [3, -109],
+    [19.6, -83.5],
+    [30, -67],
+    [34, -57],
+    [40, -40],
+    [52, -10],
+    [70, 30],
+    [85, 70],
+  ],
   // The far bank, as distances inland from its waterline (metres) and heights (y).
   far: {
     rough: 8, // the waterfront street up to here (pass e11; was mud and rough grass)
@@ -90,16 +105,26 @@ export const SITE = {
  * or to the right (the far bank). `fine` is the finest step (m); `step(station)`, if given,
  * replaces the rule above and returns the step (m) after that station.
  */
-export function sampleLine(points, { landOnLeft, focus = [0, -5], rate = 0.05, min = 2, max = 40, fine = 0.25, step: stepAt = null }) {
-  const curve = new THREE.CatmullRomCurve3(points.map(([x, z]) => new THREE.Vector3(x, 0, z)), false, 'centripetal');
+export function sampleLine(
+  points,
+  { landOnLeft, focus = [0, -5], rate = 0.05, min = 2, max = 40, fine = 0.25, step: stepAt = null },
+) {
+  const curve = new THREE.CatmullRomCurve3(
+    points.map(([x, z]) => new THREE.Vector3(x, 0, z)),
+    false,
+    'centripetal',
+  );
   const length = curve.getLength();
   const n = Math.ceil(length / fine);
   const pts = curve.getSpacedPoints(n);
   const sign = landOnLeft ? 1 : -1;
   const at = (i) => {
-    const p = pts[i], a = pts[Math.max(0, i - 2)], b = pts[Math.min(n, i + 2)];
+    const p = pts[i],
+      a = pts[Math.max(0, i - 2)],
+      b = pts[Math.min(n, i + 2)];
     const l = Math.hypot(b.x - a.x, b.z - a.z) || 1;
-    const tx = (b.x - a.x) / l, tz = (b.z - a.z) / l;
+    const tx = (b.x - a.x) / l,
+      tz = (b.z - a.z) / l;
     return { x: p.x, z: p.z, tx, tz, nx: -tz * sign, nz: tx * sign, s: (length * i) / n };
   };
   const out = [];
@@ -108,7 +133,9 @@ export function sampleLine(points, { landOnLeft, focus = [0, -5], rate = 0.05, m
     const here = at(i);
     out.push(here);
     const p = pts[i];
-    const step = stepAt ? stepAt(here) : Math.min(max, Math.max(min, Math.hypot(p.x - focus[0], p.z - focus[1]) * rate));
+    const step = stepAt
+      ? stepAt(here)
+      : Math.min(max, Math.max(min, Math.hypot(p.x - focus[0], p.z - focus[1]) * rate));
     i += Math.max(1, Math.round(step / (length / n)));
   }
   if (n - (out.length ? Math.round((out[out.length - 1].s / length) * n) : 0) < 4) out.pop(); // no sliver at the end
@@ -118,7 +145,6 @@ export function sampleLine(points, { landOnLeft, focus = [0, -5], rate = 0.05, m
 
 // Value noise in 2D, deterministic, in -1..1; fbm adds two finer octaves (utils/noise.js).
 export { latticeNoise as vnoise, latticeFbm as fbm } from '../../../utils/noise.js';
-
 
 export const rgb = (hex) => {
   const c = new THREE.Color(hex);

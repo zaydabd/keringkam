@@ -25,15 +25,19 @@ const RAMP = /vec3 (celRamp|toonRamp)\(float shade\) \{/;
 function lift(m, uniforms) {
   if (!m?.isShaderMaterial || m.userData.tones || m.uniforms?.paintMix || !m.uniforms?.tone2) return false;
   const name = m.fragmentShader.match(RAMP)?.[1];
-  if (!name || !/varying vec3 vNormal;/.test(m.fragmentShader) || !m.fragmentShader.includes('void main() {') || m.fragmentShader.includes('bractRamp')) return false;
+  if (
+    !name ||
+    !/varying vec3 vNormal;/.test(m.fragmentShader) ||
+    !m.fragmentShader.includes('void main() {') ||
+    m.fragmentShader.includes('bractRamp')
+  )
+    return false;
   m.userData.tones = true;
   chainCompile(m, 'tones', (shader) => {
     Object.assign(shader.uniforms, uniforms);
-    shader.fragmentShader = shader.fragmentShader
-      .replace(RAMP, `vec3 ${name}Base(float shade) {`)
-      .replace(
-        'void main() {',
-        /* glsl */ `uniform float tonesOn;
+    shader.fragmentShader = shader.fragmentShader.replace(RAMP, `vec3 ${name}Base(float shade) {`).replace(
+      'void main() {',
+      /* glsl */ `uniform float tonesOn;
 float tonesTop = 0.0;
 vec3 ${name}(float shade) {
   vec3 col = ${name}Base(shade);
@@ -41,7 +45,7 @@ vec3 ${name}(float shade) {
 }
 void main() {
   tonesTop = ${upFacing('normalize(vNormal)', TONES.up)};`,
-      );
+    );
   });
   return true;
 }

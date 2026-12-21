@@ -9,7 +9,8 @@
   // `hours`: the only times of day offered (baked clouds, quality.js BAKED_HOURS), or null for any.
   let { open, look, hours = null, onchange, onexport, onimport } = $props();
   let file = $state(); // the hidden file input (bind:this), opened by the Import button
-  const stops = (v) => (v === 0 ? 'As set.' : `${v > 0 ? '+' : ''}${v.toFixed(1)} stops ${v > 0 ? 'brighter' : 'darker'}.`);
+  const stops = (v) =>
+    v === 0 ? 'As set.' : `${v > 0 ? '+' : ''}${v.toFixed(1)} stops ${v > 0 ? 'brighter' : 'darker'}.`;
   const GROUPS = [
     { id: 'light', title: 'Time & light', keys: ['mix', 'shadows', 'bounce', 'tones'] },
     { id: 'wind', title: 'Wind', keys: ['wind', 'sine'] },
@@ -26,7 +27,15 @@
       {label}
       <small>{note}</small>
     </span>
-    <input type="range" {min} {max} {step} value={look[key]} disabled={off} oninput={(e) => set(key, Number(e.currentTarget.value))} />
+    <input
+      type="range"
+      {min}
+      {max}
+      {step}
+      value={look[key]}
+      disabled={off}
+      oninput={(e) => set(key, Number(e.currentTarget.value))}
+    />
   </label>
 {/snippet}
 
@@ -45,13 +54,28 @@
                   Time of day
                   <small>{clock(look.hour)}: one of {hours.length}, the clouds baked for each.</small>
                 </span>
-                <input type="range" min="0" max={hours.length - 1} step="1" value={Math.max(0, hours.indexOf(look.hour))} onchange={(e) => set('hour', hours[Number(e.currentTarget.value)])} />
+                <input
+                  type="range"
+                  min="0"
+                  max={hours.length - 1}
+                  step="1"
+                  value={Math.max(0, hours.indexOf(look.hour))}
+                  onchange={(e) => set('hour', hours[Number(e.currentTarget.value)])}
+                />
               </label>
             {:else}
-              {@render slider('hour', 'Time of day', `${clock(look.hour)}: the sun's colour.`, { min: TIME_OF_DAY.from, max: TIME_OF_DAY.to, step: 0.25 })}
+              {@render slider('hour', 'Time of day', `${clock(look.hour)}: the sun's colour.`, {
+                min: TIME_OF_DAY.from,
+                max: TIME_OF_DAY.to,
+                step: 0.25,
+              })}
             {/if}
             <!-- settings/exposure.js: stops on top of the scene's exposure. -->
-            {@render slider('brightness', 'Brightness', stops(look.brightness), { min: BRIGHTNESS.min, max: BRIGHTNESS.max, step: 0.1 })}
+            {@render slider('brightness', 'Brightness', stops(look.brightness), {
+              min: BRIGHTNESS.min,
+              max: BRIGHTNESS.max,
+              step: 0.1,
+            })}
           {/if}
           {#each g.keys as key (key)}
             <label>
@@ -64,15 +88,39 @@
           {/each}
           {#if g.id === 'wind'}
             <!-- wind/: the strength (unless the sine sets it), the lean, the pick-up, the curtains, the leaf bits. -->
-            {@render slider('windStrength', 'Wind strength', 'Up pushes, down eases back.', { step: 0.01, off: !look.wind || look.sine })}
-            {@render slider('lean', 'Lean', `${look.lean.toFixed(1)} times the first lean.`, { min: LEAN.min, max: LEAN.max, step: 0.1, off: !look.wind })}
-            {@render slider('pickup', 'Pick-up', `The push builds in ${windRise(look.pickup).toFixed(1)} s.`, { off: !look.wind })}
-            {@render slider('curtains', 'Curtains', `${look.curtains.toFixed(1)} times; the fabrics follow.`, { min: CURTAINS.min, max: CURTAINS.max, step: 0.1, off: !look.wind })}
-            {@render slider('leafBits', 'Leaf bits', look.leafBits > 0 ? `${Math.round(look.leafBits * 100)}%, in strong pushes.` : 'None.', { off: !look.wind })}
+            {@render slider('windStrength', 'Wind strength', 'Up pushes, down eases back.', {
+              step: 0.01,
+              off: !look.wind || look.sine,
+            })}
+            {@render slider('lean', 'Lean', `${look.lean.toFixed(1)} times the first lean.`, {
+              min: LEAN.min,
+              max: LEAN.max,
+              step: 0.1,
+              off: !look.wind,
+            })}
+            {@render slider('pickup', 'Pick-up', `The push builds in ${windRise(look.pickup).toFixed(1)} s.`, {
+              off: !look.wind,
+            })}
+            {@render slider('curtains', 'Curtains', `${look.curtains.toFixed(1)} times; the fabrics follow.`, {
+              min: CURTAINS.min,
+              max: CURTAINS.max,
+              step: 0.1,
+              off: !look.wind,
+            })}
+            {@render slider(
+              'leafBits',
+              'Leaf bits',
+              look.leafBits > 0 ? `${Math.round(look.leafBits * 100)}%, in strong pushes.` : 'None.',
+              { off: !look.wind },
+            )}
           {/if}
           {#if g.id === 'sun'}
             <!-- Each one 0 for none: post/takramClouds.js, post/sunRays.js, curtainGlow.js, sunBounce.js, post/bloom.js. -->
-            {@render slider('clouds', 'Clouds', look.clouds > 0 ? `${Math.round(look.clouds * 100)}% cloud cover; fewer, fewer rays.` : 'A clear sky.')}
+            {@render slider(
+              'clouds',
+              'Clouds',
+              look.clouds > 0 ? `${Math.round(look.clouds * 100)}% cloud cover; fewer, fewer rays.` : 'A clear sky.',
+            )}
             {@render slider('rays', 'Sun rays', pct(look.rays, 'beams from the windows.'))}
             {@render slider('curtainGlow', 'Curtain glow', pct(look.curtainGlow, 'the sun through the cloth.'))}
             {@render slider('sunBounce', 'Sun bounce', pct(look.sunBounce, 'the sun patches light the room.'))}
@@ -85,9 +133,18 @@
     <div class="file">
       <button type="button" onclick={onexport}>Export settings</button>
       <button type="button" onclick={() => file.click()}>Import settings</button>
-      <input bind:this={file} type="file" accept=".json,application/json" hidden onchange={(e) => (onimport(e.currentTarget.files?.[0]), (e.currentTarget.value = ''))} />
+      <input
+        bind:this={file}
+        type="file"
+        accept=".json,application/json"
+        hidden
+        onchange={(e) => (onimport(e.currentTarget.files?.[0]), (e.currentTarget.value = ''))}
+      />
     </div>
-    <p class="note">Colour mix reloads the page; the rest change at once. Export saves the Look and Graphics settings to a file; Import loads one.</p>
+    <p class="note">
+      Colour mix reloads the page; the rest change at once. Export saves the Look and Graphics settings to a file;
+      Import loads one.
+    </p>
   </section>
 {/if}
 

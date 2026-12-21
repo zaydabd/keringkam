@@ -20,4 +20,3 @@ export function windBranches(perObject, mode) {
     `#define WIND_PLANT ${has(M.wood, M.cards, M.crown, M.palm)}`,
   ].join('\n');
 }
-

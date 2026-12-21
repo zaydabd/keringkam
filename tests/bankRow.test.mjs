@@ -12,7 +12,10 @@ test('shore and stair rows stay clear of water, ramps and excluded locations', (
   const trees = bankRow(bank);
   assert.deepEqual(trees, bankRow(bank));
   const counts = Object.groupBy(trees, (e) => e.row);
-  assert.deepEqual(['front', 'back', 'stair', 'stair-back'].map((key) => counts[key].length), [32, 21, 8, 3]);
+  assert.deepEqual(
+    ['front', 'back', 'stair', 'stair-back'].map((key) => counts[key].length),
+    [32, 21, 8, 3],
+  );
   assert.equal(counts.front.filter((e) => e.group.includes('pedada')).length, 8);
   for (const [i, tree] of trees.entries()) {
     const [x, y, z] = tree.at;
@@ -21,7 +24,9 @@ test('shore and stair rows stay clear of water, ramps and excluded locations', (
     assert.ok(Number.isFinite(y) && z < -60 && !inRiver([x, z]));
     assert.ok(!underBridge([x, z], tree.width / 2, tree.height));
     assert.ok(!isCut(copy) && !isGone(copy));
-    assert.ok(!HIDDEN_FROM_VIEW.some(([kind, a, b]) => kind === id && Math.abs(a - x) < 0.05 && Math.abs(b - z) < 0.05));
+    assert.ok(
+      !HIDDEN_FROM_VIEW.some(([kind, a, b]) => kind === id && Math.abs(a - x) < 0.05 && Math.abs(b - z) < 0.05),
+    );
     for (const other of trees.slice(0, i)) assert.ok(Math.hypot(other.at[0] - x, other.at[2] - z) > 6);
   }
 });

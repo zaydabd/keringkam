@@ -20,12 +20,16 @@ const LOOKUP_GLSL = CODES.map((kind, i) => {
 const moveGlsl = (perObject) => /* glsl */ `vec3 windMove(vec3 p) {
   windTurn = 0.0;
   windFlip = 0.0;
-  ${perObject ? `int c = int(windCode + 0.5);
+  ${
+    perObject
+      ? `int c = int(windCode + 0.5);
   if (c == 0) return vec3(0.0); // a still object: most of what the ink draws
   windMode = 0.0;
   windKind = vec4(0.0);
   windParts = vec2(0.0);
-${LOOKUP_GLSL}` : ''}
+${LOOKUP_GLSL}`
+      : ''
+  }
   float gain = windOn * mix(1.0, ${f(W.gain[0])} + ${f(W.gain[1])} * uWindStrength, windSine); // the slider's strength is the wind itself
   if (windMode < 0.5 || gain <= 0.0) return vec3(0.0);
   #if WIND_CURTAIN
@@ -53,8 +57,17 @@ ${LOOKUP_GLSL}` : ''}
  * `mode`: the material's (windBranches).
  */
 export const windGlsl = (perObject, mode = 0, at = NOWHERE) =>
-  commonGlsl(perObject, mode) + curtainGlsl(at.curtain) + indoorGlsl(at.room) + moveGlsl(perObject) +
-  clothGlsl + flagGlsl(at.flag) + bannerGlsl + vineGlsl + grassGlsl + plantGlsl + cornerGlsl;
+  commonGlsl(perObject, mode) +
+  curtainGlsl(at.curtain) +
+  indoorGlsl(at.room) +
+  moveGlsl(perObject) +
+  clothGlsl +
+  flagGlsl(at.flag) +
+  bannerGlsl +
+  vineGlsl +
+  grassGlsl +
+  plantGlsl +
+  cornerGlsl;
 
 /**
  * Patches a shader's main(): `position` (and the cards' `centre`) moved by windMove, and the
@@ -78,6 +91,9 @@ export function patchVertex(shader, perObject = false, mode = 0, at = NOWHERE) {
     body = body.replace('normalize(mv.xyz - c)', 'normalize(mv.xyz + vec3(corner - windC, 0.0) - c)');
   }
   // The bougainvillea's depth: from where the card rests, so cards cannot swap as they move.
-  body = body.replace('float range = length(mv.xyz);', 'float range = length((modelViewMatrix * vec4(position, 1.0)).xyz);');
+  body = body.replace(
+    'float range = length(mv.xyz);',
+    'float range = length((modelViewMatrix * vec4(position, 1.0)).xyz);',
+  );
   shader.vertexShader = `${before}${WIND_GLSL}\nvoid main() {\n  vec3 windD = windMove(position);\n  vec3 windP = position + windD;${cards ? '\n  vec2 windC = windCornerOf(corner);' : ''}${body}`;
 }

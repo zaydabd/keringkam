@@ -61,9 +61,8 @@ const hourIn = (h) => Math.min(TIME_OF_DAY.to, Math.max(TIME_OF_DAY.from, h));
 /** Validates saved or imported Look settings without reading browser state. */
 export function normaliseLook(saved = {}) {
   const look = Object.fromEntries(KEYS.map((k) => [k, typeof saved[k] === 'boolean' ? saved[k] : !LOOK[k].off]));
-  const read = (key, start, min = 0, max = 1) => Number.isFinite(saved[key])
-    ? Math.min(max, Math.max(min, saved[key]))
-    : start;
+  const read = (key, start, min = 0, max = 1) =>
+    Number.isFinite(saved[key]) ? Math.min(max, Math.max(min, saved[key])) : start;
   return Object.assign(look, {
     windStrength: read('windStrength', WIND_START),
     lean: read('lean', LEAN.start, LEAN.min, LEAN.max),
@@ -108,7 +107,8 @@ export function loadLook() {
   if (p.has('glow')) look.curtainGlow = Math.min(1, Math.max(0, Number(p.get('glow')) || 0)); // ?glow=0..1 (?off=glow: not made)
   if (p.has('sunbounce')) look.sunBounce = Math.min(1, Math.max(0, Number(p.get('sunbounce')) || 0)); // ?sunbounce=0..1 (?off=sunbounce: not made)
   if (p.has('bloom')) look.bloom = Math.min(1, Math.max(0, Number(p.get('bloom')) || 0)); // ?bloom=0..1 (?off=bloom: not made)
-  if (p.has('brightness')) look.brightness = Math.min(BRIGHTNESS.max, Math.max(BRIGHTNESS.min, Number(p.get('brightness')) || 0)); // ?brightness=-2..2 (stops)
+  if (p.has('brightness'))
+    look.brightness = Math.min(BRIGHTNESS.max, Math.max(BRIGHTNESS.min, Number(p.get('brightness')) || 0)); // ?brightness=-2..2 (stops)
   if (p.has('clouds')) look.clouds = Math.min(1, Math.max(0, Number(p.get('clouds')) || 0)); // ?clouds=0..1 (?off=clouds: not made)
   if (p.has('shade')) look.cloudShade = Math.min(1, Math.max(0, Number(p.get('shade')) || 0)); // ?shade=0..1
   if (p.has('hour')) look.hour = hourIn(Number(p.get('hour')) || TIME_OF_DAY.start); // ?hour=7..18
@@ -123,7 +123,26 @@ export function loadLook() {
 
 export function saveLook(look) {
   try {
-    localStorage.setItem(STORE, JSON.stringify({ ...Object.fromEntries(KEYS.map((k) => [k, !!look[k]])), windStrength: look.windStrength, lean: look.lean, pickup: look.pickup, curtains: look.curtains, leafBits: look.leafBits, rays: look.rays, curtainGlow: look.curtainGlow, sunBounce: look.sunBounce, bloom: look.bloom, hour: look.hour, clouds: look.clouds, v: VERSION, cloudShade: look.cloudShade, brightness: look.brightness }));
+    localStorage.setItem(
+      STORE,
+      JSON.stringify({
+        ...Object.fromEntries(KEYS.map((k) => [k, !!look[k]])),
+        windStrength: look.windStrength,
+        lean: look.lean,
+        pickup: look.pickup,
+        curtains: look.curtains,
+        leafBits: look.leafBits,
+        rays: look.rays,
+        curtainGlow: look.curtainGlow,
+        sunBounce: look.sunBounce,
+        bloom: look.bloom,
+        hour: look.hour,
+        clouds: look.clouds,
+        v: VERSION,
+        cloudShade: look.cloudShade,
+        brightness: look.brightness,
+      }),
+    );
   } catch {
     // storage blocked: the switches last until the page closes
   }

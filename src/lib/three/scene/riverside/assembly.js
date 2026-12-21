@@ -44,7 +44,8 @@ export function compileAssembly(plan, writer) {
   const before = writer.triangles();
   const missing = [...new Set(plan.placements.map((p) => p.module))].filter((id) => !MODULES[id]);
   if (missing.length) throw new Error(`assembly: no builder for ${missing.join(', ')}`);
-  if (plan.diagnostics.duplicateSurfaceOwners.length) throw new Error(`assembly: duplicate owners ${plan.diagnostics.duplicateSurfaceOwners.join(', ')}`);
+  if (plan.diagnostics.duplicateSurfaceOwners.length)
+    throw new Error(`assembly: duplicate owners ${plan.diagnostics.duplicateSurfaceOwners.join(', ')}`);
   const n9 = s.points;
   const shape = {
     podium: star(n9, s.podium.tip, s.podium.valley),
@@ -84,14 +85,21 @@ export function compileAssembly(plan, writer) {
   let worst = Infinity;
   for (let k = 0; k < s.points; k++) {
     const a = (k / s.points) * Math.PI * 2;
-    for (const [cu, cv] of [[-1, 1], [1, 1]]) {
+    for (const [cu, cv] of [
+      [-1, 1],
+      [1, 1],
+    ]) {
       const x = Math.sin(a) * s.pyramid.radius + (Math.cos(a) * cu + Math.sin(a) * cv) * (s.pyramid.base / 2);
       const z = Math.cos(a) * s.pyramid.radius + (-Math.sin(a) * cu + Math.cos(a) * cv) * (s.pyramid.base / 2);
       worst = Math.min(worst, shape.brim(Math.atan2(x, z)) - 0.7 - Math.hypot(x, z));
     }
   }
   contract.min('pyramid corners inside the brim lip (m)', worst, 0.5);
-  contract.min('pyramid inner edge outside the bowl foot (m)', s.pyramid.radius - s.pyramid.base / 2 - s.bowl.profile[0][0], 0);
+  contract.min(
+    'pyramid inner edge outside the bowl foot (m)',
+    s.pyramid.radius - s.pyramid.base / 2 - s.bowl.profile[0][0],
+    0,
+  );
   // no triangle limit since pass e16b (the user: "get rid of the limit"; it was 14,000); the count is still reported
   return { tiers: plan.tiers, moduleUsage: usage, triangles, contract: contract.assert() };
 }

@@ -101,7 +101,9 @@ function createLeafAtlas(seed, cell = 128) {
         const edge = r / Math.max(rb, 1e-3);
         const midrib = Math.abs(u) < 0.025 && v > -0.6 ? 0.1 : 0;
         const tone = 0.84 + 0.16 * (1 - edge) + midrib;
-        const n = noise(u * 4.5 + shift[0], v * 4.5 + shift[1], k) * 0.65 + noise(u * 10 + shift[1], v * 10 + shift[0], k) * 0.35;
+        const n =
+          noise(u * 4.5 + shift[0], v * 4.5 + shift[1], k) * 0.65 +
+          noise(u * 10 + shift[1], v * 10 + shift[0], k) * 0.35;
         const blot = inside && edge < 0.9 && Math.abs(u) > 0.04 && n > 0.66;
         const i = ((oy + y) * size + ox + x) * 4;
         data[i] = Math.min(255, 255 * tone);
@@ -122,9 +124,16 @@ function createLeafAtlas(seed, cell = 128) {
 // ---- Clump card material: tree.js's createClumpMaterial plus the silver ramp for the blotches.
 function createClumpMaterial(map) {
   const [s0, s1, s2] = SILVER.map((c) => new THREE.Color(c));
-  return labelWind(new THREE.ShaderMaterial({
-    uniforms: { map: { value: map }, ...toneUniforms(TONES), silver0: { value: s0 }, silver1: { value: s1 }, silver2: { value: s2 } },
-    vertexShader: /* glsl */ `
+  return labelWind(
+    new THREE.ShaderMaterial({
+      uniforms: {
+        map: { value: map },
+        ...toneUniforms(TONES),
+        silver0: { value: s0 },
+        silver1: { value: s1 },
+        silver2: { value: s2 },
+      },
+      vertexShader: /* glsl */ `
       attribute vec2 corner;
       attribute vec3 centre;
       attribute vec2 cell;
@@ -145,7 +154,7 @@ function createClumpMaterial(map) {
         vTint = color;
         vAo = ao;
       }`,
-    fragmentShader: /* glsl */ `
+      fragmentShader: /* glsl */ `
       uniform sampler2D map;
       uniform vec3 sunDir;
       uniform vec3 silver0;
@@ -170,8 +179,10 @@ function createClumpMaterial(map) {
         gl_FragColor = vec4(col * vTint * tex.r, 1.0);
         #include <colorspace_fragment>
       }`,
-    side: THREE.DoubleSide,
-  }), 'treeLeaf');
+      side: THREE.DoubleSide,
+    }),
+    'treeLeaf',
+  );
 }
 
 /** Stem paths, shared by both levels so far keeps near's silhouette. */
@@ -182,13 +193,23 @@ function growStems(seed) {
 
   // Mound: short stems that rise from the soil and lean out (guess: heights, lean).
   const M = SPEC.mound;
-  const moundAz = shuffled(rand, Array.from({ length: M.stems }, (_, i) => (i / M.stems) * Math.PI * 2 + range(rand, -0.3, 0.3)));
+  const moundAz = shuffled(
+    rand,
+    Array.from({ length: M.stems }, (_, i) => (i / M.stems) * Math.PI * 2 + range(rand, -0.3, 0.3)),
+  );
   for (const az of moundAz) {
     const out = new THREE.Vector3(Math.cos(az), 0, Math.sin(az));
     const base = out.clone().multiplyScalar(range(rand, 0, 0.05));
     const h = range(rand, ...M.height);
     const lean = range(rand, 0.25, 0.8);
-    const curve = new THREE.QuadraticBezierCurve3(base, base.clone().addScaledVector(UP, h * 0.6), base.clone().addScaledVector(UP, h).addScaledVector(out, h * lean));
+    const curve = new THREE.QuadraticBezierCurve3(
+      base,
+      base.clone().addScaledVector(UP, h * 0.6),
+      base
+        .clone()
+        .addScaledVector(UP, h)
+        .addScaledVector(out, h * lean),
+    );
     const points = curve.getSpacedPoints(Math.max(4, Math.ceil(curve.getLength() / S.step)));
     stems.push({ kind: 'mound', points, out, radii: taper(points.length, S.radius * 1.2, S.tip) });
   }
@@ -200,11 +221,29 @@ function growStems(seed) {
     const az = turn + slots[i] * Math.PI * 2;
     const out = new THREE.Vector3(Math.cos(az), 0, Math.sin(az));
     const base = out.clone().multiplyScalar(range(rand, 0.02, 0.06));
-    const rimPt = out.clone().multiplyScalar(SPEC.rim + range(rand, 0, 0.02)).setY(range(rand, 0.02, 0.05));
-    const arch = new THREE.QuadraticBezierCurve3(base, base.clone().lerp(rimPt, 0.5).setY(range(rand, 0.06, 0.1)), rimPt);
+    const rimPt = out
+      .clone()
+      .multiplyScalar(SPEC.rim + range(rand, 0, 0.02))
+      .setY(range(rand, 0.02, 0.05));
+    const arch = new THREE.QuadraticBezierCurve3(
+      base,
+      base
+        .clone()
+        .lerp(rimPt, 0.5)
+        .setY(range(rand, 0.06, 0.1)),
+      rimPt,
+    );
     const head = arch.getSpacedPoints(Math.max(4, Math.ceil(arch.getLength() / S.step)));
-    const dir = out.clone().multiplyScalar(0.8).add(new THREE.Vector3(0, -0.4, 0));
-    const tail = growHanging(rand, rimPt, dir, { step: S.step, gravity: S.gravity, wander: S.wander, length: range(rand, ...S.length) });
+    const dir = out
+      .clone()
+      .multiplyScalar(0.8)
+      .add(new THREE.Vector3(0, -0.4, 0));
+    const tail = growHanging(rand, rimPt, dir, {
+      step: S.step,
+      gravity: S.gravity,
+      wander: S.wander,
+      length: range(rand, ...S.length),
+    });
     const points = head.concat(tail.slice(1));
     stems.push({ kind: 'strand', points, out, radii: taper(points.length, S.radius, S.tip) });
   }
@@ -261,7 +300,10 @@ function build({ seed = 1, lod = 'near' } = {}) {
       // Alternate leaves (guess), one each side of the strand, a little outward (away from the pot).
       side = -side;
       const across = new THREE.Vector3().crossVectors(at.tangent, s.out).normalize();
-      const c = at.point.clone().addScaledVector(across, side * card * 0.3).addScaledVector(s.out, card * 0.15);
+      const c = at.point
+        .clone()
+        .addScaledVector(across, side * card * 0.3)
+        .addScaledVector(s.out, card * 0.15);
       clumps.push({ c, r: N.radius, count, card, hang: true, side });
     }
   }
@@ -284,7 +326,12 @@ function build({ seed = 1, lod = 'near' } = {}) {
   const n = new THREE.Vector3();
   const cn = new THREE.Vector3();
   const q = new THREE.Vector3();
-  const CORNERS = [[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]];
+  const CORNERS = [
+    [-0.5, -0.5],
+    [0.5, -0.5],
+    [0.5, 0.5],
+    [-0.5, 0.5],
+  ];
   let cards = 0;
   for (const { c, r, count, card, hang, side = 0 } of clumps) {
     const hue = range(rand, 0.92, 1.06);
@@ -352,7 +399,11 @@ function build({ seed = 1, lod = 'near' } = {}) {
   stats.triangles.leaves = indices.length / 3;
   stats.triangles.total = stats.triangles.stems + stats.triangles.leaves;
   stats.drawCalls = group.children.length;
-  stats.bounds = new THREE.Box3().setFromObject(group).getSize(new THREE.Vector3()).toArray().map((v) => +v.toFixed(3));
+  stats.bounds = new THREE.Box3()
+    .setFromObject(group)
+    .getSize(new THREE.Vector3())
+    .toArray()
+    .map((v) => +v.toFixed(3));
 
   return {
     group,

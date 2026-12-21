@@ -59,7 +59,9 @@ function frontFacing(index, onPhoto) {
   const out = new Uint32Array(index.length);
   for (let k = 0; k < index.length; k += 3) {
     const [a, b, c] = [index[k], index[k + 1], index[k + 2]];
-    const area = (onPhoto[b * 2] - onPhoto[a * 2]) * (onPhoto[c * 2 + 1] - onPhoto[a * 2 + 1]) - (onPhoto[b * 2 + 1] - onPhoto[a * 2 + 1]) * (onPhoto[c * 2] - onPhoto[a * 2]);
+    const area =
+      (onPhoto[b * 2] - onPhoto[a * 2]) * (onPhoto[c * 2 + 1] - onPhoto[a * 2 + 1]) -
+      (onPhoto[b * 2 + 1] - onPhoto[a * 2 + 1]) * (onPhoto[c * 2] - onPhoto[a * 2]);
     out.set(area < 0 ? [a, c, b] : [a, b, c], k);
   }
   return new THREE.BufferAttribute(out, 1);
@@ -72,7 +74,9 @@ function frontFacing(index, onPhoto) {
  * that the middle of the longest straight bit still clears the pole by GAP.
  */
 function wrapRadius(onPhoto, l) {
-  const along = [...new Set(Array.from({ length: onPhoto.length / 2 }, (_, i) => Math.round(onPhoto[i * 2 + 1] * 1e5)))].sort((a, b) => a - b);
+  const along = [
+    ...new Set(Array.from({ length: onPhoto.length / 2 }, (_, i) => Math.round(onPhoto[i * 2 + 1] * 1e5))),
+  ].sort((a, b) => a - b);
   let step = 0;
   for (let k = 1; k < along.length; k++) step = Math.max(step, ((along[k] - along[k - 1]) / 1e5) * l);
   const clear = POLE.radius + GAP;
@@ -128,7 +132,10 @@ function hangShape(onPhoto, [w, l]) {
     // The front gathers in as it falls; the back is kept narrower than the front at the same height,
     // so its edges never show beside the front's.
     const gathered = (d) => FOLD.gather + (1 - FOLD.gather) * (1 - Math.min(1, d * 4));
-    const widthAt = s < tail ? gathered(-y / hanging) * (1 - WRAP.inset * THREE.MathUtils.smoothstep(-y, 0, 0.05)) : gathered(down[i]);
+    const widthAt =
+      s < tail
+        ? gathered(-y / hanging) * (1 - WRAP.inset * THREE.MathUtils.smoothstep(-y, 0, 0.05))
+        : gathered(down[i]);
     rest[i * 3] = (a - 0.5) * w * widthAt;
     rest[i * 3 + 1] = y;
     rest[i * 3 + 2] = z;
@@ -145,7 +152,9 @@ function poleGeometry(width) {
   const pos = rod.attributes.position;
   for (let i = 0; i < uv.count; i++) uv.setXY(i, pos.getY(i), uv.getX(i) * Math.PI * 2 * radius); // in metres, the grain along it (as house/builder.js pole)
   rod.rotateZ(Math.PI / 2);
-  const knobs = [-1, 1].map((side) => new THREE.SphereGeometry(knob, segments, 10).translate((side * length) / 2, 0, 0));
+  const knobs = [-1, 1].map((side) =>
+    new THREE.SphereGeometry(knob, segments, 10).translate((side * length) / 2, 0, 0),
+  );
   const g = mergeGeometries([rod, ...knobs]);
   for (const part of [rod, ...knobs]) part.dispose();
   const colours = new Float32Array(g.attributes.position.count * 3);
@@ -188,13 +197,19 @@ export function createFabricFloat({ scene, canvas, fabrics, wood, frameOf }) {
     // Where each point lies on the furniture (world).
     source.updateMatrixWorld();
     const lying = new Float32Array(n * 3);
-    for (let i = 0; i < n; i++) p.fromBufferAttribute(sg.attributes.position, i).applyMatrix4(source.matrixWorld).toArray(lying, i * 3);
+    for (let i = 0; i < n; i++)
+      p.fromBufferAttribute(sg.attributes.position, i)
+        .applyMatrix4(source.matrixWorld)
+        .toArray(lying, i * 3);
     // Its own material: the settled one's look without the wind and sun patches made for that mesh.
     const material = source.material.clone();
     material.userData = {}; // no wind label (windLabel.js): the wind and the ink's moving lines leave it alone
     const mesh = new THREE.Mesh(g, material);
     const pole = new THREE.Mesh(poleGeometry(spot.size[0]), poleMaterial);
-    for (const [m, label] of [[mesh, 'cloth'], [pole, 'pole']]) {
+    for (const [m, label] of [
+      [mesh, 'cloth'],
+      [pole, 'pole'],
+    ]) {
       m.name = `fabric-float-${name}-${label}`;
       m.matrixAutoUpdate = false;
       m.frustumCulled = false;
@@ -202,7 +217,18 @@ export function createFabricFloat({ scene, canvas, fabrics, wood, frameOf }) {
       m.visible = false;
       scene.add(m);
     }
-    return { name, source, mesh, pole, size: spot.size, lying, onPhoto, ...hangShape(onPhoto, spot.size), t: 0, dir: 0 };
+    return {
+      name,
+      source,
+      mesh,
+      pole,
+      size: spot.size,
+      lying,
+      onPhoto,
+      ...hangShape(onPhoto, spot.size),
+      t: 0,
+      dir: 0,
+    };
   }
 
   // Where it hangs: the page's box seen from the view's eye (its shot, not the camera now, so the
@@ -296,8 +322,16 @@ export function createFabricFloat({ scene, canvas, fabrics, wood, frameOf }) {
         const b2 = vertex(j + 1);
         const c = vertex(j + 2);
         if (Math.max(pos[a], pos[b2], pos[c]) < min.x || Math.min(pos[a], pos[b2], pos[c]) > max.x) continue;
-        if (Math.max(pos[a + 1], pos[b2 + 1], pos[c + 1]) < min.y || Math.min(pos[a + 1], pos[b2 + 1], pos[c + 1]) > max.y) continue;
-        if (Math.max(pos[a + 2], pos[b2 + 2], pos[c + 2]) < min.z || Math.min(pos[a + 2], pos[b2 + 2], pos[c + 2]) > max.z) continue;
+        if (
+          Math.max(pos[a + 1], pos[b2 + 1], pos[c + 1]) < min.y ||
+          Math.min(pos[a + 1], pos[b2 + 1], pos[c + 1]) > max.y
+        )
+          continue;
+        if (
+          Math.max(pos[a + 2], pos[b2 + 2], pos[c + 2]) < min.z ||
+          Math.min(pos[a + 2], pos[b2 + 2], pos[c + 2]) > max.z
+        )
+          continue;
         for (const k of [a, b2, c]) {
           v.set(pos[k], pos[k + 1], pos[k + 2]).applyMatrix4(matrix);
           near.push(v.x, v.y, v.z);
@@ -313,14 +347,16 @@ export function createFabricFloat({ scene, canvas, fabrics, wood, frameOf }) {
       if (o.isInstancedMesh) {
         if (!o.boundingBox) o.computeBoundingBox();
         if (!box.copy(o.boundingBox).applyMatrix4(o.matrixWorld).intersectsBox(region)) return;
-        for (let k = 0; k < o.count; k++) take(o.geometry, m4.fromArray(o.instanceMatrix.array, k * 16).premultiply(o.matrixWorld));
+        for (let k = 0; k < o.count; k++)
+          take(o.geometry, m4.fromArray(o.instanceMatrix.array, k * 16).premultiply(o.matrixWorld));
         return;
       }
       // The sphere first: worked out already for the lens's culling, a box would be new for most.
       if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
       if (!sphere.copy(o.geometry.boundingSphere).applyMatrix4(o.matrixWorld).intersectsBox(region)) return;
       if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
-      if (box.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld).intersectsBox(region)) take(o.geometry, o.matrixWorld);
+      if (box.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld).intersectsBox(region))
+        take(o.geometry, o.matrixWorld);
     });
     if (!near.length) return most;
     const g = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(near, 3));
@@ -350,7 +386,10 @@ export function createFabricFloat({ scene, canvas, fabrics, wood, frameOf }) {
     const front = new THREE.Vector3().subVectors(eye, middle).normalize();
     const side = new THREE.Vector3().crossVectors(WORLD_UP, front).normalize();
     const upright = new THREE.Vector3().crossVectors(front, side);
-    return hang.makeBasis(side, upright, front).scale(p.setScalar(scale)).setPosition(middle.clone().addScaledVector(right, along));
+    return hang
+      .makeBasis(side, upright, front)
+      .scale(p.setScalar(scale))
+      .setPosition(middle.clone().addScaledVector(right, along));
   }
 
   /** Lifts `name`'s cloth (null: none) and sends any other back down. */
@@ -415,7 +454,8 @@ export function createFabricFloat({ scene, canvas, fabrics, wood, frameOf }) {
         }
         const e = ease(THREE.MathUtils.clamp(f.t * (1 + LEAD) - LEAD * d, 0, 1));
         const lift = Math.sin(Math.PI * e) * ARC;
-        for (let k = 0; k < 3; k++) arr[i * 3 + k] = lying[i * 3 + k] + (p.getComponent(k) - lying[i * 3 + k]) * e + (k === 1 ? lift : 0);
+        for (let k = 0; k < 3; k++)
+          arr[i * 3 + k] = lying[i * 3 + k] + (p.getComponent(k) - lying[i * 3 + k]) * e + (k === 1 ? lift : 0);
       }
       f.mesh.geometry.attributes.position.needsUpdate = true;
       f.mesh.geometry.computeVertexNormals();
@@ -428,7 +468,10 @@ export function createFabricFloat({ scene, canvas, fabrics, wood, frameOf }) {
     retry: () => show(wanted),
     /** The page's room for the floating cloth: { x, y, width, height } in CSS pixels. */
     setBox(rect) {
-      box = rect && rect.width > 0 && rect.height > 0 ? { x: rect.x, y: rect.y, width: rect.width, height: rect.height } : null;
+      box =
+        rect && rect.width > 0 && rect.height > 0
+          ? { x: rect.x, y: rect.y, width: rect.width, height: rect.height }
+          : null;
     },
     update,
     /** Whether a cloth flew, landed or went back this frame (the AO is worked out again: post/ao.js). */

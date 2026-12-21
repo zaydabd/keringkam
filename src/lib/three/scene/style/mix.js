@@ -117,7 +117,14 @@ function bringOutCanvas(texture, k) {
 }
 
 // The riverside's meshes by name (riverside/index.js materials) and the part each belongs to.
-const NAMED = { paint: 'ground', blade: 'ground', flag: 'ground', paving: 'paving', assembly: 'assembly', gold: 'gold' };
+const NAMED = {
+  paint: 'ground',
+  blade: 'ground',
+  flag: 'ground',
+  paving: 'paving',
+  assembly: 'assembly',
+  gold: 'gold',
+};
 
 /**
  * Applies the mix to the outside: `roots` are the groups built outside (the riverside, the

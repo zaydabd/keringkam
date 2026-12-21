@@ -54,8 +54,17 @@ const materialKeys = new WeakMap();
 export function materialKey(m) {
   if (!m || Array.isArray(m)) return null;
   if (materialKeys.has(m)) return materialKeys.get(m);
-  const uniforms = m.uniforms ? Object.fromEntries(Object.entries(m.uniforms).map(([k, u]) => [k, valueKey(u.value)])) : null;
-  const k = JSON.stringify([m.type, ownKey(m), uniforms, valueKey(m.userData), m.onBeforeCompile?.toString(), m.customProgramCacheKey?.toString()]);
+  const uniforms = m.uniforms
+    ? Object.fromEntries(Object.entries(m.uniforms).map(([k, u]) => [k, valueKey(u.value)]))
+    : null;
+  const k = JSON.stringify([
+    m.type,
+    ownKey(m),
+    uniforms,
+    valueKey(m.userData),
+    m.onBeforeCompile?.toString(),
+    m.customProgramCacheKey?.toString(),
+  ]);
   materialKeys.set(m, k);
   return k;
 }
@@ -63,8 +72,19 @@ export function materialKey(m) {
 const shapeKeys = new WeakMap();
 /** A uniform's kind ('f', 'c', 'v2'.., a DataTexture by its size and format), or null for one a palette cannot hold. */
 const uniformKind = (v) =>
-  typeof v === 'number' ? 'f' : v?.isColor ? 'c' : v?.isVector2 ? 'v2' : v?.isVector3 ? 'v3' : v?.isVector4 ? 'v4'
-    : v?.isDataTexture && !v.isDataArrayTexture && v.image?.data ? `t:${v.image.width}x${v.image.height}:${v.format}:${v.type}:${v.image.data.constructor.name}` : null;
+  typeof v === 'number'
+    ? 'f'
+    : v?.isColor
+      ? 'c'
+      : v?.isVector2
+        ? 'v2'
+        : v?.isVector3
+          ? 'v3'
+          : v?.isVector4
+            ? 'v4'
+            : v?.isDataTexture && !v.isDataArrayTexture && v.image?.data
+              ? `t:${v.image.width}x${v.image.height}:${v.format}:${v.type}:${v.image.data.constructor.name}`
+              : null;
 /**
  * A ShaderMaterial by all but its uniforms' values (their kinds stay): materials with the same shape
  * key can share one program, their values in a palette (paletteMaterial). null for a material that
@@ -75,8 +95,17 @@ export function shapeKey(m) {
   if (shapeKeys.has(m)) return shapeKeys.get(m);
   let k = null;
   if (!Object.values(m.userData).some((v) => v?.isMaterial)) {
-    const kinds = Object.fromEntries(Object.entries(m.uniforms).map(([name, u]) => [name, uniformKind(u.value) ?? valueKey(u.value)]));
-    k = JSON.stringify(['palette', ownKey(m), kinds, valueKey(m.userData), m.onBeforeCompile?.toString(), m.customProgramCacheKey?.toString()]);
+    const kinds = Object.fromEntries(
+      Object.entries(m.uniforms).map(([name, u]) => [name, uniformKind(u.value) ?? valueKey(u.value)]),
+    );
+    k = JSON.stringify([
+      'palette',
+      ownKey(m),
+      kinds,
+      valueKey(m.userData),
+      m.onBeforeCompile?.toString(),
+      m.customProgramCacheKey?.toString(),
+    ]);
   }
   shapeKeys.set(m, k);
   return k;
@@ -92,17 +121,23 @@ const VEC = { f: 'x', v2: 'xy', v3: 'xyz', c: 'xyz', v4: 'xyzw' };
  */
 function paletteMaterial(materials) {
   const [head] = materials;
-  const differ = [], textures = [];
+  const differ = [],
+    textures = [];
   for (const [name, u] of Object.entries(head.uniforms)) {
     const kind = uniformKind(u.value);
-    if (!kind || materials.every((m) => JSON.stringify(valueKey(m.uniforms[name].value)) === JSON.stringify(valueKey(u.value)))) continue;
+    if (
+      !kind ||
+      materials.every((m) => JSON.stringify(valueKey(m.uniforms[name].value)) === JSON.stringify(valueKey(u.value)))
+    )
+      continue;
     (kind.startsWith('t:') ? textures : differ).push([name, kind]);
   }
   const rows = materials.length;
   // Packed into texels (a value never across two), so few; each shader reads the texels it uses, once
   // (read per vertex and handed on as flat varyings it cost more: the leaves have millions of corners).
   const slots = new Map();
-  let texels = 0, free = 0;
+  let texels = 0,
+    free = 0;
   for (const [name, kind] of differ) {
     const n = VEC[kind].length;
     if (free < n) (texels++, (free = 4));
@@ -111,22 +146,39 @@ function paletteMaterial(materials) {
   }
   const width = Math.max(1, texels);
   const data = new Float32Array(width * rows * 4);
-  materials.forEach((m, row) => differ.forEach(([name]) => {
-    const v = m.uniforms[name].value, [, t, c] = slots.get(name);
-    const arr = typeof v === 'number' ? [v] : v.isColor ? [v.r, v.g, v.b] : v.toArray();
-    data.set(arr, (row * width + t) * 4 + c);
-  }));
+  materials.forEach((m, row) =>
+    differ.forEach(([name]) => {
+      const v = m.uniforms[name].value,
+        [, t, c] = slots.get(name);
+      const arr = typeof v === 'number' ? [v] : v.isColor ? [v.r, v.g, v.b] : v.toArray();
+      data.set(arr, (row * width + t) * 4 + c);
+    }),
+  );
   const palette = new THREE.DataTexture(data, width, rows, THREE.RGBAFormat, THREE.FloatType);
   palette.needsUpdate = true;
   const uniforms = { ...head.uniforms, palette: { value: palette } };
   for (const [name] of differ) delete uniforms[name];
   for (const [name] of textures) {
-    const first = head.uniforms[name].value, { width, height } = first.image;
+    const first = head.uniforms[name].value,
+      { width, height } = first.image;
     const per = first.image.data.length;
     const layers = new first.image.data.constructor(per * rows);
     materials.forEach((m, i) => layers.set(m.uniforms[name].value.image.data, i * per));
     const array = new THREE.DataArrayTexture(layers, width, height, rows);
-    for (const k of ['format', 'type', 'magFilter', 'minFilter', 'wrapS', 'wrapT', 'anisotropy', 'colorSpace', 'generateMipmaps', 'flipY', 'unpackAlignment']) array[k] = first[k];
+    for (const k of [
+      'format',
+      'type',
+      'magFilter',
+      'minFilter',
+      'wrapS',
+      'wrapT',
+      'anisotropy',
+      'colorSpace',
+      'generateMipmaps',
+      'flipY',
+      'unpackAlignment',
+    ])
+      array[k] = first[k];
     array.needsUpdate = true;
     delete uniforms[name];
     uniforms[`${name}Layers`] = { value: array };
@@ -137,7 +189,9 @@ function paletteMaterial(materials) {
     // `uniform T a, b;`: the palette's become globals of the shader, set at the top of main().
     src = src.replace(/uniform\s+(\w+)\s+([^;]+);/g, (all, type, list) => {
       const parts = list.split(',').map((x) => x.trim());
-      const pal = parts.filter((n) => slots.has(n)), tex = parts.filter((n) => texNames.has(n)), keep = parts.filter((n) => !slots.has(n) && !texNames.has(n));
+      const pal = parts.filter((n) => slots.has(n)),
+        tex = parts.filter((n) => texNames.has(n)),
+        keep = parts.filter((n) => !slots.has(n) && !texNames.has(n));
       declared.push(...pal);
       let out = keep.length ? `uniform ${type} ${keep.join(', ')};` : '';
       if (pal.length) out += ` ${type} ${pal.join(', ')};`;
@@ -145,12 +199,22 @@ function paletteMaterial(materials) {
       return out;
     });
     for (const n of texNames) {
-      src = src.replace(new RegExp(`texture2D\\(\\s*${n}\\s*,`, 'g'), `palTexture(${n}Layers,`).replace(new RegExp(`textureSize\\(\\s*${n}\\s*,`, 'g'), `palSize(${n}Layers,`);
+      src = src
+        .replace(new RegExp(`texture2D\\(\\s*${n}\\s*,`, 'g'), `palTexture(${n}Layers,`)
+        .replace(new RegExp(`textureSize\\(\\s*${n}\\s*,`, 'g'), `palSize(${n}Layers,`);
     }
     const used = new Set(declared.map((n) => slots.get(n)[1]));
     const head = `uniform highp sampler2D palette;\n${vertex ? 'attribute float palId;\n' : ''}flat varying int vPal;\n${texNames.size ? 'vec4 palTexture(highp sampler2DArray t, vec2 uv) { return texture(t, vec3(uv, float(vPal))); }\nivec2 palSize(highp sampler2DArray t, int l) { return textureSize(t, l).xy; }\n' : ''}`;
-    const fetch = [...used].map((t) => `  vec4 palV${t} = texelFetch(palette, ivec2(${t}, vPal), 0);`).join('\n') + '\n';
-    const sets = fetch + declared.map((n) => { const [k, t, c] = slots.get(n); return `  ${n} = palV${t}.${'xyzw'.slice(c, c + VEC[k].length)};`; }).join('\n');
+    const fetch =
+      [...used].map((t) => `  vec4 palV${t} = texelFetch(palette, ivec2(${t}, vPal), 0);`).join('\n') + '\n';
+    const sets =
+      fetch +
+      declared
+        .map((n) => {
+          const [k, t, c] = slots.get(n);
+          return `  ${n} = palV${t}.${'xyzw'.slice(c, c + VEC[k].length)};`;
+        })
+        .join('\n');
     const at = src.indexOf('void main()');
     const open = src.indexOf('{', at) + 1;
     return head + src.slice(0, open) + `\n${vertex ? '  vPal = int(palId + 0.5);\n' : ''}${sets}\n` + src.slice(open);
@@ -171,19 +235,26 @@ function paletteMaterial(materials) {
 
 const attributeKey = (g) =>
   Object.entries(g.attributes)
-    .map(([n, a]) => `${n}:${a.itemSize}:${a.normalized}:${a.array.constructor.name}:${!!a.isInstancedBufferAttribute}:${!!a.isFloat16BufferAttribute}`)
+    .map(
+      ([n, a]) =>
+        `${n}:${a.itemSize}:${a.normalized}:${a.array.constructor.name}:${!!a.isInstancedBufferAttribute}:${!!a.isFloat16BufferAttribute}`,
+    )
     .sort()
     .join(',') + `|${!!g.index}|${Object.keys(g.morphAttributes).length}`;
 
 /** The vertices and index a mesh draws (its draw range: a prefix of its copies), or null for none. */
 function drawnPart(g) {
   if (g.isInstancedBufferGeometry) {
-    const n = Math.min(g.instanceCount, g.attributes[Object.keys(g.attributes).find((k) => g.attributes[k].isInstancedBufferAttribute)]?.count ?? 0);
+    const n = Math.min(
+      g.instanceCount,
+      g.attributes[Object.keys(g.attributes).find((k) => g.attributes[k].isInstancedBufferAttribute)]?.count ?? 0,
+    );
     return n > 0 ? { instances: n } : null;
   }
   const index = g.index?.array;
   const total = index ? index.length : g.attributes.position.count;
-  const start = g.drawRange.start, count = Math.min(total - start, g.drawRange.count);
+  const start = g.drawRange.start,
+    count = Math.min(total - start, g.drawRange.count);
   if (count <= 0) return null;
   let vertices = g.attributes.position.count;
   if (index && start === 0) {
@@ -229,7 +300,8 @@ function joinGeometries(list) {
     return out;
   }
   const out = new THREE.BufferGeometry();
-  let vertices = 0, indices = 0;
+  let vertices = 0,
+    indices = 0;
   for (const [, p] of list) {
     vertices += p.vertices;
     indices += p.count;
@@ -253,7 +325,8 @@ function joinGeometries(list) {
   }
   if (g0.index) {
     const index = new (vertices > 65535 ? Uint32Array : Uint16Array)(indices);
-    let o = 0, base = 0;
+    let o = 0,
+      base = 0;
     for (const [g, p] of list) {
       const src = g.index.array;
       for (let i = 0; i < p.count; i++) index[o + i] = src[p.start + i] + base;
@@ -275,8 +348,11 @@ function joinGeometries(list) {
  */
 export function joinMeshes(root, { cellOf = () => '', onJoined = null, palette = false } = {}) {
   const groups = new Map();
-  const meshes = root.children.filter((o) => o.isMesh && !o.isInstancedMesh && !o.isSkinnedMesh && o.children.length === 0);
-  let before = 0, dropped = 0;
+  const meshes = root.children.filter(
+    (o) => o.isMesh && !o.isInstancedMesh && !o.isSkinnedMesh && o.children.length === 0,
+  );
+  let before = 0,
+    dropped = 0;
   const identity = new THREE.Matrix4();
   for (const mesh of meshes) {
     const g = mesh.geometry;
@@ -291,11 +367,18 @@ export function joinMeshes(root, { cellOf = () => '', onJoined = null, palette =
     }
     const mk = materialKey(mesh.material);
     const sk = palette && (palette === true || palette(mesh)) ? shapeKey(mesh.material) : null;
-    if (!mk || !g.attributes.position?.array || !mesh.matrix.equals(identity) || mesh.onBeforeRender !== THREE.Mesh.prototype.onBeforeRender) continue;
+    if (
+      !mk ||
+      !g.attributes.position?.array ||
+      !mesh.matrix.equals(identity) ||
+      mesh.onBeforeRender !== THREE.Mesh.prototype.onBeforeRender
+    )
+      continue;
     const key = [
       sk ?? mk,
       // with a palette, the shadow's cut-out material may differ in its values too (a leaf's mask)
-      (sk && mesh.customDepthMaterial ? shapeKey(mesh.customDepthMaterial) : materialKey(mesh.customDepthMaterial)) ?? '',
+      (sk && mesh.customDepthMaterial ? shapeKey(mesh.customDepthMaterial) : materialKey(mesh.customDepthMaterial)) ??
+        '',
       materialKey(mesh.customDistanceMaterial) ?? '',
       mesh.layers.mask,
       mesh.castShadow,
@@ -304,7 +387,9 @@ export function joinMeshes(root, { cellOf = () => '', onJoined = null, palette =
       mesh.renderOrder,
       attributeKey(g),
       // a palette: the card's own corners may differ, the leaves are drawn from the first's
-      g.isInstancedBufferGeometry ? `${g.index?.array.join()}|${g.attributes.uv?.array.join()}|${g.attributes.corner?.array.join()}` : '',
+      g.isInstancedBufferGeometry
+        ? `${g.index?.array.join()}|${g.attributes.uv?.array.join()}|${g.attributes.corner?.array.join()}`
+        : '',
       JSON.stringify(mesh.userData),
       cellOf(mesh),
     ].join('#');
@@ -317,14 +402,17 @@ export function joinMeshes(root, { cellOf = () => '', onJoined = null, palette =
     const [head] = list[0];
     // Different materials of one shape: one palette material, each mesh's row its material's.
     const distinct = [...new Map(list.map(([m]) => [materialKey(m.material), m.material])).entries()];
-    let material = head.material, depth = head.customDepthMaterial, rowOf = null;
+    let material = head.material,
+      depth = head.customDepthMaterial,
+      rowOf = null;
     if (distinct.length > 1) {
       if (distinct.length > MAX_PALETTE_ROWS) continue;
       const ordered = distinct.sort((a, b) => (a[0] < b[0] ? -1 : 1));
       // The shadow's material by the same rows: one per material, or the group stays apart.
       const depthOf = new Map();
       for (const [m] of list) {
-        const mk = materialKey(m.material), dk = materialKey(m.customDepthMaterial) ?? 'none';
+        const mk = materialKey(m.material),
+          dk = materialKey(m.customDepthMaterial) ?? 'none';
         depthOf.set(mk, depthOf.has(mk) && depthOf.get(mk)[0] !== dk ? ['clash'] : [dk, m.customDepthMaterial]);
       }
       if ([...depthOf.values()].some(([dk]) => dk === 'clash')) continue;
@@ -332,7 +420,8 @@ export function joinMeshes(root, { cellOf = () => '', onJoined = null, palette =
       const k = ordered.map(([mk]) => mk).join('|');
       if (!paletteMaterials.has(k)) {
         paletteMaterials.set(k, paletteMaterial(ordered.map(([, m]) => m)));
-        if (new Set(depths.map(([dk]) => dk)).size > 1) paletteMaterials.set(`${k}|depth`, paletteMaterial(depths.map(([, d]) => d)));
+        if (new Set(depths.map(([dk]) => dk)).size > 1)
+          paletteMaterials.set(`${k}|depth`, paletteMaterial(depths.map(([, d]) => d)));
       }
       material = paletteMaterials.get(k);
       depth = paletteMaterials.get(`${k}|depth`) ?? head.customDepthMaterial;
@@ -340,17 +429,23 @@ export function joinMeshes(root, { cellOf = () => '', onJoined = null, palette =
       rowOf = (m) => rows.get(materialKey(m.material));
     }
     const geometry = joinGeometries(list.map(([m, p]) => [m.geometry, p, rowOf ? rowOf(m) : null]));
-    const spheres = list.map(([m]) => (m.geometry.boundingSphere ?? (m.geometry.computeBoundingSphere(), m.geometry.boundingSphere)));
+    const spheres = list.map(
+      ([m]) => m.geometry.boundingSphere ?? (m.geometry.computeBoundingSphere(), m.geometry.boundingSphere),
+    );
     const box = new THREE.Box3();
-    for (const s of spheres) if (s.radius >= 0) box.union(new THREE.Box3().setFromCenterAndSize(s.center, new THREE.Vector3().setScalar(2 * s.radius)));
+    for (const s of spheres)
+      if (s.radius >= 0)
+        box.union(new THREE.Box3().setFromCenterAndSize(s.center, new THREE.Vector3().setScalar(2 * s.radius)));
     const sphere = new THREE.Sphere();
     box.getCenter(sphere.center);
-    for (const s of spheres) if (s.radius >= 0) sphere.radius = Math.max(sphere.radius, sphere.center.distanceTo(s.center) + s.radius);
+    for (const s of spheres)
+      if (s.radius >= 0) sphere.radius = Math.max(sphere.radius, sphere.center.distanceTo(s.center) + s.radius);
     geometry.boundingSphere = sphere;
     onJoined?.(geometry);
     const mesh = new THREE.Mesh(geometry, material);
     mesh.name = `${head.name.replace(/^\S+ /, '')} (joined ${list.length}${rowOf ? `, ${distinct.length} materials` : ''})`;
-    for (const k of ['castShadow', 'receiveShadow', 'frustumCulled', 'renderOrder', 'customDistanceMaterial']) mesh[k] = head[k];
+    for (const k of ['castShadow', 'receiveShadow', 'frustumCulled', 'renderOrder', 'customDistanceMaterial'])
+      mesh[k] = head[k];
     mesh.customDepthMaterial = depth;
     mesh.layers.mask = head.layers.mask;
     mesh.userData = { ...head.userData };
@@ -381,7 +476,15 @@ export function shareColours(root) {
   const byKey = new Map(); // a material's key with its colour white -> [its white copy, the meshes]
   for (const mesh of root.children) {
     const m = mesh.material;
-    if (!mesh.isMesh || mesh.isInstancedMesh || Array.isArray(m) || !m.vertexColors || !m.color || !mesh.geometry?.attributes.color) continue;
+    if (
+      !mesh.isMesh ||
+      mesh.isInstancedMesh ||
+      Array.isArray(m) ||
+      !m.vertexColors ||
+      !m.color ||
+      !mesh.geometry?.attributes.color
+    )
+      continue;
     const white = m.clone();
     white.color.set(0xffffff);
     // what copy() leaves out: its shader's own changes (the floor's gloss), so the key tells them apart
@@ -403,7 +506,8 @@ export function shareColours(root) {
     for (const mesh of meshes) {
       const c = mesh.material.color;
       const baked = mesh.geometry.attributes.color.clone();
-      for (let i = 0; i < baked.count; i++) baked.setXYZ(i, baked.getX(i) * c.r, baked.getY(i) * c.g, baked.getZ(i) * c.b);
+      for (let i = 0; i < baked.count; i++)
+        baked.setXYZ(i, baked.getX(i) * c.r, baked.getY(i) * c.g, baked.getZ(i) * c.b);
       mesh.geometry.setAttribute('color', baked);
       swapped.set(mesh.material, white);
       mesh.material = white;

@@ -137,7 +137,9 @@ export function createTakramClouds(renderer, composer, camera, sun, view = null,
   const T = TAKRAM_CLOUDS;
   const toSun = sun.userData.toSun ?? sun.position.clone().sub(sun.target.position).normalize();
   // Both composer buffers keep the scene's depth.
-  const depths = [composer.renderTarget1, composer.renderTarget2].filter((rt) => !rt.depthTexture).map((rt) => (rt.depthTexture = new THREE.DepthTexture(1, 1)));
+  const depths = [composer.renderTarget1, composer.renderTarget2]
+    .filter((rt) => !rt.depthTexture)
+    .map((rt) => (rt.depthTexture = new THREE.DepthTexture(1, 1)));
 
   // The house on the globe: world (east x, up y, south z) to earth (ECEF, m).
   const site = new Geodetic(radians(T.place.lon), radians(T.place.lat), T.place.height).toECEF();
@@ -150,7 +152,10 @@ export function createTakramClouds(renderer, composer, camera, sun, view = null,
   // The atmosphere's tables, worked out on the GPU once.
   const generator = new PrecomputedTexturesGenerator(renderer);
   let tablesReady = false;
-  generator.update().then(() => (tablesReady = true), (e) => console.error(e));
+  generator.update().then(
+    () => (tablesReady = true),
+    (e) => console.error(e),
+  );
   const tables = generator.textures;
 
   // Takram's textures (copied into public/takram; stbn.bin is a stand-in made here: the
@@ -227,7 +232,12 @@ export function createTakramClouds(renderer, composer, camera, sun, view = null,
   const over = new FullScreenQuad(overMaterial);
   const outMaterial = new THREE.ShaderMaterial({
     ...OUT,
-    uniforms: { tDepth: { value: null }, nearFar: { value: new THREE.Vector2() }, far: { value: new THREE.Vector2(...T.rays.far) }, cloudsFrom: { value: new THREE.Vector2(...T.cloudsFrom) } },
+    uniforms: {
+      tDepth: { value: null },
+      nearFar: { value: new THREE.Vector2() },
+      far: { value: new THREE.Vector2(...T.rays.far) },
+      cloudsFrom: { value: new THREE.Vector2(...T.cloudsFrom) },
+    },
     depthTest: false,
     depthWrite: false,
   });
@@ -243,7 +253,8 @@ export function createTakramClouds(renderer, composer, camera, sun, view = null,
   let settled = 0;
   let heldAt = 0;
   const viewChanged = () => {
-    const e = camera.matrixWorld.elements, p = camera.projectionMatrix.elements;
+    const e = camera.matrixWorld.elements,
+      p = camera.projectionMatrix.elements;
     let changed = false;
     for (let i = 0; i < 35; i++) {
       const v = i < 16 ? e[i] : i < 32 ? p[i - 16] : toSun.getComponent(i - 32);
@@ -329,9 +340,14 @@ export function createTakramClouds(renderer, composer, camera, sun, view = null,
   const B = T.baked;
   let bake = null;
   if (baked) {
-    const faceTarget = new THREE.WebGLRenderTarget(B.face, B.face, { type: THREE.HalfFloatType, depthTexture: new THREE.DepthTexture(B.face, B.face) });
+    const faceTarget = new THREE.WebGLRenderTarget(B.face, B.face, {
+      type: THREE.HalfFloatType,
+      depthTexture: new THREE.DepthTexture(B.face, B.face),
+    });
     faceTarget.texture.name = 'takram: baked face';
-    const cubes = [0, 1].map(() => new THREE.WebGLCubeRenderTarget(B.face, { type: THREE.HalfFloatType, generateMipmaps: false }));
+    const cubes = [0, 1].map(
+      () => new THREE.WebGLCubeRenderTarget(B.face, { type: THREE.HalfFloatType, generateMipmaps: false }),
+    );
     cubes.forEach((c, i) => (c.texture.name = `takram: baked sky ${i}`));
     const cubeCamera = new THREE.CubeCamera(camera.near, camera.far, cubes[0]);
     cubeCamera.coordinateSystem = renderer.coordinateSystem;
@@ -361,21 +377,37 @@ export function createTakramClouds(renderer, composer, camera, sun, view = null,
       depthWrite: false,
       fog: false,
     });
-    const copyQuad = new FullScreenQuad(new THREE.ShaderMaterial({
-      uniforms: { tFace: { value: faceTarget.texture } },
-      vertexShader: QUAD,
-      fragmentShader: /* glsl */ `
+    const copyQuad = new FullScreenQuad(
+      new THREE.ShaderMaterial({
+        uniforms: { tFace: { value: faceTarget.texture } },
+        vertexShader: QUAD,
+        fragmentShader: /* glsl */ `
         uniform sampler2D tFace;
         varying vec2 vUv;
         void main() {
           gl_FragColor = texture2D(tFace, vUv);
         }`,
-      depthTest: false,
-      depthWrite: false,
-    }));
+        depthTest: false,
+        depthWrite: false,
+      }),
+    );
     clouds.setSize(B.face, B.face); // only the cube's faces are ever drawn
     outTarget.setSize(B.face >> 1, B.face >> 1);
-    bake = { faceTarget, cubes, cubeCamera, domeScene, domeCopy, painted, skyMaterial, copyQuad, due: true, face: -1, frame: 0, building: 0, shown: -1 };
+    bake = {
+      faceTarget,
+      cubes,
+      cubeCamera,
+      domeScene,
+      domeCopy,
+      painted,
+      skyMaterial,
+      copyQuad,
+      due: true,
+      face: -1,
+      frame: 0,
+      building: 0,
+      shown: -1,
+    };
   }
   const loaded = (t) => !!t && !!(t.image && (t.image.data || t.image.width));
   const ready = () => tablesReady && Object.values(textures).every(loaded);

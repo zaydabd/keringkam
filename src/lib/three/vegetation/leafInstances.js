@@ -18,35 +18,50 @@ const CARD_INDEX = [0, 1, 2, 0, 2, 3];
 export function toLeafInstances(g, ends) {
   const index = g.index?.array;
   const n = g.attributes.position?.count ?? 0;
-  const uv = g.attributes.uv?.array, corner = g.attributes.corner?.array;
+  const uv = g.attributes.uv?.array,
+    corner = g.attributes.corner?.array;
   if (!index || !uv || !corner || n === 0 || n % 4 || index.length !== (n / 4) * 6) return null;
   const leaves = n / 4;
   for (let L = 0; L < leaves; L++) {
-    const b = L * 4, i = L * 6;
+    const b = L * 4,
+      i = L * 6;
     for (let k = 0; k < 6; k++) if (index[i + k] !== b + CARD_INDEX[k]) return null;
     for (let k = 0; k < 8; k++) if (uv[b * 2 + k] !== uv[k]) return null;
   }
   const per = Object.entries(g.attributes).filter(([name]) => name !== 'uv' && name !== 'corner');
   for (const [, a] of per) {
-    const s = a.itemSize, src = a.array;
-    for (let L = 0; L < leaves; L++) for (let k = 1; k < 4; k++) for (let j = 0; j < s; j++) if (src[(L * 4 + k) * s + j] !== src[L * 4 * s + j]) return null;
+    const s = a.itemSize,
+      src = a.array;
+    for (let L = 0; L < leaves; L++)
+      for (let k = 1; k < 4; k++)
+        for (let j = 0; j < s; j++) if (src[(L * 4 + k) * s + j] !== src[L * 4 * s + j]) return null;
   }
   const out = new THREE.InstancedBufferGeometry();
   const cardUv = Float32Array.from(uv.subarray(0, 8));
   out.setAttribute('uv', new THREE.BufferAttribute(cardUv, 2));
-  out.setAttribute('corner', new THREE.BufferAttribute(cardUv.map((v) => v - 0.5), 2));
+  out.setAttribute(
+    'corner',
+    new THREE.BufferAttribute(
+      cardUv.map((v) => v - 0.5),
+      2,
+    ),
+  );
   out.setIndex(CARD_INDEX);
   // spin = corner / (u + i v), as complex numbers, from each leaf's first corner.
-  const u0 = cardUv[0] - 0.5, v0 = cardUv[1] - 0.5, d = u0 * u0 + v0 * v0;
+  const u0 = cardUv[0] - 0.5,
+    v0 = cardUv[1] - 0.5,
+    d = u0 * u0 + v0 * v0;
   const spin = new Float32Array(leaves * 2);
   for (let L = 0; L < leaves; L++) {
-    const cx = corner[L * 8], cy = corner[L * 8 + 1];
+    const cx = corner[L * 8],
+      cy = corner[L * 8 + 1];
     spin[L * 2] = (cx * u0 + cy * v0) / d;
     spin[L * 2 + 1] = (cy * u0 - cx * v0) / d;
   }
   out.setAttribute('spin', new THREE.InstancedBufferAttribute(spin, 2));
   for (const [name, a] of per) {
-    const s = a.itemSize, src = a.array;
+    const s = a.itemSize,
+      src = a.array;
     const arr = new src.constructor(leaves * s);
     for (let L = 0; L < leaves; L++) for (let j = 0; j < s; j++) arr[L * s + j] = src[L * 4 * s + j];
     out.setAttribute(name, new THREE.InstancedBufferAttribute(arr, s, a.normalized));
@@ -68,7 +83,8 @@ export function sliceInstances(g, list, onUpload = null) {
       out.setAttribute(name, a);
       continue;
     }
-    const s = a.itemSize, src = a.array;
+    const s = a.itemSize,
+      src = a.array;
     const arr = new src.constructor(Math.max(1, list.length) * s);
     list.forEach((i, k) => {
       for (let j = 0; j < s; j++) arr[k * s + j] = src[i * s + j];

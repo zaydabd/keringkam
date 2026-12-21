@@ -8,8 +8,14 @@ import * as THREE from 'three';
 // keyboard, so WASD sits in the same spot on any layout. Speeds are design choices.
 const WALK_SPEED = 1.5; // m/s; four times that with Shift
 const KEYS = {
-  ArrowUp: [0, 1], ArrowDown: [0, -1], ArrowLeft: [-1, 0], ArrowRight: [1, 0],
-  KeyW: [0, 1], KeyS: [0, -1], KeyA: [-1, 0], KeyD: [1, 0],
+  ArrowUp: [0, 1],
+  ArrowDown: [0, -1],
+  ArrowLeft: [-1, 0],
+  ArrowRight: [1, 0],
+  KeyW: [0, 1],
+  KeyS: [0, -1],
+  KeyA: [-1, 0],
+  KeyD: [1, 0],
 };
 // Drag to look (the user: "my mouse doesnt move the camera"; the pointer sway alone turns a few
 // degrees). 0.005 rad a pixel is a design choice; the pitch stops short of straight up and down.
@@ -68,12 +74,17 @@ export function createControls(canvas, camera, { fixedLook } = {}) {
   canvas.addEventListener('pointerup', onDragEnd);
   canvas.addEventListener('pointercancel', onDragEnd);
 
-  const fwd = new THREE.Vector3(), rightward = new THREE.Vector3();
+  const fwd = new THREE.Vector3(),
+    rightward = new THREE.Vector3();
   /** Moves `walk` by the held keys over dt seconds, along the camera's heading. */
   function step(dt) {
     if (!held.size) return;
-    let f = 0, r = 0;
-    for (const k of held) { r += KEYS[k][0]; f += KEYS[k][1]; }
+    let f = 0,
+      r = 0;
+    for (const k of held) {
+      r += KEYS[k][0];
+      f += KEYS[k][1];
+    }
     fwd.set(0, 0, -1).applyQuaternion(camera.quaternion).setY(0);
     if (fwd.lengthSq() < 1e-6) return;
     fwd.normalize();
@@ -83,7 +94,10 @@ export function createControls(canvas, camera, { fixedLook } = {}) {
   }
 
   return {
-    pointer, walk, turn, step,
+    pointer,
+    walk,
+    turn,
+    step,
     /** Turns walking on or off; off stops any held key. */
     setWalk(on) {
       walkOn = !!on;

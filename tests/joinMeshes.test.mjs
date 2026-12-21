@@ -6,11 +6,12 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { joinMeshes, shareColours } from '../src/lib/three/vegetation/joinMeshes.js';
 
-const material = (tone) => new THREE.ShaderMaterial({
-  uniforms: { tone: { value: new THREE.Color(tone) }, sunDir: { value: new THREE.Vector3(0, 1, 0) } },
-  vertexShader: 'void main() { gl_Position = vec4(position, 1.0); }',
-  fragmentShader: 'uniform vec3 tone;\nvoid main() { gl_FragColor = vec4(tone, 1.0); }',
-});
+const material = (tone) =>
+  new THREE.ShaderMaterial({
+    uniforms: { tone: { value: new THREE.Color(tone) }, sunDir: { value: new THREE.Vector3(0, 1, 0) } },
+    vertexShader: 'void main() { gl_Position = vec4(position, 1.0); }',
+    fragmentShader: 'uniform vec3 tone;\nvoid main() { gl_FragColor = vec4(tone, 1.0); }',
+  });
 const mesh = (m, cell) => {
   const o = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), m);
   o.name = `tree leaves [${cell}]`;
@@ -45,7 +46,8 @@ test('a palette joins materials that differ only in their values', () => {
 
 test('a palette joins the shadow materials by the same rows', () => {
   const root = new THREE.Group();
-  const a = mesh(material(0x226622), '0,0'), b = mesh(material(0x884422), '0,0');
+  const a = mesh(material(0x226622), '0,0'),
+    b = mesh(material(0x884422), '0,0');
   a.customDepthMaterial = material(0x000001);
   b.customDepthMaterial = material(0x000002);
   root.add(a, b);
@@ -64,8 +66,11 @@ test('parts that differ only in colour share one white material, their colour in
   };
   const root = new THREE.Group();
   const gloss = () => (shader) => shader; // one function's text, two closures: kept apart
-  const a = painted(0xff0000), b = painted(0x00ff00), lone = painted(0x0000ff, { side: THREE.DoubleSide });
-  const g1 = painted(0x808080), g2 = painted(0x404040);
+  const a = painted(0xff0000),
+    b = painted(0x00ff00),
+    lone = painted(0x0000ff, { side: THREE.DoubleSide });
+  const g1 = painted(0x808080),
+    g2 = painted(0x404040);
   g1.material.onBeforeCompile = gloss();
   g2.material.onBeforeCompile = gloss();
   root.add(a, b, lone, g1, g2);

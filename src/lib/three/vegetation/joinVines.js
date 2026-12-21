@@ -11,7 +11,8 @@ import { windLabelOf } from '../windLabel.js';
 import { materialKey } from './joinMeshes.js';
 
 /** Whether a mesh is a vine's part (its wind label: the stems 'vine', the leaves 'vineLeaf'). */
-const isVine = (o) => o.isMesh && !Array.isArray(o.material) && (windLabelOf(o.material)?.kind ?? '').startsWith('vine');
+const isVine = (o) =>
+  o.isMesh && !Array.isArray(o.material) && (windLabelOf(o.material)?.kind ?? '').startsWith('vine');
 
 const attributeKey = (g) =>
   Object.entries(g.attributes)
@@ -29,7 +30,8 @@ function frameOf(o) {
 function joinStems(list) {
   const out = new THREE.BufferGeometry();
   const g0 = list[0].geometry;
-  let vertices = 0, indices = 0;
+  let vertices = 0,
+    indices = 0;
   for (const o of list) {
     vertices += o.geometry.attributes.position.count;
     indices += o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count;
@@ -63,9 +65,11 @@ function joinStems(list) {
   }
   out.setAttribute('windOrigin', new THREE.BufferAttribute(frames, 4));
   const index = new (vertices > 65535 ? Uint32Array : Uint16Array)(indices);
-  let o = 0, base = 0;
+  let o = 0,
+    base = 0;
   for (const m of list) {
-    const g = m.geometry, n = g.attributes.position.count;
+    const g = m.geometry,
+      n = g.attributes.position.count;
     if (g.index) for (let i = 0; i < g.index.count; i++) index[o + i] = g.index.array[i] + base;
     else for (let i = 0; i < n; i++) index[o + i] = i + base;
     o += g.index ? g.index.count : n;
@@ -95,7 +99,8 @@ function joinLeaves(list, material) {
       if (name === 'proxyNormal') {
         // the leaf's mass's normal, in the vine's space: turned with it (celFoliage.js reads it unturned)
         normal.getNormalMatrix(m.matrixWorld);
-        for (let i = 0; i < m.count; i++) arr.set(v.fromBufferAttribute(src, i).applyMatrix3(normal).normalize().toArray(), o + i * 3);
+        for (let i = 0; i < m.count; i++)
+          arr.set(v.fromBufferAttribute(src, i).applyMatrix3(normal).normalize().toArray(), o + i * 3);
       } else arr.set(src.array.subarray(0, m.count * a.itemSize), o);
       o += m.count * a.itemSize;
     }
@@ -111,7 +116,9 @@ function joinLeaves(list, material) {
   out.setAttribute('windOrigin', new THREE.InstancedBufferAttribute(frames, 4));
   out.setIndex(g0.index?.clone() ?? null);
   const mesh = new THREE.InstancedMesh(out, material, count);
-  const local = new THREE.Matrix4(), world = new THREE.Matrix4(), c = new THREE.Color();
+  const local = new THREE.Matrix4(),
+    world = new THREE.Matrix4(),
+    c = new THREE.Color();
   at = 0;
   for (const m of list) {
     for (let i = 0; i < m.count; i++) {
@@ -138,17 +145,39 @@ export function joinVines(root, { onJoined = null } = {}) {
     if (!isVine(o) || !o.visible) return;
     before++;
     const g = o.geometry;
-    const card = o.isInstancedMesh ? `${g.index?.array.join()}|${g.attributes.position.array.join()}|${g.attributes.uv?.array.join()}` : '';
-    const key = [materialKey(o.material), materialKey(o.customDepthMaterial) ?? '', o.isInstancedMesh, attributeKey(g), card, o.layers.mask, o.castShadow, o.receiveShadow, JSON.stringify(o.userData)].join('#');
+    const card = o.isInstancedMesh
+      ? `${g.index?.array.join()}|${g.attributes.position.array.join()}|${g.attributes.uv?.array.join()}`
+      : '';
+    const key = [
+      materialKey(o.material),
+      materialKey(o.customDepthMaterial) ?? '',
+      o.isInstancedMesh,
+      attributeKey(g),
+      card,
+      o.layers.mask,
+      o.castShadow,
+      o.receiveShadow,
+      JSON.stringify(o.userData),
+    ].join('#');
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key).push(o);
   });
   const joined = [];
   for (const list of groups.values()) {
     const [head] = list;
-    const mesh = head.isInstancedMesh ? joinLeaves(list, head.material) : new THREE.Mesh(joinStems(list), head.material);
+    const mesh = head.isInstancedMesh
+      ? joinLeaves(list, head.material)
+      : new THREE.Mesh(joinStems(list), head.material);
     mesh.name = `${head.parent?.name ?? 'vine'} ${head.name} (joined ${list.length})`;
-    for (const k of ['castShadow', 'receiveShadow', 'frustumCulled', 'renderOrder', 'customDepthMaterial', 'customDistanceMaterial']) mesh[k] = head[k];
+    for (const k of [
+      'castShadow',
+      'receiveShadow',
+      'frustumCulled',
+      'renderOrder',
+      'customDepthMaterial',
+      'customDistanceMaterial',
+    ])
+      mesh[k] = head[k];
     mesh.layers.mask = head.layers.mask;
     mesh.userData = { ...head.userData };
     onJoined?.(mesh.geometry);

@@ -1,6 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { normalise, presetOf, presetSettings, GROUPS, OPTIONS, SLIDERS } from '../src/lib/three/scene/settings/quality.js';
+import {
+  normalise,
+  presetOf,
+  presetSettings,
+  GROUPS,
+  OPTIONS,
+  SLIDERS,
+} from '../src/lib/three/scene/settings/quality.js';
 
 test('reflection sliders default to 100 and are kept, clamped and rounded', () => {
   assert.equal(normalise({}).reflectTrees, 100);
@@ -15,7 +22,18 @@ test('reflection sliders default to 100 and are kept, clamped and rounded', () =
 test('a moved slider makes the preset custom; the low preset halves the reflection', () => {
   assert.equal(presetOf(normalise({})), 'high');
   assert.equal(presetOf(normalise({ reflectTrees: 40 })), 'custom');
-  assert.equal(normalise({ resolution: '720p', ao: 'off', shadows: 'low', movingShadows: 'off', outlines: 'off', aa: 'auto', textures: 'low' }).reflectGrass, 50);
+  assert.equal(
+    normalise({
+      resolution: '720p',
+      ao: 'off',
+      shadows: 'low',
+      movingShadows: 'off',
+      outlines: 'off',
+      aa: 'auto',
+      textures: 'low',
+    }).reflectGrass,
+    50,
+  );
 });
 
 test('grass settings: High draws all the built grass, Low half, values are clamped', () => {
@@ -25,7 +43,15 @@ test('grass settings: High draws all the built grass, Low half, values are clamp
   assert.equal(normalise({ grassDensity: -5 }).grassDensity, 0);
   assert.equal(normalise({ grassDetail: 'ultra' }).grassDetail, 'high');
   assert.equal(presetOf(normalise({ ...high, grassDensity: 40 })), 'custom');
-  const low = normalise({ resolution: '720p', ao: 'off', shadows: 'low', movingShadows: 'off', outlines: 'off', aa: 'auto', textures: 'low' });
+  const low = normalise({
+    resolution: '720p',
+    ao: 'off',
+    shadows: 'low',
+    movingShadows: 'off',
+    outlines: 'off',
+    aa: 'auto',
+    textures: 'low',
+  });
   assert.equal(low.grassDetail, 'low');
   assert.equal(low.grassDensity, 50);
 });

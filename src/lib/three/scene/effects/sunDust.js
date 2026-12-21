@@ -39,7 +39,15 @@ export function createSunDust({ sun, wind = null, amount = 0.5 }) {
     start[i * 3] = Math.random() * size.x;
     start[i * 3 + 1] = Math.random() * size.y;
     start[i * 3 + 2] = Math.random() * size.z;
-    seed.set([Math.random() * 6.3, Math.random() * 6.3, Math.random() * 6.3, THREE.MathUtils.lerp(D.size[0], D.size[1], Math.random() ** 2)], i * 4);
+    seed.set(
+      [
+        Math.random() * 6.3,
+        Math.random() * 6.3,
+        Math.random() * 6.3,
+        THREE.MathUtils.lerp(D.size[0], D.size[1], Math.random() ** 2),
+      ],
+      i * 4,
+    );
   }
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.BufferAttribute(start, 3));
@@ -106,7 +114,10 @@ export function createSunDust({ sun, wind = null, amount = 0.5 }) {
 
   function setAmount(a) {
     amount = THREE.MathUtils.clamp(a, 0, 1);
-    colour.set(SUN_RAYS.white).multiply(sunTint(sun)).multiplyScalar(sun.intensity * SUN_RAYS.strength * D.glow * amount * 2);
+    colour
+      .set(SUN_RAYS.white)
+      .multiply(sunTint(sun))
+      .multiplyScalar(sun.intensity * SUN_RAYS.strength * D.glow * amount * 2);
     points.visible = amount > 0;
   }
   setAmount(amount);

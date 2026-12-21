@@ -25,15 +25,28 @@ const PLACEHOLDER_COLOURS = { mound: '#c2407f', curtain: '#4f9e3a', hanging: '#7
 
 // What each layer is, its plant, and its placeholder colour.
 export const LAYERS = {
-  mound: { plant: 'bougainvillea', label: 'Bougainvillea bush, trimmed (tops about 1.3 m above the floor)', colour: PLACEHOLDER_COLOURS.mound },
-  hedge: { plant: 'bougainvillea', label: 'Bougainvillea hedge, trimmed square (top about 1.1 m above the floor)', colour: PLACEHOLDER_COLOURS.mound },
-  curtain: { plant: 'vineCurtain', label: 'Vine curtain hanging from a window head', colour: PLACEHOLDER_COLOURS.curtain },
+  mound: {
+    plant: 'bougainvillea',
+    label: 'Bougainvillea bush, trimmed (tops about 1.3 m above the floor)',
+    colour: PLACEHOLDER_COLOURS.mound,
+  },
+  hedge: {
+    plant: 'bougainvillea',
+    label: 'Bougainvillea hedge, trimmed square (top about 1.1 m above the floor)',
+    colour: PLACEHOLDER_COLOURS.mound,
+  },
+  curtain: {
+    plant: 'vineCurtain',
+    label: 'Vine curtain hanging from a window head',
+    colour: PLACEHOLDER_COLOURS.curtain,
+  },
   hanging: { plant: 'hangingVine', label: 'Hanging vine from the eaves', colour: PLACEHOLDER_COLOURS.hanging },
 };
 
 const wallZ = Z0 - 0.02; // a bed's edge along the river wall
 const sideX = X1 + 0.02; // ...and along the right wall
-const pierL = (w1.x1 + w2.x0) / 2, pierR = (w2.x1 + w3.x0) / 2;
+const pierL = (w1.x1 + w2.x0) / 2,
+  pierR = (w2.x1 + w3.x0) / 2;
 export const LAYOUTS = {
   // The user's design (2026-11-25): bougainvillea all along the river wall, wrapping round both
   // corners, its tops trimmed about 1.3 m above the floor so a band of flowers shows at the bottom
@@ -44,15 +57,39 @@ export const LAYOUTS = {
   bougainvillea: {
     label: 'Bougainvillea all along, hanging vines',
     beds: [
-      [[X0 - 1.2, wallZ], [X1 + 1.2, wallZ], [X1 + 1.2, Z0 - 1.02], [X0 - 1.2, Z0 - 1.02]],
-      [[X0 - 0.02, wallZ], [X0 - 0.02, Z0 + 1.7], [X0 - 1.0, Z0 + 1.7], [X0 - 1.0, wallZ]],
-      [[sideX, wallZ], [sideX, Z0 + 1.7], [X1 + 1.0, Z0 + 1.7], [X1 + 1.0, wallZ]],
+      [
+        [X0 - 1.2, wallZ],
+        [X1 + 1.2, wallZ],
+        [X1 + 1.2, Z0 - 1.02],
+        [X0 - 1.2, Z0 - 1.02],
+      ],
+      [
+        [X0 - 0.02, wallZ],
+        [X0 - 0.02, Z0 + 1.7],
+        [X0 - 1.0, Z0 + 1.7],
+        [X0 - 1.0, wallZ],
+      ],
+      [
+        [sideX, wallZ],
+        [sideX, Z0 + 1.7],
+        [X1 + 1.0, Z0 + 1.7],
+        [X1 + 1.0, wallZ],
+      ],
     ],
     slots: [
       // the row outside the windows: one long trimmed hedge, a box with rounded edges and a flat top
       // 1.1 m above the floor (the user, 2026-11-25: "it should look like one rectangle", not a row
       // of round mounds). rx and rz are its half sizes, for the plan drawing.
-      { layer: 'hedge', shape: 'box', at: [(X0 + X1) / 2, Z0 - 0.5], w: X1 - X0 + 2.2, d: 0.84, rx: (X1 - X0 + 2.2) / 2, rz: 0.42, h: HOUSE_FLOOR_ABOVE_GROUND + 1.1 },
+      {
+        layer: 'hedge',
+        shape: 'box',
+        at: [(X0 + X1) / 2, Z0 - 0.5],
+        w: X1 - X0 + 2.2,
+        d: 0.84,
+        rx: (X1 - X0 + 2.2) / 2,
+        rz: 0.42,
+        h: HOUSE_FLOOR_ABOVE_GROUND + 1.1,
+      },
       // round the corners: short hedges along the side walls, a little lower
       { layer: 'hedge', shape: 'box', at: [X0 - 0.5, Z0 + 0.8], w: 0.84, d: 1.6, rx: 0.42, rz: 0.8, h: 1.05 },
       { layer: 'hedge', shape: 'box', at: [X1 + 0.5, Z0 + 0.8], w: 0.84, d: 1.6, rx: 0.42, rz: 0.8, h: 1.05 },
@@ -69,8 +106,23 @@ export const LAYOUTS = {
       { layer: 'hanging', shape: 'hang', at: [w3.x0 - 0.02, Z0 - 0.07], top: WIN_HEAD, w: 0.4, h: 1.0 },
       { layer: 'hanging', shape: 'hang', at: [w3.x1 + 0.02, Z0 - 0.07], top: WIN_HEAD, w: 0.4, h: 0.9 },
       // ...and a row from under the eaves, half a metre out, between the windows and at their sides (none over the middle of one)
-      ...[X0 + 0.25, w1.x0 + 0.1, pierL, w2.x1 - 0.1, pierR, w3.x1 + 0.1, X1 - 0.1].map((x, k) => ({ layer: 'hanging', shape: 'hang', at: [x, Z0 - 0.45 - (k % 2) * 0.06], top: SOFFIT, w: 0.4, h: [1.0, 0.85, 1.15, 0.9, 1.05, 0.8, 1.1][k] })),
-      { layer: 'curtain', shape: 'hang', at: [X1 + 0.07, (s.z0 + s.z1) / 2], top: WIN_HEAD, w: 0.7, h: 1.0, yaw: Math.PI / 2 },
+      ...[X0 + 0.25, w1.x0 + 0.1, pierL, w2.x1 - 0.1, pierR, w3.x1 + 0.1, X1 - 0.1].map((x, k) => ({
+        layer: 'hanging',
+        shape: 'hang',
+        at: [x, Z0 - 0.45 - (k % 2) * 0.06],
+        top: SOFFIT,
+        w: 0.4,
+        h: [1.0, 0.85, 1.15, 0.9, 1.05, 0.8, 1.1][k],
+      })),
+      {
+        layer: 'curtain',
+        shape: 'hang',
+        at: [X1 + 0.07, (s.z0 + s.z1) / 2],
+        top: WIN_HEAD,
+        w: 0.7,
+        h: 1.0,
+        yaw: Math.PI / 2,
+      },
     ],
   },
 };

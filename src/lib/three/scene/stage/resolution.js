@@ -51,7 +51,11 @@ export function createResolution({ canvas, renderer, quality, params, onSize }) 
   const observer = new ResizeObserver(() => resize());
   observer.observe(canvas);
 
-  const pace = { steps: fixed || params.has('perf') ? [] : PACE.steps.filter((r) => r < deviceRatio), last: 0, samples: [] };
+  const pace = {
+    steps: fixed || params.has('perf') ? [] : PACE.steps.filter((r) => r < deviceRatio),
+    last: 0,
+    samples: [],
+  };
   /** Once a frame: `moved`, whether the view moved; `ready`, whether the first frame is ready. */
   function paceFrame(now, moved, ready) {
     const interval = now - pace.last;

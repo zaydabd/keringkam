@@ -5,7 +5,9 @@ import { W, f, TAU, springOf } from '../settings.js';
 const C = W.curtain;
 
 /** `curtain`: { valance: [y0, y1], tie, top, sideWall, sideSill } (m, the room's space). */
-export const curtainGlsl = (CU) => /* glsl */ `// The curtains, in the room's own space (where they hang: CU, their label), and the valances over the back windows (windKind.x
+export const curtainGlsl = (
+  CU,
+) => /* glsl */ `// The curtains, in the room's own space (where they hang: CU, their label), and the valances over the back windows (windKind.x
 // 1). Each swings as a spring (a pendulum about its length: in, a little past, and back). A back
 // window's sheer is held at the rod and tied back at the tie: above the tie it bellies into the
 // room; below it the tail swings in, and along the window as the wind blows, its hem lifting.

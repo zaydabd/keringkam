@@ -71,7 +71,9 @@ export function modelX([wx, wz], place) {
 
 /** For a non-indexed triangle geometry: which triangles keep (their centre on the Assembly's side of KEEP_TO). */
 function keptTriangles(geometry, place) {
-  const P = geometry.attributes.position.array, n = P.length / 9, keep = new Uint8Array(n);
+  const P = geometry.attributes.position.array,
+    n = P.length / 9,
+    keep = new Uint8Array(n);
   for (let t = 0; t < n; t++) {
     const o = t * 9;
     keep[t] = modelX([(P[o] + P[o + 3] + P[o + 6]) / 3, (P[o + 2] + P[o + 5] + P[o + 8]) / 3], place) < KEEP_TO ? 1 : 0;
@@ -81,11 +83,18 @@ function keptTriangles(geometry, place) {
 
 /** A non-indexed geometry with only the triangles `keep` marks (every attribute copied). */
 function compact(geometry, keep) {
-  const kept = keep.reduce((k, v) => k + v, 0), out = new THREE.BufferGeometry();
+  const kept = keep.reduce((k, v) => k + v, 0),
+    out = new THREE.BufferGeometry();
   for (const [name, a] of Object.entries(geometry.attributes)) {
-    const size = a.itemSize, per = 3 * size, arr = new a.array.constructor(kept * per);
+    const size = a.itemSize,
+      per = 3 * size,
+      arr = new a.array.constructor(kept * per);
     let o = 0;
-    for (let t = 0; t < keep.length; t++) if (keep[t]) { arr.set(a.array.subarray(t * per, t * per + per), o); o += per; }
+    for (let t = 0; t < keep.length; t++)
+      if (keep[t]) {
+        arr.set(a.array.subarray(t * per, t * per + per), o);
+        o += per;
+      }
     out.setAttribute(name, new THREE.BufferAttribute(arr, size));
   }
   out.computeBoundingSphere();
@@ -94,14 +103,28 @@ function compact(geometry, keep) {
 
 /** The cables' line segments with both ends on the Assembly's side of KEEP_TO. */
 function keptLines(geometry, place) {
-  const P = geometry.attributes.position.array, pos = [];
-  for (let i = 0; i < P.length; i += 6) if (modelX([P[i], P[i + 2]], place) < KEEP_TO && modelX([P[i + 3], P[i + 5]], place) < KEEP_TO) pos.push(...P.subarray(i, i + 6));
+  const P = geometry.attributes.position.array,
+    pos = [];
+  for (let i = 0; i < P.length; i += 6)
+    if (modelX([P[i], P[i + 2]], place) < KEEP_TO && modelX([P[i + 3], P[i + 5]], place) < KEEP_TO)
+      pos.push(...P.subarray(i, i + 6));
   geometry.dispose();
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   return g;
 }
-const SPLASH = { spacing: 4.2, width: 3.6, rows: [[0.2, 0.8]], sink: 0.1, facing: 0.3, period: 4.5, chance: [0.2, 0.95], duty: [0.25, 0.5], height: [0.5, 1], alpha: 0.55 };
+const SPLASH = {
+  spacing: 4.2,
+  width: 3.6,
+  rows: [[0.2, 0.8]],
+  sink: 0.1,
+  facing: 0.3,
+  period: 4.5,
+  chance: [0.2, 0.95],
+  duty: [0.25, 0.5],
+  height: [0.5, 1],
+  alpha: 0.55,
+};
 
 /** Reads the model file (see scripts/build-bridge.mjs for the layout). */
 function parse(buffer) {
@@ -115,7 +138,7 @@ function parse(buffer) {
     const q = new Uint16Array(buffer, at, p.vertices * 3);
     at += Math.ceil((p.vertices * 6) / 4) * 4;
     const index = p.wide ? new Uint32Array(buffer, at, p.indices) : new Uint16Array(buffer, at, p.indices);
-    at += Math.ceil((index.byteLength) / 4) * 4;
+    at += Math.ceil(index.byteLength / 4) * 4;
     const position = new Float32Array(q.length);
     for (let i = 0; i < q.length; i++) position[i] = min[i % 3] + (q[i] / 65535) * (max[i % 3] - min[i % 3]);
     parts[p.name] = { position, index: Array.from(index) };
@@ -126,20 +149,25 @@ function parse(buffer) {
 /** Model positions (x, y, z flat) to the world: scaled, turned, moved; a pier's foot under the water. */
 function placed(position, name, { place, water, bankY }) {
   const B = BRIDGE;
-  const a = THREE.MathUtils.degToRad(place.yaw), c = Math.cos(a), s = Math.sin(a);
+  const a = THREE.MathUtils.degToRad(place.yaw),
+    c = Math.cos(a),
+    s = Math.sin(a);
   const p = position.slice();
-  const D = B.drop, top = B.model.pierTop;
+  const D = B.drop,
+    top = B.model.pierTop;
   for (let i = 0; i < p.length; i += 3) {
     // near a tower pier, lower everything under the truss: fully at the pier's top, to nothing at D.under
     let y = p[i + 1];
     if (y < D.under && B.model.piers.some(([px, pz]) => Math.hypot(p[i] - px, p[i + 2] - pz) < PIER_REACH)) {
       y -= (D.by / B.scale) * Math.min(1, (D.under - y) / (D.under - top));
     }
-    const x = p[i] * B.scale, z = p[i + 2] * B.scale * place.mirror;
+    const x = p[i] * B.scale,
+      z = p[i + 2] * B.scale * place.mirror;
     p[i] = x * c - z * s + place.x;
     p[i + 2] = x * s + z * c + place.z;
     // the ramps' feet on the bank; a pier's foot under the water
-    p[i + 1] = name === 'pier' && p[i + 1] < B.model.pierBottom ? water - B.pierFoot : bankY + (y - B.model.ground) * B.scale;
+    p[i + 1] =
+      name === 'pier' && p[i + 1] < B.model.pierBottom ? water - B.pierFoot : bankY + (y - B.model.ground) * B.scale;
   }
   return p;
 }
@@ -157,7 +185,8 @@ export function cableLines(parts, at, color) {
   for (let i = 0; i + per * 3 <= P.length; i += per * 3) {
     for (const ring of [0, 1]) {
       const c = [0, 0, 0];
-      for (let k = 0; k < per / 2; k++) for (let j = 0; j < 3; j++) c[j] += P[i + (ring * per / 2 + k) * 3 + j] / (per / 2);
+      for (let k = 0; k < per / 2; k++)
+        for (let j = 0; j < 3; j++) c[j] += P[i + ((ring * per) / 2 + k) * 3 + j] / (per / 2);
       pos.push(...c);
     }
   }
@@ -179,7 +208,8 @@ export function bridgeGeometry(parts, { place, water, bankY }, colors, names = P
     if (!part?.index.length) continue;
     const p = placed(part.position, name, { place, water, bankY });
     const index = part.index.slice();
-    if (place.mirror < 0) for (let t = 0; t < index.length; t += 3) [index[t + 1], index[t + 2]] = [index[t + 2], index[t + 1]]; // keep the faces outward
+    if (place.mirror < 0)
+      for (let t = 0; t < index.length; t += 3) [index[t + 1], index[t + 2]] = [index[t + 2], index[t + 1]]; // keep the faces outward
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(p, 3));
     g.setIndex(index);
@@ -195,7 +225,12 @@ export function bridgeGeometry(parts, { place, water, bankY }, colors, names = P
   // one geometry: concatenate the non-indexed pieces
   const count = pieces.reduce((k, g) => k + g.attributes.position.count, 0);
   const out = new THREE.BufferGeometry();
-  for (const [attr, size] of [['position', 3], ['normal', 3], ['color', 3], ['uv', 2]]) {
+  for (const [attr, size] of [
+    ['position', 3],
+    ['normal', 3],
+    ['color', 3],
+    ['uv', 2],
+  ]) {
     const arr = new Float32Array(count * size);
     let o = 0;
     for (const g of pieces) {
@@ -216,30 +251,38 @@ export function bridgeGeometry(parts, { place, water, bankY }, colors, names = P
  * at the water as at its foot). The river draws its foam from these (water.js setPiers).
  */
 export function pierFootprints(parts, place) {
-  const B = BRIDGE, P = parts.pier.position;
+  const B = BRIDGE,
+    P = parts.pier.position;
   const boxes = B.model.piers.map(() => [Infinity, Infinity, -Infinity, -Infinity]);
   for (let i = 0; i < P.length; i += 3) {
     const [x, z] = [P[i], P[i + 2]];
-    let k = 0, best = Infinity;
+    let k = 0,
+      best = Infinity;
     B.model.piers.forEach(([px, pz], j) => {
       const d = Math.hypot(x - px, z - pz);
       if (d < best) [best, k] = [d, j];
     });
     if (best > PIER_REACH) continue; // a ramp's foot, not a tower pier
     const b = boxes[k];
-    b[0] = Math.min(b[0], x); b[1] = Math.min(b[1], z); b[2] = Math.max(b[2], x); b[3] = Math.max(b[3], z);
+    b[0] = Math.min(b[0], x);
+    b[1] = Math.min(b[1], z);
+    b[2] = Math.max(b[2], x);
+    b[3] = Math.max(b[3], z);
   }
-  return boxes.filter(([x0, , x1]) => x1 > x0).map(([x0, z0, x1, z1]) => {
-    const m = [(x0 + x1) / 2, (z0 + z1) / 2];
-    const c = bridgePoint(m, place);
-    const axis = (dx, dz) => {
-      const [x, z] = bridgePoint([m[0] + dx, m[1] + dz], place);
-      const l = Math.hypot(x - c[0], z - c[1]);
-      return [[(x - c[0]) / l, (z - c[1]) / l], l];
-    };
-    const [u, hu] = axis((x1 - x0) / 2, 0), [v, hv] = axis(0, (z1 - z0) / 2);
-    return { c, u, v, h: [hu, hv] };
-  });
+  return boxes
+    .filter(([x0, , x1]) => x1 > x0)
+    .map(([x0, z0, x1, z1]) => {
+      const m = [(x0 + x1) / 2, (z0 + z1) / 2];
+      const c = bridgePoint(m, place);
+      const axis = (dx, dz) => {
+        const [x, z] = bridgePoint([m[0] + dx, m[1] + dz], place);
+        const l = Math.hypot(x - c[0], z - c[1]);
+        return [[(x - c[0]) / l, (z - c[1]) / l], l];
+      };
+      const [u, hu] = axis((x1 - x0) / 2, 0),
+        [v, hv] = axis(0, (z1 - z0) / 2);
+      return { c, u, v, h: [hu, hv] };
+    });
 }
 
 /**
@@ -248,10 +291,17 @@ export function pierFootprints(parts, place) {
  * Each card carries its own phase (attribute `phase`) and its corner (uv) for splashMaterial.
  */
 export function splashGeometry(footprints, water, flow) {
-  const S = SPLASH, pos = [], uv = [], phase = [], index = [];
+  const S = SPLASH,
+    pos = [],
+    uv = [],
+    phase = [],
+    index = [];
   let k = 0;
   for (const { c, u, v, h } of footprints) {
-    for (const [axis, half, across] of [[u, h[0], [v, h[1]]], [v, h[1], [u, h[0]]]]) {
+    for (const [axis, half, across] of [
+      [u, h[0], [v, h[1]]],
+      [v, h[1], [u, h[0]]],
+    ]) {
       for (const side of [1, -1]) {
         const n = [axis[0] * side, axis[1] * side]; // the face's outward normal
         if (n[0] * flow[0] + n[1] * flow[1] > -S.facing) continue; // not facing upstream
@@ -263,9 +313,15 @@ export function splashGeometry(footprints, water, flow) {
             if (Math.abs(along) > len) continue;
             const mid = [c[0] + n[0] * (half + out) + t[0] * along, c[1] + n[1] * (half + out) + t[1] * along];
             const w = S.width * (0.8 + 0.4 * (((k * 7919) % 97) / 97));
-            const base = pos.length / 3, ph = ((k * 2654435761) % 1000) / 1000 * Math.PI * 2;
-            for (const [a, y] of [[-1, 0], [1, 0], [1, 1], [-1, 1]]) {
-              pos.push(mid[0] + t[0] * a * w / 2, water - S.sink + y * (tall + S.sink), mid[1] + t[1] * a * w / 2);
+            const base = pos.length / 3,
+              ph = (((k * 2654435761) % 1000) / 1000) * Math.PI * 2;
+            for (const [a, y] of [
+              [-1, 0],
+              [1, 0],
+              [1, 1],
+              [-1, 1],
+            ]) {
+              pos.push(mid[0] + (t[0] * a * w) / 2, water - S.sink + y * (tall + S.sink), mid[1] + (t[1] * a * w) / 2);
               uv.push((a + 1) / 2, y);
               phase.push(ph);
             }
@@ -363,24 +419,36 @@ export function splashMaterial(time, color, wind = { value: 0.5 }) {
  * (the wind flutters it: scene/wind/). Returns { geometry, count }.
  */
 export function flagGeometry(parts, at, colours) {
-  const F = BRIDGE.flags, P = placed(parts.walk.position, 'walk', at), I = parts.walk.index;
+  const F = BRIDGE.flags,
+    P = placed(parts.walk.position, 'walk', at),
+    I = parts.walk.index;
   const deckY = at.bankY + (F.deck - BRIDGE.model.ground) * BRIDGE.scale;
   // the walk's top outline: an edge between a level triangle (the deck's top) and a steep one that
   // hangs below it (the deck's side)
   const v = (i) => [P[i * 3], P[i * 3 + 1], P[i * 3 + 2]];
   const tris = new Map(); // edge key -> [{ level, cy }]; keyed by place, so unwelded copies of a vertex match
-  const id = (i) => v(i).map((x) => Math.round(x * 1000)).join(':');
+  const id = (i) =>
+    v(i)
+      .map((x) => Math.round(x * 1000))
+      .join(':');
   const ends = new Map(); // edge key -> its two vertex indices
   const key = (a, b) => {
-    const [ka, kb] = [id(a), id(b)], k = ka < kb ? `${ka}|${kb}` : `${kb}|${ka}`;
+    const [ka, kb] = [id(a), id(b)],
+      k = ka < kb ? `${ka}|${kb}` : `${kb}|${ka}`;
     if (!ends.has(k)) ends.set(k, [a, b]);
     return k;
   };
   for (let t = 0; t < I.length; t += 3) {
     const [a, b, c] = [I[t], I[t + 1], I[t + 2]].map(v);
-    const n = cross(sub(b, a), sub(c, a)), l = Math.hypot(...n) || 1;
-    const level = Math.abs(n[1] / l) > 0.8, cy = (a[1] + b[1] + c[1]) / 3;
-    for (const [p, q] of [[I[t], I[t + 1]], [I[t + 1], I[t + 2]], [I[t + 2], I[t]]]) {
+    const n = cross(sub(b, a), sub(c, a)),
+      l = Math.hypot(...n) || 1;
+    const level = Math.abs(n[1] / l) > 0.8,
+      cy = (a[1] + b[1] + c[1]) / 3;
+    for (const [p, q] of [
+      [I[t], I[t + 1]],
+      [I[t + 1], I[t + 2]],
+      [I[t + 2], I[t]],
+    ]) {
       const k = key(p, q);
       if (!tris.has(k)) tris.set(k, []);
       tris.get(k).push({ level, cy });
@@ -388,12 +456,17 @@ export function flagGeometry(parts, at, colours) {
   }
   const seen = new Map();
   for (const [k, list] of tris) {
-    const [p, q] = ends.get(k).map(v), ey = (p[1] + q[1]) / 2;
-    if (list.length === 2 && list.some((x) => x.level) && list.some((x) => !x.level && x.cy < ey - 1e-4)) seen.set(k, 1);
+    const [p, q] = ends.get(k).map(v),
+      ey = (p[1] + q[1]) / 2;
+    if (list.length === 2 && list.some((x) => x.level) && list.some((x) => !x.level && x.cy < ey - 1e-4))
+      seen.set(k, 1);
   }
-  const pos = [], col = [], uv = [];
+  const pos = [],
+    col = [],
+    uv = [];
   const placedAt = [];
-  let carry = 0, count = 0;
+  let carry = 0,
+    count = 0;
   for (const [k, n] of seen) {
     if (n !== 1) continue;
     const [a, b] = ends.get(k).map(v);
@@ -402,9 +475,13 @@ export function flagGeometry(parts, at, colours) {
     if (len < 1e-3) continue;
     const u = [(b[0] - a[0]) / len, (b[2] - a[2]) / len];
     for (let d = F.spacing - carry; d <= len; d += F.spacing) {
-      const t = d / len, c = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+      const t = d / len,
+        c = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
       const h = F.width / 2;
-      const x0 = c[0] - u[0] * h, z0 = c[2] - u[1] * h, x1 = c[0] + u[0] * h, z1 = c[2] + u[1] * h;
+      const x0 = c[0] - u[0] * h,
+        z0 = c[2] - u[1] * h,
+        x1 = c[0] + u[0] * h,
+        z1 = c[2] + u[1] * h;
       // one banner per place: edges are walked in no order, so two can land side by side
       if (placedAt.some((o) => Math.hypot(o[0] - c[0], o[1] - c[1], o[2] - c[2]) < F.spacing * 0.7)) continue;
       placedAt.push(c);
@@ -431,7 +508,7 @@ export function flagGeometry(parts, at, colours) {
 }
 
 /** What was built, measured. Throws on a failed check. */
-export function checkBridge(geometry, { place, water, bankY }) {
+export function checkBridge(geometry, { place, water }) {
   const B = BRIDGE;
   const pos = geometry.attributes.position;
   let top = -Infinity;
@@ -442,9 +519,19 @@ export function checkBridge(geometry, { place, water, bankY }) {
   const k = B.scale / B.real; // built at this share of real size (BRIDGE.scale)
   const c = createContract('bridge');
   c.range('tower height above water in metres (sources: 48 to 50, times the size share)', top - water, 47 * k, 51 * k);
-  c.range('ramp foot to ramp foot in metres (sources: 276 to about 335 overall, times the size share)', length, 230 * k, 340 * k);
+  c.range(
+    'ramp foot to ramp foot in metres (sources: 276 to about 335 overall, times the size share)',
+    length,
+    230 * k,
+    340 * k,
+  );
   c.is('tower piers standing in the river', piers.filter(inRiver).length, place.piersInRiver);
-  return { length: +length.toFixed(1), height: +(top - water).toFixed(1), piers: piers.map((p) => p.map((v) => +v.toFixed(1))), contract: c.assert() };
+  return {
+    length: +length.toFixed(1),
+    height: +(top - water).toFixed(1),
+    piers: piers.map((p) => p.map((v) => +v.toFixed(1))),
+    contract: c.assert(),
+  };
 }
 
 /**
@@ -455,7 +542,16 @@ export function checkBridge(geometry, { place, water, bankY }) {
  * `material` is the scene's toon paint; the painted albedo is added to it here (not in the flat,
  * clay and silhouette checks: `painted` false). `sun`: the direction to the sun (world).
  */
-export function createBridge({ place, water, bankY, material, flagMaterial = null, painted, sun = new THREE.Vector3(0, 1, 0), splash = null }) {
+export function createBridge({
+  place,
+  water,
+  bankY,
+  material,
+  flagMaterial = null,
+  painted,
+  sun = new THREE.Vector3(0, 1, 0),
+  splash = null,
+}) {
   const colors = { ...OUTSIDE_THEME.bridge, roof: OUTSIDE_THEME.assembly.gold };
   if (painted) paintBridge(material, { water, sun });
   const group = new THREE.Group();
@@ -473,7 +569,10 @@ export function createBridge({ place, water, bankY, material, flagMaterial = nul
   const soft = make('bridge-soft', material, [NO_INK_LAYER, SOFT_INK_LAYER, MIRROR_LAYER]);
   const splashMat = painted && splash ? splashMaterial(splash.time, splash.color, splash.wind) : null;
   const splashes = splashMat ? make('bridge-splashes', splashMat, [NO_INK_LAYER]) : null;
-  const flags = painted && flagMaterial ? make('bridge-flags', labelWind(flagMaterial, 'banner'), [NO_INK_LAYER, MIRROR_LAYER]) : null;
+  const flags =
+    painted && flagMaterial
+      ? make('bridge-flags', labelWind(flagMaterial, 'banner'), [NO_INK_LAYER, MIRROR_LAYER])
+      : null;
   const lineMaterial = new THREE.LineBasicMaterial({ color: new THREE.Color(...colors.cable) });
   const lines = new THREE.LineSegments(new THREE.BufferGeometry(), lineMaterial);
   lines.name = 'bridge-cables';
@@ -500,11 +599,14 @@ export function createBridge({ place, water, bankY, material, flagMaterial = nul
     for (let t = 0, k = 0; t < keep.length; t++) newId[t] = keep[t] ? k++ : -1;
     // shown: the seen triangles, and every triangle of the stretch added past midway (KEEP_FROM to
     // KEEP_TO), so the longer deck is whole there and not the scraps the seen cut leaves
-    const shown = new Uint8Array(n / 3), P = full.attributes.position.array;
-    for (let i = 0; i < data.seen.length; i += 2) for (let t = data.seen[i]; t < data.seen[i] + data.seen[i + 1]; t++) if (newId[t] >= 0) shown[newId[t]] = 1;
+    const shown = new Uint8Array(n / 3),
+      P = full.attributes.position.array;
+    for (let i = 0; i < data.seen.length; i += 2)
+      for (let t = data.seen[i]; t < data.seen[i] + data.seen[i + 1]; t++) if (newId[t] >= 0) shown[newId[t]] = 1;
     for (let t = 0; t < n / 3; t++) {
       const o = t * 9;
-      if (modelX([(P[o] + P[o + 3] + P[o + 6]) / 3, (P[o + 2] + P[o + 5] + P[o + 8]) / 3], place) > KEEP_FROM) shown[t] = 1;
+      if (modelX([(P[o] + P[o + 3] + P[o + 6]) / 3, (P[o + 2] + P[o + 5] + P[o + 8]) / 3], place) > KEEP_FROM)
+        shown[t] = 1;
     }
     const index = [];
     for (let t = 0; t < n / 3; t++) if (shown[t]) index.push(t * 3, t * 3 + 1, t * 3 + 2);
@@ -543,12 +645,18 @@ export function createBridge({ place, water, bankY, material, flagMaterial = nul
         mesh.geometry = geometry;
         mesh.frustumCulled = true;
       };
-      cuts = [[inked, INKED], [soft, SOFT]].map(([mesh, names]) => {
-        const whole = bridgeGeometry(parts, at, colors, names), keep = keptTriangles(whole, place);
-        set(mesh, compact(whole, keep));
-        whole.dispose();
-        return cutOf(mesh, keep.length, keep);
-      }).filter(Boolean);
+      cuts = [
+        [inked, INKED],
+        [soft, SOFT],
+      ]
+        .map(([mesh, names]) => {
+          const whole = bridgeGeometry(parts, at, colors, names),
+            keep = keptTriangles(whole, place);
+          set(mesh, compact(whole, keep));
+          whole.dispose();
+          return cutOf(mesh, keep.length, keep);
+        })
+        .filter(Boolean);
       applyHidden();
       const footprints = pierFootprints(parts, place).filter((f) => modelX(f.c, place) < KEEP_TO);
       let splashCount = 0;
@@ -560,7 +668,11 @@ export function createBridge({ place, water, bankY, material, flagMaterial = nul
       set(lines, keptLines(cableLines(parts, at, colors.cable).geometry, place));
       let flagCount = 0;
       if (flags) {
-        const f = flagGeometry(parts, at, OUTSIDE_THEME.bridgeFlags.map(([hex, share]) => [rgb(hex), share]));
+        const f = flagGeometry(
+          parts,
+          at,
+          OUTSIDE_THEME.bridgeFlags.map(([hex, share]) => [rgb(hex), share]),
+        );
         const keep = keptTriangles(f.geometry, place);
         set(flags, compact(f.geometry, keep));
         f.geometry.dispose();
@@ -573,11 +685,19 @@ export function createBridge({ place, water, bankY, material, flagMaterial = nul
       report.footprints = footprints;
       // The foam round the piers and the splashes take their places from these (measured: about 9 m).
       const fc = createContract('pier footprints');
-      fc.is('tower piers with a footprint (only the one by the Assembly: ours went with its half)', footprints.length, BRIDGE.model.piers.filter(([x]) => x < KEEP_TO).length);
+      fc.is(
+        'tower piers with a footprint (only the one by the Assembly: ours went with its half)',
+        footprints.length,
+        BRIDGE.model.piers.filter(([x]) => x < KEEP_TO).length,
+      );
       const P = inked.geometry.attributes.position;
       let reach = -Infinity;
       for (let i = 0; i < P.count; i++) reach = Math.max(reach, modelX([P.getX(i), P.getZ(i)], place));
-      fc.max('how far the kept half reaches past the cut (model units; a triangle keeps by its centre, and the deck has long ones)', reach - KEEP_TO, 6);
+      fc.max(
+        'how far the kept half reaches past the cut (model units; a triangle keeps by its centre, and the deck has long ones)',
+        reach - KEEP_TO,
+        6,
+      );
       fc.range('half size of a pier at the water (m)', Math.max(...footprints.flatMap((f) => f.h)), 3, 15);
       fc.max('splash cards', splashCount, 200);
       report.pierContract = fc.assert();
@@ -627,7 +747,10 @@ function paintBridge(material, { water, sun }) {
   material.onBeforeCompile = (shader) => {
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vBridgeP;\nvarying vec3 vBridgeN;')
-      .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvBridgeP = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvBridgeN = normalize(mat3(modelMatrix) * objectNormal);');
+      .replace(
+        '#include <worldpos_vertex>',
+        '#include <worldpos_vertex>\nvBridgeP = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvBridgeN = normalize(mat3(modelMatrix) * objectNormal);',
+      );
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vBridgeP;\nvarying vec3 vBridgeN;\n' + NOISE)
       .replace(

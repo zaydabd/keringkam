@@ -13,8 +13,24 @@ const part = (w, h, d) => roundedBoxWithGrainUVs(w, h, d, Math.min(0.006, Math.m
 
 /** A turned leg, as a lathe: radius r, height h, standing on y = 0. UVs in metres. */
 function turnedLeg(r, h) {
-  const profile = [[0, 0], [0.55, 0], [0.8, 0.03], [0.55, 0.08], [0.55, 0.36], [1, 0.44], [0.62, 0.52], [0.5, 0.62], [0.5, 0.8], [0.8, 0.86], [0.8, 1], [0, 1]];
-  const g = new THREE.LatheGeometry(profile.map(([a, k]) => new THREE.Vector2(a * r, k * h)), 8);
+  const profile = [
+    [0, 0],
+    [0.55, 0],
+    [0.8, 0.03],
+    [0.55, 0.08],
+    [0.55, 0.36],
+    [1, 0.44],
+    [0.62, 0.52],
+    [0.5, 0.62],
+    [0.5, 0.8],
+    [0.8, 0.86],
+    [0.8, 1],
+    [0, 1],
+  ];
+  const g = new THREE.LatheGeometry(
+    profile.map(([a, k]) => new THREE.Vector2(a * r, k * h)),
+    8,
+  );
   const pos = g.attributes.position;
   const uv = g.attributes.uv;
   for (let i = 0; i < uv.count; i++) uv.setXY(i, pos.getY(i), uv.getX(i) * Math.PI * 2 * r);
@@ -47,12 +63,27 @@ function crestRail(width, ends, peak, settee) {
   s.closePath();
   const t = 0.024;
   const bevel = SEAT.crest.bevel;
-  const board = new THREE.ExtrudeGeometry(s, { depth: t, bevelEnabled: true, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 1, curveSegments: 12 });
+  const board = new THREE.ExtrudeGeometry(s, {
+    depth: t,
+    bevelEnabled: true,
+    bevelThickness: bevel,
+    bevelSize: bevel,
+    bevelSegments: 1,
+    curveSegments: 12,
+  });
   board.translate(0, 0, -t / 2);
   // The fan: rays between 15° and 165°, from a small boss to radius r, raised 5 mm.
   const r = settee ? 0.075 : 0.055;
   const cy = 0.012;
-  const parts = [indexed(grainUVs(board, (p, i) => p.getX(i), (p, i) => p.getY(i)))];
+  const parts = [
+    indexed(
+      grainUVs(
+        board,
+        (p, i) => p.getX(i),
+        (p, i) => p.getY(i),
+      ),
+    ),
+  ];
   const rays = 9;
   for (let k = 0; k < rays; k++) {
     const a0 = THREE.MathUtils.degToRad(15 + (150 * (k + 0.12)) / rays);
@@ -64,9 +95,19 @@ function crestRail(width, ends, peak, settee) {
     ray.closePath();
     const g = new THREE.ExtrudeGeometry(ray, { depth: 0.005, bevelEnabled: false });
     g.translate(0, 0, t / 2 + bevel - 0.001);
-    parts.push(indexed(grainUVs(g, (p, i) => p.getX(i), (p, i) => p.getY(i))));
+    parts.push(
+      indexed(
+        grainUVs(
+          g,
+          (p, i) => p.getX(i),
+          (p, i) => p.getY(i),
+        ),
+      ),
+    );
   }
-  const boss = new THREE.CylinderGeometry(r * 0.22, r * 0.22, 0.008, 12, 1, false, -Math.PI / 2, Math.PI).rotateX(Math.PI / 2);
+  const boss = new THREE.CylinderGeometry(r * 0.22, r * 0.22, 0.008, 12, 1, false, -Math.PI / 2, Math.PI).rotateX(
+    Math.PI / 2,
+  );
   boss.translate(0, cy, t / 2 + bevel);
   parts.push(boss);
   return parts;
@@ -90,7 +131,13 @@ function curvedArm(points) {
   section.lineTo(-hw, -hh + c);
   section.closePath();
   const g = new THREE.ExtrudeGeometry(section, { steps: 18, extrudePath: curve, bevelEnabled: false });
-  return indexed(grainUVs(g, (p, i) => p.getZ(i) - p.getY(i), (p, i) => p.getX(i)));
+  return indexed(
+    grainUVs(
+      g,
+      (p, i) => p.getZ(i) - p.getY(i),
+      (p, i) => p.getX(i),
+    ),
+  );
 }
 
 /**
@@ -136,7 +183,14 @@ export function buildSeat(b, { x, z, ry, w, d, back, settee = false }) {
   }
   // Arms: from the back post, dipping, out over the front post and curling down onto it.
   for (const s of [-1, 1]) {
-    const arm = curvedArm([[yJoin, pz(yJoin) + 0.01], [0.675, -hz + 0.13], [0.66, hz - 0.1], [0.67, hz], [0.66, hz + scroll], [armTop + 0.012, hz + 0.012]]);
+    const arm = curvedArm([
+      [yJoin, pz(yJoin) + 0.01],
+      [0.675, -hz + 0.13],
+      [0.66, hz - 0.1],
+      [0.67, hz],
+      [0.66, hz + scroll],
+      [armTop + 0.012, hz + 0.012],
+    ]);
     put('wood', arm, M(s * hx, 0, 0));
   }
   // Back, from the seat up: lower rail, pierced panel, middle rail, spindles, crest rail.
@@ -161,7 +215,8 @@ export function buildSeat(b, { x, z, ry, w, d, back, settee = false }) {
     put('wood', turnedLeg(0.0095, hs), M(sx, ys, pz(ys + hs / 2) + Math.tan(lean) * (hs / 2), -lean));
   }
   const peak = settee ? SEAT.crest.setteePeak : SEAT.crest.peak;
-  for (const g of crestRail(2 * (hx + SEAT.crest.overhang), 0.07, peak, settee)) put('wood', g, M(0, yCrest, pz(yCrest), -lean));
+  for (const g of crestRail(2 * (hx + SEAT.crest.overhang), 0.07, peak, settee))
+    put('wood', g, M(0, yCrest, pz(yCrest), -lean));
 }
 
 /**
@@ -175,7 +230,10 @@ export function seatReach({ w, d, back, settee = false }) {
   const { lean, height: seat, crest, backPost, backLeg, arm, scroll } = SEAT;
   return {
     side: hx + Math.max(crest.overhang + crest.bevel, SEAT.frontLeg, arm[0], backPost[0] / 2),
-    behind: Math.max(hz + Math.tan(lean) * (back - crest.below + (settee ? crest.setteePeak : crest.peak) - seat) + backPost[1] / 2, hz + backLeg[2] + backLeg[1] / 2),
+    behind: Math.max(
+      hz + Math.tan(lean) * (back - crest.below + (settee ? crest.setteePeak : crest.peak) - seat) + backPost[1] / 2,
+      hz + backLeg[2] + backLeg[1] / 2,
+    ),
     front: hz + scroll + Math.max(arm[0], arm[1]),
   };
 }
@@ -189,14 +247,22 @@ export function seatFeet({ x, z, ry, w, d }) {
   const hx = w / 2 - SEAT.inset;
   const hz = d / 2 - SEAT.inset;
   const [c, s] = [Math.cos(ry), Math.sin(ry)];
-  return [[hz, 1], [hz, -1], [-hz - SEAT.backLeg[2], 1], [-hz - SEAT.backLeg[2], -1]].map(([lz, side]) => {
+  return [
+    [hz, 1],
+    [hz, -1],
+    [-hz - SEAT.backLeg[2], 1],
+    [-hz - SEAT.backLeg[2], -1],
+  ].map(([lz, side]) => {
     const lx = side * hx;
     return [x + lx * c + lz * s, z - lx * s + lz * c];
   });
 }
 
 export function tableFeet({ x0, x1, z0, z1 }) {
-  return [x0 + 0.05, x1 - 0.05].flatMap((x) => [[x, z0 + 0.05], [x, z1 - 0.05]]);
+  return [x0 + 0.05, x1 - 0.05].flatMap((x) => [
+    [x, z0 + 0.05],
+    [x, z1 - 0.05],
+  ]);
 }
 
 /**
@@ -208,17 +274,30 @@ export function furnitureOverlaps(plan = PLAN) {
   const seat = (p) => {
     const { x, z, ry } = p;
     const { side, behind, front } = seatReach(p);
-    const c = Math.cos(ry), s = Math.sin(ry);
-    const corners = [[-side, -behind], [side, -behind], [-side, front], [side, front]].map(([lx, lz]) => [x + lx * c + lz * s, z - lx * s + lz * c]);
-    const xs = corners.map((p) => p[0]), zs = corners.map((p) => p[1]);
+    const c = Math.cos(ry),
+      s = Math.sin(ry);
+    const corners = [
+      [-side, -behind],
+      [side, -behind],
+      [-side, front],
+      [side, front],
+    ].map(([lx, lz]) => [x + lx * c + lz * s, z - lx * s + lz * c]);
+    const xs = corners.map((p) => p[0]),
+      zs = corners.map((p) => p[1]);
     return { x0: Math.min(...xs), x1: Math.max(...xs), z0: Math.min(...zs), z1: Math.max(...zs) };
   };
-  const items = [['settee', seat(plan.settee)], ...plan.chairs.map((c, i) => [`chair ${i}`, seat(c)]), ...plan.tables.map((t, i) => [`table ${i}`, t])];
+  const items = [
+    ['settee', seat(plan.settee)],
+    ...plan.chairs.map((c, i) => [`chair ${i}`, seat(c)]),
+    ...plan.tables.map((t, i) => [`table ${i}`, t]),
+  ];
   const out = [];
   for (let i = 0; i < items.length; i++)
     for (let j = i + 1; j < items.length; j++) {
-      const [na, a] = items[i], [nb, b] = items[j];
-      const ox = Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0), oz = Math.min(a.z1, b.z1) - Math.max(a.z0, b.z0);
+      const [na, a] = items[i],
+        [nb, b] = items[j];
+      const ox = Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0),
+        oz = Math.min(a.z1, b.z1) - Math.max(a.z0, b.z0);
       if (ox > 0 && oz > 0) out.push(`${na} / ${nb}: ${ox.toFixed(3)} x ${oz.toFixed(3)} m`);
     }
   return out;
@@ -234,7 +313,8 @@ export function buildTable(b, { x0, x1, z0, z1, h, stretcher }) {
   b.place('wood', part(w - 0.08, 0.07, 0.025), M(cx, h - 0.07, z0 + 0.05));
   b.place('wood', part(0.025, 0.07, d - 0.1), M(x0 + 0.05, h - 0.07, cz));
   b.place('wood', part(0.025, 0.07, d - 0.1), M(x1 - 0.05, h - 0.07, cz));
-  for (const x of [x0 + 0.05, x1 - 0.05]) for (const z of [z0 + 0.05, z1 - 0.05]) b.place('wood', turnedLeg(0.028, h - 0.035), M(x, 0, z));
+  for (const x of [x0 + 0.05, x1 - 0.05])
+    for (const z of [z0 + 0.05, z1 - 0.05]) b.place('wood', turnedLeg(0.028, h - 0.035), M(x, 0, z));
   if (stretcher) {
     for (const x of [x0 + 0.05, x1 - 0.05]) b.place('wood', part(0.03, 0.03, d - 0.1), M(x, 0.1, cz));
     b.place('wood', part(w - 0.1, 0.03, 0.03), M(cx, 0.1, cz));

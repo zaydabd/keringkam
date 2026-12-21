@@ -29,7 +29,9 @@ const THIN = 0.5; // the score of a piece just under SOLID_FROM: thinner ones le
 const SNAP = 1e3; // corners within 1 mm are one corner (flat-shaded meshes repeat them)
 const PLANT = (g) => !!(g.attributes.centre || g.attributes.windRoot);
 
-const v = new THREE.Vector3(), c = new THREE.Vector3(), e = new THREE.Vector3();
+const v = new THREE.Vector3(),
+  c = new THREE.Vector3(),
+  e = new THREE.Vector3();
 
 /**
  * The scores of a geometry's triangles, in its index order; for leaves drawn as one shared card
@@ -43,14 +45,20 @@ function scoresOf(g, eye) {
   const P = g.attributes.position;
   const score = new Float32Array(n);
   if (PLANT(g)) {
-    const C = g.attributes.centre, R = g.attributes.windRoot;
+    const C = g.attributes.centre,
+      R = g.attributes.windRoot;
     const out = new Float32Array(n);
-    const keyOf = (t) => (C ? `${C.getX(at(t, 0))},${C.getY(at(t, 0))},${C.getZ(at(t, 0))}` : `${R.getX(at(t, 0))},${R.getZ(at(t, 0))}`);
+    const keyOf = (t) =>
+      C ? `${C.getX(at(t, 0))},${C.getY(at(t, 0))},${C.getZ(at(t, 0))}` : `${R.getX(at(t, 0))},${R.getZ(at(t, 0))}`;
     const far = new Map();
     for (let t = 0; t < n; t++) {
       // A card's corners share its point; any other triangle sits at its middle.
       if (C) v.fromBufferAttribute(P, at(t, 0));
-      else v.fromBufferAttribute(P, at(t, 0)).add(c.fromBufferAttribute(P, at(t, 1))).add(c.fromBufferAttribute(P, at(t, 2))).divideScalar(3);
+      else
+        v.fromBufferAttribute(P, at(t, 0))
+          .add(c.fromBufferAttribute(P, at(t, 1)))
+          .add(c.fromBufferAttribute(P, at(t, 2)))
+          .divideScalar(3);
       if (C) c.fromBufferAttribute(C, at(t, 0));
       else c.set(R.getX(at(t, 0)), R.getY(at(t, 0)) + R.getW(at(t, 0)) * 0.5, R.getZ(at(t, 0)));
       const d = v.distanceTo(c);
@@ -87,8 +95,12 @@ function scoresOf(g, eye) {
   }
   // Each piece: its triangles' widths, its area and the volume it closes (signed tetrahedra from
   // the origin; for a closed piece 4 V / A is its thickness: a pole's diameter, a slab's twice its depth).
-  const widths = new Map(), areas = new Map(), volumes = new Map();
-  const a = new THREE.Vector3(), b = new THREE.Vector3(), d = new THREE.Vector3();
+  const widths = new Map(),
+    areas = new Map(),
+    volumes = new Map();
+  const a = new THREE.Vector3(),
+    b = new THREE.Vector3(),
+    d = new THREE.Vector3();
   for (let t = 0; t < n; t++) {
     a.fromBufferAttribute(P, at(t, 0));
     b.fromBufferAttribute(P, at(t, 1));
@@ -103,11 +115,13 @@ function scoresOf(g, eye) {
   }
   // A piece is closed when each of its edges joins two triangles: only then does V mean anything.
   const edges = new Map();
-  for (let t = 0; t < n; t++) for (let k = 0; k < 3; k++) {
-    const i = corner[t * 3 + k], j = corner[t * 3 + ((k + 1) % 3)];
-    const key = i < j ? `${i},${j}` : `${j},${i}`;
-    edges.set(key, (edges.get(key) ?? 0) + 1);
-  }
+  for (let t = 0; t < n; t++)
+    for (let k = 0; k < 3; k++) {
+      const i = corner[t * 3 + k],
+        j = corner[t * 3 + ((k + 1) % 3)];
+      const key = i < j ? `${i},${j}` : `${j},${i}`;
+      edges.set(key, (edges.get(key) ?? 0) + 1);
+    }
   const open = new Set();
   for (const [key, count] of edges) if (count === 1) open.add(find(Number(key.split(',')[0])));
   // A piece's thickness: its triangles' middle width (an open sheet: the ground, a wall, a tick), or
@@ -178,7 +192,10 @@ export function createMirrorTrim(root, { layer, eye }) {
       }
       const n = rec.score.length;
       const leaves = g.isInstancedBufferGeometry; // a leaf is a card of 2 triangles
-      const from = leaves ? 0 : Math.floor(g.drawRange.start / 3), to = leaves ? Math.min(n, g.instanceCount) : Math.min(n, Math.floor((g.drawRange.start + Math.min(g.drawRange.count, n * 3)) / 3));
+      const from = leaves ? 0 : Math.floor(g.drawRange.start / 3),
+        to = leaves
+          ? Math.min(n, g.instanceCount)
+          : Math.min(n, Math.floor((g.drawRange.start + Math.min(g.drawRange.count, n * 3)) / 3));
       rec.from = from;
       rec.to = to;
       let visible = true;
@@ -227,7 +244,8 @@ export function createMirrorTrim(root, { layer, eye }) {
       }
       const index = g.index ? g.index.array : null;
       const list = [];
-      for (let t = rec.from; t < rec.to; t++) if (rec.score[t] >= threshold) for (let k = 0; k < 3; k++) list.push(index ? index[t * 3 + k] : t * 3 + k);
+      for (let t = rec.from; t < rec.to; t++)
+        if (rec.score[t] >= threshold) for (let k = 0; k < 3; k++) list.push(index ? index[t * 3 + k] : t * 3 + k);
       kept += list.length / 3;
       if (!rec.twin) {
         const geo = new THREE.BufferGeometry();

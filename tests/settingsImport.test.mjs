@@ -21,10 +21,13 @@ function importProfile(t, data, { currentLook, liveDebug = true, graphicsReload 
     else delete globalThis.localStorage;
   });
 
-  const change = settingsFromFile({ ...SETTINGS_FILE, ...data }, {
-    look: normaliseLook(currentLook),
-    quality: presetSettings('high'),
-  });
+  const change = settingsFromFile(
+    { ...SETTINGS_FILE, ...data },
+    {
+      look: normaliseLook(currentLook),
+      quality: presetSettings('high'),
+    },
+  );
   applySettings(change, {
     liveDebug,
     scene: {
@@ -50,32 +53,50 @@ test('a mixed import applies both Look and live Graphics settings in Debug', (t)
     look: { brightness: 3 },
     graphics: { reflectTrees: 47 },
   });
-  assert.deepEqual(calls, [['graphics', 45], ['look', 2]]);
+  assert.deepEqual(calls, [
+    ['graphics', 45],
+    ['look', 2],
+  ]);
   assert.equal(stored.get('keringkam.look').brightness, 2);
   assert.equal(stored.get('keringkam.graphics').reflectTrees, 45);
 });
 
 test('a mixed import that changes colour mix reloads once and drops both URL overrides', (t) => {
-  const { calls, stored } = importProfile(t, {
-    look: { mix: true },
-    graphics: { reflectTrees: 45 },
-  }, { currentLook: { mix: false } });
+  const { calls, stored } = importProfile(
+    t,
+    {
+      look: { mix: true },
+      graphics: { reflectTrees: 45 },
+    },
+    { currentLook: { mix: false } },
+  );
   assert.deepEqual(calls, [['reload', { mix: null, quality: null }]]);
   assert.equal(stored.get('keringkam.look').mix, true);
 });
 
 test('without Debug a mixed import saves both sections and reloads once', (t) => {
-  const { calls } = importProfile(t, {
-    look: { brightness: 1 },
-    graphics: { reflectTrees: 45 },
-  }, { liveDebug: false });
+  const { calls } = importProfile(
+    t,
+    {
+      look: { brightness: 1 },
+      graphics: { reflectTrees: 45 },
+    },
+    { liveDebug: false },
+  );
   assert.deepEqual(calls, [['reload', { quality: null }]]);
 });
 
 test('a Graphics change that needs a scene rebuild reloads without applying Look live', (t) => {
-  const { calls } = importProfile(t, {
-    look: { brightness: 1 },
-    graphics: { textures: 'low' },
-  }, { graphicsReload: true });
-  assert.deepEqual(calls, [['graphics', 100], ['reload', { quality: null }]]);
+  const { calls } = importProfile(
+    t,
+    {
+      look: { brightness: 1 },
+      graphics: { textures: 'low' },
+    },
+    { graphicsReload: true },
+  );
+  assert.deepEqual(calls, [
+    ['graphics', 100],
+    ['reload', { quality: null }],
+  ]);
 });

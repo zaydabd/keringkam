@@ -21,10 +21,34 @@ const added = Object.values(import.meta.glob('./plants/*.js', { eager: true }))
 export const PLANTS = {
   vine: { label: 'Vine curtain', create: createVineCurtain, target: [0, 0.62, 0], distance: 2.6 },
   vineBranch: { label: 'Hanging vine', create: createHangingVine, target: [0, 0.6, 0], distance: 2.4 },
-  birch: { label: 'Birch tree', create: (o) => createTree({ ...o, kind: 'birch' }), target: [0, 3.4, 0], distance: 17, background: '#1d2a33' },
-  oak: { label: 'Oak tree', create: (o) => createTree({ ...o, kind: 'oak' }), target: [0, 2.6, 0], distance: 12, background: '#1d2a33' },
-  birchBush: { label: 'Birch bush', create: (o) => createTree({ ...o, kind: 'birchBush' }), target: [0, 0.7, 0], distance: 5, background: '#1d2a33' },
-  oakBush: { label: 'Oak bush', create: (o) => createTree({ ...o, kind: 'oakBush' }), target: [0, 0.7, 0], distance: 5, background: '#1d2a33' },
+  birch: {
+    label: 'Birch tree',
+    create: (o) => createTree({ ...o, kind: 'birch' }),
+    target: [0, 3.4, 0],
+    distance: 17,
+    background: '#1d2a33',
+  },
+  oak: {
+    label: 'Oak tree',
+    create: (o) => createTree({ ...o, kind: 'oak' }),
+    target: [0, 2.6, 0],
+    distance: 12,
+    background: '#1d2a33',
+  },
+  birchBush: {
+    label: 'Birch bush',
+    create: (o) => createTree({ ...o, kind: 'birchBush' }),
+    target: [0, 0.7, 0],
+    distance: 5,
+    background: '#1d2a33',
+  },
+  oakBush: {
+    label: 'Oak bush',
+    create: (o) => createTree({ ...o, kind: 'oakBush' }),
+    target: [0, 0.7, 0],
+    distance: 5,
+    background: '#1d2a33',
+  },
   ...Object.fromEntries(added.map((p) => [p.id, p])),
 };
 
@@ -35,12 +59,30 @@ export const PLANTS = {
 // for plants that take their colours from them.
 function build(def, seed, lod, leaves, variant, themes) {
   if (lod === 'auto' && def.switchAt) {
-    return makeLOD(def.create({ seed, lod: 'near', leaves, variant, themes }), def.create({ seed, lod: 'far', variant, themes }), def.switchAt);
+    return makeLOD(
+      def.create({ seed, lod: 'near', leaves, variant, themes }),
+      def.create({ seed, lod: 'far', variant, themes }),
+      def.switchAt,
+    );
   }
   return def.create({ seed, lod: lod === 'far' ? 'far' : 'near', leaves, variant, themes });
 }
 
-export function init(canvas, { plant = 'vine', seed = 1, lod = 'near', leaves, bare = false, variant, themes, azimuth = 0, elevation = 4, onStats } = {}) {
+export function init(
+  canvas,
+  {
+    plant = 'vine',
+    seed = 1,
+    lod = 'near',
+    leaves,
+    bare = false,
+    variant,
+    themes,
+    azimuth = 0,
+    elevation = 4,
+    onStats,
+  } = {},
+) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, MAX_PREVIEW_PIXEL_RATIO));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -73,7 +115,10 @@ export function init(canvas, { plant = 'vine', seed = 1, lod = 'near', leaves, b
     const a = THREE.MathUtils.degToRad(az);
     const e = THREE.MathUtils.degToRad(el);
     controls.target.set(def.target[0], ty ?? def.target[1], def.target[2]);
-    camera.position.set(Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e)).multiplyScalar(distance).add(controls.target);
+    camera.position
+      .set(Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e))
+      .multiplyScalar(distance)
+      .add(controls.target);
     controls.update();
     render();
   }

@@ -24,10 +24,22 @@
       {/each}
     </ul>
     {#if carousel}
-      <button class="arrow prev" type="button" aria-label="Previous picture" disabled={start === 0} onclick={() => step(-1)}>
+      <button
+        class="arrow prev"
+        type="button"
+        aria-label="Previous picture"
+        disabled={start === 0}
+        onclick={() => step(-1)}
+      >
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6" /></svg>
       </button>
-      <button class="arrow next" type="button" aria-label="Next picture" disabled={start === last} onclick={() => step(1)}>
+      <button
+        class="arrow next"
+        type="button"
+        aria-label="Next picture"
+        disabled={start === last}
+        onclick={() => step(1)}
+      >
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18l6-6-6-6" /></svg>
       </button>
     {/if}

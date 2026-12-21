@@ -37,7 +37,10 @@ function curtain({ width, top, bottom, tie, folds = 5, depth = 0.035 }) {
     let w = width;
     let pull = 0;
     if (tie != null) {
-      w = y > tie ? 0.07 + (width - 0.07) * Math.pow((y - tie) / (top - tie), 0.75) : 0.07 + 0.11 * Math.pow((tie - y) / (tie - bottom), 0.6);
+      w =
+        y > tie
+          ? 0.07 + (width - 0.07) * Math.pow((y - tie) / (top - tie), 0.75)
+          : 0.07 + 0.11 * Math.pow((tie - y) / (tie - bottom), 0.6);
       pull = 0.07 * Math.exp(-(((y - tie) / 0.35) ** 2));
     }
     for (let i = 0; i <= nu; i++) {
@@ -70,10 +73,23 @@ export function buildCurtains(b) {
     const opts = { width: panel, top: v0 + 0.02, bottom: 0.05, tie: W.tie };
     // Left panel hangs from the left jamb towards +x; the right one is mirrored.
     b.place('sheer', curtain(opts), M(w.x0 + 0.01, 0, z0 + 0.1), 0.05, false);
-    b.place('sheer', curtain(opts), new THREE.Matrix4().makeScale(-1, 1, 1).premultiply(M(w.x1 - 0.01, 0, z0 + 0.1)), 0.05, false);
+    b.place(
+      'sheer',
+      curtain(opts),
+      new THREE.Matrix4().makeScale(-1, 1, 1).premultiply(M(w.x1 - 0.01, 0, z0 + 0.1)),
+      0.05,
+      false,
+    );
   }
   // Right-wall window: a long sheer, drawn across, in the same pattern as the others (the user, 2026-12-04).
   const s = PLAN.sideWindow;
-  const g = curtain({ width: s.z1 - s.z0 + 0.1, top: W.y1 + 0.05, bottom: s.y0 + 0.02, tie: null, folds: 7, depth: 0.05 });
+  const g = curtain({
+    width: s.z1 - s.z0 + 0.1,
+    top: W.y1 + 0.05,
+    bottom: s.y0 + 0.02,
+    tie: null,
+    folds: 7,
+    depth: 0.05,
+  });
   b.place('sheer', g, M(x1 - 0.08, 0, s.z0 - 0.05, 0, -Math.PI / 2, 0), 0.03, false);
 }

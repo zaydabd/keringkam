@@ -12,13 +12,16 @@ import { rng, canvas, texture, css, vary, blot, brushDabs } from '../paint/core.
  */
 export function paintPaving(seed = 61, { colours: C, pattern: P }) {
   const r = rng(seed);
-  const W = Math.round(P.tile * P.perMetre), m = P.perMetre;
+  const W = Math.round(P.tile * P.perMetre),
+    m = P.perMetre;
   const mix = (a, b, t) => {
-    const A = css(a).split(',').map(Number), B = css(b).split(',').map(Number);
+    const A = css(a).split(',').map(Number),
+      B = css(b).split(',').map(Number);
     return `rgb(${A.map((v, i) => Math.round(v + (B[i] - v) * t)).join(',')})`;
   };
   // the bricks: units of two bricks side by side, the units' direction alternating (basket weave)
-  const u = P.brick.unit * m, j = P.brick.joint * m;
+  const u = P.brick.unit * m,
+    j = P.brick.joint * m;
   const bricks = (g, a, b, shade) => {
     g.fillStyle = C.joint;
     g.fillRect(0, 0, W, W);
@@ -26,8 +29,10 @@ export function paintPaving(seed = 61, { colours: C, pattern: P }) {
       for (let x = 0; x < W; x += u) {
         const across = ((x / u + y / u) | 0) % 2 === 0;
         for (let k = 0; k < 2; k++) {
-          const bx = across ? x + (k * u) / 2 : x, by = across ? y : y + (k * u) / 2;
-          const bw = across ? u / 2 : u, bh = across ? u : u / 2;
+          const bx = across ? x + (k * u) / 2 : x,
+            by = across ? y : y + (k * u) / 2;
+          const bw = across ? u / 2 : u,
+            bh = across ? u : u / 2;
           g.fillStyle = mix(a, b, shade());
           g.fillRect(bx + j / 2, by + j / 2, bw - j, bh - j);
         }
@@ -48,21 +53,34 @@ export function paintPaving(seed = 61, { colours: C, pattern: P }) {
   sg.beginPath(); // one path for every curl: each stroke with 'destination-in' would clear the others
   for (const s of P.swirl.curls) {
     // drawn wrapped in both directions so the tile repeats
-    for (const dx of [-W, 0, W]) for (const dy of [-W, 0, W]) {
-      const cx = s.at[0] * W + dx, cy = s.at[1] * W + dy;
-      // an Archimedean spiral out from the centre, then a tail that sweeps off
-      const turns = s.turns * Math.PI * 2;
-      for (let t = 0; t <= turns; t += 0.04) {
-        const rr = (s.inner + (s.outer - s.inner) * (t / turns)) * m;
-        const x = cx + Math.cos(t * s.dir + s.phase) * rr, y = cy + Math.sin(t * s.dir + s.phase) * rr;
-        if (t === 0) sg.moveTo(x, y);
-        else sg.lineTo(x, y);
+    for (const dx of [-W, 0, W])
+      for (const dy of [-W, 0, W]) {
+        const cx = s.at[0] * W + dx,
+          cy = s.at[1] * W + dy;
+        // an Archimedean spiral out from the centre, then a tail that sweeps off
+        const turns = s.turns * Math.PI * 2;
+        for (let t = 0; t <= turns; t += 0.04) {
+          const rr = (s.inner + (s.outer - s.inner) * (t / turns)) * m;
+          const x = cx + Math.cos(t * s.dir + s.phase) * rr,
+            y = cy + Math.sin(t * s.dir + s.phase) * rr;
+          if (t === 0) sg.moveTo(x, y);
+          else sg.lineTo(x, y);
+        }
+        const end = turns * s.dir + s.phase,
+          R0 = s.outer * m;
+        const ex = cx + Math.cos(end) * R0,
+          ey = cy + Math.sin(end) * R0;
+        const tx = -Math.sin(end) * s.dir,
+          ty = Math.cos(end) * s.dir; // on along the spiral
+        sg.bezierCurveTo(
+          ex + tx * s.tail * m,
+          ey + ty * s.tail * m,
+          ex + tx * s.tail * m * 1.6 + ty * s.tail * m * 0.4,
+          ey + ty * s.tail * m * 1.6 - tx * s.tail * m * 0.4,
+          ex + tx * s.tail * m * 2.2,
+          ey + ty * s.tail * m * 2.2,
+        );
       }
-      const end = turns * s.dir + s.phase, R0 = s.outer * m;
-      const ex = cx + Math.cos(end) * R0, ey = cy + Math.sin(end) * R0;
-      const tx = -Math.sin(end) * s.dir, ty = Math.cos(end) * s.dir; // on along the spiral
-      sg.bezierCurveTo(ex + tx * s.tail * m, ey + ty * s.tail * m, ex + tx * s.tail * m * 1.6 + ty * s.tail * m * 0.4, ey + ty * s.tail * m * 1.6 - tx * s.tail * m * 0.4, ex + tx * s.tail * m * 2.2, ey + ty * s.tail * m * 2.2);
-    }
   }
   sg.stroke();
   g.drawImage(sc, 0, 0);
@@ -97,7 +115,11 @@ function styleTile(g, r, x0, S, style, P) {
     const W = P.c;
     for (let i = 0; i < W.blots; i++) {
       const rx = S * (0.12 + r() * 0.25);
-      const x = r() * S, y = r() * S, ry = rx * (0.5 + r() * 0.5), rgb = css(r() < 0.5 ? C.wash : C.light), a = vary(r, W.blotAlpha);
+      const x = r() * S,
+        y = r() * S,
+        ry = rx * (0.5 + r() * 0.5),
+        rgb = css(r() < 0.5 ? C.wash : C.light),
+        a = vary(r, W.blotAlpha);
       for (const dy of [-S, 0, S]) blot(g, S, x, y + dy, rx, ry, rgb, a);
     }
     brushDabs(g, S, S, r, W.strokes, [C.dark, C.light]);
@@ -160,7 +182,9 @@ export function paintAssembly(seed = 71, { colours: C, pattern: P }, style = nul
   g.fillStyle = '#ffffff';
   g.fillRect(x0, 0, S, S);
   for (let i = 0; i < P.streaks; i++) {
-    const x = x0 + r() * S, w = 1 + r() * 4, top = r() * S * 0.6;
+    const x = x0 + r() * S,
+      w = 1 + r() * 4,
+      top = r() * S * 0.6;
     const a = vary(r, P.streakAlpha);
     const s = g.createLinearGradient(0, top, 0, S);
     s.addColorStop(0, `rgba(${css(C.stain)},0)`);

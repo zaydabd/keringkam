@@ -14,7 +14,11 @@ const cache = new Map();
 
 /** The { card, accent } colours for the photo at `url` (a Promise; cached). */
 export function fabricColours(url) {
-  if (!cache.has(url)) cache.set(url, read(url).catch(() => DEFAULT_COLOURS));
+  if (!cache.has(url))
+    cache.set(
+      url,
+      read(url).catch(() => DEFAULT_COLOURS),
+    );
   return cache.get(url);
 }
 
@@ -27,7 +31,8 @@ async function read(url) {
   ctx.drawImage(img, 0, 0, SAMPLE, SAMPLE);
   const { data } = ctx.getImageData(0, 0, SAMPLE, SAMPLE);
   const px = [];
-  for (let i = 0; i < data.length; i += 4) if (data[i + 3] > 200) px.push(toHsl(data[i] / 255, data[i + 1] / 255, data[i + 2] / 255));
+  for (let i = 0; i < data.length; i += 4)
+    if (data[i + 3] > 200) px.push(toHsl(data[i] / 255, data[i + 1] / 255, data[i + 2] / 255));
   if (px.length < 50) return DEFAULT_COLOURS;
   const n = Math.max(1, Math.round(px.length * SHARE));
 
@@ -46,7 +51,10 @@ async function read(url) {
 
 function mean(list) {
   // hue is an angle: average it as a direction, weighted by saturation
-  let x = 0, y = 0, s = 0, l = 0;
+  let x = 0,
+    y = 0,
+    s = 0,
+    l = 0;
   for (const c of list) {
     x += Math.cos(c.h * 2 * Math.PI) * c.s;
     y += Math.sin(c.h * 2 * Math.PI) * c.s;
@@ -57,7 +65,10 @@ function mean(list) {
 }
 
 function toHsl(r, g, b) {
-  const max = Math.max(r, g, b), min = Math.min(r, g, b), l = (max + min) / 2, d = max - min;
+  const max = Math.max(r, g, b),
+    min = Math.min(r, g, b),
+    l = (max + min) / 2,
+    d = max - min;
   if (!d) return { h: 0, s: 0, l };
   const s = d / (1 - Math.abs(2 * l - 1));
   const h = max === r ? ((g - b) / d + 6) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
@@ -81,4 +92,12 @@ function contrast(a, b) {
   return (hi + 0.05) / (lo + 0.05);
 }
 
-const hex = (c) => '#' + toRgb(c).map((v) => Math.round(Math.max(0, Math.min(1, v)) * 255).toString(16).padStart(2, '0')).join('');
+const hex = (c) =>
+  '#' +
+  toRgb(c)
+    .map((v) =>
+      Math.round(Math.max(0, Math.min(1, v)) * 255)
+        .toString(16)
+        .padStart(2, '0'),
+    )
+    .join('');

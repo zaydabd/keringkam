@@ -2,7 +2,17 @@
   import { onMount } from 'svelte';
   import { fade } from 'svelte/transition';
   import { createScene } from '../three/scene/index.js';
-  import { loadQuality, loadShowFps, saveShowFps, loadWalk, saveWalk, saveDebug, LIVE_DEBUG, BAKED_HOURS, bakedHour } from '../three/scene/settings/quality.js';
+  import {
+    loadQuality,
+    loadShowFps,
+    saveShowFps,
+    loadWalk,
+    saveWalk,
+    saveDebug,
+    LIVE_DEBUG,
+    BAKED_HOURS,
+    bakedHour,
+  } from '../three/scene/settings/quality.js';
   import GraphicsPanel from './interior/GraphicsPanel.svelte';
   import ViewMenus from './interior/ViewMenus.svelte';
   import FabricPanel from './interior/FabricPanel.svelte';
@@ -70,7 +80,13 @@
   // An imported file is read like the saved settings (look.js loadLook, quality.js normalise):
   // unknown or out-of-range values fall back to the defaults or the limits.
   function exportSettings() {
-    const data = { ...SETTINGS_FILE, look: $state.snapshot(look), graphics: $state.snapshot(quality), showFps, walk: walking };
+    const data = {
+      ...SETTINGS_FILE,
+      look: $state.snapshot(look),
+      graphics: $state.snapshot(quality),
+      showFps,
+      walk: walking,
+    };
     const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
     const a = Object.assign(document.createElement('a'), { href: url, download: 'keringkam-settings.json' });
     a.click();
@@ -116,20 +132,44 @@
 
   <header>
     <a class="mark" href="#/">Keringkam</a>
-    <button class="settings-toggle menu" type="button" aria-expanded={menuOpen} aria-controls="tools" onclick={() => (menuOpen = !menuOpen)}>
+    <button
+      class="settings-toggle menu"
+      type="button"
+      aria-expanded={menuOpen}
+      aria-controls="tools"
+      onclick={() => (menuOpen = !menuOpen)}
+    >
       {menuOpen ? 'Close' : 'Menu'}
     </button>
     <div class="tools" id="tools" class:open={menuOpen}>
       {#if showFps && frameRate}
         <span class="fps" aria-hidden="true">{frameRate.fps} fps · {frameRate.ms} ms</span>
       {/if}
-      <button class="settings-toggle walk" type="button" aria-pressed={walking} title="Move with W A S D or the arrow keys; Shift is faster" onclick={toggleWalk}>
+      <button
+        class="settings-toggle walk"
+        type="button"
+        aria-pressed={walking}
+        title="Move with W A S D or the arrow keys; Shift is faster"
+        onclick={toggleWalk}
+      >
         Walk: {walking ? 'on' : 'off'}
       </button>
-      <button class="settings-toggle" type="button" aria-expanded={lookOpen} aria-controls="look" onclick={() => ((lookOpen = !lookOpen), (settingsOpen = false), (menuOpen = false))}>
+      <button
+        class="settings-toggle"
+        type="button"
+        aria-expanded={lookOpen}
+        aria-controls="look"
+        onclick={() => ((lookOpen = !lookOpen), (settingsOpen = false), (menuOpen = false))}
+      >
         Look
       </button>
-      <button class="settings-toggle" type="button" aria-expanded={settingsOpen} aria-controls="graphics" onclick={() => ((settingsOpen = !settingsOpen), (lookOpen = false), (menuOpen = false))}>
+      <button
+        class="settings-toggle"
+        type="button"
+        aria-expanded={settingsOpen}
+        aria-controls="graphics"
+        onclick={() => ((settingsOpen = !settingsOpen), (lookOpen = false), (menuOpen = false))}
+      >
         Graphics
       </button>
     </div>
@@ -137,20 +177,35 @@
 
   <LookPanel open={lookOpen} {look} {hours} onchange={applyLook} onexport={exportSettings} onimport={importSettings} />
 
-  <GraphicsPanel open={settingsOpen} {quality} {drawn} {showFps} debug={LIVE_DEBUG} onapply={applyQuality} ontogglefps={toggleFps} ondebug={(on) => (saveDebug(on), reloadWithOption('live', null))} />
+  <GraphicsPanel
+    open={settingsOpen}
+    {quality}
+    {drawn}
+    {showFps}
+    debug={LIVE_DEBUG}
+    onapply={applyQuality}
+    ontogglefps={toggleFps}
+    ondebug={(on) => (saveDebug(on), reloadWithOption('live', null))}
+  />
 
   {#if fabric}
     <FabricPanel {fabric} onshot={(name) => scene?.setShot(name)} onbox={(rect) => scene?.setFloatBox(rect)} />
   {:else}
     <ViewMenus {shot} onshot={(name) => scene?.setShot(name)} />
 
-    <button class="settings-toggle about" type="button" aria-expanded={aboutOpen} aria-controls="credit" onclick={() => (aboutOpen = !aboutOpen)}>
+    <button
+      class="settings-toggle about"
+      type="button"
+      aria-expanded={aboutOpen}
+      aria-controls="credit"
+      onclick={() => (aboutOpen = !aboutOpen)}
+    >
       {aboutOpen ? 'Close' : 'About'}
     </button>
     <p class="credit" id="credit" class:open={aboutOpen}>
-      A hand-drawn style rendition of a sitting room in a Sarawak Malay house, after a reference photo, with the
-      Sarawak River, the Darul Hana Bridge and the State Legislative Assembly building outside. Sizes and positions
-      are estimated; it is not a real viewpoint.
+      A hand-drawn style rendition of a sitting room in a Sarawak Malay house, after a reference photo, with the Sarawak
+      River, the Darul Hana Bridge and the State Legislative Assembly building outside. Sizes and positions are
+      estimated; it is not a real viewpoint.
     </p>
   {/if}
 
@@ -311,7 +366,9 @@
     .credit {
       left: var(--phone-edge);
       right: var(--phone-edge);
-      bottom: calc(var(--phone-edge) + 3 * var(--phone-row) + env(safe-area-inset-bottom)); /* above the view buttons (ViewMenus.svelte) */
+      bottom: calc(
+        var(--phone-edge) + 3 * var(--phone-row) + env(safe-area-inset-bottom)
+      ); /* above the view buttons (ViewMenus.svelte) */
       padding: 12px 14px;
       border-radius: 12px;
       background: var(--panel-hover);

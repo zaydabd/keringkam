@@ -35,7 +35,6 @@ export function dice(job, ...id) {
   return mulberry32(hash(`${MASTER}|${job}|${id.join(',')}`));
 }
 
-
 // Geometry: boxes are collected per material, given a slightly different tint each (so every
 // plank is its own colour, like painted wood), then merged into one mesh per material.
 
@@ -83,14 +82,24 @@ export class Builder {
   /** A box of size (w, h, d) centred at (x, y, z), turned by the Euler angles (rx, ry, rz). */
   box(key, w, h, d, x, y, z, rx = 0, ry = 0, rz = 0, tint) {
     const g = boxWithGrainUVs(w, h, d);
-    g.applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)), new THREE.Vector3(1, 1, 1)));
+    g.applyMatrix4(
+      new THREE.Matrix4().compose(
+        new THREE.Vector3(x, y, z),
+        new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)),
+        new THREE.Vector3(1, 1, 1),
+      ),
+    );
     this.add(key, g, tint);
   }
   /** A beam of cross-section (w, h) from point a to point b. */
   beam(key, a, b, w, h, tint) {
     const len = a.distanceTo(b);
     const g = boxWithGrainUVs(w, h, len);
-    const m = new THREE.Matrix4().lookAt(a, b, Math.abs(b.y - a.y) > len * 0.99 ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 1, 0));
+    const m = new THREE.Matrix4().lookAt(
+      a,
+      b,
+      Math.abs(b.y - a.y) > len * 0.99 ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 1, 0),
+    );
     m.setPosition(a.clone().add(b).multiplyScalar(0.5));
     g.applyMatrix4(m);
     this.add(key, g, tint);
@@ -103,7 +112,11 @@ export class Builder {
     const uv = g.attributes.uv;
     for (let i = 0; i < uv.count; i++) uv.setXY(i, pos.getY(i), uv.getX(i) * Math.PI * 2 * r);
     g.rotateX(Math.PI / 2); // axis along +z, ready for lookAt
-    const m = new THREE.Matrix4().lookAt(a, b, Math.abs(b.y - a.y) > len * 0.99 ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 1, 0));
+    const m = new THREE.Matrix4().lookAt(
+      a,
+      b,
+      Math.abs(b.y - a.y) > len * 0.99 ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 1, 0),
+    );
     m.setPosition(a.clone().add(b).multiplyScalar(0.5));
     g.applyMatrix4(m);
     this.add(key, g, tint);

@@ -14,8 +14,7 @@ const thumbs = import.meta.glob('../../assets/textures/fabrics-ktx2/**/*.thumb.w
   eager: true,
 });
 
-const urlFor = (group, name, suffix) =>
-  urls[`../../assets/textures/fabrics-ktx2/${group}/${name}${suffix}.ktx2`];
+const urlFor = (group, name, suffix) => urls[`../../assets/textures/fabrics-ktx2/${group}/${name}${suffix}.ktx2`];
 
 /** Every fabric picture with its pixel size and the URLs of its preview and full texture. */
 export const fabrics = manifest.map((item) => ({

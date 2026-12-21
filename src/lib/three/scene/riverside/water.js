@@ -105,7 +105,19 @@ export const STYLE = {
   caustic: 0.9,
   shapes: { scale: [0.13, 0.3], cutoff: 0.72, width: 0.04, distort: 0.27, fill: 0.08 },
   bank: { width: 0.9, every: 2.6, ring: 0.22, speed: 0.35, reach: 7 },
-  pier: { rim: 1.1, bow: 1.4, every: 2.6, ring: 0.28, speed: 0.6, reach: 8, spread: 0.27, wake: 0.3, length: 32, churn: 7, round: 0.35 },
+  pier: {
+    rim: 1.1,
+    bow: 1.4,
+    every: 2.6,
+    ring: 0.28,
+    speed: 0.6,
+    reach: 8,
+    spread: 0.27,
+    wake: 0.3,
+    length: 32,
+    churn: 7,
+    round: 0.35,
+  },
   piers: 2, // at most this many piers have foam
   // wind: the waves' height at no wind and at full; gusts: their noise scale per metre, the
   // cutoff at no wind and at full, their speed downwind at full (m/s), how much cooler and darker,
@@ -141,7 +153,34 @@ const GLARE = { low: 0.35, high: 0.7, across: 250, along: 0.5, strength: 7 };
 // time of day, the plants' sway) still reach the river. A design choice.
 const KEPT_REFRESH_S = 5;
 
-export function createWater({ keep = false, level, layer = 2, paint = OUTSIDE_THEME.water.paint, foam = OUTSIDE_THEME.water.foam, shallow = OUTSIDE_THEME.water.shallow, caustic = OUTSIDE_THEME.water.caustic, shapes = OUTSIDE_THEME.water.shapes, bankFoam = OUTSIDE_THEME.water.bankFoam, pierFoam = OUTSIDE_THEME.water.pierFoam, body = OUTSIDE_THEME.water.body, film = OUTSIDE_THEME.water.film, silt = OUTSIDE_THEME.water.silt, filmAmount = OUTSIDE_THEME.water.filmAmount, bodyLight = OUTSIDE_THEME.water.bodyLight, pale = OUTSIDE_THEME.air.daylight, sun = new THREE.Vector3(0, 1, 0), light = 1, key = 1, fog, gain = OUTSIDE_THEME.water.gain, chop = OUTSIDE_THEME.water.chop, streak = OUTSIDE_THEME.water.streak, glint = OUTSIDE_THEME.water.glint, shade = 0.8, reach = 14 }) {
+export function createWater({
+  keep = false,
+  level,
+  layer = 2,
+  paint = OUTSIDE_THEME.water.paint,
+  foam = OUTSIDE_THEME.water.foam,
+  shallow = OUTSIDE_THEME.water.shallow,
+  caustic = OUTSIDE_THEME.water.caustic,
+  shapes = OUTSIDE_THEME.water.shapes,
+  bankFoam = OUTSIDE_THEME.water.bankFoam,
+  pierFoam = OUTSIDE_THEME.water.pierFoam,
+  body = OUTSIDE_THEME.water.body,
+  film = OUTSIDE_THEME.water.film,
+  silt = OUTSIDE_THEME.water.silt,
+  filmAmount = OUTSIDE_THEME.water.filmAmount,
+  bodyLight = OUTSIDE_THEME.water.bodyLight,
+  pale = OUTSIDE_THEME.air.daylight,
+  sun = new THREE.Vector3(0, 1, 0),
+  light = 1,
+  key = 1,
+  fog,
+  gain = OUTSIDE_THEME.water.gain,
+  chop = OUTSIDE_THEME.water.chop,
+  streak = OUTSIDE_THEME.water.streak,
+  glint = OUTSIDE_THEME.water.glint,
+  shade = 0.8,
+  reach = 14,
+}) {
   const target = new THREE.WebGLRenderTarget(2, 2, { type: THREE.HalfFloatType });
   const keptView = new Float64Array(32).fill(NaN); // the camera's matrixWorld and projection the kept image was drawn from
   let keptAt = -Infinity; // s, performance.now: when the kept image was drawn
@@ -482,7 +521,9 @@ ${WAVES.map((w) => `        keep = band(p, dpx, dpy, vec2(${f(w.dir[0])}, ${f(w.
       camera.updateMatrixWorld();
       if (keepOn) {
         const now = performance.now() / 1000;
-        const same = keptView.every((v, i) => v === (i < 16 ? camera.matrixWorld.elements[i] : camera.projectionMatrix.elements[i - 16]));
+        const same = keptView.every(
+          (v, i) => v === (i < 16 ? camera.matrixWorld.elements[i] : camera.projectionMatrix.elements[i - 16]),
+        );
         if (same && now - keptAt < KEPT_REFRESH_S) {
           material.uniforms.uMirrorOn.value = 1;
           return;

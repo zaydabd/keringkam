@@ -123,7 +123,14 @@ export class ClothSim {
     const ey = Math.abs(cos) * h[1] + Math.abs(sin) * h[2];
     const ez = Math.abs(sin) * h[1] + Math.abs(cos) * h[2];
     if (this.boxes.length === 32) throw new Error('ClothSim: at most 32 boxes');
-    this.boxes.push({ c, h, cos, sin, lo: [c[0] - h[0], c[1] - ey, c[2] - ez], hi: [c[0] + h[0], c[1] + ey, c[2] + ez] });
+    this.boxes.push({
+      c,
+      h,
+      cos,
+      sin,
+      lo: [c[0] - h[0], c[1] - ey, c[2] - ez],
+      hi: [c[0] + h[0], c[1] + ey, c[2] + ez],
+    });
   }
 
   /** A round bar of radius r from point a to point b (a ball when a and b are the same point). */
@@ -132,7 +139,14 @@ export class ClothSim {
     const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
     const len2 = d[0] * d[0] + d[1] * d[1] + d[2] * d[2] || 1; // a ball: d is 0, so t is 0
     const R = r + this.skin;
-    this.capsules.push({ a, d, len2, R, lo: [0, 1, 2].map((k) => Math.min(a[k], b[k]) - R), hi: [0, 1, 2].map((k) => Math.max(a[k], b[k]) + R) });
+    this.capsules.push({
+      a,
+      d,
+      len2,
+      R,
+      lo: [0, 1, 2].map((k) => Math.min(a[k], b[k]) - R),
+      hi: [0, 1, 2].map((k) => Math.max(a[k], b[k]) + R),
+    });
   }
 
   /** Marks, for each particle, the boxes and capsules it is within `margin` of (once a step). */
@@ -140,11 +154,21 @@ export class ClothSim {
     const { pos } = this;
     const mark = (list, near) => {
       for (let i = 0; i < this.count; i++) {
-        const x = pos[i * 3], y = pos[i * 3 + 1], z = pos[i * 3 + 2];
+        const x = pos[i * 3],
+          y = pos[i * 3 + 1],
+          z = pos[i * 3 + 2];
         let bits = 0;
         for (let k = 0; k < list.length; k++) {
           const { lo, hi } = list[k];
-          if (x > lo[0] - margin && x < hi[0] + margin && y > lo[1] - margin && y < hi[1] + margin && z > lo[2] - margin && z < hi[2] + margin) bits |= 1 << k;
+          if (
+            x > lo[0] - margin &&
+            x < hi[0] + margin &&
+            y > lo[1] - margin &&
+            y < hi[1] + margin &&
+            z > lo[2] - margin &&
+            z < hi[2] + margin
+          )
+            bits |= 1 << k;
         }
         near[i] = bits;
       }
@@ -160,9 +184,13 @@ export class ClothSim {
    */
   rub(x, n0, n1, n2) {
     const { pos, prev } = this;
-    const d0 = pos[x] - prev[x], d1 = pos[x + 1] - prev[x + 1], d2 = pos[x + 2] - prev[x + 2];
+    const d0 = pos[x] - prev[x],
+      d1 = pos[x + 1] - prev[x + 1],
+      d2 = pos[x + 2] - prev[x + 2];
     const dn = d0 * n0 + d1 * n1 + d2 * n2;
-    const t0 = d0 - dn * n0, t1 = d1 - dn * n1, t2 = d2 - dn * n2;
+    const t0 = d0 - dn * n0,
+      t1 = d1 - dn * n1,
+      t2 = d2 - dn * n2;
     const cut = t0 * t0 + t1 * t1 + t2 * t2 < this.grip * this.grip ? 1 : this.friction;
     pos[x] -= t0 * cut;
     pos[x + 1] -= t1 * cut;
@@ -211,14 +239,24 @@ export class ClothSim {
         if (ox < oy && ox < oz) {
           const sx = Math.sign(lx || 1);
           pos[x] = b.c[0] + sx * b.h[0];
-          n[x] = sx; n[x + 1] = 0; n[x + 2] = 0;
+          n[x] = sx;
+          n[x + 1] = 0;
+          n[x + 2] = 0;
         } else {
-          let ny = 0, nz = 0;
-          if (oy < oz) { ny = Math.sign(ly || 1); ly = ny * b.h[1]; }
-          else { nz = Math.sign(lz || 1); lz = nz * b.h[2]; }
+          let ny = 0,
+            nz = 0;
+          if (oy < oz) {
+            ny = Math.sign(ly || 1);
+            ly = ny * b.h[1];
+          } else {
+            nz = Math.sign(lz || 1);
+            lz = nz * b.h[2];
+          }
           pos[x + 1] = b.c[1] + b.cos * ly - b.sin * lz;
           pos[x + 2] = b.c[2] + b.sin * ly + b.cos * lz;
-          n[x] = 0; n[x + 1] = b.cos * ny - b.sin * nz; n[x + 2] = b.sin * ny + b.cos * nz;
+          n[x] = 0;
+          n[x + 1] = b.cos * ny - b.sin * nz;
+          n[x + 2] = b.sin * ny + b.cos * nz;
         }
         contact[i] = 1;
         this.rub(x, n[x], n[x + 1], n[x + 2]);
@@ -226,14 +264,20 @@ export class ClothSim {
       for (let bits = this.nearCapsule[i], k = 0; bits; bits >>>= 1, k++) {
         if (!(bits & 1)) continue;
         const c = this.capsules[k];
-        const px = pos[x] - c.a[0], py = pos[x + 1] - c.a[1], pz = pos[x + 2] - c.a[2];
+        const px = pos[x] - c.a[0],
+          py = pos[x + 1] - c.a[1],
+          pz = pos[x + 2] - c.a[2];
         const t = Math.min(1, Math.max(0, (px * c.d[0] + py * c.d[1] + pz * c.d[2]) / c.len2));
-        const ex = px - c.d[0] * t, ey = py - c.d[1] * t, ez = pz - c.d[2] * t;
+        const ex = px - c.d[0] * t,
+          ey = py - c.d[1] * t,
+          ez = pz - c.d[2] * t;
         const e2 = ex * ex + ey * ey + ez * ez;
         if (e2 >= c.R * c.R) continue;
         const e = Math.sqrt(e2) || 1e-6;
         const n = this.normal;
-        n[x] = ex / e; n[x + 1] = ey / e; n[x + 2] = ez / e;
+        n[x] = ex / e;
+        n[x + 1] = ey / e;
+        n[x + 2] = ez / e;
         pos[x] += n[x] * (c.R - e);
         pos[x + 1] += n[x + 1] * (c.R - e);
         pos[x + 2] += n[x + 2] * (c.R - e);
@@ -259,7 +303,9 @@ export class ClothSim {
         if (Math.abs(lx) < b.h[0] - s && Math.abs(ly) < b.h[1] - s && Math.abs(lz) < b.h[2] - s) return true;
       }
       for (const c of this.capsules) {
-        const px = pos[x] - c.a[0], py = pos[x + 1] - c.a[1], pz = pos[x + 2] - c.a[2];
+        const px = pos[x] - c.a[0],
+          py = pos[x + 1] - c.a[1],
+          pz = pos[x + 2] - c.a[2];
         const t = Math.min(1, Math.max(0, (px * c.d[0] + py * c.d[1] + pz * c.d[2]) / c.len2));
         if (Math.hypot(px - c.d[0] * t, py - c.d[1] * t, pz - c.d[2] * t) < c.R - tolerance - this.skin) return true;
       }
@@ -271,7 +317,11 @@ export class ClothSim {
   fastest() {
     let m = 0;
     for (let i = 0; i < this.count * 3; i += 3) {
-      const d = Math.hypot(this.pos[i] - this.prev[i], this.pos[i + 1] - this.prev[i + 1], this.pos[i + 2] - this.prev[i + 2]);
+      const d = Math.hypot(
+        this.pos[i] - this.prev[i],
+        this.pos[i + 1] - this.prev[i + 1],
+        this.pos[i + 2] - this.prev[i + 2],
+      );
       if (d > m) m = d;
     }
     return m;
@@ -283,13 +333,11 @@ export class ClothSim {
    */
   settle({ dt = 1 / 90, still = 0.0002, minSteps = 120, maxSteps = 900, ...opts } = {}) {
     let steps = 0;
-    let fastest = Infinity;
     while (steps < maxSteps) {
       this.step(dt, opts);
       steps++;
       if (steps >= minSteps && steps % 10 === 0) {
-        fastest = this.fastest();
-        if (fastest < still) break;
+        if (this.fastest() < still) break;
       }
     }
     return { steps, fastest: this.fastest() };
@@ -340,7 +388,7 @@ export class ClothSim {
       const dz = pos[bx + 2] - pos[ax + 2];
       const d = Math.sqrt(dx * dx + dy * dy + dz * dz);
       if (d < 1e-6) continue;
-      const c = ((d - rest[j]) / d) * stiff[j] / (wa + wb);
+      const c = (((d - rest[j]) / d) * stiff[j]) / (wa + wb);
       pos[ax] += dx * c * wa;
       pos[ax + 1] += dy * c * wa;
       pos[ax + 2] += dz * c * wa;

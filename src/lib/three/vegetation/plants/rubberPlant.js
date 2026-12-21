@@ -26,16 +26,40 @@ import * as THREE from 'three';
 import { mulberry32, range } from '../../../utils/rng.js';
 import { addTube, createMeshWriter } from '../tube.js';
 import { UP } from '../grow.js';
-import { fbm, vnoise, sstep, mix3, hex, paintTextures, arcShares, toRegion, leafMatrix, addPotAndSoil } from './pottedKit.js';
+import {
+  fbm,
+  vnoise,
+  sstep,
+  mix3,
+  hex,
+  paintTextures,
+  arcShares,
+  toRegion,
+  leafMatrix,
+  addPotAndSoil,
+} from './pottedKit.js';
 
 import { labelWind } from '../../windLabel.js';
 const GOLDEN = Math.PI * (3 - Math.sqrt(5));
 const LEAF = { length: [0.22, 0.32], width: 0.5, petiole: [0.04, 0.06], thick: 0.012 };
 // Pot profile (radius, height), outside bottom → foot → wall → rolled lip → inside → soil line.
 const POT_PROFILE = [
-  [0.0, 0.0], [0.108, 0.0], [0.116, 0.004], [0.12, 0.014], [0.14, 0.12], [0.157, 0.2],
-  [0.16, 0.206], [0.171, 0.209], [0.178, 0.216], [0.18, 0.232], [0.178, 0.248], [0.172, 0.257],
-  [0.163, 0.26], [0.156, 0.256], [0.153, 0.245], [0.149, 0.228],
+  [0.0, 0.0],
+  [0.108, 0.0],
+  [0.116, 0.004],
+  [0.12, 0.014],
+  [0.14, 0.12],
+  [0.157, 0.2],
+  [0.16, 0.206],
+  [0.171, 0.209],
+  [0.178, 0.216],
+  [0.18, 0.232],
+  [0.178, 0.248],
+  [0.172, 0.257],
+  [0.163, 0.26],
+  [0.156, 0.256],
+  [0.153, 0.245],
+  [0.149, 0.228],
 ];
 const SOIL_Y = 0.228;
 const SOIL_R = 0.149;
@@ -62,7 +86,7 @@ function leafPaint(u, v) {
   const mw = 0.05 * (1 - 0.75 * t) + 0.012;
   const mid = 1 - sstep(mw * 0.6, mw, as);
   // Lateral veins: many fine, nearly parallel lines leaving the midrib at a wide angle (guess).
-  const vl = Math.abs(((t + as * 0.22) * 34) % 1 - 0.5);
+  const vl = Math.abs((((t + as * 0.22) * 34) % 1) - 0.5);
   const vein = (1 - sstep(0.04, 0.12, vl)) * sstep(mw, mw + 0.06, as) * (1 - sstep(0.88, 0.97, as));
   const margin = sstep(0.93, 0.985, as);
   let col;
@@ -96,7 +120,15 @@ const BARK = hex('#e6e0d2');
 
 // Pot texture rows follow the profile: v along the profile arc (0 bottom centre → 1 soil line).
 const potArc = arcShares(POT_PROFILE);
-const POT = { profile: POT_PROFILE, arc: potArc, soilY: SOIL_Y, soilR: SOIL_R, dome: 0.008, potRegion: ATLAS.pot, soilRegion: ATLAS.soil }; // dome: m the soil rises in the middle (guess)
+const POT = {
+  profile: POT_PROFILE,
+  arc: potArc,
+  soilY: SOIL_Y,
+  soilR: SOIL_R,
+  dome: 0.008,
+  potRegion: ATLAS.pot,
+  soilRegion: ATLAS.soil,
+}; // dome: m the soil rises in the middle (guess)
 const LIP_START = potArc[6];
 const INSIDE_START = potArc[12];
 
@@ -112,10 +144,13 @@ function atlasPaint(u, v) {
     let col = mix3(CLAY, CLAY_LIGHT, n * 0.6);
     col = mix3(col, CLAY_DARK, (fine > 0.86 ? 0.5 : 0) + (1 - sstep(0.05, 0.2, pv)) * 0.35);
     // Mineral bloom: chalky patches, more just under the lip.
-    const bloomMask = sstep(0.62, 0.8, fbm(ang * 0.6, pv * 6, 5)) * (0.4 + 0.6 * sstep(LIP_START - 0.25, LIP_START, pv));
+    const bloomMask =
+      sstep(0.62, 0.8, fbm(ang * 0.6, pv * 6, 5)) * (0.4 + 0.6 * sstep(LIP_START - 0.25, LIP_START, pv));
     col = mix3(col, BLOOM, bloomMask * 0.4 * (pv < LIP_START + 0.02 ? 1 : 0.6));
     // Shadow line under the lip; inside darker, damp near the soil.
-    col = col.map((c) => c * (1 - 0.35 * (sstep(LIP_START - 0.04, LIP_START, pv) - sstep(LIP_START, LIP_START + 0.02, pv))));
+    col = col.map(
+      (c) => c * (1 - 0.35 * (sstep(LIP_START - 0.04, LIP_START, pv) - sstep(LIP_START, LIP_START + 0.02, pv))),
+    );
     if (pv > INSIDE_START) col = mix3(col, CLAY_DARK, 0.45 + 0.4 * sstep(INSIDE_START, 1, pv)).map((c) => c * 0.8);
     const h = 0.5 + 0.12 * rings * (pv < LIP_START ? 1 : 0.3) + 0.2 * (fine - 0.5) + 0.15 * bloomMask;
     return [...col, h];
@@ -170,7 +205,10 @@ function layout(seed) {
     }
     const r0 = main ? 0.026 : 0.019;
     const radii = pts.map((_, i) => r0 + (0.008 - r0) * (i / sections) ** 0.8);
-    const tipDir = pts[sections].clone().sub(pts[sections - 1]).normalize();
+    const tipDir = pts[sections]
+      .clone()
+      .sub(pts[sections - 1])
+      .normalize();
     stems.push({ pts, radii, tipDir, height });
 
     const n = Math.round(main ? range(rand, 14, 18) : range(rand, 7, 10));
@@ -190,11 +228,14 @@ function layout(seed) {
       const out = tan.clone().multiplyScalar(Math.cos(pitch)).addScaledVector(side, Math.sin(pitch)).normalize();
       const young = THREE.MathUtils.smoothstep(u, 0.75, 1);
       const size = range(rand, ...LEAF.length) * (main ? 1 : 0.9) * THREE.MathUtils.lerp(1, 0.45, young);
-      const petiole = range(rand, ...LEAF.petiole) * (0.6 + 0.4 * size / LEAF.length[1]);
+      const petiole = range(rand, ...LEAF.petiole) * (0.6 + (0.4 * size) / LEAF.length[1]);
       const radius = THREE.MathUtils.lerp(radii[i], radii[i + 1], f - i);
       const root = at.clone().addScaledVector(side, radius * 0.8);
       const blade = root.clone().addScaledVector(out, petiole);
-      const fwd = out.clone().addScaledVector(UP, -0.15 * (1 - u)).normalize();
+      const fwd = out
+        .clone()
+        .addScaledVector(UP, -0.15 * (1 - u))
+        .normalize();
       leaves.push({
         root,
         blade,
@@ -221,7 +262,11 @@ const _p = new THREE.Vector3();
 
 /** Leaf half-width at t (relative to length 1). Round base, broad middle, short point. */
 function leafWidth(t) {
-  return (LEAF.width / 2) * Math.sin(Math.PI * Math.min(1, t ** 0.92)) ** 0.55 * (1 - 0.35 * THREE.MathUtils.smoothstep(t, 0.8, 1));
+  return (
+    (LEAF.width / 2) *
+    Math.sin(Math.PI * Math.min(1, t ** 0.92)) ** 0.55 *
+    (1 - 0.35 * THREE.MathUtils.smoothstep(t, 0.8, 1))
+  );
 }
 
 /** Surface point of a leaf in its local frame (length 1). side +1 top, −1 underside. */
@@ -288,7 +333,14 @@ function addLeaf(w, l, rows, cols, far) {
 /** Far leaf: one hexagon fan (4 triangles) on the same curved surface. */
 function addFarLeaf(w, l) {
   const M = leafMatrix(l, l.size * 1.05);
-  const pts = [[0, 0.02], [0.9, 0.3], [0.85, 0.68], [0, 1], [-0.85, 0.68], [-0.9, 0.3]];
+  const pts = [
+    [0, 0.02],
+    [0.9, 0.3],
+    [0.85, 0.68],
+    [0, 1],
+    [-0.85, 0.68],
+    [-0.9, 0.3],
+  ];
   const base = w.vertexCount;
   for (const [s, t] of pts) {
     leafPoint(l, s, t, 1, _p).applyMatrix4(M);
@@ -297,11 +349,23 @@ function addFarLeaf(w, l) {
     w.uvs.push(0.5 * (s * 0.5 + 0.5), t);
     w.colors.push(...l.tint);
   }
-  w.indices.push(base, base + 1, base + 2, base, base + 2, base + 3, base, base + 3, base + 4, base, base + 4, base + 5);
+  w.indices.push(
+    base,
+    base + 1,
+    base + 2,
+    base,
+    base + 2,
+    base + 3,
+    base,
+    base + 3,
+    base + 4,
+    base,
+    base + 4,
+    base + 5,
+  );
 }
 
 // ---------------------------------------------------------------- pot
-
 
 // ---------------------------------------------------------------- plant
 
@@ -325,7 +389,12 @@ function createRubberPlant({ seed = 1, lod = 'near' } = {}) {
       stemTris += addTube(sw, s.pts, s.radii, { radial: 10, colorAt: stemColor });
     } else {
       const keep = s.pts.map((_, i) => i).filter((i) => i % 4 === 0 || i === s.pts.length - 1);
-      stemTris += addTube(sw, keep.map((i) => s.pts[i]), keep.map((i) => s.radii[i] * 1.2), { radial: 3, colorAt: stemColor });
+      stemTris += addTube(
+        sw,
+        keep.map((i) => s.pts[i]),
+        keep.map((i) => s.radii[i] * 1.2),
+        { radial: 3, colorAt: stemColor },
+      );
     }
     toRegion(sw, from, sw.vertexCount, ATLAS.bark, (u, v) => [u, v / s.height]);
     if (near) {
@@ -341,7 +410,10 @@ function createRubberPlant({ seed = 1, lod = 'near' } = {}) {
   if (near) {
     const f3 = sw.vertexCount;
     for (const l of leaves) {
-      stemTris += addTube(sw, [l.root, l.root.clone().lerp(l.blade, 0.5), l.blade], [0.005, 0.0045, 0.004], { radial: 5, color: petioleColor });
+      stemTris += addTube(sw, [l.root, l.root.clone().lerp(l.blade, 0.5), l.blade], [0.005, 0.0045, 0.004], {
+        radial: 5,
+        color: petioleColor,
+      });
     }
     toRegion(sw, f3, sw.vertexCount, ATLAS.white, () => [0.5, 0.5]);
   }
@@ -363,32 +435,38 @@ function createRubberPlant({ seed = 1, lod = 'near' } = {}) {
   const group = new THREE.Group();
   group.name = `rubber plant (${near ? 'near' : 'far'})`;
   const stemGeometry = sw.toGeometry();
-  const stemMaterial = labelWind(new THREE.MeshStandardMaterial({
-    vertexColors: true,
-    map: atlas.map,
-    bumpMap: atlas.bump,
-    bumpScale: 2,
-    roughness: 0.88,
-    side: THREE.DoubleSide,
-  }), 'shrub');
+  const stemMaterial = labelWind(
+    new THREE.MeshStandardMaterial({
+      vertexColors: true,
+      map: atlas.map,
+      bumpMap: atlas.bump,
+      bumpScale: 2,
+      roughness: 0.88,
+      side: THREE.DoubleSide,
+    }),
+    'shrub',
+  );
   const stemMesh = new THREE.Mesh(stemGeometry, stemMaterial);
   stemMesh.name = 'pot and stems';
   group.add(stemMesh);
 
   // Glossy, leathery leaves: a clearcoat over a satin base.
-  const leafMaterial = labelWind(new THREE.MeshPhysicalMaterial({
-    vertexColors: true,
-    map: leafTex.map,
-    bumpMap: leafTex.bump,
-    bumpScale: 1.5,
-    roughness: 0.55,
-    clearcoat: 0.8,
-    clearcoatRoughness: 0.22,
-    sheen: 0.08,
-    sheenColor: new THREE.Color('#9fd08a'),
-    sheenRoughness: 0.6,
-    side: THREE.DoubleSide,
-  }), 'shrub');
+  const leafMaterial = labelWind(
+    new THREE.MeshPhysicalMaterial({
+      vertexColors: true,
+      map: leafTex.map,
+      bumpMap: leafTex.bump,
+      bumpScale: 1.5,
+      roughness: 0.55,
+      clearcoat: 0.8,
+      clearcoatRoughness: 0.22,
+      sheen: 0.08,
+      sheenColor: new THREE.Color('#9fd08a'),
+      sheenRoughness: 0.6,
+      side: THREE.DoubleSide,
+    }),
+    'shrub',
+  );
   const leafMesh = new THREE.Mesh(leafGeometry, leafMaterial);
   leafMesh.name = 'leaves';
   group.add(leafMesh);
@@ -403,7 +481,10 @@ function createRubberPlant({ seed = 1, lod = 'near' } = {}) {
     leaves: leaves.length,
     drawCalls: 2,
     triangles: { stems: stemTris, leaves: leafTris, total: stemTris + leafTris },
-    bounds: box.getSize(new THREE.Vector3()).toArray().map((v) => +v.toFixed(2)),
+    bounds: box
+      .getSize(new THREE.Vector3())
+      .toArray()
+      .map((v) => +v.toFixed(2)),
   };
 
   return {

@@ -26,7 +26,8 @@ const PD_RADIUS = AO.denoiseRadius; // in drawing-buffer pixels
 function backTwin(mesh) {
   const g = mesh.geometry;
   const back = new THREE.BufferGeometry();
-  for (const [name, attribute] of Object.entries(g.attributes)) if (name !== 'normal') back.setAttribute(name, attribute);
+  for (const [name, attribute] of Object.entries(g.attributes))
+    if (name !== 'normal') back.setAttribute(name, attribute);
   const normals = g.attributes.normal.array.slice();
   for (let i = 0; i < normals.length; i++) normals[i] = -normals[i];
   back.setAttribute('normal', new THREE.BufferAttribute(normals, 3));
@@ -70,8 +71,14 @@ class StillAOPass extends GTAOPass {
       material.uniforms.viewRotation = { value: new THREE.Matrix3() };
       material.uniforms.focal = { value: 1000 };
       material.fragmentShader = material.fragmentShader
-        .replace('uniform vec2 resolution;', `uniform vec2 resolution;\nuniform mat3 viewRotation;\nuniform float focal;\n${VIEW_FIELD}`)
-        .replace(from, 'vec2 noiseUv = (floor(viewField(vUv * resolution, resolution, viewRotation, focal)) + 0.5) / noiseResolution;');
+        .replace(
+          'uniform vec2 resolution;',
+          `uniform vec2 resolution;\nuniform mat3 viewRotation;\nuniform float focal;\n${VIEW_FIELD}`,
+        )
+        .replace(
+          from,
+          'vec2 noiseUv = (floor(viewField(vUv * resolution, resolution, viewRotation, focal)) + 0.5) / noiseResolution;',
+        );
       material.needsUpdate = true;
     }
   }
@@ -132,7 +139,8 @@ class StillAOPass extends GTAOPass {
       seen.fresh = true;
       this.computes++;
       for (const material of [this.gtaoMaterial, this.pdMaterial]) {
-        if (material.uniforms.viewRotation) setViewField(material.uniforms, camera, material.uniforms.resolution.value.y);
+        if (material.uniforms.viewRotation)
+          setViewField(material.uniforms, camera, material.uniforms.resolution.value.y);
       }
       super.render(renderer, writeBuffer, readBuffer, deltaTime, maskActive);
       return;

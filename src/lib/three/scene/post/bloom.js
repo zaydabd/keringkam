@@ -97,7 +97,8 @@ const ADD = /* glsl */ `
 export function createBloom({ step = BLOOM.step } = {}) {
   const B = { ...BLOOM, step };
   const tap = step / 4; // the taps' offset in pixels of the level read: half the box across, less the bilinear pair
-  const shader = (fragmentShader, uniforms) => new THREE.ShaderMaterial({ vertexShader: VERTEX, fragmentShader, uniforms, depthTest: false, depthWrite: false });
+  const shader = (fragmentShader, uniforms) =>
+    new THREE.ShaderMaterial({ vertexShader: VERTEX, fragmentShader, uniforms, depthTest: false, depthWrite: false });
   const extract = shader(EXTRACT, {
     tDiffuse: { value: null },
     texel: { value: new THREE.Vector2() },
@@ -108,7 +109,12 @@ export function createBloom({ step = BLOOM.step } = {}) {
     outside: { value: B.outside },
   });
   const down = shader(DOWN, { tDiffuse: { value: null }, texel: { value: new THREE.Vector2() } });
-  const up = shader(UP, { tDiffuse: { value: null }, tLevel: { value: null }, texel: { value: new THREE.Vector2() }, spread: { value: 0 } });
+  const up = shader(UP, {
+    tDiffuse: { value: null },
+    tLevel: { value: null },
+    texel: { value: new THREE.Vector2() },
+    spread: { value: 0 },
+  });
   const add = shader(ADD, { tDiffuse: { value: null }, tBloom: { value: null }, strength: { value: 0 } });
   const quad = new FullScreenQuad(extract);
   const target = () => new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: false });

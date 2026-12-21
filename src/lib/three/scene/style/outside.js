@@ -23,20 +23,22 @@ export function applyOutsideLook({ renderer, landscape, house, sun, look, params
   }
   const plain = clay || debug;
   if (!plain && look.mix) console.info('[mix]', JSON.stringify(applyMix({ roots, ground: house.outsideGround })));
-  const blend = plain ? null : applyBlend({
-    renderer,
-    casters: [...landscape.casters, ...house.outsideCasters],
-    ground: {
-      toonUp: [...landscape.ground.toonUp, ...house.outsideShadowed],
-      toon: landscape.ground.toon,
-      cel: landscape.ground.cel,
-    },
-    roots,
-    materials: house.outsideMaterials,
-    lawn: house.outsideGround?.color,
-    sun, // painted again when it moves (it listens: timeOfDay.js onSun)
-    look,
-  });
+  const blend = plain
+    ? null
+    : applyBlend({
+        renderer,
+        casters: [...landscape.casters, ...house.outsideCasters],
+        ground: {
+          toonUp: [...landscape.ground.toonUp, ...house.outsideShadowed],
+          toon: landscape.ground.toon,
+          cel: landscape.ground.cel,
+        },
+        roots,
+        materials: house.outsideMaterials,
+        lawn: house.outsideGround?.color,
+        sun, // painted again when it moves (it listens: timeOfDay.js onSun)
+        look,
+      });
   if (blend) console.info('[blend]', JSON.stringify(blend.stats));
   const tones = plain ? null : applyTones({ roots, on: look.tones });
   if (tones) console.info('[tones]', JSON.stringify(tones.stats));

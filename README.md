@@ -5,13 +5,24 @@ with three.js, Svelte and Vite. The room shows the keringkam fabrics; the window
 the bridge and the far bank's trees.
 
 ## Run it
+Use the Node.js version in `.nvmrc` (run `nvm use` with nvm, or install that version directly).
+The pull-request checks and Pages build read the same file. Keep the versions aligned
+because the Assembly geometry test compares exact floating-point results.
+
 ```
-npm install
-npm run dev        # the dev server
-npm test           # the guards and settings tests
-npm run check      # svelte-check
-npm run build      # the release build in dist/
+npm ci               # install the versions in package-lock.json
+npm run dev          # the dev server
+npm run format       # format code in place with Prettier
+npm run format:check # check formatting without writing files
+npm run lint         # ESLint for JavaScript and Svelte
+npm test             # the guards and settings tests
+npm run check        # svelte-check
+npm run build        # the release build in dist/
 ```
+Run `npm run format` before submitting changes. Pull requests check formatting, lint,
+tests, Svelte diagnostics and the build. Use `npm install <package>` when adding a
+dependency and commit both `package.json` and `package-lock.json`.
+
 A push to `main` redeploys the site on GitHub Pages. Do not run the Pages workflow on a branch: it
 replaces the live site.
 

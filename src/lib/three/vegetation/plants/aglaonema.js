@@ -44,9 +44,33 @@ const SIZES = {
 // Variegation palettes, one picked per seed (all are colours the source lists; shades are guesses).
 // deep: leaf base and margin, green: blade, tip: brighter tip, light: variegation, rib: midrib.
 const PALETTES = [
-  { name: 'silver', deep: '#103a1e', green: '#237a2e', tip: '#6cbf3a', light: '#d3e6c6', rib: '#c3dbad', petiole: '#c8d8b4' },
-  { name: 'cream', deep: '#123c1c', green: '#2a7e2c', tip: '#78c23c', light: '#ece9a6', rib: '#e0e29a', petiole: '#e3e2c0' },
-  { name: 'pink', deep: '#163c20', green: '#2d7a30', tip: '#74b840', light: '#f3a4b8', rib: '#e8728f', petiole: '#eeb4bf' },
+  {
+    name: 'silver',
+    deep: '#103a1e',
+    green: '#237a2e',
+    tip: '#6cbf3a',
+    light: '#d3e6c6',
+    rib: '#c3dbad',
+    petiole: '#c8d8b4',
+  },
+  {
+    name: 'cream',
+    deep: '#123c1c',
+    green: '#2a7e2c',
+    tip: '#78c23c',
+    light: '#ece9a6',
+    rib: '#e0e29a',
+    petiole: '#e3e2c0',
+  },
+  {
+    name: 'pink',
+    deep: '#163c20',
+    green: '#2d7a30',
+    tip: '#74b840',
+    light: '#f3a4b8',
+    rib: '#e8728f',
+    petiole: '#eeb4bf',
+  },
 ];
 const STEM = { base: '#71886a', blotch: '#c3cbb8', ring: '#46553f' };
 const UNDERSIDE = '#9cc47f'; // paler underside (guess)
@@ -56,10 +80,16 @@ const UNDERSIDE = '#9cc47f'; // paler underside (guess)
 const TONES = ['#2b4766', '#86ae9c', '#fff3d6'];
 
 function createMaterial(map, normalMap) {
-  return labelWind(new THREE.ShaderMaterial({
-    uniforms: { ...toneUniforms(TONES), map: { value: map }, normalMap: { value: normalMap }, underside: { value: new THREE.Color(UNDERSIDE) } },
-    vertexColors: true,
-    vertexShader: /* glsl */ `
+  return labelWind(
+    new THREE.ShaderMaterial({
+      uniforms: {
+        ...toneUniforms(TONES),
+        map: { value: map },
+        normalMap: { value: normalMap },
+        underside: { value: new THREE.Color(UNDERSIDE) },
+      },
+      vertexColors: true,
+      vertexShader: /* glsl */ `
       attribute vec3 tanU;
       attribute vec3 tanV;
       attribute vec3 face;
@@ -87,7 +117,7 @@ function createMaterial(map, normalMap) {
         vViewPos = mv.xyz;
         gl_Position = projectionMatrix * mv;
       }`,
-    fragmentShader: /* glsl */ `
+      fragmentShader: /* glsl */ `
       uniform vec3 sunDir;
       uniform sampler2D map;
       uniform sampler2D normalMap;
@@ -138,8 +168,10 @@ function createMaterial(map, normalMap) {
         gl_FragColor = vec4(col, 1.0);
         #include <colorspace_fragment>
       }`,
-    side: THREE.DoubleSide,
-  }), 'shrub');
+      side: THREE.DoubleSide,
+    }),
+    'shrub',
+  );
 }
 
 /** Extra per-vertex attributes beside the tube writer's. */
@@ -196,7 +228,12 @@ function layout(rand, S) {
     for (let k = 0; k <= 6; k++) {
       // A slight curve inward at the top keeps the clump erect (guess).
       const t = k / 6;
-      points.push(base.clone().addScaledVector(dir, length * t).addScaledVector(UP, length * 0.04 * t * t));
+      points.push(
+        base
+          .clone()
+          .addScaledVector(dir, length * t)
+          .addScaledVector(UP, length * 0.04 * t * t),
+      );
     }
     const nLeaves = Math.round(range(rand, S.leaves[0], S.leaves[1] + 0.99) - 0.49);
     // Leaves on the upper part; the lower stem is bare with ring scars ("sugarcane-like").
@@ -228,7 +265,10 @@ const _q = new THREE.Quaternion();
 
 /** Petiole polyline from the node, arching outward; returns points and the end direction. */
 function petiolePath(stem, leaf, steps) {
-  const node = stem.points[0].clone().addScaledVector(stem.dir, stem.length * leaf.t).addScaledVector(UP, stem.length * 0.04 * leaf.t * leaf.t);
+  const node = stem.points[0]
+    .clone()
+    .addScaledVector(stem.dir, stem.length * leaf.t)
+    .addScaledVector(UP, stem.length * 0.04 * leaf.t * leaf.t);
   const out = new THREE.Vector3(Math.cos(leaf.az), 0, Math.sin(leaf.az));
   const len = leaf.blade * leaf.petiole;
   const pts = [node.clone()];
@@ -263,7 +303,9 @@ function bladeFrame(leaf, start, dir0, out, rows) {
     const dd = dir0.clone().applyAxisAngle(side, -leaf.droop * t * t * 1.2 - leaf.droop * 0.25 * t);
     dirs.push(dd);
     if (i > 0) {
-      d.copy(dirs[i - 1]).add(dd).normalize();
+      d.copy(dirs[i - 1])
+        .add(dd)
+        .normalize();
       p.addScaledVector(d, L / rows);
       spine.push(p.clone());
     }
@@ -305,10 +347,16 @@ function emitBlade(w, leaf, start, dir0, out, opts, centre, height) {
       const s = (j / cols) * 2 - 1;
       // V fold along the midrib (edges lift) and a soft wave along the margin (guess).
       const lift = opts.fold * Math.abs(s) * half + 0.06 * half * Math.sin(t * 9 + s * 2) * Math.abs(s);
-      pos.copy(f.spine[i]).addScaledVector(sideT, s * half).addScaledVector(faceN, lift);
+      pos
+        .copy(f.spine[i])
+        .addScaledVector(sideT, s * half)
+        .addScaledVector(faceN, lift);
       // Fold normal, blended with the clump's sphere normal (normal transfer) so the plant
       // shades as one mass; the normal map adds the sculpted relief on top.
-      nrm.copy(faceN).addScaledVector(sideT, -Math.sign(s) * opts.fold * 0.9).normalize();
+      nrm
+        .copy(faceN)
+        .addScaledVector(sideT, -Math.sign(s) * opts.fold * 0.9)
+        .normalize();
       proxy.subVectors(pos, centre).normalize();
       nrm.lerp(proxy, 0.6).normalize();
       pushLeafVertex(w, pos, nrm, j / cols, t, sideT, f.dirs[i], faceN, aoAt(pos, centre, height, leaf.young));
@@ -338,7 +386,17 @@ function emitFarLeaf(w, leaf, node, start, dir0, out, opts, centre, height) {
   const push = (p, n, u, v) => {
     proxy.subVectors(p, centre).normalize();
     nrm.copy(n).lerp(proxy, 0.6).normalize();
-    pushLeafVertex(w, p, nrm, u, v, f.side, f.dirs[Math.min(3, Math.round(v * 3))], n, aoAt(p, centre, height, leaf.young));
+    pushLeafVertex(
+      w,
+      p,
+      nrm,
+      u,
+      v,
+      f.side,
+      f.dirs[Math.min(3, Math.round(v * 3))],
+      n,
+      aoAt(p, centre, height, leaf.young),
+    );
   };
   const faceAt = (i) => {
     const n = new THREE.Vector3().crossVectors(f.side, f.dirs[i]).normalize();
@@ -353,7 +411,10 @@ function emitFarLeaf(w, leaf, node, start, dir0, out, opts, centre, height) {
     const n = faceAt(i);
     const half = W * widthAt(i / 3);
     for (const s of [-1, 0, 1]) {
-      pos.copy(f.spine[i]).addScaledVector(f.side, s * half).addScaledVector(n, opts.fold * Math.abs(s) * half);
+      pos
+        .copy(f.spine[i])
+        .addScaledVector(f.side, s * half)
+        .addScaledVector(n, opts.fold * Math.abs(s) * half);
       push(pos, n, (s + 1) / 2, i / 3);
     }
   }
@@ -384,7 +445,15 @@ export function createAglaonema({ seed = 1, lod = 'near', size } = {}) {
   const centre = new THREE.Vector3(0, height * 0.45, 0);
 
   const w = createWriter();
-  const stats = { seed, size: sizeName, palette: pal.name, lod: near ? 'near' : 'far', stems: stems.length, leaves: 0, triangles: { stems: 0, leaves: 0 } };
+  const stats = {
+    seed,
+    size: sizeName,
+    palette: pal.name,
+    lod: near ? 'near' : 'far',
+    stems: stems.length,
+    leaves: 0,
+    triangles: { stems: 0, leaves: 0 },
+  };
   const stemBase = new THREE.Color(STEM.base);
   const stemBlotch = new THREE.Color(STEM.blotch);
   const stemRing = new THREE.Color(STEM.ring);
@@ -402,7 +471,10 @@ export function createAglaonema({ seed = 1, lod = 'near', size } = {}) {
       colorAt: (v, u, t) => {
         const ring = near && t < 0.45 && (v / internode) % 1 < 0.14;
         const blotch = near ? hash(Math.floor(v / (internode * 0.5)) + si * 7, Math.floor(u * 3)) : 0.3;
-        return tmp.copy(stemBase).lerp(stemBlotch, blotch > 0.55 ? 0.8 : 0.15).lerp(stemRing, ring ? 0.85 : 0);
+        return tmp
+          .copy(stemBase)
+          .lerp(stemBlotch, blotch > 0.55 ? 0.8 : 0.15)
+          .lerp(stemRing, ring ? 0.85 : 0);
       },
     });
     fillExtra(w, from, (i) => 0.65 + 0.35 * THREE.MathUtils.clamp(w.positions[i * 3 + 1] / height, 0, 1));
@@ -415,9 +487,28 @@ export function createAglaonema({ seed = 1, lod = 'near', size } = {}) {
         const pr = path.pts.map((_, i) => st.radius * (0.42 - 0.18 * (i / (path.pts.length - 1))));
         stats.triangles.stems += addTube(w, path.pts, pr, { radial: 3, color: pal.petiole });
         fillExtra(w, pf, 0.8);
-        stats.triangles.leaves += emitBlade(w, leaf, path.end, path.dir, path.out, { rows: 14, cols: 6, fold: 0.14 }, centre, height);
+        stats.triangles.leaves += emitBlade(
+          w,
+          leaf,
+          path.end,
+          path.dir,
+          path.out,
+          { rows: 14, cols: 6, fold: 0.14 },
+          centre,
+          height,
+        );
       } else {
-        stats.triangles.leaves += emitFarLeaf(w, leaf, path.pts[0], path.end, path.dir, path.out, { fold: 0.14 }, centre, height);
+        stats.triangles.leaves += emitFarLeaf(
+          w,
+          leaf,
+          path.pts[0],
+          path.end,
+          path.dir,
+          path.out,
+          { fold: 0.14 },
+          centre,
+          height,
+        );
       }
     }
   }
@@ -437,7 +528,11 @@ export function createAglaonema({ seed = 1, lod = 'near', size } = {}) {
 
   stats.triangles.total = geometry.index.count / 3;
   stats.drawCalls = 1;
-  stats.bounds = new THREE.Box3().setFromObject(group).getSize(new THREE.Vector3()).toArray().map((v) => +v.toFixed(2));
+  stats.bounds = new THREE.Box3()
+    .setFromObject(group)
+    .getSize(new THREE.Vector3())
+    .toArray()
+    .map((v) => +v.toFixed(2));
 
   return {
     group,

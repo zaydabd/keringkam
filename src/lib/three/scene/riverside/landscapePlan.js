@@ -7,14 +7,24 @@ import * as THREE from 'three';
 
 // Role → colour. Proposed plants are bright; trees already planted are muted.
 export const ROLE_COLOUR = {
-  rain: '#8fdc4f', kapok: '#e0c84a', pedada: '#33c7c0', bush: '#2f6e37', bed: '#ff4fa3',
-  existing: '#7f8f76', existingFlower: '#c48aa8',
+  rain: '#8fdc4f',
+  kapok: '#e0c84a',
+  pedada: '#33c7c0',
+  bush: '#2f6e37',
+  bed: '#ff4fa3',
+  existing: '#7f8f76',
+  existingFlower: '#c48aa8',
 };
 
 /** The placeholders as two instanced meshes (trunks, crowns), from `existing` tree entries and `plan`. */
 export function buildLayoutPlaceholders(existing, plan) {
   const items = [
-    ...existing.map((e) => ({ role: e.seed === 3 ? 'existingFlower' : 'existing', at: e.at, height: e.height, width: e.width })),
+    ...existing.map((e) => ({
+      role: e.seed === 3 ? 'existingFlower' : 'existing',
+      at: e.at,
+      height: e.height,
+      width: e.width,
+    })),
     ...plan,
   ];
   const group = new THREE.Group();
@@ -26,12 +36,17 @@ export function buildLayoutPlaceholders(existing, plan) {
   const trees = items.filter((p) => p.height > 2);
   const trunks = new THREE.InstancedMesh(trunkGeo, trunkMat, trees.length);
   const balls = new THREE.InstancedMesh(ballGeo, mat, items.length);
-  const m = new THREE.Matrix4(), c = new THREE.Color();
+  const m = new THREE.Matrix4(),
+    c = new THREE.Color();
   trees.forEach((p, i) => trunks.setMatrixAt(i, m.makeScale(1, p.height * 0.5, 1).setPosition(...p.at)));
   items.forEach((p, i) => {
     const tall = p.height > 2;
     const ry = tall ? p.height * 0.28 : p.height * 0.5;
-    m.makeScale(p.width / 2, ry, p.width / 2).setPosition(p.at[0], p.at[1] + (tall ? p.height - ry : ry * 0.9), p.at[2]);
+    m.makeScale(p.width / 2, ry, p.width / 2).setPosition(
+      p.at[0],
+      p.at[1] + (tall ? p.height - ry : ry * 0.9),
+      p.at[2],
+    );
     balls.setMatrixAt(i, m);
     balls.setColorAt(i, c.set(ROLE_COLOUR[p.role]));
   });

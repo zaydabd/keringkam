@@ -26,7 +26,14 @@ const objects = []; // [name, faces]
 for (const line of readFileSync(SRC, 'utf8').split('\n')) {
   if (line.startsWith('v ')) V.push(line.split(/\s+/).slice(1, 4).map(Number));
   else if (line.startsWith('o ')) objects.push([line.slice(2).trim(), []]);
-  else if (line.startsWith('f ')) objects.at(-1)[1].push(line.trim().split(/\s+/).slice(1).map((t) => parseInt(t, 10) - 1));
+  else if (line.startsWith('f '))
+    objects.at(-1)[1].push(
+      line
+        .trim()
+        .split(/\s+/)
+        .slice(1)
+        .map((t) => parseInt(t, 10) - 1),
+    );
 }
 
 function components(faces) {
@@ -82,7 +89,10 @@ function copy(part, faces) {
  */
 function prism(part, verts, slim = 1) {
   const pts = verts.map((i) => V[i]);
-  const c = pts.reduce((a, p) => [a[0] + p[0] / pts.length, a[1] + p[1] / pts.length, a[2] + p[2] / pts.length], [0, 0, 0]);
+  const c = pts.reduce(
+    (a, p) => [a[0] + p[0] / pts.length, a[1] + p[1] / pts.length, a[2] + p[2] / pts.length],
+    [0, 0, 0],
+  );
   let best = null;
   const p0 = pts[0];
   for (let a = 1; a < pts.length && !best; a++) {
@@ -100,12 +110,15 @@ function prism(part, verts, slim = 1) {
   }
   if (!best) return false;
   const axis = best;
-  const ringA = pts.filter((p) => dot(sub(p, c), axis) < 0), ringB = pts.filter((p) => dot(sub(p, c), axis) >= 0);
+  const ringA = pts.filter((p) => dot(sub(p, c), axis) < 0),
+    ringB = pts.filter((p) => dot(sub(p, c), axis) >= 0);
   if (ringA.length !== 32 || ringB.length !== 32) return false;
   const centre = (ring) => ring.reduce((a, p) => [a[0] + p[0] / 32, a[1] + p[1] / 32, a[2] + p[2] / 32], [0, 0, 0]);
-  const A = centre(ringA), B = centre(ringB);
+  const A = centre(ringA),
+    B = centre(ringB);
   const r = (ringA.reduce((s, p) => s + Math.hypot(...sub(p, A)), 0) / 32) * slim;
-  const u = norm(sub(ringA[0], A)), v = norm(cross(axis, u));
+  const u = norm(sub(ringA[0], A)),
+    v = norm(cross(axis, u));
   const P = out[part];
   const base = P.positions.length / 3;
   for (const C of [A, B]) {
@@ -115,7 +128,10 @@ function prism(part, verts, slim = 1) {
     }
   }
   for (let k = 0; k < SIDES; k++) {
-    const a = base + k, b = base + ((k + 1) % SIDES), a2 = a + SIDES, b2 = b + SIDES;
+    const a = base + k,
+      b = base + ((k + 1) % SIDES),
+      a2 = a + SIDES,
+      b2 = b + SIDES;
     P.indices.push(a, b, b2, a, b2, a2);
   }
   for (let k = 1; k + 1 < SIDES; k++) {
@@ -153,7 +169,8 @@ for (const p of PARTS) {
   const { positions, indices } = out[p];
   const count = positions.length / 3;
   const q = new Uint16Array(positions.length);
-  for (let i = 0; i < positions.length; i++) q[i] = Math.round(((positions[i] - min[i % 3]) / (max[i % 3] - min[i % 3])) * 65535);
+  for (let i = 0; i < positions.length; i++)
+    q[i] = Math.round(((positions[i] - min[i % 3]) / (max[i % 3] - min[i % 3])) * 65535);
   const idx = count > 65535 ? new Uint32Array(indices) : new Uint16Array(indices);
   chunks.push(align(Buffer.from(q.buffer)), align(Buffer.from(idx.buffer)));
   header.parts.push({ name: p, vertices: count, indices: indices.length, wide: count > 65535 });
@@ -167,5 +184,7 @@ head.writeUInt32LE(json.byteLength, 4);
 mkdirSync(dirname(OUT), { recursive: true });
 const file = Buffer.concat([head, json, ...chunks]);
 writeFileSync(OUT, file);
-console.log(`${OUT}: ${(file.byteLength / 1024).toFixed(0)} KB, ${triangles} triangles, ${rebuilt} cylinders rebuilt with ${SIDES} sides`);
+console.log(
+  `${OUT}: ${(file.byteLength / 1024).toFixed(0)} KB, ${triangles} triangles, ${rebuilt} cylinders rebuilt with ${SIDES} sides`,
+);
 console.log(Object.fromEntries(header.parts.map((p) => [p.name, p.indices / 3])));

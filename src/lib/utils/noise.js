@@ -9,16 +9,23 @@ export function sinHash(x, y, s = 0) {
 
 /** Value noise in [0, 1] from sinHash: smooth between the integer lattice points. */
 export function valueNoise(x, y, s = 0) {
-  const xi = Math.floor(x), yi = Math.floor(y);
-  const xf = x - xi, yf = y - yi;
-  const u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf);
-  const a = sinHash(xi, yi, s), b = sinHash(xi + 1, yi, s), c = sinHash(xi, yi + 1, s), d = sinHash(xi + 1, yi + 1, s);
+  const xi = Math.floor(x),
+    yi = Math.floor(y);
+  const xf = x - xi,
+    yf = y - yi;
+  const u = xf * xf * (3 - 2 * xf),
+    v = yf * yf * (3 - 2 * yf);
+  const a = sinHash(xi, yi, s),
+    b = sinHash(xi + 1, yi, s),
+    c = sinHash(xi, yi + 1, s),
+    d = sinHash(xi + 1, yi + 1, s);
   return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
 }
 
 /** `oct` octaves of valueNoise (each twice as fine, half as strong), in [0, 1]. */
 export function valueFbm(x, y, s = 0, oct = 4) {
-  let sum = 0, amp = 0.5;
+  let sum = 0,
+    amp = 0.5;
   for (let i = 0; i < oct; i++) {
     sum += amp * valueNoise(x, y, s + i * 13);
     x *= 2.03;
@@ -37,14 +44,29 @@ export function intHash(i, j, seed) {
 
 /** Value noise in -1..1 from intHash (the outside's ground and grass, world/site.js). */
 export function latticeNoise(x, y, seed) {
-  const i = Math.floor(x), j = Math.floor(y), fx = x - i, fy = y - j;
-  const u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy);
+  const i = Math.floor(x),
+    j = Math.floor(y),
+    fx = x - i,
+    fy = y - j;
+  const u = fx * fx * (3 - 2 * fx),
+    v = fy * fy * (3 - 2 * fy);
   const mix = (a, b, t) => a + (b - a) * t;
-  return mix(mix(intHash(i, j, seed), intHash(i + 1, j, seed), u), mix(intHash(i, j + 1, seed), intHash(i + 1, j + 1, seed), u), v) * 2 - 1;
+  return (
+    mix(
+      mix(intHash(i, j, seed), intHash(i + 1, j, seed), u),
+      mix(intHash(i, j + 1, seed), intHash(i + 1, j + 1, seed), u),
+      v,
+    ) *
+      2 -
+    1
+  );
 }
 
 /** latticeNoise plus two finer octaves (weights 0.6, 0.3, 0.1), in -1..1. */
-export const latticeFbm = (x, y, seed) => latticeNoise(x, y, seed) * 0.6 + latticeNoise(x * 2.1, y * 2.1, seed + 1) * 0.3 + latticeNoise(x * 4.3, y * 4.3, seed + 2) * 0.1;
+export const latticeFbm = (x, y, seed) =>
+  latticeNoise(x, y, seed) * 0.6 +
+  latticeNoise(x * 2.1, y * 2.1, seed + 1) * 0.3 +
+  latticeNoise(x * 4.3, y * 4.3, seed + 2) * 0.1;
 
 /** GLSL: the sine hash of a 3D point in [0, 1) (sinHash's constants). */
 export const HASH3_GLSL = 'float hash(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }';

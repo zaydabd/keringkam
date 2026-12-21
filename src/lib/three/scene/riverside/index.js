@@ -38,7 +38,14 @@ import { buildFarBank, BANK_PAINT } from './banks.js';
 import { FAR_GRASS_GROUND } from './grass.js';
 import { buildFarFur, FAR_FUR } from './fur.js';
 import { createGrassBladeMaterial } from '../../vegetation/grassBlades.js';
-import { bladePatches, farBankProposal, farBankShoreRow, rainTreesAtStairs, SHORE_ROW, bareKapokToRainAndTrumpet } from './plants.js';
+import {
+  bladePatches,
+  farBankProposal,
+  farBankShoreRow,
+  rainTreesAtStairs,
+  SHORE_ROW,
+  bareKapokToRainAndTrumpet,
+} from './plants.js';
 import { BRIDGE, bridgePoint, bridgeClash, underBridge } from './bridgePlace.js';
 import { bankRow } from './bankRow.js';
 import { buildLayoutPlaceholders } from './landscapePlan.js';
@@ -95,7 +102,26 @@ const INK_CLEAR = 40;
 
 // `low`: the lower details' leaf cards (tree.js LOW_CARDS; scene/index.js lowTrees). The plants never seen
 // from the house are always left out (unseenPlants.js).
-export function createRiverside({ leafTight = 0, low = false, leafGrow = 1, keepMirror = false, branchReach = Infinity, compactPlants = false, gradientMap, seed = 0, fog, haze = OUTSIDE_THEME.air.daylight, light = 1, key = 1, sun, mode, stage, flora = null, layout = null, grass = null }) {
+export function createRiverside({
+  leafTight = 0,
+  low = false,
+  leafGrow = 1,
+  keepMirror = false,
+  branchReach = Infinity,
+  compactPlants = false,
+  gradientMap,
+  seed = 0,
+  fog,
+  haze = OUTSIDE_THEME.air.daylight,
+  light = 1,
+  key = 1,
+  sun,
+  mode,
+  stage,
+  flora = null,
+  layout = null,
+  grass = null,
+}) {
   const group = new THREE.Group();
   const disposables = [];
   const S = SITE;
@@ -104,7 +130,8 @@ export function createRiverside({ leafTight = 0, low = false, leafGrow = 1, keep
   const want = (name) => !stage || stage.includes(name);
   const copy = (from, to, dx = 0, dy = 0, dz = 0) => {
     const dst = w.slot(to);
-    for (let i = 0; i < from.position.length; i += 3) dst.position.push(from.position[i] + dx, from.position[i + 1] + dy, from.position[i + 2] + dz);
+    for (let i = 0; i < from.position.length; i += 3)
+      dst.position.push(from.position[i] + dx, from.position[i + 1] + dy, from.position[i + 2] + dz);
     dst.normal.push(...from.normal);
     dst.uv.push(...from.uv);
     dst.uv1.push(...from.uv1);
@@ -117,7 +144,8 @@ export function createRiverside({ leafTight = 0, low = false, leafGrow = 1, keep
   // ?flora=stylised (the default; house/garden/plants.js and riverside/plants.js): the entries where the stylised plants stand.
   const floraEntries = [];
   const bladeFrom = w.slot('blade').triangles;
-  if (want('farbank')) reports.farbank = buildFarBank(w, { seed, paint: flora === 'stylised' ? FAR_GRASS_GROUND : null });
+  if (want('farbank'))
+    reports.farbank = buildFarBank(w, { seed, paint: flora === 'stylised' ? FAR_GRASS_GROUND : null });
   if (flora && want('farbank')) {
     const ticks = { 'far slope ticks': BANK_PAINT.tick };
     floraEntries.push(...bladePatches(w.slot('blade'), bladeFrom, ticks));
@@ -126,12 +154,15 @@ export function createRiverside({ leafTight = 0, low = false, leafGrow = 1, keep
   if (flora && want('farbank')) {
     const { place } = reports.farbank;
     const forecourt = forecourtFrame().xRange;
-    floraEntries.push(...farBankProposal({ place, forecourt, rand: mulberry32(613 + seed), stepPlanting: flora === 'stylised' }));
+    floraEntries.push(
+      ...farBankProposal({ place, forecourt, rand: mulberry32(613 + seed), stepPlanting: flora === 'stylised' }),
+    );
     if (layout !== 'plan' && flora === 'stylised') {
       // Keep the beds from the seeded proposal and the bridge planting from the site plan.
       // Only the three existing grove/apron trees east of the bridge stay in place.
-      const fixed = farBankPlanFlora(reports.farbank.groundAt, { leaves: SHORE_ROW.leaves })
-        .filter((e) => e.kind !== 'tree' || (e.at[0] > 0 && !isCut({ plant: { id: 'kuchingTree' }, at: e.at })));
+      const fixed = farBankPlanFlora(reports.farbank.groundAt, { leaves: SHORE_ROW.leaves }).filter(
+        (e) => e.kind !== 'tree' || (e.at[0] > 0 && !isCut({ plant: { id: 'kuchingTree' }, at: e.at })),
+      );
       for (let i = floraEntries.length - 1; i >= 0; i--) {
         if (floraEntries[i].kind === 'tree') floraEntries.splice(i, 1);
       }
@@ -139,7 +170,9 @@ export function createRiverside({ leafTight = 0, low = false, leafGrow = 1, keep
     } else {
       // Each tree keeps the design its place in the list gave it (vegetation/stylised.js: seed 1 +
       // index mod 5), pinned here so trees moved or left out below do not change the others.
-      floraEntries.forEach((e, i) => { if (e.kind === 'tree' && e.seed == null) e.seed = 1 + (i % 5); });
+      floraEntries.forEach((e, i) => {
+        if (e.kind === 'tree' && e.seed == null) e.seed = 1 + (i % 5);
+      });
       // A tree whose crown would reach into the bridge's far landing (the user saw some poking
       // through its ramps) steps away from the nearest deck, BRIDGE_STEPS metres at a time, onto the
       // ground there; one that finds no clear place is left out. SHORE_ROW.crown: the share of the
@@ -150,21 +183,34 @@ export function createRiverside({ leafTight = 0, low = false, leafGrow = 1, keep
         const e = floraEntries[i];
         const hit = e.kind === 'tree' && clash(e, e.at[0], e.at[2]);
         if (!hit) continue;
-        const dx = e.at[0] - hit[0], dz = e.at[2] - hit[1], n = Math.hypot(dx, dz) || 1;
-        const step = BRIDGE_STEPS.map((d) => [e.at[0] + (dx / n) * d, e.at[2] + (dz / n) * d]).find(([x, z]) => !clash(e, x, z));
+        const dx = e.at[0] - hit[0],
+          dz = e.at[2] - hit[1],
+          n = Math.hypot(dx, dz) || 1;
+        const step = BRIDGE_STEPS.map((d) => [e.at[0] + (dx / n) * d, e.at[2] + (dz / n) * d]).find(
+          ([x, z]) => !clash(e, x, z),
+        );
         if (step) e.at = [step[0], groundAt(step[0], step[1]) - 0.05, step[1]];
         else floraEntries.splice(i, 1);
       }
       // The shore tree row (plants.js), clear of the trees above, with two trees at the bridge's far
       // ramp foot (the model's first end; BRIDGE.model.ends).
       const avoid = floraEntries.filter((e) => e.kind === 'tree').map((e) => [e.at[0], e.at[2]]);
-      floraEntries.push(...farBankShoreRow({ place, forecourt, avoid, bridgeFoot: bridgePoint(BRIDGE.model.ends[0], S.bridge), underBridge }));
+      floraEntries.push(
+        ...farBankShoreRow({
+          place,
+          forecourt,
+          avoid,
+          bridgeFoot: bridgePoint(BRIDGE.model.ends[0], S.bridge),
+          underBridge,
+        }),
+      );
       rainTreesAtStairs(floraEntries, { place, forecourt });
       bareKapokToRainAndTrumpet(floraEntries, { place, forecourt, free: (e) => !clash(e, e.at[0], e.at[2]) });
       // The far bank planting plan (farBankPlan.js, the user's OK 2026-12-03): the trees it takes out
       // go, and its plants go in. Under ?layout=plan the plan is drawn as placeholders instead.
       if (layout !== 'plan') {
-        for (let i = floraEntries.length - 1; i >= 0; i--) if (floraEntries[i].kind === 'tree' && plannedOut(floraEntries[i])) floraEntries.splice(i, 1);
+        for (let i = floraEntries.length - 1; i >= 0; i--)
+          if (floraEntries[i].kind === 'tree' && plannedOut(floraEntries[i])) floraEntries.splice(i, 1);
         floraEntries.push(...farBankPlanFlora(groundAt, { leaves: SHORE_ROW.leaves }));
       }
     }
@@ -175,7 +221,15 @@ export function createRiverside({ leafTight = 0, low = false, leafGrow = 1, keep
   // One pink trumpet tree on our bank, its crown in the left window's view from the seat, over the bridge's cut end (the user,
   // 2026-12-18: 'i need a fully detailed pink tree on the left window to cover the empty bridge'). Seed 3: the trumpet
   // tree's design (kuchingTree.js DESIGN_BY_SEED); full detail at any distance, as every pink tree (nearAlways below).
-  if (flora && want('waterfront')) floraEntries.push({ group: 'proposed: rain tree (pink, left window)', kind: 'tree', ...LEFT_PINK, squash: 1, seed: 3, lod: 'near' });
+  if (flora && want('waterfront'))
+    floraEntries.push({
+      group: 'proposed: rain tree (pink, left window)',
+      kind: 'tree',
+      ...LEFT_PINK,
+      squash: 1,
+      seed: 3,
+      lod: 'near',
+    });
 
   // --- Assembly building (planned, then compiled; measured on the user's Sketchfab model) -------
   if (want('assembly')) {
@@ -189,8 +243,13 @@ export function createRiverside({ leafTight = 0, low = false, leafGrow = 1, keep
     // to the top, over the whole building (the glass keeps its colour).
     const lit = ASSEMBLY_STYLE && OUTSIDE_THEME.textures.assemblyStyle.light[ASSEMBLY_STYLE];
     if (lit && lit[0] !== lit[1]) {
-      let y0 = Infinity, y1 = -Infinity;
-      for (const s of building.slots.values()) for (let i = 1; i < s.position.length; i += 3) { y0 = Math.min(y0, s.position[i]); y1 = Math.max(y1, s.position[i]); }
+      let y0 = Infinity,
+        y1 = -Infinity;
+      for (const s of building.slots.values())
+        for (let i = 1; i < s.position.length; i += 3) {
+          y0 = Math.min(y0, s.position[i]);
+          y1 = Math.max(y1, s.position[i]);
+        }
       for (const [name, s] of building.slots) {
         if (name === 'glass') continue;
         for (let i = 0; i < s.color.length; i++) {
@@ -203,7 +262,9 @@ export function createRiverside({ leafTight = 0, low = false, leafGrow = 1, keep
     const half = { glass: 0, rib: 0.5, stone: 0.5 };
     for (const [name, s] of building.slots) {
       if (name in half) {
-        const uv = s.uv.map((v, i) => (i % 2 === 0 ? half[name] + inset + v * (0.5 - 2 * inset) : inset * 2 + v * (1 - 4 * inset)));
+        const uv = s.uv.map((v, i) =>
+          i % 2 === 0 ? half[name] + inset + v * (0.5 - 2 * inset) : inset * 2 + v * (1 - 4 * inset),
+        );
         s.uv.length = 0;
         s.uv.push(...uv);
       } else if (name === 'gold' && ASSEMBLY_STYLE) {
@@ -245,7 +306,8 @@ export function createRiverside({ leafTight = 0, low = false, leafGrow = 1, keep
   };
   if (w.slots.has('paving')) textures.paving = paintPaving(61, OUTSIDE_THEME.textures.paving); // the waterfront's street (pass e11)
   const asmStyle = OUTSIDE_THEME.textures.assemblyStyle;
-  if (w.slots.has('assembly')) textures.assembly = paintAssembly(71, OUTSIDE_THEME.textures.assembly, ASSEMBLY_STYLE, asmStyle); // the Assembly's glass and concrete (pass e15)
+  if (w.slots.has('assembly'))
+    textures.assembly = paintAssembly(71, OUTSIDE_THEME.textures.assembly, ASSEMBLY_STYLE, asmStyle); // the Assembly's glass and concrete (pass e15)
   if (ASSEMBLY_STYLE && w.slots.has('gold')) textures.gold = paintStylized(73, ASSEMBLY_STYLE, asmStyle); // ?asm=c|d|cd (pass e16)
   disposables.push(...Object.values(textures));
   const toon = ({ map, side = THREE.FrontSide } = {}) => {
@@ -256,8 +318,7 @@ export function createRiverside({ leafTight = 0, low = false, leafGrow = 1, keep
       // plain grey, lit as it is; keyed down like the paint so sunlit ground does not burn out
       m = clayMaterial({ side });
       m.color.multiplyScalar(key);
-    }
-    else {
+    } else {
       m = new THREE.MeshToonMaterial({ gradientMap, vertexColors: true, side, map: map ?? null });
       m.color.multiplyScalar(key);
     }
@@ -285,7 +346,12 @@ export function createRiverside({ leafTight = 0, low = false, leafGrow = 1, keep
   }
   // The forecourt's flags (forecourt.js) move in the wind (scene/wind/), from their size: each
   // `length` m out from its pole and `height` m deep, resting with its foot drawn in by `droop`.
-  if (materials.flag) labelWind(materials.flag, 'flag', { length: FORECOURT.flags.flag[0], height: FORECOURT.flags.flag[1], droop: FORECOURT.flags.droop });
+  if (materials.flag)
+    labelWind(materials.flag, 'flag', {
+      length: FORECOURT.flags.flag[0],
+      height: FORECOURT.flags.flag[1],
+      droop: FORECOURT.flags.droop,
+    });
   for (const name of Object.keys(materials)) {
     if (!w.slots.has(name)) continue;
     const mesh = new THREE.Mesh(geometry(name), materials[name]);
@@ -300,14 +366,28 @@ export function createRiverside({ leafTight = 0, low = false, leafGrow = 1, keep
   // --- The river: one plane at the water level, under both banks' toes (water.js) --------------
   // It mirrors everything else out here: those meshes are also on MIRROR_LAYER, the water is not.
   const E = S.extent;
-  const water = createWater({ keep: keepMirror, level: S.water, layer: MIRROR_LAYER, pale: haze, fog, light: light * SKY_KEY, key, sun });
+  const water = createWater({
+    keep: keepMirror,
+    level: S.water,
+    layer: MIRROR_LAYER,
+    pale: haze,
+    fog,
+    light: light * SKY_KEY,
+    key,
+    sun,
+  });
   disposables.push(water);
   const wind = { strength: WIND.strength, dir: [...WIND.dir] }; // the one wind control (setWind below)
   water.setWind(wind.strength, wind.dir);
   const hasRiver = want('river') && mode !== 'silhouette' && mode !== 'clay'; // the plain river mirrors nothing
   if (want('river')) {
-    const river = new THREE.PlaneGeometry(E.x1 - E.x0, E.z1 - E.z0, 1, 1).rotateX(-Math.PI / 2).translate((E.x0 + E.x1) / 2, S.water, (E.z0 + E.z1) / 2);
-    river.setAttribute('color', new THREE.Float32BufferAttribute(new Array(river.attributes.position.count * 3).fill(0.5), 3)); // one part, for the ink pass
+    const river = new THREE.PlaneGeometry(E.x1 - E.x0, E.z1 - E.z0, 1, 1)
+      .rotateX(-Math.PI / 2)
+      .translate((E.x0 + E.x1) / 2, S.water, (E.z0 + E.z1) / 2);
+    river.setAttribute(
+      'color',
+      new THREE.Float32BufferAttribute(new Array(river.attributes.position.count * 3).fill(0.5), 3),
+    ); // one part, for the ink pass
     let riverMaterial = water.material;
     if (mode === 'silhouette') {
       riverMaterial = new THREE.MeshBasicMaterial({ color: '#8a8a8a', fog: false });
@@ -320,18 +400,43 @@ export function createRiverside({ leafTight = 0, low = false, leafGrow = 1, keep
     const c = createContract('river');
     c.is('waves in the shared list', WAVES.length, 5);
     c.max('steepest band (k A)', Math.max(...WAVES.map((v) => v.k * v.amplitude)), 0.08);
-    c.max('summed steepness (q k A), below 1: no loops', WAVES.reduce((a, v) => a + v.q * v.k * v.amplitude, 0), 1);
-    c.near('phase speed of the longest band (m/s) = sqrt(g / k)', WAVES[0].omega / WAVES[0].k, Math.sqrt((9.81 * WAVES[0].length) / (2 * Math.PI)), 1e-6);
+    c.max(
+      'summed steepness (q k A), below 1: no loops',
+      WAVES.reduce((a, v) => a + v.q * v.k * v.amplitude, 0),
+      1,
+    );
+    c.near(
+      'phase speed of the longest band (m/s) = sqrt(g / k)',
+      WAVES[0].omega / WAVES[0].k,
+      Math.sqrt((9.81 * WAVES[0].length) / (2 * Math.PI)),
+      1e-6,
+    );
     c.near('Fresnel at normal incidence, from the air', fresnelF0(false), 0.0204, 0.0005);
     c.near('Fresnel at normal incidence, from below (the same)', fresnelF0(true), fresnelF0(false), 1e-9);
-    reports.river = { contract: c.assert(), stats: { waves: WAVES.map((v) => ({ length: v.length, amplitude: v.amplitude, slope: +(v.k * v.amplitude).toFixed(4), speed: +(v.omega / v.k).toFixed(2) })) } };
+    reports.river = {
+      contract: c.assert(),
+      stats: {
+        waves: WAVES.map((v) => ({
+          length: v.length,
+          amplitude: v.amplitude,
+          slope: +(v.k * v.amplitude).toFixed(4),
+          speed: +(v.omega / v.k).toFixed(2),
+        })),
+      },
+    };
   }
 
   // --- Sky: a painted dome; its horizon is the haze colour (layer 1: no ink) -------------------
   // and the sun's disc (sunDisc.js). The clouds are takram's (post/takramClouds.js).
   let sunDisc = null;
   if (want('sky')) {
-    const skyMat = new THREE.MeshBasicMaterial({ map: mode === 'silhouette' || mode === 'clay' ? null : textures.sky, color: '#ffffff', side: THREE.BackSide, fog: false, depthWrite: false });
+    const skyMat = new THREE.MeshBasicMaterial({
+      map: mode === 'silhouette' || mode === 'clay' ? null : textures.sky,
+      color: '#ffffff',
+      side: THREE.BackSide,
+      fog: false,
+      depthWrite: false,
+    });
     skyMat.color.setScalar(mode === 'silhouette' ? light * 2 : light * SKY_KEY * (OUTSIDE_THEME.sky.gain ?? 1));
     const sky = new THREE.Mesh(new THREE.SphereGeometry(1300, 32, 16), skyMat);
     sky.rotation.y = 1.1 + skySeed;
@@ -370,8 +475,22 @@ export function createRiverside({ leafTight = 0, low = false, leafGrow = 1, keep
   let bridgePending = false;
   let setBridgeHidden = null; // the bridge's setHidden (bridge.js)
   if (want('bridge')) {
-    const splash = { time: water.material.uniforms.uTime, wind: water.material.uniforms.uWindStrength, flow: FLOW.dir, color: water.material.uniforms.uFoam.value.toArray() };
-    const bridge = createBridge({ place: S.bridge, water: S.water, bankY: S.ground, material: toon({ side: THREE.DoubleSide }), flagMaterial: toon({ side: THREE.DoubleSide }), painted: !mode, sun, splash });
+    const splash = {
+      time: water.material.uniforms.uTime,
+      wind: water.material.uniforms.uWindStrength,
+      flow: FLOW.dir,
+      color: water.material.uniforms.uFoam.value.toArray(),
+    };
+    const bridge = createBridge({
+      place: S.bridge,
+      water: S.water,
+      bankY: S.ground,
+      material: toon({ side: THREE.DoubleSide }),
+      flagMaterial: toon({ side: THREE.DoubleSide }),
+      painted: !mode,
+      sun,
+      splash,
+    });
     disposables.push(bridge);
     group.add(bridge.mesh);
     setBridgeHidden = bridge.setHidden;
@@ -389,7 +508,9 @@ export function createRiverside({ leafTight = 0, low = false, leafGrow = 1, keep
 
   // Floating water hyacinth drifting down the river (hyacinth.js), also after the budget: two
   // instanced meshes, moved each frame.
-  const hyacinth = want('river') ? createHyacinth({ level: S.water, material: toon(), rand: mulberry32(907 + seed), layers: [MIRROR_LAYER] }) : null;
+  const hyacinth = want('river')
+    ? createHyacinth({ level: S.water, material: toon(), rand: mulberry32(907 + seed), layers: [MIRROR_LAYER] })
+    : null;
   if (hyacinth) {
     disposables.push(hyacinth);
     group.add(hyacinth.mesh);
@@ -416,29 +537,52 @@ export function createRiverside({ leafTight = 0, low = false, leafGrow = 1, keep
   for (const e of floraEntries) {
     if (e.kind !== 'tree' || !/^proposed: rain tree/.test(e.group) || /behind the house/.test(e.group)) continue;
     const d = Math.hypot(e.at[0] - WINDOW_EYE[0], e.at[2] - WINDOW_EYE[2]);
-    const grow = Math.min(FAR_LEAVES.max, Math.max(1, Math.round(d / FAR_LEAVES.from / FAR_LEAVES.step) * FAR_LEAVES.step));
+    const grow = Math.min(
+      FAR_LEAVES.max,
+      Math.max(1, Math.round(d / FAR_LEAVES.from / FAR_LEAVES.step) * FAR_LEAVES.step),
+    );
     if (grow > 1) e.leaves = (e.leaves ?? 1) * grow;
   }
-  const stylised = flora === 'stylised' ? buildFloraStylised(floraEntries, {
-    eye: WINDOW_EYE, layer: MIRROR_LAYER, chunk: FLORA_CHUNK, leafGrow, leafTight, low, removed: (c) => isGone(c) || isCut(c), compact: compactPlants, branchReach,
-    // The pink trumpet trees are the full detailed tree at any distance, not the far blob crown (the
-    // user, 2026-12-09: "putting the pink tree as normal trees ... dont reduce the detail"); the
-    // river shows their lite copy, as for every near tree. Not the belt behind the house (never seen).
-    // Their crowns like the rain trees' (treeStudies.js tabebuiaDense), so the pink holds far off.
-    // Blob or full by the user's line in the window view (treeView.js isBlob; the user, 2026-12-18:
-    // "everything ahead of the red line are blobs ... get rid of every other blobs"); the trees
-    // inside their circle left out (isCut).
-    far: (c) => (c.plant.id === 'kuchingTree' ? isBlob(c) : null),
-    nearAlways: (c, seed) => c.plant.id === 'kuchingTree' && DESIGN_BY_SEED[(seed - 1) % DESIGN_BY_SEED.length] === 'tabebuia' && !/behind the house/.test(c.group) && { variant: 'tabebuiaDense' },
-    // The Graphics panel's tree detail (setTrees): every tree and bush in a band by its place in the
-    // window view (treeView.js groupOf); the trees by the stairs and our side's verge trees with the
-    // hero. The far pink ones above are in the bands with the rest (the user, 2026-12-10: "include
-    // them with the other trees in the sliders").
-    trees: { ids: ['kuchingTree'], bushes: ['oakBush'], from: [WINDOW_EYE[0], WINDOW_EYE[2]], keep: (c) => /by the stairs|near verge/.test(c.group), group: (c) => groupOf(c, { kept: /by the stairs|near verge/.test(c.group) }) },
-    // The plants never seen from inside the house that leave the view (unseenPlants.js), for the
-    // scene's setHidden, always on.
-    hidden: HIDDEN_FROM_VIEW,
-  }) : null;
+  const stylised =
+    flora === 'stylised'
+      ? buildFloraStylised(floraEntries, {
+          eye: WINDOW_EYE,
+          layer: MIRROR_LAYER,
+          chunk: FLORA_CHUNK,
+          leafGrow,
+          leafTight,
+          low,
+          removed: (c) => isGone(c) || isCut(c),
+          compact: compactPlants,
+          branchReach,
+          // The pink trumpet trees are the full detailed tree at any distance, not the far blob crown (the
+          // user, 2026-12-09: "putting the pink tree as normal trees ... dont reduce the detail"); the
+          // river shows their lite copy, as for every near tree. Not the belt behind the house (never seen).
+          // Their crowns like the rain trees' (treeStudies.js tabebuiaDense), so the pink holds far off.
+          // Blob or full by the user's line in the window view (treeView.js isBlob; the user, 2026-12-18:
+          // "everything ahead of the red line are blobs ... get rid of every other blobs"); the trees
+          // inside their circle left out (isCut).
+          far: (c) => (c.plant.id === 'kuchingTree' ? isBlob(c) : null),
+          nearAlways: (c, seed) =>
+            c.plant.id === 'kuchingTree' &&
+            DESIGN_BY_SEED[(seed - 1) % DESIGN_BY_SEED.length] === 'tabebuia' &&
+            !/behind the house/.test(c.group) && { variant: 'tabebuiaDense' },
+          // The Graphics panel's tree detail (setTrees): every tree and bush in a band by its place in the
+          // window view (treeView.js groupOf); the trees by the stairs and our side's verge trees with the
+          // hero. The far pink ones above are in the bands with the rest (the user, 2026-12-10: "include
+          // them with the other trees in the sliders").
+          trees: {
+            ids: ['kuchingTree'],
+            bushes: ['oakBush'],
+            from: [WINDOW_EYE[0], WINDOW_EYE[2]],
+            keep: (c) => /by the stairs|near verge/.test(c.group),
+            group: (c) => groupOf(c, { kept: /by the stairs|near verge/.test(c.group) }),
+          },
+          // The plants never seen from inside the house that leave the view (unseenPlants.js), for the
+          // scene's setHidden, always on.
+          hidden: HIDDEN_FROM_VIEW,
+        })
+      : null;
   if (stylised) group.add(stylised.group);
   // ?flora=stylised: the far bank covered in grass like fur (fur.js), over its dark-green ground
   // (grass.js FAR_GRASS_GROUND). One instanced draw, after the budget like the plants. Layer 1: the
@@ -467,15 +611,20 @@ export function createRiverside({ leafTight = 0, low = false, leafGrow = 1, keep
   // report's `shadows`: the far bank's street edges, the near waterfront's benches, railing, steps
   // and edges; the plants where they stand), and the paint that takes them.
   const casters = [...(stylised?.placed ?? []), ...Object.values(reports).flatMap((r) => r?.shadows ?? [])];
-  const ground = mode ? { toon: [], toonUp: [], cel: [] } : {
-    toonUp: [materials.paint, materials.paving].filter(Boolean),
-    toon: [materials.blade, ...(furMaterial && !furMaterial.isShaderMaterial ? [furMaterial] : [])],
-    cel: furMaterial?.isShaderMaterial ? [furMaterial] : [],
-  };
+  const ground = mode
+    ? { toon: [], toonUp: [], cel: [] }
+    : {
+        toonUp: [materials.paint, materials.paving].filter(Boolean),
+        toon: [materials.blade, ...(furMaterial && !furMaterial.isShaderMaterial ? [furMaterial] : [])],
+        cel: furMaterial?.isShaderMaterial ? [furMaterial] : [],
+      };
 
   // The Graphics panel's Reflection detail (style/mirrorTrim.js): the mirror's triangles cut, the
   // insides and backs of the plants and the thin poles first; scored from the window's eye under the water.
-  const mirrorTrim = createMirrorTrim(group, { layer: MIRROR_LAYER, eye: [WINDOW_EYE[0], 2 * S.water - WINDOW_EYE[1], WINDOW_EYE[2]] });
+  const mirrorTrim = createMirrorTrim(group, {
+    layer: MIRROR_LAYER,
+    eye: [WINDOW_EYE[0], 2 * S.water - WINDOW_EYE[1], WINDOW_EYE[2]],
+  });
   let bridgeWas = bridgePending; // the bridge loads later: the trim takes it in then
 
   return {
@@ -584,7 +733,11 @@ export function createRiverside({ leafTight = 0, low = false, leafGrow = 1, keep
         }
         sphere.applyMatrix4(m.matrixWorld);
         const { center, radius } = sphere;
-        if (Number.isFinite(radius) && Math.hypot(center.x - WINDOW_EYE[0], center.y - WINDOW_EYE[1], center.z - WINDOW_EYE[2]) - radius > INK_CLEAR) out.push(m);
+        if (
+          Number.isFinite(radius) &&
+          Math.hypot(center.x - WINDOW_EYE[0], center.y - WINDOW_EYE[1], center.z - WINDOW_EYE[2]) - radius > INK_CLEAR
+        )
+          out.push(m);
       });
       return out;
     },
@@ -600,7 +753,11 @@ export function createRiverside({ leafTight = 0, low = false, leafGrow = 1, keep
       water.setWind(wind.strength, wind.dir);
     },
     /** The river's wind as uniforms (uWind, uWindStrength, uWindTime), for the plants' wind to share (wind/). */
-    windUniforms: { uWind: water.material.uniforms.uWind, uWindStrength: water.material.uniforms.uWindStrength, uWindTime: water.material.uniforms.uWindTime },
+    windUniforms: {
+      uWind: water.material.uniforms.uWind,
+      uWindStrength: water.material.uniforms.uWindStrength,
+      uWindTime: water.material.uniforms.uWindTime,
+    },
     /** Draws the river's mirror image. Call each frame before the scene is drawn. */
     renderMirror(renderer, scene, camera) {
       if (bridgeWas !== bridgePending) {

@@ -42,7 +42,16 @@ import { createRiverside, OBJECTS } from './riverside/index.js';
 import { createHouse } from './house/index.js';
 import { createMeter } from './post/meter.js';
 import { createExposure } from './settings/exposure.js';
-import { LIVE_DEBUG, OUTLINES, SHADOWS, TEXTURES, TREE_REACH, isLive, normalise, treeDetailOf } from './settings/quality.js';
+import {
+  LIVE_DEBUG,
+  OUTLINES,
+  SHADOWS,
+  TEXTURES,
+  TREE_REACH,
+  isLive,
+  normalise,
+  treeDetailOf,
+} from './settings/quality.js';
 import { cardGrowth } from '../vegetation/tree.js';
 import { createPerfRun } from './shared/perf.js';
 import { createMetrics } from './shared/metrics.js';
@@ -96,7 +105,8 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
   // (Outlines Light), the trees past the ink's fade are left out of the edge buffer: their lines
   // were 0 there anyway.
   let treeKey = null;
-  const setInkSkip = (q) => post.outline.setSkip(OUTLINES[q.outlines]?.farInk === 0 ? landscape.farInkMeshes?.() ?? [] : []);
+  const setInkSkip = (q) =>
+    post.outline.setSkip(OUTLINES[q.outlines]?.farInk === 0 ? (landscape.farInkMeshes?.() ?? []) : []);
   const INK_FAR = 34; // m from the window: the ink's lines fade out by 26 m (toon.js fade), with room for the eye moving round the room
   // The ink on the plants: Outlines and Outline detail.
   function applyInk(q) {
@@ -116,7 +126,9 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
     // The bands of the window view (riverside/treeView.js): the one tree in front (hero) at the stair trees'
     // detail; the best group at the bushes' (50 on Lightest), down to the furthest's (worst), the two
     // between evenly (the user, 2026-12-16: "that one tree ... keep at 70 but everything else ... keep at 50").
-    const hero = treeDetailOf(q.keptTrees), best = Math.min(hero, treeDetailOf(q.bushDetail)), worst = Math.min(best, treeDetailOf(q.treeFurthest));
+    const hero = treeDetailOf(q.keptTrees),
+      best = Math.min(hero, treeDetailOf(q.bushDetail)),
+      worst = Math.min(best, treeDetailOf(q.treeFurthest));
     const zones = { hero, best, second: best - (best - worst) / 3, third: best - (2 * (best - worst)) / 3, worst };
     const drawn = landscape.setTrees?.({ zones, branches: q.branchDetail / 100 });
     if (!drawn) return;
@@ -134,7 +146,11 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
   // ?stage=farbank,trees,... shows only those objects of the view outside (riverside/index.js
   // OBJECTS), without the room, from the window shot's eye; yaw, pitch, fov and eye then apply to
   // it, and its exposure. ?exposure=n sets the exposure outright (settings/exposure.js).
-  const stage = params.get('stage')?.split(',').filter((n) => OBJECTS.includes(n)) ?? null;
+  const stage =
+    params
+      .get('stage')
+      ?.split(',')
+      .filter((n) => OBJECTS.includes(n)) ?? null;
   // The stylised plants (vegetation/stylised.js) are on by default; ?flora=off leaves them out.
   const flora = floraMode(params);
   // Everything with a dispose() that destroy() must free, in the order made: destroy() frees it
@@ -155,27 +171,32 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
   // The resolution (stage/resolution.js): the setting's pixels, stepped down while frames come
   // slowly. Choose the pixel ratio early, then size the passes before the first frame and when
   // the canvas's CSS size or its graphics settings change.
-  const resolution = own(createResolution({
-    canvas, renderer, quality: Q, params,
-    onSize(w, h, ratio) {
-      if (ratio !== renderer.getPixelRatio()) {
-        renderer.setPixelRatio(ratio);
-        post.setPixelRatio(ratio);
-      }
-      metrics.values.pixelRatio = ratio;
-      renderer.setSize(w, h, false);
-      post.setSize(w, h);
-      camera.aspect = w / h;
-      // Keep R1's vertical view on wide screens; on narrow ones keep its horizontal view instead.
-      if (!rig.moving()) {
-        camera.fov = rig.fovOf(rig.shot);
-        camera.updateProjectionMatrix();
-      }
-      meterDue = !!meter; // a new framing shows a different share of window and wall
-      const buffer = renderer.getDrawingBufferSize(new THREE.Vector2());
-      onResolution?.({ width: buffer.x, height: buffer.y, cssWidth: w, cssHeight: h, pixelRatio: +ratio.toFixed(3) });
-    },
-  }));
+  const resolution = own(
+    createResolution({
+      canvas,
+      renderer,
+      quality: Q,
+      params,
+      onSize(w, h, ratio) {
+        if (ratio !== renderer.getPixelRatio()) {
+          renderer.setPixelRatio(ratio);
+          post.setPixelRatio(ratio);
+        }
+        metrics.values.pixelRatio = ratio;
+        renderer.setSize(w, h, false);
+        post.setSize(w, h);
+        camera.aspect = w / h;
+        // Keep R1's vertical view on wide screens; on narrow ones keep its horizontal view instead.
+        if (!rig.moving()) {
+          camera.fov = rig.fovOf(rig.shot);
+          camera.updateProjectionMatrix();
+        }
+        meterDue = !!meter; // a new framing shows a different share of window and wall
+        const buffer = renderer.getDrawingBufferSize(new THREE.Vector2());
+        onResolution?.({ width: buffer.x, height: buffer.y, cssWidth: w, cssHeight: h, pixelRatio: +ratio.toFixed(3) });
+      },
+    }),
+  );
   const metrics = createMetrics({ renderer, params, inspecting });
 
   const scene = new THREE.Scene();
@@ -205,29 +226,45 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
 
   const gradientMap = own(toonGradient(THEME.shading.bands, { smooth: THEME.shading.smooth }));
   // The house (house/index.js): the room, its fabrics, the shell and the garden.
-  const house = own(createHouse({
-    renderer, scene, camera, theme: THEME, params, debug, clay, off, seed, stage, flora, TX: TEXTURES[Q.textures], gradientMap, light: LIGHT, sky,
-    // The wind stirs the fabrics where they hang free (wind/cloth.js). They are draped in
-    // Workers, so this comes after the scene is made and the wind is set up below.
-    onFabricsMade(meshes) {
-      for (const m of meshes ?? []) effects.addFabric(m); // lit by the sun patches too (sunBounce.js)
-      const most = wind?.addCloth(meshes);
-      if (most) console.info('[cloth]', JSON.stringify(most)); // m each moves at most
-      for (const m of meshes ?? []) shadows.add(m); // after the wind: their shadows stir with them
-      console.info('[shadows] with the fabrics', JSON.stringify(shadows.stats));
-    },
-    onFabricsPlaced(stats) {
-      if (!stats) return;
-      metrics.values.fabrics = stats;
-      shadows.redraw(); // with the fabrics in the room
-      post.ao?.refresh(); // and the AO: worked out before they came, it painted the chairs behind on them
-      if (perf) Object.assign(perfLoad, { fabricsMs: stats.readyMs });
-      if (inspecting) console.info('fabrics', JSON.stringify(stats));
-      if (SHOTS[rig.shot].fabric) fabrics.showFull(SHOTS[rig.shot].fabric);
-      float.retry(); // a fabric's view chosen before they were settled
-    },
-    onFabricsFull: () => (metrics.values.fabricsFull = true),
-  }));
+  const house = own(
+    createHouse({
+      renderer,
+      scene,
+      camera,
+      theme: THEME,
+      params,
+      debug,
+      clay,
+      off,
+      seed,
+      stage,
+      flora,
+      TX: TEXTURES[Q.textures],
+      gradientMap,
+      light: LIGHT,
+      sky,
+      // The wind stirs the fabrics where they hang free (wind/cloth.js). They are draped in
+      // Workers, so this comes after the scene is made and the wind is set up below.
+      onFabricsMade(meshes) {
+        for (const m of meshes ?? []) effects.addFabric(m); // lit by the sun patches too (sunBounce.js)
+        const most = wind?.addCloth(meshes);
+        if (most) console.info('[cloth]', JSON.stringify(most)); // m each moves at most
+        for (const m of meshes ?? []) shadows.add(m); // after the wind: their shadows stir with them
+        console.info('[shadows] with the fabrics', JSON.stringify(shadows.stats));
+      },
+      onFabricsPlaced(stats) {
+        if (!stats) return;
+        metrics.values.fabrics = stats;
+        shadows.redraw(); // with the fabrics in the room
+        post.ao?.refresh(); // and the AO: worked out before they came, it painted the chairs behind on them
+        if (perf) Object.assign(perfLoad, { fabricsMs: stats.readyMs });
+        if (inspecting) console.info('fabrics', JSON.stringify(stats));
+        if (SHOTS[rig.shot].fabric) fabrics.showFull(SHOTS[rig.shot].fabric);
+        float.retry(); // a fabric's view chosen before they were settled
+      },
+      onFabricsFull: () => (metrics.values.fabricsFull = true),
+    }),
+  );
   const fabrics = house.fabrics;
   scene.add(house.group);
   // A fabric's view lifts its cloth off the furniture and hangs it from a pole on the left of the screen (house/fabricFloat.js).
@@ -238,7 +275,9 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
     // came out too small on a phone. Called only once the view is shown, after the rig is made below.
     return { eye: new THREE.Vector3(...eye), at: new THREE.Vector3(...at), fov: rig.fovOf(`fabric-${name}`), hang };
   };
-  const float = own(createFabricFloat({ scene, canvas, fabrics, wood: house.group.getObjectByName('wood')?.material, frameOf }));
+  const float = own(
+    createFabricFloat({ scene, canvas, fabrics, wood: house.group.getObjectByName('wood')?.material, frameOf }),
+  );
   const room = house.group.getObjectByName('room');
   // Outside: the Sarawak River at Kuching (riverside/index.js). ?off=outside hides it (the windows
   // then show plain daylight). ?debug=flat and ?debug=silhouette also apply to it.
@@ -251,29 +290,73 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
   // group's (the square: their clumps are bigger too).
   const LOW_LEAVES_FROM = 50; // the back group's detail (quality.js treeFurthest) at or under which they apply
   const lowTrees = Q.treeFurthest <= LOW_LEAVES_FROM;
-  const landscape = own(createRiverside({ leafTight: LEAF_TIGHT, low: lowTrees, leafGrow: lowTrees ? cardGrowth(treeDetailOf(Q.treeFurthest)) ** 2 : 1, keepMirror: Q.reflection === 'kept', compactPlants: Q.compactPlants === 'on', branchReach: Q.branchReach >= TREE_REACH ? Infinity : Q.branchReach, gradientMap, seed, fog: scene.fog, haze: AIR.daylight, light: LIGHT, key: AIR.key, sun: sun.userData.toSun, mode: clay ? 'clay' : debug === 'flat' || debug === 'silhouette' ? debug : undefined, stage, flora, layout: params.get('layout'), grass: params.get('grass') }));
+  const landscape = own(
+    createRiverside({
+      leafTight: LEAF_TIGHT,
+      low: lowTrees,
+      leafGrow: lowTrees ? cardGrowth(treeDetailOf(Q.treeFurthest)) ** 2 : 1,
+      keepMirror: Q.reflection === 'kept',
+      compactPlants: Q.compactPlants === 'on',
+      branchReach: Q.branchReach >= TREE_REACH ? Infinity : Q.branchReach,
+      gradientMap,
+      seed,
+      fog: scene.fog,
+      haze: AIR.daylight,
+      light: LIGHT,
+      key: AIR.key,
+      sun: sun.userData.toSun,
+      mode: clay ? 'clay' : debug === 'flat' || debug === 'silhouette' ? debug : undefined,
+      stage,
+      flora,
+      layout: params.get('layout'),
+      grass: params.get('grass'),
+    }),
+  );
   const outsideMs = performance.now() - outsideAt;
   if (clay) scene.fog = null; // no haze
   landscape.group.visible = !off.has('outside');
   if (params.has('wind')) landscape.setWind(num('wind')); // ?wind=0..1: the wind on the river (riverside setWind)
-  landscape.setWaterView({ 'water-normal': 1, 'water-fresnel': 2, 'water-filter': 3, 'water-reflection': 4, 'water-body': 5, 'water-crest': 6, 'water-lost': 7, 'water-foam': 8, 'water-wind': 9 }[debug] ?? 0);
+  landscape.setWaterView(
+    {
+      'water-normal': 1,
+      'water-fresnel': 2,
+      'water-filter': 3,
+      'water-reflection': 4,
+      'water-body': 5,
+      'water-crest': 6,
+      'water-lost': 7,
+      'water-foam': 8,
+      'water-wind': 9,
+    }[debug] ?? 0,
+  );
   // The outside's look (style/outside.js): the scene's sun on its plants, the mix, the painted
   // shadows and bounce, the in-between tones.
   const outside = own(applyOutsideLook({ renderer, landscape, house, sun, look: looks, params, clay, debug }));
   // The wind (wind/): the river's breeze in the outside's plants, the room's plants, curtains and
   // valances (and its fabrics, once draped: onFabricsMade). Not in clay or debug (the debug views
   // compare still frames).
-  const wind = clay || debug ? null : own(applyWind({
-    roots: [landscape.group, house.outsidePlants],
-    room: house.roomPlants,
-    indoors: PLAN.room, // the room's walls: in them the wind weakens away from the back windows
-    curtains: room?.getObjectByName('sheer'),
-    valances: room?.getObjectByName('valance'),
-    river: landscape.windUniforms,
-    setRiver: (s) => landscape.setWind(s), // the slider sets the river's wind too
-    on: looks.wind,
-    control: { sine: looks.sine, strength: looks.windStrength, lean: looks.lean, pickup: looks.pickup, curtains: looks.curtains },
-  }));
+  const wind =
+    clay || debug
+      ? null
+      : own(
+          applyWind({
+            roots: [landscape.group, house.outsidePlants],
+            room: house.roomPlants,
+            indoors: PLAN.room, // the room's walls: in them the wind weakens away from the back windows
+            curtains: room?.getObjectByName('sheer'),
+            valances: room?.getObjectByName('valance'),
+            river: landscape.windUniforms,
+            setRiver: (s) => landscape.setWind(s), // the slider sets the river's wind too
+            on: looks.wind,
+            control: {
+              sine: looks.sine,
+              strength: looks.windStrength,
+              lean: looks.lean,
+              pickup: looks.pickup,
+              curtains: looks.curtains,
+            },
+          }),
+        );
   if (wind) console.info('[wind]', JSON.stringify(wind.stats));
   // The shadows (stage/shadows.js): what casts, from its maker's label, and when each light's
   // are drawn. After the wind, so a moving part's shadow moves with it.
@@ -281,14 +364,25 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
   shadows.add(house.group);
   shadows.setWind(!!wind && looks.wind);
   shadows.setMoving(Q.movingShadows === 'on'); // Graphics: Moving shadows (quality.js)
-  landscape.setReflection?.({ trees: Q.reflectTrees / 100, grass: Q.reflectGrass / 100, detail: Q.reflectDetail / 100 }); // Graphics: the reflection's sliders (quality.js SLIDERS)
+  landscape.setReflection?.({
+    trees: Q.reflectTrees / 100,
+    grass: Q.reflectGrass / 100,
+    detail: Q.reflectDetail / 100,
+  }); // Graphics: the reflection's sliders (quality.js SLIDERS)
   applyGrass(Q);
   console.info('[shadows]', JSON.stringify(shadows.stats));
   // ?windcensus: every moving part, a few seconds in (after the fabrics and the first compiles).
   let destroyed = false;
-  if (wind && params.has('windcensus')) setTimeout(() => !destroyed && console.info('[windcensus]', JSON.stringify(wind.census())), 1000 * (Number(params.get('windcensus')) || 6)); // ?windcensus=s
+  if (wind && params.has('windcensus'))
+    setTimeout(
+      () => !destroyed && console.info('[windcensus]', JSON.stringify(wind.census())),
+      1000 * (Number(params.get('windcensus')) || 6),
+    ); // ?windcensus=s
   // A few leaf bits off the plants in a strong push (leafBits.js). ?bits=off for captures.
-  const leafBits = wind && params.get('bits') !== 'off' ? createLeafBits({ wind, plants: house.outsidePlants, amount: looks.wind ? looks.leafBits : 0 }) : null;
+  const leafBits =
+    wind && params.get('bits') !== 'off'
+      ? createLeafBits({ wind, plants: house.outsidePlants, amount: looks.wind ? looks.leafBits : 0 })
+      : null;
   if (leafBits) {
     own(leafBits);
     scene.add(leafBits.group);
@@ -301,21 +395,42 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
   // garden and the house's outside; the room's walls hide most of them from inside
   // (stage/viewCull.js). ?cull=off draws them all, to compare.
   scene.updateMatrixWorld();
-  const cullRoots = [landscape.flora, house.outsidePlants && [house.outsidePlants, NEAR_CULL_MARGIN], house.outsideShell && [house.outsideShell, NEAR_CULL_MARGIN]].filter(Boolean);
+  const cullRoots = [
+    landscape.flora,
+    house.outsidePlants && [house.outsidePlants, NEAR_CULL_MARGIN],
+    house.outsideShell && [house.outsideShell, NEAR_CULL_MARGIN],
+  ].filter(Boolean);
   const viewCull = cullRoots.length && params.get('cull') !== 'off' ? own(createViewCull({ roots: cullRoots })) : null;
-  if (flora === 'stylised') console.info('[flora] stylised', JSON.stringify({ outside: landscape.floraStats, room: house.stats.plants }));
+  if (flora === 'stylised')
+    console.info('[flora] stylised', JSON.stringify({ outside: landscape.floraStats, room: house.stats.plants }));
   if (house.stats.garden) console.info('[garden]', JSON.stringify(house.stats.garden));
   if (inspecting) {
     console.info('outside', JSON.stringify(landscape.stats));
     for (const [name, r] of Object.entries(landscape.reports)) {
-      if (r.contract) console.info(`contract ${r.contract.name}: ${r.contract.checks.map((c) => `${c.id} = ${c.value}`).join('; ')}`);
+      if (r.contract)
+        console.info(`contract ${r.contract.name}: ${r.contract.checks.map((c) => `${c.id} = ${c.value}`).join('; ')}`);
       if (r.stats) console.info(`built ${name}`, JSON.stringify(r.stats));
     }
   }
   camera.layers.enable(NO_INK_LAYER);
 
   // Post-processing (post/post.js).
-  const post = own(createPost(renderer, scene, camera, { theme: THEME, outsideGrade: looks.mix ? OUTSIDE_THEME.grade : null, quality: Q, params, off, debug, clay, stage, seed, inkMask: house.inkMask, sun, sky: landscape.group.getObjectByName('sky') }));
+  const post = own(
+    createPost(renderer, scene, camera, {
+      theme: THEME,
+      outsideGrade: looks.mix ? OUTSIDE_THEME.grade : null,
+      quality: Q,
+      params,
+      off,
+      debug,
+      clay,
+      stage,
+      seed,
+      inkMask: house.inkMask,
+      sun,
+      sky: landscape.group.getObjectByName('sky'),
+    }),
+  );
   // Outline detail (quality.js inkDetail): the ink pass's trimmed plants, seen from the window.
   const inkTrim = own(createInkTrim([scene], WINDOW_EYE));
   post.outline.setTrim(inkTrim);
@@ -335,24 +450,46 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
   wind?.patchOverrides(post.outline.overrides); // the ink's lines move with what they outline
   // The sun's effects (effects/index.js): dust in the beams, the curtains' glow, the floor's
   // bounce, the sun's disc and the clouds' shade.
-  const effects = own(createSunEffects({ renderer, scene, post, sun, shadows, time, wind, room, roomPlants: house.roomPlants, sunDisc: landscape.sunDisc, look: looks, clay, debug, off }));
+  const effects = own(
+    createSunEffects({
+      renderer,
+      scene,
+      post,
+      sun,
+      shadows,
+      time,
+      wind,
+      room,
+      roomPlants: house.roomPlants,
+      sunDisc: landscape.sunDisc,
+      look: looks,
+      clay,
+      debug,
+      off,
+    }),
+  );
   const items = [house, landscape, ...(wind ? [wind] : []), ...(leafBits ? [leafBits] : []), ...effects.items]; // each update(t, dt)
   const meter = debug === 'meter' ? own(createMeter(renderer)) : null; // a check only: post/meter.js
   let meterDue = !!meter;
   let current = looks; // the Look panel as last set
 
   // The camera (stage/camera.js): the shots, the pointer's sway, walking and dragging to look.
-  const rig = own(createCameraRig({
-    canvas, camera, params, stage,
-    first: stage ? 'window' : SHOTS[params.get('view')] ? params.get('view') : 'seat',
-    onShot(name) {
-      if (SHOTS[name].fabric) fabrics.showFull(SHOTS[name].fabric);
-      float.show(SHOTS[name].fabric ?? null);
-      aimExposure(); // eases there during the move
-      if (meter && resolution.width) checkMeter(name);
-      onShot?.(name);
-    },
-  }));
+  const rig = own(
+    createCameraRig({
+      canvas,
+      camera,
+      params,
+      stage,
+      first: stage ? 'window' : SHOTS[params.get('view')] ? params.get('view') : 'seat',
+      onShot(name) {
+        if (SHOTS[name].fabric) fabrics.showFull(SHOTS[name].fabric);
+        float.show(SHOTS[name].fabric ?? null);
+        aimExposure(); // eases there during the move
+        if (meter && resolution.width) checkMeter(name);
+        onShot?.(name);
+      },
+    }),
+  );
   float.show(SHOTS[rig.shot].fabric ?? null); // ?view=fabric-<name>: lifted once the fabrics are settled
   // The exposure (settings/exposure.js): fixed by hand, with the shot's stops and the Brightness
   // slider's on top. The one in use eases to a new target.
@@ -409,13 +546,25 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
     if (debug === 'nopost') renderer.render(scene, camera);
     else post.render(dt);
     perf?.end(now, performance.now() - t0);
-    if (perf && perfLoad.firstFrameMs == null) Object.assign(perfLoad, { firstFrameMs: +(performance.now() - t0).toFixed(1), firstFrameAtMs: Math.round(performance.now()) });
+    if (perf && perfLoad.firstFrameMs == null)
+      Object.assign(perfLoad, {
+        firstFrameMs: +(performance.now() - t0).toFixed(1),
+        firstFrameAtMs: Math.round(performance.now()),
+      });
     if (!readyCalled && ((!fabrics.pending && !landscape.pending) || performance.now() - startedAt > 12000)) {
       // Ready once a frame has been drawn with the fabrics and the bridge's model in place (or
       // after 12 s without them).
       readyCalled = true;
       if (perf) perfLoad.readyAtMs = Math.round(performance.now());
-      if (inspecting) console.info('triangles', renderer.info.render.triangles, 'calls', renderer.info.render.calls, 'programs', renderer.info.programs.length);
+      if (inspecting)
+        console.info(
+          'triangles',
+          renderer.info.render.triangles,
+          'calls',
+          renderer.info.render.calls,
+          'programs',
+          renderer.info.programs.length,
+        );
       onReady?.();
     }
     if (readyCalled) {
@@ -423,9 +572,11 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
         cpuMs: performance.now() - t0,
         frameMs: timer.getDelta() * 1000,
         camera,
-        clouds: post.takram && (() => ({ cover: +post.takram.cover().toFixed(3), shade: +(time?.shade() ?? 1).toFixed(3) })), // post/takramClouds.js
+        clouds:
+          post.takram && (() => ({ cover: +post.takram.cover().toFixed(3), shade: +(time?.shade() ?? 1).toFixed(3) })), // post/takramClouds.js
         targets() {
-          const px = renderer.getPixelRatio(), S = shadowSize();
+          const px = renderer.getPixelRatio(),
+            S = shadowSize();
           return `composer 2 x ${Math.round(resolution.width * px)}x${Math.round(resolution.height * px)} half-float; ${post.outline.lines ? 'ink 1 x same + depth' : 'ink lines off'}; shadows sun ${S.sun}, sky ${S.sky}, side ${S.side}${meter ? '; meter 64x36 half-float + 64x36 bytes' : ''}`;
         },
       });
@@ -434,7 +585,16 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
   // ?perf: the timed run from the seat to the window (perf.js). It starts from the seat whatever
   // ?view says, so every run covers the same path.
   const perfLoad = { buildMs: +(performance.now() - startedAt).toFixed(1), outsideMs: +outsideMs.toFixed(1) };
-  const perf = params.has('perf') ? own(createPerfRun(renderer, { hold: Number(params.get('perf')) || 3, go: () => rig.setShot('window'), moving: () => rig.moving(), load: perfLoad })) : null;
+  const perf = params.has('perf')
+    ? own(
+        createPerfRun(renderer, {
+          hold: Number(params.get('perf')) || 3,
+          go: () => rig.setShot('window'),
+          moving: () => rig.moving(),
+          load: perfLoad,
+        }),
+      )
+    : null;
   if (perf) {
     rig.setShot('seat', true);
     // Time each composer pass on its own (scene, ao, ink, pigment, finish, aa).
@@ -443,8 +603,18 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
   // Inspection handle for profiling scripts (?perf or ?debug only): stop the loop, draw one frame.
   if (perf || inspecting) {
     window.__interior = {
-      renderer, scene, camera, composer: post.composer, outline: post.outline, landscape, setShot: rig.setShot, takram: post.takram, shadows,
-      get aoComputes() { return post.ao?.computes ?? null; }, // frames the AO was worked out (ao.js)
+      renderer,
+      scene,
+      camera,
+      composer: post.composer,
+      outline: post.outline,
+      landscape,
+      setShot: rig.setShot,
+      takram: post.takram,
+      shadows,
+      get aoComputes() {
+        return post.ao?.computes ?? null;
+      }, // frames the AO was worked out (ao.js)
       stop: () => cancelAnimationFrame(frame),
       viewCull,
       draw() {
@@ -460,11 +630,15 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
   // The shaders built first, side by side (stage/warmShaders.js), so the first frames do not stop
   // the page while each is built in turn.
   const built = performance.now();
-  const compiling = warmShaders(renderer, scene, camera, { target: debug === 'nopost' ? null : post.composer.readBuffer, overrides: post.outline.overrides });
+  const compiling = warmShaders(renderer, scene, camera, {
+    target: debug === 'nopost' ? null : post.composer.readBuffer,
+    overrides: post.outline.overrides,
+  });
   compiling.then(() => {
     if (destroyed) return;
     perfLoad.compileMs = Math.round(performance.now() - built);
-    if (inspecting) console.info('[shaders] built in', perfLoad.compileMs, 'ms', renderer.info.programs.length, 'programs');
+    if (inspecting)
+      console.info('[shaders] built in', perfLoad.compileMs, 'ms', renderer.info.programs.length, 'programs');
     if (!LIVE_DEBUG) landscape.release?.({ renderer, scene, camera }); // kept while debugging (quality.js LIVE_DEBUG)
     resolution.resize();
     frame = requestAnimationFrame(tick);
@@ -489,7 +663,13 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
       outside.set(next);
       wind?.set(next.wind);
       shadows.setWind(!!wind && next.wind);
-      wind?.setControl({ sine: next.sine, strength: next.windStrength, lean: next.lean, pickup: next.pickup, curtains: next.curtains });
+      wind?.setControl({
+        sine: next.sine,
+        strength: next.windStrength,
+        lean: next.lean,
+        pickup: next.pickup,
+        curtains: next.curtains,
+      });
       leafBits?.setAmount(next.wind ? next.leafBits : 0);
       effects.setLook(next);
     },
@@ -513,7 +693,11 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
       if (changed.includes('resolution') || changed.includes('aa')) resolution.resize(true); // the pixel ratio, and SMAA on or off for it
       if (changed.includes('shadows')) {
         const S = shadowSize();
-        for (const [light, size] of [[sun, S.sun], [sky, S.sky], [side, S.side]]) {
+        for (const [light, size] of [
+          [sun, S.sun],
+          [sky, S.sky],
+          [side, S.side],
+        ]) {
           if (!light?.shadow || light.shadow.mapSize.x === size) continue;
           light.shadow.mapSize.setScalar(size);
           light.shadow.map?.dispose(); // three makes it again at the new size
@@ -527,9 +711,18 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
       if (changed.includes('reflection')) landscape.setMirrorKept?.(Q.reflection === 'kept');
       if (changed.includes('grassDetail') || changed.includes('grassDensity')) applyGrass(Q);
       // With LIVE_DEBUG: the trees, the ink on them and the reflection (quality.js debugLive).
-      if (changed.some((k) => /^(outlines|inkDetail|keptTrees|bushDetail|treeFurthest|branchDetail|blobTrees|mirrorBranches)$/.test(k))) applyTrees(Q);
+      if (
+        changed.some((k) =>
+          /^(outlines|inkDetail|keptTrees|bushDetail|treeFurthest|branchDetail|blobTrees|mirrorBranches)$/.test(k),
+        )
+      )
+        applyTrees(Q);
       if (['reflectTrees', 'reflectGrass', 'reflectDetail'].some((k) => changed.includes(k))) {
-        landscape.setReflection?.({ trees: Q.reflectTrees / 100, grass: Q.reflectGrass / 100, detail: Q.reflectDetail / 100 });
+        landscape.setReflection?.({
+          trees: Q.reflectTrees / 100,
+          grass: Q.reflectGrass / 100,
+          detail: Q.reflectDetail / 100,
+        });
       }
       return { reload: false };
     },

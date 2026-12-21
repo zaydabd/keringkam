@@ -35,7 +35,14 @@ export const PENAMBANG = {
   rocker: { bow: [10, 0], stern: [5, 0.35] },
   bands: { strake: 0.09, stripe: 0.08 }, // below the gunwale: a top strake, then the stripe, then the bottom colour (B3)
   // x from midships, bow +x; the windows sit high, just under the roof (B3); the stern opening is large
-  cabin: { front: 1.73, back: -2.4, door: [-2.28, -1.62], windows: { from: 0.43, count: 3, width: 0.55 }, sill: 0.76, head: 0.85 },
+  cabin: {
+    front: 1.73,
+    back: -2.4,
+    door: [-2.28, -1.62],
+    windows: { from: 0.43, count: 3, width: 0.55 },
+    sill: 0.76,
+    head: 0.85,
+  },
   roof: {
     front: 3.62, // the roof reaches past the stem
     back: -2.44,
@@ -93,18 +100,29 @@ const PARTS = {
     // stations bunch towards the tips, where the bottom and the bands curve up
     const n = B.stations;
     const section = (x) => {
-      const t = Math.abs((2 * x) / B.length), h = halfBeam(B, x), g = sheerAt(B, x);
+      const t = Math.abs((2 * x) / B.length),
+        h = halfBeam(B, x),
+        g = sheerAt(B, x);
       const [power, tip] = x > 0 ? B.rocker.bow : B.rocker.stern;
       const keel = -B.draft + (B.draft + tip) * t ** power;
-      const y2 = g - B.bands.strake, y1 = y2 - B.bands.stripe;
-      const side = (s) => [[x, keel, s * h * 0.45], [x, y1, s * h * 0.97], [x, y2, s * h], [x, g, s * h]];
+      const y2 = g - B.bands.strake,
+        y1 = y2 - B.bands.stripe;
+      const side = (s) => [
+        [x, keel, s * h * 0.45],
+        [x, y1, s * h * 0.97],
+        [x, y2, s * h],
+        [x, g, s * h],
+      ];
       return [...side(-1).reverse(), ...side(1)]; // -z gunwale ... keel ... +z gunwale
     };
     const colors = [C.hull, C.stripe, C.bottom, C.bottom, C.bottom, C.stripe, C.hull];
     for (let i = 0; i < n; i++) {
-      const x0 = stationX(B, i), x1 = stationX(B, i + 1);
-      const a = section(x0), b = section(x1);
-      for (let k = 0; k < a.length - 1; k++) w.quad('paint', at(...a[k]), at(...b[k]), at(...b[k + 1]), at(...a[k + 1]), colors[k]);
+      const x0 = stationX(B, i),
+        x1 = stationX(B, i + 1);
+      const a = section(x0),
+        b = section(x1);
+      for (let k = 0; k < a.length - 1; k++)
+        w.quad('paint', at(...a[k]), at(...b[k]), at(...b[k + 1]), at(...a[k + 1]), colors[k]);
       // the inside of the sides, above the floor (seen over the gunwale and through the porch)
       for (const s of [-1, 1]) {
         const p = (x, y) => at(x, y, s * (halfBeam(B, x) - 0.02));
@@ -115,7 +133,8 @@ const PARTS = {
     }
     // the gunwale's top edge, a light cap, where no cabin wall stands on it
     for (let i = 0; i < n; i++) {
-      const x0 = stationX(B, i), x1 = stationX(B, i + 1);
+      const x0 = stationX(B, i),
+        x1 = stationX(B, i + 1);
       if (x0 >= B.cabin.back && x1 <= B.cabin.front) continue;
       for (const s of [-1, 1]) {
         const p = (x, d) => at(x, sheerAt(B, x) + 0.01, s * (halfBeam(B, x) + d));
@@ -131,8 +150,10 @@ const PARTS = {
     const xs = [-B.length / 2 + 0.15, B.length / 2 - 0.2];
     const n = 8;
     for (let i = 0; i < n; i++) {
-      const x0 = xs[0] + ((xs[1] - xs[0]) * i) / n, x1 = xs[0] + ((xs[1] - xs[0]) * (i + 1)) / n;
-      const h0 = halfBeam(B, x0) - 0.02, h1 = halfBeam(B, x1) - 0.02;
+      const x0 = xs[0] + ((xs[1] - xs[0]) * i) / n,
+        x1 = xs[0] + ((xs[1] - xs[0]) * (i + 1)) / n;
+      const h0 = halfBeam(B, x0) - 0.02,
+        h1 = halfBeam(B, x1) - 0.02;
       w.quad('paint', at(x0, y, h0), at(x1, y, h1), at(x1, y, -h1), at(x0, y, -h0), C.deck);
     }
   },
@@ -145,8 +166,14 @@ const PARTS = {
     for (const s of [-1, 1]) {
       const z = (x, d = 0) => s * (halfBeam(B, x) + d);
       for (let i = 0; i < n; i++) {
-        const x0 = K.back + ((K.front - K.back) * i) / n, x1 = K.back + ((K.front - K.back) * (i + 1)) / n;
-        const q = [at(x0, sheerAt(B, x0), z(x0)), at(x1, sheerAt(B, x1), z(x1)), at(x1, top(x1), z(x1)), at(x0, top(x0), z(x0))];
+        const x0 = K.back + ((K.front - K.back) * i) / n,
+          x1 = K.back + ((K.front - K.back) * (i + 1)) / n;
+        const q = [
+          at(x0, sheerAt(B, x0), z(x0)),
+          at(x1, sheerAt(B, x1), z(x1)),
+          at(x1, top(x1), z(x1)),
+          at(x0, top(x0), z(x0)),
+        ];
         if (s > 0) w.quad('paint', q[0], q[1], q[2], q[3], C.cabin);
         else w.quad('paint', q[1], q[0], q[3], q[2], C.cabin);
       }
@@ -155,7 +182,8 @@ const PARTS = {
         if (s > 0) w.quad('paint', q[0], q[1], q[2], q[3], color);
         else w.quad('paint', q[1], q[0], q[3], q[2], color);
       };
-      const Wn = K.windows, span = (Wn.from - (K.door[1] + 0.05)) / Wn.count; // a row from Wn.from aft to the door
+      const Wn = K.windows,
+        span = (Wn.from - (K.door[1] + 0.05)) / Wn.count; // a row from Wn.from aft to the door
       for (let k = 0; k < Wn.count; k++) {
         const xb = Wn.from - span * k - (span - Wn.width) / 2;
         pane(xb - Wn.width, xb, K.sill, K.head, C.glass);
@@ -163,12 +191,25 @@ const PARTS = {
       pane(K.door[0], K.door[1], K.sill - 0.22, top(K.door[0]) - 0.03, C.inside); // B3: a tall opening near the stern
     }
     // the bulkhead at the front of the cabin, facing the porch, with a dark doorway; and the back
-    for (const [x, dir] of [[K.front, 1], [K.back, -1]]) {
-      const h = halfBeam(B, x) - 0.03, y0 = sheerAt(B, x) - 0.2, y1 = roofAt(B, x);
+    for (const [x, dir] of [
+      [K.front, 1],
+      [K.back, -1],
+    ]) {
+      const h = halfBeam(B, x) - 0.03,
+        y0 = sheerAt(B, x) - 0.2,
+        y1 = roofAt(B, x);
       const q = [at(x, y0, h * dir), at(x, y0, -h * dir), at(x, y1, -h * dir), at(x, y1, h * dir)];
       w.quad('paint', q[0], q[1], q[2], q[3], C.cabin);
-      const d = h - 0.12, xo = x + dir * 0.01; // B1: the ends stand open but for corner posts
-      w.quad('paint', at(xo, y0 + 0.15, d * dir), at(xo, y0 + 0.15, -d * dir), at(xo, y1 - 0.1, -d * dir), at(xo, y1 - 0.1, d * dir), C.inside);
+      const d = h - 0.12,
+        xo = x + dir * 0.01; // B1: the ends stand open but for corner posts
+      w.quad(
+        'paint',
+        at(xo, y0 + 0.15, d * dir),
+        at(xo, y0 + 0.15, -d * dir),
+        at(xo, y1 - 0.1, -d * dir),
+        at(xo, y1 - 0.1, d * dir),
+        C.inside,
+      );
     }
   },
   porch({ B, w, at, C }) {
@@ -181,7 +222,14 @@ const PARTS = {
       const head = [R.front - 0.15, roofAt(B, R.front - 0.15) - 0.05, s * (roofHalf(B, R.front - 0.15) - 0.1)];
       post(w, at, foot, head, 0.07, C.frame);
       const xc = B.cabin.front + 0.05;
-      post(w, at, [xc, sheerAt(B, xc), s * (halfBeam(B, xc) - 0.03)], [xc, roofAt(B, xc), s * (halfBeam(B, xc) - 0.03)], 0.06, C.frame);
+      post(
+        w,
+        at,
+        [xc, sheerAt(B, xc), s * (halfBeam(B, xc) - 0.03)],
+        [xc, roofAt(B, xc), s * (halfBeam(B, xc) - 0.03)],
+        0.06,
+        C.frame,
+      );
     }
   },
   roof({ B, w, at, C }) {
@@ -193,14 +241,21 @@ const PARTS = {
     const U = [-1, 0, 1];
     const P = (x, u, lift = 0) => [x, roofTop(B, x, u) + lift, u * roofHalf(B, x)];
     for (let i = 0; i < n; i++) {
-      const x0 = X(i), x1 = X(i + 1);
+      const x0 = X(i),
+        x1 = X(i + 1);
       for (let j = 0; j < 2; j++) {
         const [u0, u1] = [U[j], U[j + 1]];
         face(w, at, [P(x0, u0), P(x0, u1), P(x1, u1), P(x1, u0)], [0, 1, 0], C.roof);
         face(w, at, [P(x0, u0, -0.03), P(x0, u1, -0.03), P(x1, u1, -0.03), P(x1, u0, -0.03)], [0, -1, 0], C.roofUnder);
       }
       for (const u of [-1, 1]) {
-        face(w, at, [[x0, roofAt(B, x0), u * roofHalf(B, x0)], [x1, roofAt(B, x1), u * roofHalf(B, x1)], P(x1, u), P(x0, u)], [0, 0, u], C.fascia);
+        face(
+          w,
+          at,
+          [[x0, roofAt(B, x0), u * roofHalf(B, x0)], [x1, roofAt(B, x1), u * roofHalf(B, x1)], P(x1, u), P(x0, u)],
+          [0, 0, u],
+          C.fascia,
+        );
       }
     }
     for (const x of [R.front, R.back]) {
@@ -218,24 +273,34 @@ const PARTS = {
     const H = B.roof.hatch;
     const half = roofHalf(B, 0);
     const P = (x, u, lift) => [x, roofTop(B, x, u) + lift, u * half];
-    const n = 4, f = 0.06;
+    const n = 4,
+      f = 0.06;
     for (const s of [-1, 1]) {
-      const ua = s * H.inner, ub = s * H.outer; // ridge side, eave side
+      const ua = s * H.inner,
+        ub = s * H.outer; // ridge side, eave side
       const panel = (xa, xb, u0, u1, lift, color) => {
         for (let i = 0; i < n; i++) {
-          const x0 = xa + ((xb - xa) * i) / n, x1 = xa + ((xb - xa) * (i + 1)) / n;
+          const x0 = xa + ((xb - xa) * i) / n,
+            x1 = xa + ((xb - xa) * (i + 1)) / n;
           face(w, at, [P(x0, u0, lift), P(x0, u1, lift), P(x1, u1, lift), P(x1, u0, lift)], [0, 1, 0], color);
         }
       };
       panel(H.from, H.to, ua, ub, H.lift, C.hatchEdge);
       panel(H.from + f, H.to - f, ua + (s * f) / half, ub - (s * f) / half, H.lift + 0.005, C.hatch);
       for (let i = 0; i < n; i++) {
-        const x0 = H.from + ((H.to - H.from) * i) / n, x1 = H.from + ((H.to - H.from) * (i + 1)) / n;
-        for (const [u, out] of [[ua, -s], [ub, s]]) {
+        const x0 = H.from + ((H.to - H.from) * i) / n,
+          x1 = H.from + ((H.to - H.from) * (i + 1)) / n;
+        for (const [u, out] of [
+          [ua, -s],
+          [ub, s],
+        ]) {
           face(w, at, [P(x0, u, -0.02), P(x1, u, -0.02), P(x1, u, H.lift), P(x0, u, H.lift)], [0, 0, out], C.hatchEdge);
         }
       }
-      for (const [x, out] of [[H.to, 1], [H.from, -1]]) {
+      for (const [x, out] of [
+        [H.to, 1],
+        [H.from, -1],
+      ]) {
         face(w, at, [P(x, ua, -0.02), P(x, ub, -0.02), P(x, ub, H.lift), P(x, ua, H.lift)], [out, 0, 0], C.hatchEdge);
       }
     }
@@ -256,7 +321,8 @@ function roofTop(B, x, u) {
 
 /** A quad given in the boat's frame, wound so that it faces `out` (a direction in the same frame). */
 function face(w, at, q, out, color) {
-  const e1 = q[1].map((v, i) => v - q[0][i]), e2 = q[2].map((v, i) => v - q[0][i]);
+  const e1 = q[1].map((v, i) => v - q[0][i]),
+    e2 = q[2].map((v, i) => v - q[0][i]);
   const nrm = cross(e1, e2);
   const p = nrm[0] * out[0] + nrm[1] * out[1] + nrm[2] * out[2] >= 0 ? q : [q[1], q[0], q[3], q[2]];
   w.quad('paint', at(...p[0]), at(...p[1]), at(...p[2]), at(...p[3]), color);
@@ -264,14 +330,23 @@ function face(w, at, q, out, color) {
 
 /** A square post from a to b (boat frame), `t` thick, all four sides. */
 function post(w, at, a, b, t, color) {
-  const A = at(...a), Bp = at(...b);
+  const A = at(...a),
+    Bp = at(...b);
   const axis = [Bp[0] - A[0], Bp[1] - A[1], Bp[2] - A[2]];
   const len = Math.hypot(...axis);
   const ax = axis.map((v) => v / len);
   const ref = Math.abs(ax[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0];
-  const u = norm(cross(ax, ref)), v = cross(u, ax);
+  const u = norm(cross(ax, ref)),
+    v = cross(u, ax);
   const mid = A.map((p, i) => (p + Bp[i]) / 2);
-  w.box('paint', mid, u.map((c) => (c * t) / 2), ax.map((c) => (c * len) / 2), v.map((c) => (c * t) / 2), color);
+  w.box(
+    'paint',
+    mid,
+    u.map((c) => (c * t) / 2),
+    ax.map((c) => (c * len) / 2),
+    v.map((c) => (c * t) / 2),
+    color,
+  );
 }
 
 /**
@@ -281,7 +356,8 @@ function post(w, at, a, b, t, color) {
 export function compileBoat(plan, w, place = { x: 0, z: 0, ry: 0 }, y = 0) {
   const B = plan.settings;
   const C = rgbTable({ ...SCHEMES[plan.scheme], ...SHADE });
-  const c = Math.cos(place.ry), s = Math.sin(place.ry);
+  const c = Math.cos(place.ry),
+    s = Math.sin(place.ry);
   const at = (dx, dy, dz) => [place.x + dx * c + dz * s, y + dy, place.z - dx * s + dz * c];
   const before = w.slot('paint').triangles;
   for (const { part } of plan.parts) PARTS[part]({ B, w, at, C });
@@ -295,10 +371,23 @@ export function compileBoat(plan, w, place = { x: 0, z: 0, ry: 0 }, y = 0) {
   contract.range('roof at the front / roof over the middle (B3 traced: 2.0)', roofAt(B, R.front) / R.low, 1.8, 2.3);
   contract.range('roof length / boat length (B3 0.98)', (R.front - R.back) / B.length, 0.92, 1.04);
   contract.range('cabin length / boat length (B3 0.67)', (B.cabin.front - B.cabin.back) / B.length, 0.6, 0.74);
-  contract.min('roof clears the gunwale everywhere along the cabin (m)', Math.min(...[B.cabin.back, 0, B.cabin.front].map((x) => roofAt(B, x) - sheerAt(B, x))), 0.3);
-  contract.range('ridge rise / roof half-width (B3 fit 0.47; B1 about 0.75)', R.rise / (B.beam / 2 + R.overhang), 0.4, 0.9);
+  contract.min(
+    'roof clears the gunwale everywhere along the cabin (m)',
+    Math.min(...[B.cabin.back, 0, B.cabin.front].map((x) => roofAt(B, x) - sheerAt(B, x))),
+    0.3,
+  );
+  contract.range(
+    'ridge rise / roof half-width (B3 fit 0.47; B1 about 0.75)',
+    R.rise / (B.beam / 2 + R.overhang),
+    0.4,
+    0.9,
+  );
   contract.max('triangles', triangles, 1600);
   const color = w.slot('paint').color.slice(before * 9);
-  contract.is('colour values that are not finite numbers', color.filter((v) => typeof v !== 'number' || !Number.isFinite(v)).length, 0);
+  contract.is(
+    'colour values that are not finite numbers',
+    color.filter((v) => typeof v !== 'number' || !Number.isFinite(v)).length,
+    0,
+  );
   return { scheme: plan.scheme, triangles, contract: contract.assert() };
 }

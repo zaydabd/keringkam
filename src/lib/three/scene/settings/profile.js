@@ -7,12 +7,9 @@ export const SETTINGS_FILE = { app: 'keringkam-settings', version: 1 };
 /** Merges a settings file's optional sections with the current panel values. */
 export function settingsFromFile(data, current) {
   if (data?.app !== SETTINGS_FILE.app) return null;
-  const look = data.look && typeof data.look === 'object'
-    ? normaliseLook({ ...current.look, ...data.look })
-    : null;
-  const quality = data.graphics && typeof data.graphics === 'object'
-    ? normalise({ ...current.quality, ...data.graphics })
-    : null;
+  const look = data.look && typeof data.look === 'object' ? normaliseLook({ ...current.look, ...data.look }) : null;
+  const quality =
+    data.graphics && typeof data.graphics === 'object' ? normalise({ ...current.quality, ...data.graphics }) : null;
   return { look, quality, reloadMix: !!look && look.mix !== current.look.mix };
 }
 

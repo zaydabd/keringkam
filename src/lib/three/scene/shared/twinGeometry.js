@@ -8,7 +8,8 @@
 export function disposeTwinGeometry(geometry, source) {
   if (!geometry) return;
   if (source) {
-    for (const [name, attr] of Object.entries(geometry.attributes)) if (source.attributes[name] === attr) geometry.deleteAttribute(name);
+    for (const [name, attr] of Object.entries(geometry.attributes))
+      if (source.attributes[name] === attr) geometry.deleteAttribute(name);
     if (geometry.index && geometry.index === source.index) geometry.setIndex(null);
   }
   geometry.dispose();

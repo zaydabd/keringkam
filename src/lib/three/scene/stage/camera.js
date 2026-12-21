@@ -52,7 +52,12 @@ export function createCameraRig({ canvas, camera, params, stage, first, onShot }
     if (name === 'seat') {
       // Wide screens keep R1's vertical view; narrow ones keep its horizontal view instead.
       const hTan = Math.tan(THREE.MathUtils.degToRad(C.fov / 2)) * C.aspect;
-      return fovParam || (camera.aspect >= C.aspect ? C.fov : Math.min(80, THREE.MathUtils.radToDeg(2 * Math.atan(hTan / camera.aspect))));
+      return (
+        fovParam ||
+        (camera.aspect >= C.aspect
+          ? C.fov
+          : Math.min(80, THREE.MathUtils.radToDeg(2 * Math.atan(hTan / camera.aspect))))
+      );
     }
     if (stage && fovParam) return fovParam;
     return camera.aspect >= 1 ? SHOTS[name].fov : Math.min(80, SHOTS[name].fov + 14); // a little wider on tall screens
@@ -66,7 +71,12 @@ export function createCameraRig({ canvas, camera, params, stage, first, onShot }
     const free = seat || !!stage; // the inspection camera's parameters apply
     const at = seat || (stage && eyeGiven) ? eye : V(...sh.eye);
     // A shot aims either by its pitch (and faces -z) or at a point (`at`).
-    const aim = sh.at ? [Math.atan2(sh.at[0] - at.x, at.z - sh.at[2]), Math.atan2(sh.at[1] - at.y, Math.hypot(sh.at[0] - at.x, sh.at[2] - at.z))] : [0, THREE.MathUtils.degToRad(seat ? C.pitch : sh.pitch)];
+    const aim = sh.at
+      ? [
+          Math.atan2(sh.at[0] - at.x, at.z - sh.at[2]),
+          Math.atan2(sh.at[1] - at.y, Math.hypot(sh.at[0] - at.x, sh.at[2] - at.z)),
+        ]
+      : [0, THREE.MathUtils.degToRad(seat ? C.pitch : sh.pitch)];
     const lx = sway ? look.x : 0;
     const ly = sway ? look.y : 0;
     const yaw = aim[0] + (free ? yawParam : 0) - lx * sh.look[0] + turn.x;
@@ -79,7 +89,11 @@ export function createCameraRig({ canvas, camera, params, stage, first, onShot }
       walk.z = THREE.MathUtils.clamp(at.z + walk.z, R.z0 + WALK_MARGIN, R.z1 - WALK_MARGIN) - at.z;
     }
     into.position.copy(at).add(walk);
-    target.set(into.position.x + Math.sin(yaw) * Math.cos(pitch), into.position.y + Math.sin(pitch), into.position.z - Math.cos(yaw) * Math.cos(pitch));
+    target.set(
+      into.position.x + Math.sin(yaw) * Math.cos(pitch),
+      into.position.y + Math.sin(pitch),
+      into.position.z - Math.cos(yaw) * Math.cos(pitch),
+    );
     into.lookAt(target);
   }
 
@@ -106,7 +120,8 @@ export function createCameraRig({ canvas, camera, params, stage, first, onShot }
       // a twentieth of a pixel it takes the last step, and the view holds still.
       const f = (heightPx || 1) / 2 / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)); // CSS px a radian
       const [lx, ly] = SHOTS[shot].look;
-      if (Math.abs(pointer.x - look.x) * lx * f < 0.05 && Math.abs(pointer.y - look.y) * ly * f < 0.05) look.copy(pointer);
+      if (Math.abs(pointer.x - look.x) * lx * f < 0.05 && Math.abs(pointer.y - look.y) * ly * f < 0.05)
+        look.copy(pointer);
     }
     controls.step(dt);
     pose(shot, posed);

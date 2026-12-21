@@ -70,7 +70,19 @@ export const WIND_LOOK = {
   // (loose, on the lee wall) bellies and swings in, `side` as much. A `ripple` of m runs down the
   // folds every `period` s; above `flutterFrom` wind strength the cloth flutters by `flutter` m.
   // The valances' hems stir `valance` m into the room.
-  curtain: { hz: 0.45, billow: 0.22, drift: 0.12, balloon: 0.12, lift: 0.06, ripple: 0.03, period: 2.6, flutter: 0.02, flutterFrom: 0.55, side: 0.6, valance: 0.012 },
+  curtain: {
+    hz: 0.45,
+    billow: 0.22,
+    drift: 0.12,
+    balloon: 0.12,
+    lift: 0.06,
+    ripple: 0.03,
+    period: 2.6,
+    flutter: 0.02,
+    flutterFrom: 0.55,
+    side: 0.6,
+    valance: 0.012,
+  },
   // The fabrics in the room (house/fabrics.js), times the Curtains slider: their free parts move
   // into the room on the wind and lift `up` of that, with a `flap` (share) to and fro at about
   // `rate` Hz, as a spring at `hz`. How free each point is: how far along the cloth it hangs from
@@ -78,7 +90,14 @@ export const WIND_LOOK = {
   // is in the wind (`window`, and only on the room's side): it moves `move` m in a full push at
   // `reach` m along. The others hang in the room, mostly lying on their piece: what hangs off it
   // swings `swing` rad about where it leaves it (the hem the most), `most` m at most.
-  cloth: { hz: 0.7, up: 0.3, flap: 0.35, rate: 0.9, window: { move: 0.07, reach: 0.8 }, room: { swing: 0.12, most: 0.015 } },
+  cloth: {
+    hz: 0.7,
+    up: 0.3,
+    flap: 0.35,
+    rate: 0.9,
+    window: { move: 0.07, reach: 0.8 },
+    room: { swing: 0.12, most: 0.015 },
+  },
   // The room's plants (house/index.js: the floor aglaonema, the table's Schismatoglottis, the satin
   // pothos on the stand and the window ledge): as the bushes, gentler.
   room: { bend: 0.02, natural: 0.4, branch: 0.5, lag: 0.15, parts: [0.5, 0.5] },
@@ -104,11 +123,47 @@ export const f = (v) => v.toFixed(4);
 // How a material moves (the shader's windMode): wood bends; leaf cards bend and turn; grass blades;
 // hanging vines; curtains (and valances); far crown blobs bend and shiver; the nipah's fronds bend
 // and shiver; the room's fabrics; the forecourt's flags; the bridge's banners.
-export const MODE = { wood: 1, cards: 2, grass: 3, vine: 4, curtain: 5, crown: 6, palm: 7, cloth: 8, flag: 9, banner: 10 };
-export const PLANT = { tree: 'tree', treeLeaf: 'tree', crown: 'tree', shrub: 'shrub', shrubLeaf: 'shrub', palm: 'palm', palmLeaf: 'palm', room: 'room', roomLeaf: 'room' };
+export const MODE = {
+  wood: 1,
+  cards: 2,
+  grass: 3,
+  vine: 4,
+  curtain: 5,
+  crown: 6,
+  palm: 7,
+  cloth: 8,
+  flag: 9,
+  banner: 10,
+};
+export const PLANT = {
+  tree: 'tree',
+  treeLeaf: 'tree',
+  crown: 'tree',
+  shrub: 'shrub',
+  shrubLeaf: 'shrub',
+  palm: 'palm',
+  palmLeaf: 'palm',
+  room: 'room',
+  roomLeaf: 'room',
+};
 export const MODE_OF = {
-  tree: 'wood', treeLeaf: 'cards', crown: 'crown', shrub: 'wood', shrubLeaf: 'cards', palm: 'wood', palmLeaf: 'palm', vine: 'vine', vineLeaf: 'vine', grass: 'grass',
-  curtain: 'curtain', valance: 'curtain', cloth: 'cloth', room: 'wood', roomLeaf: 'cards', flag: 'flag', banner: 'banner',
+  tree: 'wood',
+  treeLeaf: 'cards',
+  crown: 'crown',
+  shrub: 'wood',
+  shrubLeaf: 'cards',
+  palm: 'wood',
+  palmLeaf: 'palm',
+  vine: 'vine',
+  vineLeaf: 'vine',
+  grass: 'grass',
+  curtain: 'curtain',
+  valance: 'curtain',
+  cloth: 'cloth',
+  room: 'wood',
+  roomLeaf: 'cards',
+  flag: 'flag',
+  banner: 'banner',
 };
 
 /**

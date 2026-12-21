@@ -34,7 +34,26 @@ import { labelShadow } from '../../shadowLabel.js';
  * (house/fabricLoader.js, which adds its own group to `scene`), `inkMask` the lattice texture that
  * masks the ink of the view behind it.
  */
-export function createHouse({ renderer, scene, camera, theme: THEME, params, debug, clay, off, seed, stage, flora, TX, gradientMap, light: LIGHT, sky, onFabricsMade, onFabricsPlaced, onFabricsFull }) {
+export function createHouse({
+  renderer,
+  scene,
+  camera,
+  theme: THEME,
+  params,
+  debug,
+  clay,
+  off,
+  seed,
+  stage,
+  flora,
+  TX,
+  gradientMap,
+  light: LIGHT,
+  sky,
+  onFabricsMade,
+  onFabricsPlaced,
+  onFabricsFull,
+}) {
   const owned = [];
   const own = (x) => (x && owned.push(x), x);
   const num = (k) => (params.has(k) ? Number(params.get(k)) || 0 : null);
@@ -79,9 +98,24 @@ export function createHouse({ renderer, scene, camera, theme: THEME, params, deb
     ['top', M.top, textures.planks],
     ['lattice', M.lattice, textures.lattice, { side: D, alphaTest: 0.5 }],
     ['carve', M.carve, textures.carve, { side: D, alphaTest: 0.5 }],
-    ['valance', M.valance, textures.valance, { side: D, emissive: G.valance, emissiveMap: textures.valance, emissiveIntensity: L.glow.valance }], // lit from behind
-    ['sheer', M.sheer, textures.sheer, { side: D, emissive: G.sheer, emissiveMap: textures.sheer, emissiveIntensity: L.glow.sheer }],
-    ['white', M.white, textures.pale, { side: D, emissive: G.white, emissiveMap: textures.pale, emissiveIntensity: L.glow.white }],
+    [
+      'valance',
+      M.valance,
+      textures.valance,
+      { side: D, emissive: G.valance, emissiveMap: textures.valance, emissiveIntensity: L.glow.valance },
+    ], // lit from behind
+    [
+      'sheer',
+      M.sheer,
+      textures.sheer,
+      { side: D, emissive: G.sheer, emissiveMap: textures.sheer, emissiveIntensity: L.glow.sheer },
+    ],
+    [
+      'white',
+      M.white,
+      textures.pale,
+      { side: D, emissive: G.white, emissiveMap: textures.pale, emissiveIntensity: L.glow.white },
+    ],
     ['decor', M.decor, textures.decor, { side: D }],
     ['plate', M.plate, null],
     // The house outside (house/exterior.js)
@@ -97,7 +131,12 @@ export function createHouse({ renderer, scene, camera, theme: THEME, params, deb
       // Plain grey, lit as it is; the lattice and carving keep their holes (their texture as a mask).
       const cut = key === 'lattice' || key === 'carve';
       if (cut) masks.push(own(maskOf(map)));
-      materials[key] = clayMaterial({ fog: false, side: extra?.side ?? THREE.FrontSide, map: cut ? masks.at(-1) : null, alphaTest: cut ? 0.5 : 0 });
+      materials[key] = clayMaterial({
+        fog: false,
+        side: extra?.side ?? THREE.FrontSide,
+        map: cut ? masks.at(-1) : null,
+        alphaTest: cut ? 0.5 : 0,
+      });
       continue;
     }
     materials[key] = new THREE.MeshToonMaterial({ color, map, vertexColors: true, gradientMap, fog: false, ...extra });
@@ -112,7 +151,13 @@ export function createHouse({ renderer, scene, camera, theme: THEME, params, deb
   // from the rod under the valance, tied back at the tie; the side window's (on the right wall)
   // loose from its rod to its sill. The valances stir at their hem.
   const Wn = PLAN.window;
-  labelWind(materials.sheer, 'curtain', { valance: [...Wn.valance], tie: Wn.tie, top: Wn.y1, sideWall: PLAN.room.x1, sideSill: PLAN.sideWindow.y0 });
+  labelWind(materials.sheer, 'curtain', {
+    valance: [...Wn.valance],
+    tie: Wn.tie,
+    top: Wn.y1,
+    sideWall: PLAN.room.x1,
+    sideSill: PLAN.sideWindow.y0,
+  });
   labelWind(materials.valance, 'valance', { valance: [...Wn.valance] });
   for (const m of Object.values(materials)) own(m);
   if (!clay) shadeWalls(materials.wall, PLAN.room.top, L.windowWallShade);
@@ -154,7 +199,7 @@ export function createHouse({ renderer, scene, camera, theme: THEME, params, deb
   group.add(room);
   const contact = buildContactShadows(textures.blob, sky.target.position.clone().sub(sky.position), textures.footBlob); // they fall the way the sky's light travels
   group.add(contact.group);
-  own(contact.mat), own(contact.core), own(contact.foot);
+  (own(contact.mat), own(contact.core), own(contact.foot));
   room.visible = contact.group.visible = !stage;
 
   // The house outside the room (house/exterior.js): its own builder, so it can be shown or
@@ -182,19 +227,33 @@ export function createHouse({ renderer, scene, camera, theme: THEME, params, deb
 
   // The fabrics (house/fabricLoader.js). The first frame waits for them (see tick), so they do
   // not pop in. Low texture detail or ?fabrics=preview keeps their 512 px previews.
-  const fabrics = own(loadFabrics({
-    renderer, scene, camera, theme: THEME, clay, flat: debug === 'flat', stage,
-    previewsOnly: (params.get('fabrics') ?? TX.fabrics) === 'preview',
-    onMade: onFabricsMade,
-    onPlaced: onFabricsPlaced,
-    onFull: onFabricsFull,
-  }));
+  const fabrics = own(
+    loadFabrics({
+      renderer,
+      scene,
+      camera,
+      theme: THEME,
+      clay,
+      flat: debug === 'flat',
+      stage,
+      previewsOnly: (params.get('fabrics') ?? TX.fabrics) === 'preview',
+      onMade: onFabricsMade,
+      onPlaced: onFabricsPlaced,
+      onFull: onFabricsFull,
+    }),
+  );
   if (off.has('contact')) contact.group.visible = false;
   if (clay) contact.group.visible = false; // painted shadows: the clay render shows only the sun's
 
   let vineBlockout = null;
   if (flora === 'stylised') {
-    vineBlockout = own(buildFloraStylised([...windowHangingProposal(PLAN, { skipMiddle: true }), ...roomPlantsProposal(PLAN)], { potColour: THEME.materials.pot, shadow: { lights: ['sun'] }, palette: true })); // their shadows in the sun patches
+    vineBlockout = own(
+      buildFloraStylised([...windowHangingProposal(PLAN, { skipMiddle: true }), ...roomPlantsProposal(PLAN)], {
+        potColour: THEME.materials.pot,
+        shadow: { lights: ['sun'] },
+        palette: true,
+      }),
+    ); // their shadows in the sun patches
     vineBlockout.group.visible = !stage;
     group.add(vineBlockout.group);
     stats.plants = vineBlockout.stats;
@@ -224,7 +283,9 @@ export function createHouse({ renderer, scene, camera, theme: THEME, params, deb
     /** The grass round the house (outside only): the scene's mix adjusts it (scene/style/mix.js). */
     outsideGround: clay ? null : shared(materials.ground),
     /** The house's outside paint (house/exterior.js; nothing in the room uses it): the blend's bounce (scene/style/blend.js). */
-    outsideMaterials: clay ? [] : [...new Set(['clad', 'zinc', 'trim', 'post', 'concrete', 'ground', 'earth'].map((k) => shared(materials[k])))],
+    outsideMaterials: clay
+      ? []
+      : [...new Set(['clad', 'zinc', 'trim', 'post', 'concrete', 'ground', 'earth'].map((k) => shared(materials[k])))],
     /** The house's ground outside (the lawn, the bank's earth, the concrete): it takes the blend's shadows. */
     outsideShadowed: clay ? [] : [...new Set([materials.ground, materials.earth, materials.concrete].map(shared))],
     /** The garden's shadow casters (garden.js), for the blend (scene/style/blend.js). */

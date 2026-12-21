@@ -80,9 +80,18 @@ export function createWindClock({ river, setRiver, on, control, curtains }) {
   };
   // The slider: its strength (`target`), the strength the wind has reached (`now`), the river's own
   // strength to go back to with the sine, and the window (the push reaches it at once).
-  const slide = { target: control.strength, now: control.strength, last: null, kept: null, river: true, riverAt: river.uWindStrength.value };
+  const slide = {
+    target: control.strength,
+    now: control.strength,
+    last: null,
+    kept: null,
+    river: true,
+    riverAt: river.uWindStrength.value,
+  };
   curtains?.updateWorldMatrix(true, false);
-  const atWindow = curtains ? new THREE.Box3().setFromObject(curtains).getCenter(new THREE.Vector3()) : new THREE.Vector3();
+  const atWindow = curtains
+    ? new THREE.Box3().setFromObject(curtains).getCenter(new THREE.Vector3())
+    : new THREE.Vector3();
   const setControl = ({ sine, strength, lean, pickup: p, curtains: c }) => {
     if (typeof lean === 'number') shared.windLean.value = lean;
     if (typeof c === 'number') shared.windCurtains.value = Math.max(0, c);
@@ -114,7 +123,8 @@ export function createWindClock({ river, setRiver, on, control, curtains }) {
       const dt = slide.last == null ? 0 : THREE.MathUtils.clamp(t - slide.last, 0, 0.1);
       slide.last = t;
       const before = slide.now;
-      slide.now += (slide.target - slide.now) * (1 - Math.exp(-dt / (slide.target > slide.now ? pickup.follow : S.fall)));
+      slide.now +=
+        (slide.target - slide.now) * (1 - Math.exp(-dt / (slide.target > slide.now ? pickup.follow : S.fall)));
       if (slide.river || Math.abs(slide.now - before) > 1e-5) setRiver?.(slide.now);
       slide.river = false;
       // The springs follow the strength, in steps of at most 1/240 s.

@@ -32,7 +32,12 @@ function setUniforms(uniforms, values) {
  * Builds the pass chain. `quality` is the live settings object (quality.js; setQuality changes it
  * in place); `inkMask` is the lattice texture that masks the ink of the view behind it.
  */
-export function createPost(renderer, scene, camera, { theme, outsideGrade = null, quality: Q, params, off, debug, clay, stage, seed, inkMask, sun = null, sky = null }) {
+export function createPost(
+  renderer,
+  scene,
+  camera,
+  { theme, outsideGrade = null, quality: Q, params, off, debug, clay, stage, seed, inkMask, sun = null, sky = null },
+) {
   const num = (k) => (params.has(k) ? Number(params.get(k)) || 0 : null);
 
   const { color: ink, lineWidth, ...inkLook } = theme.ink;
@@ -40,7 +45,15 @@ export function createPost(renderer, scene, camera, { theme, outsideGrade = null
   const cardAtlas = createAtlas();
   const solid = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); // SOFT_INK_LAYER: masks everywhere it is drawn
   solid.needsUpdate = true;
-  const outline = createOutline(renderer, scene, camera, { ink, lineWidth, mask: [{ layer: INK_MASK_LAYER, map: inkMask }, { layer: CARD_MASK_LAYER, map: cardAtlas, cells: CELLS }, { layer: SOFT_INK_LAYER, map: solid }] });
+  const outline = createOutline(renderer, scene, camera, {
+    ink,
+    lineWidth,
+    mask: [
+      { layer: INK_MASK_LAYER, map: inkMask },
+      { layer: CARD_MASK_LAYER, map: cardAtlas, cells: CELLS },
+      { layer: SOFT_INK_LAYER, map: solid },
+    ],
+  });
   setUniforms(outline.material.uniforms, inkLook);
   // The theme's ink, which the outlines setting (quality.js OUTLINES) scales.
   const inkBase = Object.fromEntries(Object.keys(OUTLINES.full).map((k) => [k, outline.material.uniforms[k].value]));
@@ -50,7 +63,10 @@ export function createPost(renderer, scene, camera, { theme, outsideGrade = null
   // after it is drawn, added in after the watercolour's pigment. Not with the Sun rays setting off
   // (quality.js sunRays), in the clay theme, the stage or with ?off=rays.
   // With LIVE_DEBUG (quality.js) they are made even when off, so the setting switches them live.
-  const sunRays = sun && (LIVE_DEBUG || Q.sunRays !== 'off') && !clay && !stage && !off.has('rays') ? createSunRays(composer, camera, sun) : null;
+  const sunRays =
+    sun && (LIVE_DEBUG || Q.sunRays !== 'off') && !clay && !stage && !off.has('rays')
+      ? createSunRays(composer, camera, sun)
+      : null;
   let raysAmount = 1; // the Look panel's Sun rays slider (effects/index.js)
   const showRays = () => sunRays?.setAmount(Q.sunRays === 'off' ? 0 : raysAmount);
   const rays = sunRays && { ...sunRays, setAmount: (a) => ((raysAmount = a), showRays()) };
@@ -58,7 +74,10 @@ export function createPost(renderer, scene, camera, { theme, outsideGrade = null
   // Takram's clouds and their rays (takramClouds.js), over the painted sky (`sky`, the dome). Not in
   // the clay theme, the stage, without the painted sky or with ?off=clouds. ?takramview=rays shows
   // the rays alone, ?takramview the clouds' shadow length.
-  const takram = sun && sky?.material?.map && !clay && !stage && !off.has('clouds') ? createTakramClouds(renderer, composer, camera, sun, params.get('takramview'), Q.clouds, sky) : null;
+  const takram =
+    sun && sky?.material?.map && !clay && !stage && !off.has('clouds')
+      ? createTakramClouds(renderer, composer, camera, sun, params.get('takramview'), Q.clouds, sky)
+      : null;
   if (takram) composer.addPass(takram.pass);
   // Read the original scene depth before AO swaps the composer's colour buffers.
   // Rays and clouds already provide depth textures on most presets.
@@ -79,8 +98,17 @@ export function createPost(renderer, scene, camera, { theme, outsideGrade = null
   // ?aores=k: the AO buffer at k times the drawing buffer; ?aosamples=n (debug,
   // research/INTERIOR-NOTES.md, passes p1 and p2).
   const aoRes = num('aores');
-  const aoScale = (moving = false) => aoRes ?? (moving ? (AO.moving[Q.ao] ?? AO.scale[Q.ao]) : AO.scale[Q.ao]) * Math.min(1, 1 / renderer.getPixelRatio());
-  const ao = off.has('ao') || stage ? null : createAO(scene, camera, theme.light.ao, { view: debug === 'ao', bufferScale: aoScale, samples: num('aosamples') });
+  const aoScale = (moving = false) =>
+    aoRes ??
+    (moving ? (AO.moving[Q.ao] ?? AO.scale[Q.ao]) : AO.scale[Q.ao]) * Math.min(1, 1 / renderer.getPixelRatio());
+  const ao =
+    off.has('ao') || stage
+      ? null
+      : createAO(scene, camera, theme.light.ao, {
+          view: debug === 'ao',
+          bufferScale: aoScale,
+          samples: num('aosamples'),
+        });
   if (ao) composer.addPass(ao);
   // Watercolour (watercolour.js): pigment in linear light, then the finish pass.
   const pigment = new ShaderPass(PIGMENT_SHADER);
@@ -110,10 +138,17 @@ export function createPost(renderer, scene, camera, { theme, outsideGrade = null
   // theme, the stage or ?off=bloom.
   // With LIVE_DEBUG (quality.js) both glows are made and the Glow setting picks one, live.
   const glowOf = (steps) => createBloom({ step: steps === 'quarters' ? 4 : 2 });
-  const blooms = clay || stage || off.has('bloom') ? null : LIVE_DEBUG ? { halves: glowOf('halves'), quarters: glowOf('quarters') } : { [Q.glowSteps]: glowOf(Q.glowSteps) };
+  const blooms =
+    clay || stage || off.has('bloom')
+      ? null
+      : LIVE_DEBUG
+        ? { halves: glowOf('halves'), quarters: glowOf('quarters') }
+        : { [Q.glowSteps]: glowOf(Q.glowSteps) };
   for (const b of Object.values(blooms ?? {})) composer.addPass(b.pass);
   let glowAmount = 1; // the Look panel's Glow slider (effects/index.js)
-  const showGlow = () => { for (const [k, b] of Object.entries(blooms ?? {})) b.setAmount(k === Q.glowSteps ? glowAmount : 0); };
+  const showGlow = () => {
+    for (const [k, b] of Object.entries(blooms ?? {})) b.setAmount(k === Q.glowSteps ? glowAmount : 0);
+  };
   const bloom = blooms && {
     get pass() {
       return blooms[Q.glowSteps] ? blooms[Q.glowSteps].pass : Object.values(blooms)[0].pass;
@@ -127,7 +162,10 @@ export function createPost(renderer, scene, camera, { theme, outsideGrade = null
   const gradeOn = params.get('grade') === 'on' && !off.has('grade');
   finish.uniforms.view.value = debug === 'fabric-mask' ? 2 : !gradeOn || paintView || clay ? 1 : 0; // 1: tone map and encode only, no grade; 2: the fabric mask
   // The fabrics keep most of their photo (theme.fabric; their material marks them with alpha 0).
-  outline.material.uniforms.fabricKeep.value = pigment.uniforms.fabricKeep.value = finish.uniforms.fabricKeep.value = theme.fabric.keep;
+  outline.material.uniforms.fabricKeep.value =
+    pigment.uniforms.fabricKeep.value =
+    finish.uniforms.fabricKeep.value =
+      theme.fabric.keep;
   outline.material.uniforms.fabricInk.value = theme.fabric.ink;
   composer.addPass(finish);
   // ?set=pass.uniform:value,... (debug): overrides a post uniform, e.g. set=pigment.bleed:0 or set=ink.wobble:0.
@@ -170,7 +208,13 @@ export function createPost(renderer, scene, camera, { theme, outsideGrade = null
   applyQuality();
 
   return {
-    composer, outline, ao, inkPass, rays, bloom, takram,
+    composer,
+    outline,
+    ao,
+    inkPass,
+    rays,
+    bloom,
+    takram,
     /** Whether the Sun rays setting is on (the dust in the beams goes with them: effects/index.js). */
     raysOn: () => Q.sunRays !== 'off',
     applyQuality,
@@ -207,7 +251,26 @@ export function createPost(renderer, scene, camera, { theme, outsideGrade = null
       composer.render(dt);
     },
     /** A pass's name for the ?perf timings. */
-    passName: (pass) => (pass === pigment ? 'pigment' : pass === finish ? 'finish' : pass === smaa ? 'aa' : pass === ao ? 'ao' : pass === rays?.march ? 'rays' : pass === rays?.add ? 'rays-add' : pass === bloom?.pass ? 'glow' : pass === takram?.pass ? 'takram' : pass instanceof RenderPass ? 'scene' : 'ink'),
+    passName: (pass) =>
+      pass === pigment
+        ? 'pigment'
+        : pass === finish
+          ? 'finish'
+          : pass === smaa
+            ? 'aa'
+            : pass === ao
+              ? 'ao'
+              : pass === rays?.march
+                ? 'rays'
+                : pass === rays?.add
+                  ? 'rays-add'
+                  : pass === bloom?.pass
+                    ? 'glow'
+                    : pass === takram?.pass
+                      ? 'takram'
+                      : pass instanceof RenderPass
+                        ? 'scene'
+                        : 'ink',
     dispose() {
       ao?.dispose(); // GTAOPass's own targets and materials
       rays?.dispose();

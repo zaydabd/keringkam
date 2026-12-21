@@ -191,7 +191,9 @@ const ADD = {
  * picture), setAmount(a) (the Look slider, 0..1; 0 skips both), update(t) and dispose().
  */
 export function createSunRays(composer, camera, sun) {
-  const depths = [composer.renderTarget1, composer.renderTarget2].map((rt) => (rt.depthTexture = new THREE.DepthTexture(1, 1)));
+  const depths = [composer.renderTarget1, composer.renderTarget2].map(
+    (rt) => (rt.depthTexture = new THREE.DepthTexture(1, 1)),
+  );
   const shadow = sunShadowUniforms(sun);
   const R = PLAN.room;
   const toSun = sun.userData.toSun ?? sun.position.clone().sub(sun.target.position).normalize(); // follows the sun (timeOfDay.js)
@@ -252,7 +254,12 @@ export function createSunRays(composer, camera, sun) {
         white: { value: new THREE.Color() },
         whiteFrom: { value: new THREE.Vector2(...S.whiteFrom) },
       };
-      this.material = new THREE.ShaderMaterial({ ...ADD, uniforms: this.uniforms, depthTest: false, depthWrite: false });
+      this.material = new THREE.ShaderMaterial({
+        ...ADD,
+        uniforms: this.uniforms,
+        depthTest: false,
+        depthWrite: false,
+      });
       this.quad = new FullScreenQuad(this.material);
     }
     render(renderer, writeBuffer, readBuffer) {

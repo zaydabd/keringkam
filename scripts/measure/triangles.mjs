@@ -9,21 +9,49 @@ import { chromium } from 'playwright-core';
 import fs from 'node:fs';
 
 const argv = process.argv.slice(2);
-const args = Object.fromEntries(argv.filter((a) => a.startsWith('--')).map((a) => { const i = a.indexOf('='); return [a.slice(2, i), a.slice(i + 1)]; }));
+const args = Object.fromEntries(
+  argv
+    .filter((a) => a.startsWith('--'))
+    .map((a) => {
+      const i = a.indexOf('=');
+      return [a.slice(2, i), a.slice(i + 1)];
+    }),
+);
 const out = argv.find((a) => !a.startsWith('--')) ?? 'measure.json';
 const base = args.url ?? 'http://localhost:5174';
 const browser = await chromium.launch({
-  channel: 'chrome', headless: true,
-  args: ['--disable-background-timer-throttling', '--disable-backgrounding-occluded-windows', '--disable-renderer-backgrounding', '--enable-gpu', '--ignore-gpu-blocklist', '--use-angle=d3d11'],
+  channel: 'chrome',
+  headless: true,
+  args: [
+    '--disable-background-timer-throttling',
+    '--disable-backgrounding-occluded-windows',
+    '--disable-renderer-backgrounding',
+    '--enable-gpu',
+    '--ignore-gpu-blocklist',
+    '--use-angle=d3d11',
+  ],
 });
 const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
 page.on('pageerror', (e) => console.log('pageerror', e.message));
 // --set=key=value,...: Graphics settings saved before the page loads (the rest High), in place of ?quality=high.
-const set = args.set ? Object.fromEntries(args.set.split(',').map((kv) => kv.split('=')).map(([k, v]) => [k, isNaN(v) ? v : Number(v)])) : null;
+const set = args.set
+  ? Object.fromEntries(
+      args.set
+        .split(',')
+        .map((kv) => kv.split('='))
+        .map(([k, v]) => [k, isNaN(v) ? v : Number(v)]),
+    )
+  : null;
 if (set) await page.addInitScript((s) => localStorage.setItem('keringkam.graphics', JSON.stringify(s)), set);
 const t0 = Date.now();
-await page.goto(`${base}/?debug=1${set || /quality=/.test(args.q ?? '') ? '' : '&quality=high'}${args.q ? `&${args.q}` : ''}`, { waitUntil: 'domcontentloaded' });
-await page.waitForFunction(() => window.__interior && !document.querySelector('.veil'), null, { timeout: 600000, polling: 500 });
+await page.goto(
+  `${base}/?debug=1${set || /quality=/.test(args.q ?? '') ? '' : '&quality=high'}${args.q ? `&${args.q}` : ''}`,
+  { waitUntil: 'domcontentloaded' },
+);
+await page.waitForFunction(() => window.__interior && !document.querySelector('.veil'), null, {
+  timeout: 600000,
+  polling: 500,
+});
 await page.evaluate(() => window.__interior.setShot('window', true));
 await page.waitForTimeout(3000);
 const result = await page.evaluate(() => {
@@ -31,17 +59,26 @@ const result = await page.evaluate(() => {
   I.stop();
   const { renderer, camera, composer, landscape } = I;
   let phase = 'other';
-  const passes = {}, meshes = {};
+  const passes = {},
+    meshes = {};
   const orig = renderer.renderBufferDirect.bind(renderer);
   renderer.renderBufferDirect = (cam, scene, geometry, material, object, group) => {
-    const index = geometry.index, pos = geometry.attributes.position;
-    let start = 0, count = index ? index.count : pos ? pos.count : 0;
+    const index = geometry.index,
+      pos = geometry.attributes.position;
+    let start = 0,
+      count = index ? index.count : pos ? pos.count : 0;
     const dr = geometry.drawRange;
-    start = Math.max(start, dr.start); count = Math.min(count, dr.start + dr.count) - start;
-    if (group) { const gs = Math.max(start, group.start), ge = Math.min(start + count, group.start + group.count); start = gs; count = ge - gs; }
+    start = Math.max(start, dr.start);
+    count = Math.min(count, dr.start + dr.count) - start;
+    if (group) {
+      const gs = Math.max(start, group.start),
+        ge = Math.min(start + count, group.start + group.count);
+      count = ge - gs;
+    }
     let tris = Math.max(0, count) / 3;
     if (object.isInstancedMesh) tris *= object.count;
-    else if (geometry.isInstancedBufferGeometry) tris *= Math.min(geometry.instanceCount, geometry._maxInstanceCount ?? Infinity);
+    else if (geometry.isInstancedBufferGeometry)
+      tris *= Math.min(geometry.instanceCount, geometry._maxInstanceCount ?? Infinity);
     const p = cam === camera ? phase : `${phase} (other camera)`;
     passes[p] = (passes[p] ?? 0) + tris;
     if (p === 'scene' || p === 'ink' || p.startsWith('mirror')) {
@@ -51,11 +88,26 @@ const result = await page.evaluate(() => {
     return orig(cam, scene, geometry, material, object, group);
   };
   const mirror = landscape.renderMirror.bind(landscape);
-  landscape.renderMirror = (...a) => { phase = 'mirror'; const r = mirror(...a); phase = 'other'; return r; };
+  landscape.renderMirror = (...a) => {
+    phase = 'mirror';
+    const r = mirror(...a);
+    phase = 'other';
+    return r;
+  };
   for (const pass of composer.passes) {
-    const name = pass.constructor.name === 'RenderPass' ? 'scene' : /ink|outline/i.test(pass.constructor.name) ? 'ink' : pass.constructor.name;
+    const name =
+      pass.constructor.name === 'RenderPass'
+        ? 'scene'
+        : /ink|outline/i.test(pass.constructor.name)
+          ? 'ink'
+          : pass.constructor.name;
     const r = pass.render.bind(pass);
-    pass.render = (...a) => { phase = name; const x = r(...a); phase = 'other'; return x; };
+    pass.render = (...a) => {
+      phase = name;
+      const x = r(...a);
+      phase = 'other';
+      return x;
+    };
   }
   I.draw();
   renderer.renderBufferDirect = orig;
@@ -75,8 +127,19 @@ for (const [k, tris] of Object.entries(result.meshes)) {
   const key = `${pass}: ${kind}`;
   kinds[key] = (kinds[key] ?? 0) + tris;
 }
-const round = (o) => Object.fromEntries(Object.entries(o).sort((a, b) => b[1] - a[1]).map(([k, v]) => [k, Math.round(v)]));
-const report = { passes: round(result.passes), kinds: round(kinds), meshes: round(result.meshes), info: result.info, s: (Date.now() - t0) / 1000 };
+const round = (o) =>
+  Object.fromEntries(
+    Object.entries(o)
+      .sort((a, b) => b[1] - a[1])
+      .map(([k, v]) => [k, Math.round(v)]),
+  );
+const report = {
+  passes: round(result.passes),
+  kinds: round(kinds),
+  meshes: round(result.meshes),
+  info: result.info,
+  s: (Date.now() - t0) / 1000,
+};
 fs.writeFileSync(out, JSON.stringify(report, null, 1));
 console.log(JSON.stringify({ passes: report.passes, kinds: report.kinds }, null, 1));
 if (args.shot) await page.screenshot({ path: args.shot });

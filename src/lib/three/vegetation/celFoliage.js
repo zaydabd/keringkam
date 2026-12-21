@@ -49,10 +49,11 @@ export function toneUniforms(tones) {
 export function createCelLeafMaterial({ tones, paintRef, proxyWeight = 0.6 }) {
   // Vertex colours are linear in the shader; the reference must be too.
   const ref = new THREE.Color(paintRef);
-  return labelWind(new THREE.ShaderMaterial({
-    uniforms: { ...toneUniforms(tones), proxyWeight: { value: proxyWeight }, paintRef: { value: ref } },
-    vertexColors: true,
-    vertexShader: /* glsl */ `
+  return labelWind(
+    new THREE.ShaderMaterial({
+      uniforms: { ...toneUniforms(tones), proxyWeight: { value: proxyWeight }, paintRef: { value: ref } },
+      vertexColors: true,
+      vertexShader: /* glsl */ `
       attribute vec3 proxyNormal;
       attribute float instanceAo;
       uniform float proxyWeight;
@@ -69,7 +70,7 @@ export function createCelLeafMaterial({ tones, paintRef, proxyWeight = 0.6 }) {
         vAo = instanceAo;
         gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.0);
       }`,
-    fragmentShader: /* glsl */ `
+      fragmentShader: /* glsl */ `
       uniform vec3 sunDir;
       ${CEL_RAMP_GLSL}
       varying vec3 vNormal;
@@ -84,8 +85,10 @@ export function createCelLeafMaterial({ tones, paintRef, proxyWeight = 0.6 }) {
         gl_FragColor = vec4(celRamp(shade) * vPaint, 1.0);
         #include <colorspace_fragment>
       }`,
-    side: THREE.DoubleSide,
-  }), 'vineLeaf');
+      side: THREE.DoubleSide,
+    }),
+    'vineLeaf',
+  );
 }
 
 /**
@@ -129,15 +132,21 @@ export function setLeafJoints(geometry, leaves) {
  */
 export function createCelGrassMaterial({ tones, paintRef, proxyWeight = 0.7, paintMix = 0.5, shadeScale = 1 }) {
   const ref = new THREE.Color(paintRef);
-  return labelWind(new THREE.ShaderMaterial({
-    uniforms: THREE.UniformsUtils.merge([
-      THREE.UniformsLib.fog,
-      toneUniforms(tones),
-      { proxyWeight: { value: proxyWeight }, paintRef: { value: ref }, paintMix: { value: paintMix }, shadeScale: { value: shadeScale } },
-    ]),
-    vertexColors: true,
-    fog: true,
-    vertexShader: /* glsl */ `
+  return labelWind(
+    new THREE.ShaderMaterial({
+      uniforms: THREE.UniformsUtils.merge([
+        THREE.UniformsLib.fog,
+        toneUniforms(tones),
+        {
+          proxyWeight: { value: proxyWeight },
+          paintRef: { value: ref },
+          paintMix: { value: paintMix },
+          shadeScale: { value: shadeScale },
+        },
+      ]),
+      vertexColors: true,
+      fog: true,
+      vertexShader: /* glsl */ `
       #include <fog_pars_vertex>
       attribute vec3 proxyNormal;
       uniform float proxyWeight;
@@ -157,7 +166,7 @@ export function createCelGrassMaterial({ tones, paintRef, proxyWeight = 0.7, pai
         gl_Position = projectionMatrix * mvPosition;
         #include <fog_vertex>
       }`,
-    fragmentShader: /* glsl */ `
+      fragmentShader: /* glsl */ `
       #include <fog_pars_fragment>
       uniform vec3 sunDir;
       ${CEL_RAMP_GLSL}
@@ -171,6 +180,8 @@ export function createCelGrassMaterial({ tones, paintRef, proxyWeight = 0.7, pai
         #include <colorspace_fragment>
         #include <fog_fragment>
       }`,
-    side: THREE.DoubleSide,
-  }), 'grass');
+      side: THREE.DoubleSide,
+    }),
+    'grass',
+  );
 }

@@ -47,7 +47,11 @@ function stillCache(light, layer) {
   target.depthTexture = new THREE.DepthTexture(map.width, map.height, map.depthTexture.type);
   target.depthTexture.format = map.depthTexture.format;
   target.depthTexture.minFilter = target.depthTexture.magFilter = THREE.NearestFilter;
-  const material = new THREE.ShaderMaterial({ uniforms: { still: { value: target.depthTexture } }, vertexShader: STILL_VERTEX, fragmentShader: STILL_FRAGMENT, colorWrite: false,
+  const material = new THREE.ShaderMaterial({
+    uniforms: { still: { value: target.depthTexture } },
+    vertexShader: STILL_VERTEX,
+    fragmentShader: STILL_FRAGMENT,
+    colorWrite: false,
     // a program of its own per light: two lights' quads sharing one kept the first's texture in the
     // shadow pass (measured: the sun's and the sky's together lost the room's shadows)
     defines: { STILL_LAYER: layer },
@@ -55,7 +59,9 @@ function stillCache(light, layer) {
     // material's side from the mesh's (its shadowSide, else the side flipped). Left to flip, it went
     // Front, Back, Front... a frame each, and on the Back frames the quad was culled: the room's
     // still shadows were lost every other frame (the user, 2026-12-16: "the light is flickering").
-    side: THREE.DoubleSide, shadowSide: THREE.DoubleSide });
+    side: THREE.DoubleSide,
+    shadowSide: THREE.DoubleSide,
+  });
   const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), material);
   quad.name = `${light.name || light.type} still shadows`;
   quad.customDepthMaterial = material;
@@ -66,7 +72,8 @@ function stillCache(light, layer) {
   return {
     target,
     quad,
-    fits: () => light.shadow.map && light.shadow.map.width === target.width && light.shadow.map.height === target.height,
+    fits: () =>
+      light.shadow.map && light.shadow.map.width === target.width && light.shadow.map.height === target.height,
     dispose() {
       quad.removeFromParent();
       quad.geometry.dispose();
@@ -102,7 +109,10 @@ function addCutout(shader, texture) {
     .replace('#include <uv_vertex>', `#include <uv_vertex>\n  vShadowUv = uv;`);
   shader.fragmentShader = shader.fragmentShader
     .replace('#include <common>', `#include <common>\n${CUTOUT_GLSL}`)
-    .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>\n  if ( texture2D( shadowCut, vShadowUv ).a < 0.5 ) discard;`);
+    .replace(
+      '#include <clipping_planes_fragment>',
+      `#include <clipping_planes_fragment>\n  if ( texture2D( shadowCut, vShadowUv ).a < 0.5 ) discard;`,
+    );
 }
 
 /**
@@ -180,9 +190,11 @@ export function createShadows(renderer, lights) {
   }
   // The meshes that cast for a light now (the plants are joined after add: vegetation/joinMeshes.js), moving or still.
   const castersOf = (scene, name) => {
-    const still = [], moved = [];
+    const still = [],
+      moved = [];
     scene.traverse((o) => {
-      if (!o.isMesh || !o.castShadow || !o.visible || !o.layers.isEnabled(LAYER[name]) || o === caches[name]?.quad) return;
+      if (!o.isMesh || !o.castShadow || !o.visible || !o.layers.isEnabled(LAYER[name]) || o === caches[name]?.quad)
+        return;
       (!Array.isArray(o.material) && moves(o.material) ? moved : still).push(o);
     });
     return { still, moved };
@@ -224,7 +236,11 @@ export function createShadows(renderer, lights) {
     // and the light's own view of them (its shadow camera, set as three sets it).
     light.shadow.updateMatrices(light, camera);
     let key = still.length;
-    for (const v of [...light.shadow.camera.matrixWorldInverse.elements, ...light.shadow.camera.projectionMatrix.elements]) key = (Math.imul(key, 31) + Math.round(v * 1e4)) | 0;
+    for (const v of [
+      ...light.shadow.camera.matrixWorldInverse.elements,
+      ...light.shadow.camera.projectionMatrix.elements,
+    ])
+      key = (Math.imul(key, 31) + Math.round(v * 1e4)) | 0;
     for (const o of still) {
       const e = o.matrixWorld.elements;
       key = (Math.imul(key, 31) + o.id) | 0;

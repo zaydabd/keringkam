@@ -38,7 +38,18 @@ import * as THREE from 'three';
 import { mulberry32, range } from '../../../utils/rng.js';
 import { addTube, createMeshWriter } from '../tube.js';
 import { UP } from '../grow.js';
-import { fbm, hash2, sstep, mix3, hex, paintTextures, arcShares, toRegion, leafMatrix, addPotAndSoil } from './pottedKit.js';
+import {
+  fbm,
+  hash2,
+  sstep,
+  mix3,
+  hex,
+  paintTextures,
+  arcShares,
+  toRegion,
+  leafMatrix,
+  addPotAndSoil,
+} from './pottedKit.js';
 import { CEL_RAMP_GLSL, toneUniforms } from '../celFoliage.js';
 
 import { labelWind } from '../../windLabel.js';
@@ -48,9 +59,20 @@ const VARIANTS = 4; // mottling patterns in the leaf texture
 
 // Nursery pot profile (radius, height): base, foot, tapered wall, rolled rim, inside to soil.
 const POT_PROFILE = [
-  [0.0, 0.006], [0.054, 0.006], [0.058, 0.0], [0.064, 0.0], [0.066, 0.005], [0.074, 0.116],
-  [0.0755, 0.121], [0.079, 0.123], [0.0815, 0.127], [0.0815, 0.135], [0.0795, 0.138],
-  [0.0745, 0.138], [0.073, 0.131], [0.0715, 0.12],
+  [0.0, 0.006],
+  [0.054, 0.006],
+  [0.058, 0.0],
+  [0.064, 0.0],
+  [0.066, 0.005],
+  [0.074, 0.116],
+  [0.0755, 0.121],
+  [0.079, 0.123],
+  [0.0815, 0.127],
+  [0.0815, 0.135],
+  [0.0795, 0.138],
+  [0.0745, 0.138],
+  [0.073, 0.131],
+  [0.0715, 0.12],
 ];
 const SOIL_Y = 0.12;
 const SOIL_R = 0.0715;
@@ -88,7 +110,8 @@ function leafPaint(u, v) {
   const wob = fbm(s * 3 + seed, t * 5, seed) - 0.5;
   let silver = sstep(0.085, 0.1, Math.min(f, 1 - f) + wob * 0.08);
   silver *= sstep(0.36, 0.38, fbm(s * 2 + 7 + seed, t * 3.2, seed + 1)); // one or two green patches
-  silver *= (1 - sstep(0.7, 0.72, as + wob * 0.05)) * (1 - mid) * sstep(0.1, 0.12, t) * (1 - sstep(0.86, 0.88, t + wob * 0.05));
+  silver *=
+    (1 - sstep(0.7, 0.72, as + wob * 0.05)) * (1 - mid) * sstep(0.1, 0.12, t) * (1 - sstep(0.86, 0.88, t + wob * 0.05));
   let col = mix3(GREEN, GREEN_DARK, sstep(0.82, 0.84, as));
   col = mix3(col, mix3(SILVER, SILVER_LIGHT, sstep(0.45, 0.47, t + wob * 0.2)), silver);
   col = mix3(col, MIDRIB, mid);
@@ -104,7 +127,15 @@ const PLASTIC = hex('#45474b'); // neutral charcoal (was slate blue)
 const SOIL = hex('#5a4231');
 
 const potArc = arcShares(POT_PROFILE);
-const POT = { profile: POT_PROFILE, arc: potArc, soilY: SOIL_Y, soilR: SOIL_R, dome: 0.006, potRegion: ATLAS.pot, soilRegion: ATLAS.soil }; // dome: m the soil rises in the middle (guess)
+const POT = {
+  profile: POT_PROFILE,
+  arc: potArc,
+  soilY: SOIL_Y,
+  soilR: SOIL_R,
+  dome: 0.006,
+  potRegion: ATLAS.pot,
+  soilRegion: ATLAS.soil,
+}; // dome: m the soil rises in the middle (guess)
 const WALL = [potArc[4], potArc[5]];
 const INSIDE = potArc[11];
 
@@ -129,7 +160,11 @@ function atlasPaint(u, v) {
     const r = Math.hypot(x * 16 - cx - 0.5, y * 16 - cy - 0.5);
     const dot = hash2(cx, cy, 9) > 0.78 ? 1 - sstep(0.22, 0.32, r) : 0;
     const clump = fbm(x * 5, y * 5, 8);
-    return mix3(SOIL.map((c) => c * (0.75 + 0.4 * clump)), hex('#ece8dd'), dot);
+    return mix3(
+      SOIL.map((c) => c * (0.75 + 0.4 * clump)),
+      hex('#ece8dd'),
+      dot,
+    );
   }
   if (u < 0.875) {
     // Petiole: paler at the base, mid green towards the blade.
@@ -145,24 +180,35 @@ function atlasPaint(u, v) {
  * crown volume, the shared 3-tone ramp (celFoliage.js) used as a light multiplier with a cool
  * shadow tone, AO deep in the crown, a crisp rim light and a small highlight band.
  */
-function createCelMaterial({ map, tones, crown = null, crownPull = 0, rim = 0.25, spec = [0.93, 0.96, 0.15], backLift = 1.1, outlineWidth = 0, outlineColor = '#000000' }) {
+function createCelMaterial({
+  map,
+  tones,
+  crown = null,
+  crownPull = 0,
+  rim = 0.25,
+  spec = [0.93, 0.96, 0.15],
+  backLift = 1.1,
+  outlineWidth = 0,
+  outlineColor = '#000000',
+}) {
   const centre = crown ? crown.getCenter(new THREE.Vector3()) : new THREE.Vector3();
   const half = crown ? crown.getSize(new THREE.Vector3()).multiplyScalar(0.5) : new THREE.Vector3(1, 1, 1);
-  return labelWind(new THREE.ShaderMaterial({
-    uniforms: {
-      ...toneUniforms(tones),
-      map: { value: map },
-      crownCentre: { value: centre },
-      crownHalf: { value: half },
-      crownPull: { value: crownPull },
-      rimStrength: { value: rim },
-      spec: { value: new THREE.Vector3(...spec) },
-      backLift: { value: backLift },
-      outlineWidth: { value: outlineWidth },
-      outlineColor: { value: new THREE.Color(outlineColor) },
-    },
-    vertexColors: true,
-    vertexShader: /* glsl */ `
+  return labelWind(
+    new THREE.ShaderMaterial({
+      uniforms: {
+        ...toneUniforms(tones),
+        map: { value: map },
+        crownCentre: { value: centre },
+        crownHalf: { value: half },
+        crownPull: { value: crownPull },
+        rimStrength: { value: rim },
+        spec: { value: new THREE.Vector3(...spec) },
+        backLift: { value: backLift },
+        outlineWidth: { value: outlineWidth },
+        outlineColor: { value: new THREE.Color(outlineColor) },
+      },
+      vertexColors: true,
+      vertexShader: /* glsl */ `
       attribute float outline;
       uniform vec3 crownCentre;
       uniform vec3 crownHalf;
@@ -188,7 +234,7 @@ function createCelMaterial({ map, tones, crown = null, crownPull = 0, rim = 0.25
         vColor = color;
         gl_Position = projectionMatrix * mv;
       }`,
-    fragmentShader: /* glsl */ `
+      fragmentShader: /* glsl */ `
       uniform sampler2D map;
       uniform vec3 sunDir;
       uniform float crownPull;
@@ -232,8 +278,10 @@ function createCelMaterial({ map, tones, crown = null, crownPull = 0, rim = 0.25
         gl_FragColor = vec4(col, 1.0);
         #include <colorspace_fragment>
       }`,
-    side: THREE.DoubleSide,
-  }), 'shrub');
+      side: THREE.DoubleSide,
+    }),
+    'shrub',
+  );
 }
 
 // ---------------------------------------------------------------- layout
@@ -261,14 +309,23 @@ function layout(seed) {
     const plen = range(rand, 0.06, 0.1) * THREE.MathUtils.lerp(0.7, 1, age);
     const root = crown.clone().addScaledVector(out, 0.004);
     // Petiole arches: leaves the soil steeper, then bends out.
-    const d0 = out.clone().multiplyScalar(Math.cos(elev + 0.25)).addScaledVector(UP, Math.sin(elev + 0.25));
-    const d1 = out.clone().multiplyScalar(Math.cos(elev - 0.35)).addScaledVector(UP, Math.sin(elev - 0.35));
+    const d0 = out
+      .clone()
+      .multiplyScalar(Math.cos(elev + 0.25))
+      .addScaledVector(UP, Math.sin(elev + 0.25));
+    const d1 = out
+      .clone()
+      .multiplyScalar(Math.cos(elev - 0.35))
+      .addScaledVector(UP, Math.sin(elev - 0.35));
     const pts = [];
     const p = root.clone();
     const seg = 6;
     for (let i = 0; i <= seg; i++) {
       pts.push(p.clone());
-      const d = d0.clone().lerp(d1, i / seg).normalize();
+      const d = d0
+        .clone()
+        .lerp(d1, i / seg)
+        .normalize();
       p.addScaledVector(d, plen / seg);
     }
     const tip = pts[seg];
@@ -301,7 +358,11 @@ const _p = new THREE.Vector3();
 
 /** Half-width at t: rounded base, broadest about a third up, tapering to a short point. */
 function leafWidth(t) {
-  return (LEAF.width / 2) * Math.sin(Math.PI * Math.min(1, t ** 0.8)) ** 0.5 * (1 - 0.3 * THREE.MathUtils.smoothstep(t, 0.8, 1));
+  return (
+    (LEAF.width / 2) *
+    Math.sin(Math.PI * Math.min(1, t ** 0.8)) ** 0.5 *
+    (1 - 0.3 * THREE.MathUtils.smoothstep(t, 0.8, 1))
+  );
 }
 
 function leafPoint(l, s, t, side, out) {
@@ -358,7 +419,16 @@ function addFarLeaf(w, l) {
   const M = leafMatrix(l, l.size * 1.05);
   // A rounded octagon (6 triangles a side) so the far leaf keeps the near leaf's paddle outline;
   // top, underside and an edge band make a closed shell for the outline.
-  const pts = [[0, 0.02], [0.85, 0.2], [1, 0.45], [0.75, 0.78], [0, 1], [-0.75, 0.78], [-1, 0.45], [-0.85, 0.2]];
+  const pts = [
+    [0, 0.02],
+    [0.85, 0.2],
+    [1, 0.45],
+    [0.75, 0.78],
+    [0, 1],
+    [-0.75, 0.78],
+    [-1, 0.45],
+    [-0.85, 0.2],
+  ];
   const k = pts.length;
   const top = w.vertexCount;
   for (const side of [1, -1]) {
@@ -383,7 +453,6 @@ function addFarLeaf(w, l) {
 }
 
 // ---------------------------------------------------------------- pot
-
 
 /** The geometry plus an outline copy of it (attribute `outline` = 1), drawn in the same call. */
 function withOutline(g) {
@@ -419,7 +488,10 @@ function createSchismatoglottis({ seed = 1, lod = 'near' } = {}) {
   for (const l of leaves) {
     // Thick, fleshy petiole with a wider sheathing base.
     const pts = near ? l.petiole : [l.petiole[0], l.petiole[3], l.petiole[6]];
-    const radii = pts.map((_, i) => THREE.MathUtils.lerp(0.011, 0.006, (i / (pts.length - 1)) ** 0.6) * (0.7 + 0.3 * l.size / LEAF.length[1]));
+    const radii = pts.map(
+      (_, i) =>
+        THREE.MathUtils.lerp(0.011, 0.006, (i / (pts.length - 1)) ** 0.6) * (0.7 + (0.3 * l.size) / LEAF.length[1]),
+    );
     const f0 = sw.vertexCount;
     potTris += addTube(sw, pts, radii, { radial: near ? 7 : 3, color: new THREE.Color(1, 1, 1), closeStart: false });
     toRegion(sw, f0, sw.vertexCount, ATLAS.petiole, (u, v) => [u, v / 0.15]);
@@ -444,12 +516,30 @@ function createSchismatoglottis({ seed = 1, lod = 'near' } = {}) {
   group.name = `schismatoglottis (${near ? 'near' : 'far'})`;
   const potGeometry = withOutline(sw.toGeometry());
   // Plastic pot: cool shadows, a crisp highlight band and rim light (stylised).
-  const potMaterial = createCelMaterial({ map: atlas, tones: ['#46484c', '#c6c6c4', '#fff4e2'], rim: 0.5, spec: [0.9, 0.905, 0.25], backLift: 1, outlineWidth: near ? 0.0022 : 0.006, outlineColor: '#0c0f16' });
+  const potMaterial = createCelMaterial({
+    map: atlas,
+    tones: ['#46484c', '#c6c6c4', '#fff4e2'],
+    rim: 0.5,
+    spec: [0.9, 0.905, 0.25],
+    backLift: 1,
+    outlineWidth: near ? 0.0022 : 0.006,
+    outlineColor: '#0c0f16',
+  });
   const potMesh = new THREE.Mesh(potGeometry, potMaterial);
   potMesh.name = 'pot and petioles';
   group.add(potMesh);
 
-  const leafMaterial = createCelMaterial({ map: leafTex, tones: ['#30563a', '#bccbb4', '#fff3d8'] /* shadow tone green, not blue: the user saw the plant as blue */, crown, crownPull: 0.7, rim: 0.3, spec: [0.955, 0.96, 0.14], backLift: 1.12, outlineWidth: near ? 0.0016 : 0.005, outlineColor: '#0e2a1c' });
+  const leafMaterial = createCelMaterial({
+    map: leafTex,
+    tones: ['#30563a', '#bccbb4', '#fff3d8'] /* shadow tone green, not blue: the user saw the plant as blue */,
+    crown,
+    crownPull: 0.7,
+    rim: 0.3,
+    spec: [0.955, 0.96, 0.14],
+    backLift: 1.12,
+    outlineWidth: near ? 0.0016 : 0.005,
+    outlineColor: '#0e2a1c',
+  });
   const leafMesh = new THREE.Mesh(leafGeometry, leafMaterial);
   leafMesh.name = 'leaves';
   group.add(leafMesh);
@@ -464,7 +554,10 @@ function createSchismatoglottis({ seed = 1, lod = 'near' } = {}) {
     drawCalls: 2,
     // Outline copies included (they double each mesh).
     triangles: { pot: potTris * 2, leaves: leafTris, total: potTris * 2 + leafTris },
-    bounds: box.getSize(new THREE.Vector3()).toArray().map((v) => +v.toFixed(2)),
+    bounds: box
+      .getSize(new THREE.Vector3())
+      .toArray()
+      .map((v) => +v.toFixed(2)),
   };
 
   return {

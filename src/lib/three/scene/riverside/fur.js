@@ -39,27 +39,38 @@ export function buildFarFur(bank, { seed = 0, material, density = 1, cel = null 
   const [ex, , ez] = WINDOW_EYE;
   const short = F.short.map((h) => new THREE.Color(...rgb(h)));
   const tall = F.tall.map((h) => new THREE.Color(...rgb(h)));
-  const matrices = [], colours = [], proxies = [];
+  const matrices = [],
+    colours = [],
+    proxies = [];
   // Each blade's place, turn, height and width, its distance from the eye, and a fixed random
   // number (its own generator, so the layout is the same as before): farFurGrass.
   const blades = { x: [], y: [], z: [], angle: [], h: [], foot: [], dist: [], pick: [] };
   const pickRand = mulberry32(2203 + seed);
-  const ground = new THREE.Vector3(), proxy = new THREE.Vector3();
-  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), v = new THREE.Vector3(), s = new THREE.Vector3();
+  const ground = new THREE.Vector3(),
+    proxy = new THREE.Vector3();
+  const m = new THREE.Matrix4(),
+    q = new THREE.Quaternion(),
+    up = new THREE.Vector3(0, 1, 0),
+    v = new THREE.Vector3(),
+    s = new THREE.Vector3();
   const visible = (x, z) => Math.abs((Math.atan2(x - ex, -(z - ez)) * 180) / Math.PI) <= F.bearing;
   const stats = { tufts: 0, tall: 0 };
   for (let i = 0; i < stations.length - 1; i++) {
-    const a = stations[i], b = stations[i + 1];
+    const a = stations[i],
+      b = stations[i + 1];
     if (Math.hypot(a.x - ex, a.z - ez) > F.reach + 160) continue;
     const len = Math.hypot(b.x - a.x, b.z - a.z);
     for (let k = 0; k < F.bands.length - 1; k++) {
-      const o0 = F.bands[k], o1 = F.bands[k + 1];
-      const mx = (a.x + b.x) / 2 + a.nx * (o0 + o1) / 2, mz = (a.z + b.z) / 2 + a.nz * (o0 + o1) / 2;
+      const o0 = F.bands[k],
+        o1 = F.bands[k + 1];
+      const mx = (a.x + b.x) / 2 + (a.nx * (o0 + o1)) / 2,
+        mz = (a.z + b.z) / 2 + (a.nz * (o0 + o1)) / 2;
       const mid = Math.hypot(mx - ex, mz - ez);
       if (mid > F.reach + 40) continue;
       const sp = THREE.MathUtils.clamp(mid * F.spacing.rate, F.spacing.min, F.spacing.max) / Math.sqrt(density);
       // A jittered grid: `perCell` blades per cell, so the cover has no clumps and no holes.
-      const nu = Math.max(1, Math.round(len / sp)), nv = Math.max(1, Math.round((o1 - o0) / sp));
+      const nu = Math.max(1, Math.round(len / sp)),
+        nv = Math.max(1, Math.round((o1 - o0) / sp));
       for (let u = 0; u < nu; u++) {
         for (let w = 0; w < nv; w++) {
           const xw = a.x + (b.x - a.x) * ((u + rand()) / nu);
@@ -72,7 +83,8 @@ export function buildFarFur(bank, { seed = 0, material, density = 1, cel = null 
           // Brush strokes (FAR_FUR.stroke): combed by a slow noise, lighter in broad swaths.
           const S = F.stroke;
           const cell = THREE.MathUtils.clamp(dist * F.spacing.rate, F.spacing.min, F.spacing.max); // smooth with distance, unlike sp (per band)
-          const flowSize = Math.max(S.flowMin, cell * S.flow), lightSize = Math.max(S.lightMin, cell * S.light);
+          const flowSize = Math.max(S.flowMin, cell * S.flow),
+            lightSize = Math.max(S.lightMin, cell * S.light);
           const flow = (noise01(p[0] / flowSize, p[2] / flowSize, 523 + seed) - 0.5) * 1.6;
           const n = noise01(p[0] / lightSize, p[2] / lightSize, 529 + seed);
           const isTall = n > 0.45; // the light swaths (counted as `tall` in the stats)
@@ -81,22 +93,43 @@ export function buildFarFur(bank, { seed = 0, material, density = 1, cel = null 
           const foot = sp / S.spacing; // the test patch's blade, scaled to this cell
           if (cel) {
             // The ground's normal from two nearby points on the bank, then tipped by the noise.
-            const px = place(xw + 0.5, o), pz = place(xw, o + 0.5);
-            const ax = [px[0] - p[0], px[1] - p[1], px[2] - p[2]], az = [pz[0] - p[0], pz[1] - p[1], pz[2] - p[2]];
-            ground.set(ax[1] * az[2] - ax[2] * az[1], ax[2] * az[0] - ax[0] * az[2], ax[0] * az[1] - ax[1] * az[0]).normalize();
+            const px = place(xw + 0.5, o),
+              pz = place(xw, o + 0.5);
+            const ax = [px[0] - p[0], px[1] - p[1], px[2] - p[2]],
+              az = [pz[0] - p[0], pz[1] - p[1], pz[2] - p[2]];
+            ground
+              .set(ax[1] * az[2] - ax[2] * az[1], ax[2] * az[0] - ax[0] * az[2], ax[0] * az[1] - ax[1] * az[0])
+              .normalize();
             if (ground.y < 0) ground.negate();
-            grassProxy(p[0], p[2], ground, { tilt: F.cel.strengths[cel].tilt, size: Math.max(F.cel.tiltMin, cell * F.cel.tiltSize), seed }, proxy);
+            grassProxy(
+              p[0],
+              p[2],
+              ground,
+              { tilt: F.cel.strengths[cel].tilt, size: Math.max(F.cel.tiltMin, cell * F.cel.tiltSize), seed },
+              proxy,
+            );
           }
           for (let k = 0; k < S.perCell; k++) {
-            const ox = (rand() - 0.5) * sp, oz = (rand() - 0.5) * sp;
+            const ox = (rand() - 0.5) * sp,
+              oz = (rand() - 0.5) * sp;
             const turn = flow + (rand() * 2 - 1) * S.combSpread;
             q.setFromAxisAngle(up, turn);
             const h = (S.height[0] + (S.height[1] - S.height[0]) * rand()) * grow;
             m.compose(v.set(p[0] + ox, p[1] + 0.02, p[2] + oz), q, s.set(foot, h, foot));
             matrices.push(m.clone());
-            colours.push(...c.clone().multiplyScalar(0.92 + 0.14 * rand()).toArray());
+            colours.push(
+              ...c
+                .clone()
+                .multiplyScalar(0.92 + 0.14 * rand())
+                .toArray(),
+            );
             const b = blades;
-            b.x.push(v.x); b.y.push(v.y); b.z.push(v.z); b.angle.push(turn); b.h.push(h); b.foot.push(foot);
+            b.x.push(v.x);
+            b.y.push(v.y);
+            b.z.push(v.z);
+            b.angle.push(turn);
+            b.h.push(h);
+            b.foot.push(foot);
             b.dist.push(Math.hypot(v.x - ex, v.z - ez));
             b.pick.push(pickRand());
             if (cel) proxies.push(proxy.x, proxy.y, proxy.z);
@@ -113,8 +146,15 @@ export function buildFarFur(bank, { seed = 0, material, density = 1, cel = null 
   stats.blades = grass.built;
   stats.triangles = stats.blades * S.seg * 2;
   const sorted = Float32Array.from(blades.dist).sort();
-  stats.distance = [0, 0.1, 0.5, 0.9, 1].map((f) => Math.round(sorted[Math.min(sorted.length - 1, Math.floor(f * sorted.length))])); // m from the eye: nearest, 10%, half, 90%, furthest
-  return { meshes: grass.meshes, setGrass: grass.setGrass, stats, mirror: mirrorFur(matrices, colours, cel ? proxies : null, material) };
+  stats.distance = [0, 0.1, 0.5, 0.9, 1].map((f) =>
+    Math.round(sorted[Math.min(sorted.length - 1, Math.floor(f * sorted.length))]),
+  ); // m from the eye: nearest, 10%, half, 90%, furthest
+  return {
+    meshes: grass.meshes,
+    setGrass: grass.setGrass,
+    stats,
+    mirror: mirrorFur(matrices, colours, cel ? proxies : null, material),
+  };
 }
 
 // The grass is built thinner than placed (the user, 2026-12-08: "this was the new max ... i want
@@ -141,7 +181,8 @@ function farFurGrass(blades, colours, proxies, material, L = FAR_FUR_LOD) {
   const { x, y, z, angle, h, foot, dist, pick } = blades;
   // The built blades (FAR_FUR_LOD.keep) and each one's share of the placed ones.
   const K = L.keep;
-  const built = [], baseShare = [];
+  const built = [],
+    baseShare = [];
   for (let j = 0; j < dist.length; j++) {
     const share = K.density * (dist[j] <= K.full ? 1 : Math.pow(K.full / dist[j], K.thin));
     if (pick[j] < share) {
@@ -153,7 +194,8 @@ function farFurGrass(blades, colours, proxies, material, L = FAR_FUR_LOD) {
   const far = built.reduce((c, j) => c + (dist[j] > L.detailFrom ? 1 : 0), 0);
   const make = (seg, size, name) => {
     const geometry = bladeGeometry({ seg, width: S.width, bend: S.comb, tipLight: S.tip });
-    if (proxies) geometry.setAttribute('proxyNormal', new THREE.InstancedBufferAttribute(new Float32Array(size * 3), 3));
+    if (proxies)
+      geometry.setAttribute('proxyNormal', new THREE.InstancedBufferAttribute(new Float32Array(size * 3), 3));
     const mesh = new THREE.InstancedMesh(geometry, material, size);
     mesh.setColorAt(0, new THREE.Color()); // makes instanceColor
     mesh.frustumCulled = false; // spread over the whole bank: always partly in view
@@ -162,7 +204,11 @@ function farFurGrass(blades, colours, proxies, material, L = FAR_FUR_LOD) {
   };
   const fine = make(S.seg, Math.max(1, n), 'farFur');
   const coarse = make(1, Math.max(1, far), 'farFur (coarse)');
-  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), v = new THREE.Vector3(), s = new THREE.Vector3();
+  const m = new THREE.Matrix4(),
+    q = new THREE.Quaternion(),
+    up = new THREE.Vector3(0, 1, 0),
+    v = new THREE.Vector3(),
+    s = new THREE.Vector3();
   function setGrass({ density = 1, detail = 'high' } = {}) {
     const counts = [0, 0];
     for (let b = 0; b < n; b++) {
@@ -177,7 +223,8 @@ function farFurGrass(blades, colours, proxies, material, L = FAR_FUR_LOD) {
       m.compose(v.set(x[j], y[j], z[j]), q, s.set(foot[j], h[j], foot[j] * widen));
       mesh.setMatrixAt(i, m);
       mesh.instanceColor.setXYZ(i, colours[j * 3], colours[j * 3 + 1], colours[j * 3 + 2]);
-      if (proxies) mesh.geometry.attributes.proxyNormal.setXYZ(i, proxies[j * 3], proxies[j * 3 + 1], proxies[j * 3 + 2]);
+      if (proxies)
+        mesh.geometry.attributes.proxyNormal.setXYZ(i, proxies[j * 3], proxies[j * 3 + 1], proxies[j * 3 + 2]);
     }
     [fine, coarse].forEach((mesh, k) => {
       mesh.count = counts[k];
@@ -219,7 +266,11 @@ function mirrorFur(matrices, colours, proxies, material, M = MIRROR_FUR) {
     [keep[i], keep[k]] = [keep[k], keep[i]];
   }
   const geometry = bladeGeometry({ seg: M.seg, width: S.width * M.widen, bend: S.comb, tipLight: S.tip });
-  if (proxies) geometry.setAttribute('proxyNormal', new THREE.InstancedBufferAttribute(new Float32Array(keep.flatMap((j) => proxies.slice(j * 3, j * 3 + 3))), 3));
+  if (proxies)
+    geometry.setAttribute(
+      'proxyNormal',
+      new THREE.InstancedBufferAttribute(new Float32Array(keep.flatMap((j) => proxies.slice(j * 3, j * 3 + 3))), 3),
+    );
   const mesh = new THREE.InstancedMesh(geometry, material, keep.length);
   const c = new THREE.Color();
   keep.forEach((j, i) => {

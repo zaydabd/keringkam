@@ -19,7 +19,14 @@ const mark = (step) => {
 };
 
 const argv = process.argv.slice(2);
-const args = Object.fromEntries(argv.filter((a) => a.startsWith('--')).map((a) => { const i = a.indexOf('='); return i < 0 ? [a.slice(2), ''] : [a.slice(2, i), a.slice(i + 1)]; }));
+const args = Object.fromEntries(
+  argv
+    .filter((a) => a.startsWith('--'))
+    .map((a) => {
+      const i = a.indexOf('=');
+      return i < 0 ? [a.slice(2), ''] : [a.slice(2, i), a.slice(i + 1)];
+    }),
+);
 const out = argv.find((a) => !a.startsWith('--')) ?? 'shot.png';
 const [width, height] = (args.size ?? '800x580').split('x').map(Number);
 const url = args.url?.includes('#') ? args.url : `${args.url ?? 'http://localhost:5173'}/${args.q ? `?${args.q}` : ''}`;
@@ -47,7 +54,10 @@ if (args.console) page.on('console', (m) => m.text().includes(args.console) && l
 mark('start browser');
 
 await page.goto(url, { waitUntil: 'domcontentloaded' });
-await page.waitForFunction(() => document.querySelector('canvas') && !document.querySelector('.veil'), null, { timeout: 300000, polling: 250 });
+await page.waitForFunction(() => document.querySelector('canvas') && !document.querySelector('.veil'), null, {
+  timeout: 300000,
+  polling: 250,
+});
 mark('load scene');
 
 if ('window' in args) {
@@ -61,7 +71,9 @@ mark('screenshot');
 
 const gpu = await page.evaluate(() => {
   const gl = document.createElement('canvas').getContext('webgl2');
-  return gl?.getParameter(gl.getExtension('WEBGL_debug_renderer_info')?.UNMASKED_RENDERER_WEBGL ?? gl.RENDERER) ?? 'no WebGL';
+  return (
+    gl?.getParameter(gl.getExtension('WEBGL_debug_renderer_info')?.UNMASKED_RENDERER_WEBGL ?? gl.RENDERER) ?? 'no WebGL'
+  );
 });
 await browser.close();
 for (const [step, s] of times) console.log(`${step.padEnd(16)} ${s} s`);

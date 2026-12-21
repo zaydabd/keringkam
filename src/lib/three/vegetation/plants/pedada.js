@@ -58,10 +58,46 @@ export const PEDADA_SPECIES = {
     // trunk, limbs rising steeply, leaves in clumps at the branch ends, a crown taller than wide
     // and open. All numbers are guesses set by eye against that photo.
     { length: [7.5, 8.5], radius: 0.2, tip: 0.07, sections: 16, radial: 12, gnarl: 0.04, up: 0.1, lean: 0.06 },
-    { count: 7, emerge: [0.22, 1], angle: [0.6, 0.95], length: [0.6, 0.74], radius: 0.6, tip: 0.03, sections: 10, radial: 7, gnarl: 0.08, up: 0.06, shorten: 0.55 },
-    { count: 6, emerge: [0.25, 1], angle: [0.55, 0.9], length: [0.45, 0.58], radius: 0.55, tip: 0.012, sections: 7, radial: 5, gnarl: 0.1, up: 0.06, shorten: 0.35 },
+    {
+      count: 7,
+      emerge: [0.22, 1],
+      angle: [0.6, 0.95],
+      length: [0.6, 0.74],
+      radius: 0.6,
+      tip: 0.03,
+      sections: 10,
+      radial: 7,
+      gnarl: 0.08,
+      up: 0.06,
+      shorten: 0.55,
+    },
+    {
+      count: 6,
+      emerge: [0.25, 1],
+      angle: [0.55, 0.9],
+      length: [0.45, 0.58],
+      radius: 0.55,
+      tip: 0.012,
+      sections: 7,
+      radial: 5,
+      gnarl: 0.1,
+      up: 0.06,
+      shorten: 0.35,
+    },
     // Twigs end pointing up or out, so each leaf clump sits on top of its branch.
-    { count: 4, emerge: [0.35, 1], angle: [0.5, 0.9], length: [0.35, 0.5], radius: 0.6, tip: 0.004, sections: 4, radial: 3, gnarl: 0.1, up: 0.06, shorten: 0.3 },
+    {
+      count: 4,
+      emerge: [0.35, 1],
+      angle: [0.5, 0.9],
+      length: [0.35, 0.5],
+      radius: 0.6,
+      tip: 0.004,
+      sections: 4,
+      radial: 3,
+      gnarl: 0.1,
+      up: 0.06,
+      shorten: 0.3,
+    },
   ],
   foliage: { radius: 0.5, merge: 0.85, density: 1.0, card: 0.22, mask: { curve: 0.03 }, tones: TONES },
 };
@@ -79,7 +115,9 @@ function addRoots(writer, seed, { count, radial, sections, branched }) {
     const radii = [];
     for (let i = 0; i <= sections; i++) {
       const t = i / sections;
-      pts.push(new THREE.Vector3(base.x + Math.cos(az) * tilt * t * h, base.y + t * h, base.z + Math.sin(az) * tilt * t * h));
+      pts.push(
+        new THREE.Vector3(base.x + Math.cos(az) * tilt * t * h, base.y + t * h, base.z + Math.sin(az) * tilt * t * h),
+      );
       radii.push(r0 * (1 - t) ** 1.1 + 0.002);
     }
     tris += addTube(writer, pts, radii, { radial, colorAt: (v, u, t) => col.copy(rootColor).lerp(rootTip, t) });
@@ -122,13 +160,22 @@ function trisOf(geometry) {
  * in front (the user, 2026-12-16: "all the trees in this area and beyond dont need fine leaves").
  */
 const MAX_LEAF_GROW = 4; // the most `grow` the panel gives (scene/index.js leafGrow: about 3.3 at the lowest), for the bounds
-const grownSpecies = (grow) => (grow === 1 ? PEDADA_SPECIES : { ...PEDADA_SPECIES, foliage: { ...PEDADA_SPECIES.foliage, card: PEDADA_SPECIES.foliage.card * grow } });
+const grownSpecies = (grow) =>
+  grow === 1
+    ? PEDADA_SPECIES
+    : { ...PEDADA_SPECIES, foliage: { ...PEDADA_SPECIES.foliage, card: PEDADA_SPECIES.foliage.card * grow } };
 
 function createNear(seed, lite = false, grow = 1) {
   const tree = createTree({ seed, kind: 'pedada', species: grownSpecies(grow), lite });
   const stems = tree.group.getObjectByName('branches');
   const writer = createMeshWriter({ wind: true }); // the roots keep still (no branch), but the merge needs the tree's attributes
-  const rootTris = addRoots(writer, seed, lite ? { count: 35, radial: 3, sections: 2, branched: false } : { count: 70, radial: 6, sections: 4, branched: true });
+  const rootTris = addRoots(
+    writer,
+    seed,
+    lite
+      ? { count: 35, radial: 3, sections: 2, branched: false }
+      : { count: 70, radial: 6, sections: 4, branched: true },
+  );
   mergeRootsInto(stems, writer);
   tree.group.name = 'pedada near';
   const s = tree.stats;
@@ -179,7 +226,10 @@ function createFar(seed, grow = 1) {
   const L = PEDADA_SPECIES.levels;
   const lowSpecies = {
     ...PEDADA_SPECIES,
-    levels: [{ ...L[0], radial: 6 }, { ...L[1], radial: 3 }],
+    levels: [
+      { ...L[0], radial: 6 },
+      { ...L[1], radial: 3 },
+    ],
   };
   const low = createTree({ seed, kind: 'pedada', species: lowSpecies });
   const stemMesh = low.group.getObjectByName('branches');
@@ -236,7 +286,8 @@ export const plant = {
   label: 'Pedada (mangrove)',
   // `lite`: the near tree with fewer triangles (tree.js LITE, half the roots), for the river's reflection.
   lite: true,
-  create: ({ seed = 1, lod = 'near', lite = false, grow = 1 } = {}) => (lod === 'far' ? createFar(seed, grow) : createNear(seed, lite, grow)),
+  create: ({ seed = 1, lod = 'near', lite = false, grow = 1 } = {}) =>
+    lod === 'far' ? createFar(seed, grow) : createNear(seed, lite, grow),
   switchAt: 60, // guess; tune
   target: [0, 6, 0],
   distance: 35,

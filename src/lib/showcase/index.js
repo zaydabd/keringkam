@@ -6,11 +6,21 @@
 import { SHOWCASE, SHOW_DEFAULT } from './fabrics.js';
 import { PLAN } from '../three/scene/world/plan.js';
 
-const own = import.meta.glob('../../assets/showcase/*.{jpg,jpeg,png,webp,JPG,JPEG,PNG,WEBP}', { query: '?url', import: 'default', eager: true });
-const photos = import.meta.glob('../../assets/textures/fabrics-ktx2/*/*.photo.webp', { query: '?url', import: 'default', eager: true });
+const own = import.meta.glob('../../assets/showcase/*.{jpg,jpeg,png,webp,JPG,JPEG,PNG,WEBP}', {
+  query: '?url',
+  import: 'default',
+  eager: true,
+});
+const photos = import.meta.glob('../../assets/textures/fabrics-ktx2/*/*.photo.webp', {
+  query: '?url',
+  import: 'default',
+  eager: true,
+});
 
 const byFile = Object.fromEntries(Object.entries(own).map(([path, url]) => [path.split('/').pop(), url]));
-const byPhoto = Object.fromEntries(Object.entries(photos).map(([path, url]) => [path.split('/').pop().replace('.photo.webp', ''), url]));
+const byPhoto = Object.fromEntries(
+  Object.entries(photos).map(([path, url]) => [path.split('/').pop().replace('.photo.webp', ''), url]),
+);
 
 /** The URL of a picture named in the settings, or null. */
 export function imageUrl(name) {

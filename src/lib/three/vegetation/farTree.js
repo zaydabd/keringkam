@@ -18,15 +18,18 @@ import { labelWind } from '../windLabel.js';
  * "all the trees in this area and beyond dont need fine leaves").
  */
 const FLECK_GROW = { value: 1 };
-export const setFarFlecks = (grow) => { FLECK_GROW.value = grow; };
+export const setFarFlecks = (grow) => {
+  FLECK_GROW.value = grow;
+};
 /**
  * Cel material for the far crown blobs: per-vertex normal → the same 3-tone ramp, times AO, with
  * flecks. `leaves`: the copy's leaf clump factor (kuchingTree.js), which the flecks grow with as the near cards do.
  */
 function createBlobMaterial(tones, leaves = 1) {
-  return labelWind(new THREE.ShaderMaterial({
-    uniforms: { ...toneUniforms(tones), fleckLeaves: { value: leaves }, fleckGrow: FLECK_GROW },
-    vertexShader: /* glsl */ `
+  return labelWind(
+    new THREE.ShaderMaterial({
+      uniforms: { ...toneUniforms(tones), fleckLeaves: { value: leaves }, fleckGrow: FLECK_GROW },
+      vertexShader: /* glsl */ `
       attribute float ao;
       varying vec3 vNormal;
       varying vec3 vWorld;
@@ -37,7 +40,7 @@ function createBlobMaterial(tones, leaves = 1) {
         vAo = ao;
         gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
       }`,
-    fragmentShader: /* glsl */ `
+      fragmentShader: /* glsl */ `
       uniform vec3 sunDir;
       uniform float fleckLeaves;
       uniform float fleckGrow;
@@ -59,7 +62,9 @@ function createBlobMaterial(tones, leaves = 1) {
         gl_FragColor = vec4(celRamp(shade), 1.0);
         #include <colorspace_fragment>
       }`,
-  }), 'crown');
+    }),
+    'crown',
+  );
 }
 
 export function createFar(seed, species, leaves = 1) {
@@ -118,11 +123,16 @@ export function createFar(seed, species, leaves = 1) {
     for (let i = 0; i < icoPos.count; i++) {
       n.fromBufferAttribute(icoPos, i);
       // Lumpy surface: a smooth function of direction (shared corners move together), phase per blob.
-      const lump = 1 + 0.13 * Math.sin(n.x * 5.1 + ph) * Math.sin(n.y * 4.3 + ph * 1.7) * Math.sin(n.z * 4.7 + ph * 0.6);
+      const lump =
+        1 + 0.13 * Math.sin(n.x * 5.1 + ph) * Math.sin(n.y * 4.3 + ph * 1.7) * Math.sin(n.z * 4.7 + ph * 0.6);
       p.set(c.x + n.x * sx * lump, c.y + n.y * sy * lump, c.z + n.z * sz * lump);
       // Blob normal blended with the crown normal, as the near cards do.
       q.copy(p).sub(crownCentre).divide(half).normalize();
-      n.set(n.x / sx, n.y / sy, n.z / sz).normalize().multiplyScalar(0.75).addScaledVector(q, 0.25).normalize();
+      n.set(n.x / sx, n.y / sy, n.z / sz)
+        .normalize()
+        .multiplyScalar(0.75)
+        .addScaledVector(q, 0.25)
+        .normalize();
       positions.push(p.x, p.y, p.z);
       normals.push(n.x, n.y, n.z);
       aos.push(ao);
@@ -155,7 +165,11 @@ export function createFar(seed, species, leaves = 1) {
     leaves: 0,
     blobs: clusters.length,
     triangles: { stems: stemTris, leaves: blobTris, total: stemTris + blobTris },
-    bounds: new THREE.Box3().setFromObject(group).getSize(new THREE.Vector3()).toArray().map((v) => +v.toFixed(2)),
+    bounds: new THREE.Box3()
+      .setFromObject(group)
+      .getSize(new THREE.Vector3())
+      .toArray()
+      .map((v) => +v.toFixed(2)),
   };
   return {
     group,

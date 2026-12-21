@@ -76,7 +76,12 @@ const _d = new THREE.Vector3();
  * [x, y, z, length], or null for none; see createMeshWriter).
  * Returns the number of triangles written.
  */
-export function addTube(writer, points, radii, { radial = 6, color, colorAt, closeStart = false, uRepeat = 1, shape, wind } = {}) {
+export function addTube(
+  writer,
+  points,
+  radii,
+  { radial = 6, color, colorAt, closeStart = false, uRepeat = 1, shape, wind } = {},
+) {
   const n = points.length;
   if (n < 2) return 0;
   const base = writer.vertexCount;

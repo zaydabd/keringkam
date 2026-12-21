@@ -28,7 +28,7 @@ export function stratified(rand, n, a, b, jitter = 0.8) {
   const out = [];
   for (let i = 0; i < n; i++) {
     const centre = (i + 0.5) / n;
-    out.push(a + (b - a) * (centre + (rand() - 0.5) * jitter / n));
+    out.push(a + (b - a) * (centre + ((rand() - 0.5) * jitter) / n));
   }
   return out;
 }

@@ -44,7 +44,6 @@ const NIPAH = {
   outline: '#12302e', // painted leaflet outline (guess)
 };
 
-
 /**
  * Cel material for plain (non-instanced) leaf geometry. Techniques taken from the stylised-foliage
  * guides (re-written here, no code copied):
@@ -64,10 +63,15 @@ const NIPAH = {
  * uv.x: -1..1 across a leaflet (0 = midrib); uv.y: 0 base .. 1 tip.
  */
 function createNipahMaterial(tones, outline, proxyWeight = 0.75) {
-  return labelWind(new THREE.ShaderMaterial({
-    uniforms: { ...toneUniforms(tones), proxyWeight: { value: proxyWeight }, outline: { value: new THREE.Color(outline) } },
-    vertexColors: true,
-    vertexShader: /* glsl */ `
+  return labelWind(
+    new THREE.ShaderMaterial({
+      uniforms: {
+        ...toneUniforms(tones),
+        proxyWeight: { value: proxyWeight },
+        outline: { value: new THREE.Color(outline) },
+      },
+      vertexColors: true,
+      vertexShader: /* glsl */ `
       attribute vec3 proxyNormal;
       attribute float ao;
       uniform float proxyWeight;
@@ -85,7 +89,7 @@ function createNipahMaterial(tones, outline, proxyWeight = 0.75) {
         vWorld = (modelMatrix * vec4(position, 1.0)).xyz;
         gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
       }`,
-    fragmentShader: /* glsl */ `
+      fragmentShader: /* glsl */ `
       uniform vec3 sunDir;
       uniform vec3 tone0;
       uniform vec3 tone1;
@@ -125,8 +129,10 @@ function createNipahMaterial(tones, outline, proxyWeight = 0.75) {
         gl_FragColor = vec4(col, 1.0);
         #include <colorspace_fragment>
       }`,
-    side: THREE.DoubleSide,
-  }), 'palmLeaf');
+      side: THREE.DoubleSide,
+    }),
+    'palmLeaf',
+  );
 }
 
 const _po = new THREE.Vector3();
@@ -139,7 +145,17 @@ const _po = new THREE.Vector3();
  */
 function createLeafWriter(crownCentre) {
   // `limb`: the wind's branch data of the frond being written (scene/wind/), set per frond.
-  const w = { positions: [], normals: [], uvs: [], proxy: [], colors: [], ao: [], limbs: [], indices: [], limb: [0, 0, 0, 0] };
+  const w = {
+    positions: [],
+    normals: [],
+    uvs: [],
+    proxy: [],
+    colors: [],
+    ao: [],
+    limbs: [],
+    indices: [],
+    limb: [0, 0, 0, 0],
+  };
   const _p = new THREE.Vector3();
   w.count = () => w.positions.length / 3;
   w.vertex = (p, n, tint, ao, uv, group) => {
@@ -245,7 +261,11 @@ function addRachis(stems, f, S, radial, sections) {
   const c1 = new THREE.Color(S.rachis[1]);
   const col = new THREE.Color();
   return n
-    ? addTube(stems, pts, radii, { radial, colorAt: (v, k, t) => col.copy(c0).lerp(c1, Math.min(1, t * 1.6)), wind: { limb: f.limb, twig: null } })
+    ? addTube(stems, pts, radii, {
+        radial,
+        colorAt: (v, k, t) => col.copy(c0).lerp(c1, Math.min(1, t * 1.6)),
+        wind: { limb: f.limb, twig: null },
+      })
     : 0;
 }
 
@@ -302,7 +322,10 @@ export function createNipah({ seed = 1, lod = 'near', species = NIPAH } = {}) {
             // Droop grows along the leaflet, so it arches down.
             const down = dr * (0.4 + 1.2 * v);
             const dir = _a.copy(dir0).multiplyScalar(Math.cos(down)).addScaledVector(n, -Math.sin(down)).normalize();
-            const centre = p.clone().addScaledVector(dir0, len * v * 0.35).addScaledVector(dir, len * v * 0.65);
+            const centre = p
+              .clone()
+              .addScaledVector(dir0, len * v * 0.35)
+              .addScaledVector(dir, len * v * 0.65);
             _w.crossVectors(dir, n).normalize(); // across the leaflet, in its plane
             _nrm.crossVectors(_w, dir).normalize();
             if (_nrm.dot(n) < 0) _nrm.negate();
@@ -354,7 +377,11 @@ export function createNipah({ seed = 1, lod = 'near', species = NIPAH } = {}) {
         }
         // Crossed strip: below the rachis, as the drooping leaflets seen edge on.
         leaves.vertex(p, s, tint, ao * 0.9, [0, 0.4], { n, s, lateral: 0.6 });
-        leaves.vertex(p.clone().addScaledVector(n, -leafletLength(S, q) * 0.4), s, tint, ao * 0.9, [1, 1], { n, s, lateral: 1 });
+        leaves.vertex(p.clone().addScaledVector(n, -leafletLength(S, q) * 0.4), s, tint, ao * 0.9, [1, 1], {
+          n,
+          s,
+          lateral: 1,
+        });
       }
       for (let k = 0; k < segs; k++) {
         const a = base + k * 5;
@@ -382,7 +409,11 @@ export function createNipah({ seed = 1, lod = 'near', species = NIPAH } = {}) {
 
   stats.triangles.total = stats.triangles.stems + stats.triangles.leaves;
   stats.drawCalls = 2;
-  stats.bounds = new THREE.Box3().setFromObject(group).getSize(new THREE.Vector3()).toArray().map((v) => +v.toFixed(2));
+  stats.bounds = new THREE.Box3()
+    .setFromObject(group)
+    .getSize(new THREE.Vector3())
+    .toArray()
+    .map((v) => +v.toFixed(2));
 
   return {
     group,

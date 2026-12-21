@@ -134,7 +134,13 @@ const FABRIC = {
     },
   },
   // Woven mats on the wall (paintDecor): two colours of check each, a soft shadow on each strand.
-  mats: [['#d8b77a', '#a8804a'], ['#7da35a', '#d9c690'], ['#8a5a8a', '#e0c890'], ['#c9a05a', '#5f8a6a'], ['#b04a3a', '#e8d4a8']],
+  mats: [
+    ['#d8b77a', '#a8804a'],
+    ['#7da35a', '#d9c690'],
+    ['#8a5a8a', '#e0c890'],
+    ['#c9a05a', '#5f8a6a'],
+    ['#b04a3a', '#e8d4a8'],
+  ],
   matShadow: '#28180c',
   matEdge: '#3a2418',
   matMarks: { cells: 12, shadow: 2, shadowOpacity: 0.18, edge: 8 }, // checks across, strand shadow px, border px
@@ -142,7 +148,11 @@ const FABRIC = {
 
 const PAPER = {
   // Framed pictures (paintDecor): the painted ground and the flowers on it.
-  pictures: [{ ground: '#efe6d0', flower: '#d8473a' }, { ground: '#d9e4e8', flower: '#3a6aa8' }, { ground: '#f2ead8', flower: '#e09a2a' }],
+  pictures: [
+    { ground: '#efe6d0', flower: '#d8473a' },
+    { ground: '#d9e4e8', flower: '#3a6aa8' },
+    { ground: '#f2ead8', flower: '#e09a2a' },
+  ],
   pictureMarks: { frame: 18, stems: 5, stemWidth: 3, flower: [7, 6] }, // frame width, stems per picture, flower radius (px)
 };
 
@@ -205,10 +215,20 @@ export const INTERIOR_THEME = {
     curtains: {
       valance: { colours: { ...FABRIC.valance, streaks: FABRIC.curtainStreaks }, pattern: FABRIC.batikMarks.valance },
       drape: { colours: { ...FABRIC.drape, streaks: FABRIC.curtainStreaks }, pattern: FABRIC.batikMarks.drape },
-      pale: { colours: { ...FABRIC.drape, ground: FABRIC.sheerGround, streaks: FABRIC.curtainStreaks }, pattern: FABRIC.batikMarks.pale },
+      pale: {
+        colours: { ...FABRIC.drape, ground: FABRIC.sheerGround, streaks: FABRIC.curtainStreaks },
+        pattern: FABRIC.batikMarks.pale,
+      },
     },
     decor: {
-      colours: { mats: FABRIC.mats, matShadow: FABRIC.matShadow, matEdge: FABRIC.matEdge, pictures: PAPER.pictures, frame: WOOD.pictureFrame, stem: PLANT.paintedStem },
+      colours: {
+        mats: FABRIC.mats,
+        matShadow: FABRIC.matShadow,
+        matEdge: FABRIC.matEdge,
+        pictures: PAPER.pictures,
+        frame: WOOD.pictureFrame,
+        stem: PLANT.paintedStem,
+      },
       pattern: { weave: FABRIC.matMarks, picture: PAPER.pictureMarks },
     },
   },
@@ -246,7 +266,16 @@ export const INTERIOR_THEME = {
   },
 
   // Soft painted ramp (R2): lavender-grey shade, warm half-tones, cream light, blended not stepped.
-  shading: { bands: [[0.44, 0.4, 0.4], [0.6, 0.55, 0.53], [0.76, 0.71, 0.68], [0.93, 0.88, 0.82], [1.0, 0.97, 0.9]], smooth: true },
+  shading: {
+    bands: [
+      [0.44, 0.4, 0.4],
+      [0.6, 0.55, 0.53],
+      [0.76, 0.71, 0.68],
+      [0.93, 0.88, 0.82],
+      [1.0, 0.97, 0.9],
+    ],
+    smooth: true,
+  },
 
   // Ink outlines (toon.js).
   ink: {

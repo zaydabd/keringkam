@@ -111,11 +111,18 @@ export const FAR_BANK_PLAN_REMOVE = [
 
 /** The plan as placeholder entries for buildLayoutPlaceholders: on the ground at `groundAt(x, z)`. */
 export function farBankPlanEntries(groundAt, plan = FAR_BANK_PLAN) {
-  return plan.map(([role, x, z, height, width, zone]) => ({ role, zone, at: [x, groundAt(x, z) - 0.05, z], height, width }));
+  return plan.map(([role, x, z, height, width, zone]) => ({
+    role,
+    zone,
+    at: [x, groundAt(x, z) - 0.05, z],
+    height,
+    width,
+  }));
 }
 
 /** True for a tree entry the plan takes out (within 1 m of a FAR_BANK_PLAN_REMOVE spot). */
-export const plannedOut = (e, remove = FAR_BANK_PLAN_REMOVE) => remove.some(([x, z]) => Math.hypot(e.at[0] - x, e.at[2] - z) < 1);
+export const plannedOut = (e, remove = FAR_BANK_PLAN_REMOVE) =>
+  remove.some(([x, z]) => Math.hypot(e.at[0] - x, e.at[2] - z) < 1);
 
 // How each role is planted: [group (vegetation/stylised.js PLANT_OF), kind, Kuching tree seeds
 // (kuchingTree.js DESIGN_BY_SEED: 1 and 4 rain tree, 2 old kapok)]. The trees use the detailed

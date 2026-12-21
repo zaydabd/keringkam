@@ -6,7 +6,15 @@
   //   - on: each applies at once, a live one while the page runs, any other by loading the page
   //     again (marked "reloads"); a slider that rebuilds or reloads applies when it is let go.
   import { fade } from 'svelte/transition';
-  import { GROUPS, OPTIONS, PRESETS, SLIDERS, isLive, presetOf, presetSettings } from '../../three/scene/settings/quality.js';
+  import {
+    GROUPS,
+    OPTIONS,
+    PRESETS,
+    SLIDERS,
+    isLive,
+    presetOf,
+    presetSettings,
+  } from '../../three/scene/settings/quality.js';
 
   let { open, quality, drawn, showFps, debug, onapply, ontogglefps, ondebug } = $props();
   // Debug off: the draft, the saved settings until a control changes it.
@@ -44,7 +52,9 @@
         {#each g.keys as key (key)}
           {#if OPTIONS[key]}
             <label>
-              <span>{OPTIONS[key].label}{#if debug && !isLive(key)}<small>reloads</small>{/if}</span>
+              <span>
+                {OPTIONS[key].label}{#if debug && !isLive(key)}<small>reloads</small>{/if}
+              </span>
               <select value={shown[key]} onchange={(e) => set({ ...shown, [key]: e.currentTarget.value })}>
                 {#each Object.entries(OPTIONS[key].values) as [value, text] (value)}
                   <option {value}>{text}</option>
@@ -56,10 +66,17 @@
             <label class="slider">
               <span>
                 {s.label}
-                <small>{s.note(shown[key])}{#if debug && !isLive(key)} · reloads{/if}</small>
+                <small>
+                  {s.note(shown[key])}{#if debug && !isLive(key)}
+                    · reloads{/if}
+                </small>
               </span>
               <input
-                type="range" min={s.min} max={s.max} step={s.step} value={shown[key]}
+                type="range"
+                min={s.min}
+                max={s.max}
+                step={s.step}
+                value={shown[key]}
                 oninput={(e) => slide(key, s, Number(e.currentTarget.value))}
                 onchange={(e) => release(key, s, Number(e.currentTarget.value))}
               />
@@ -71,7 +88,9 @@
     {/each}
     {#if !debug}
       <div class="actions">
-        <button type="button" disabled={!changed} onclick={() => onapply($state.snapshot(draft))}>Save and reload</button>
+        <button type="button" disabled={!changed} onclick={() => onapply($state.snapshot(draft))}>
+          Save and reload
+        </button>
         <button type="button" disabled={!changed} onclick={() => (draft = null)}>Cancel</button>
       </div>
     {/if}
@@ -86,7 +105,12 @@
       <span>Debug<small>changes apply at once; uses more memory</small></span>
       <input type="checkbox" checked={debug} onchange={(e) => ondebug(e.currentTarget.checked)} />
     </label>
-    <p class="note">{debug ? 'Debug: changes apply at once; the ones marked "reloads" load the page again.' : 'Changes apply when you press Save, which reloads the page.'} FPS: frames a second, and the time between frames. Switching Debug reloads the page.</p>
+    <p class="note">
+      {debug
+        ? 'Debug: changes apply at once; the ones marked "reloads" load the page again.'
+        : 'Changes apply when you press Save, which reloads the page.'} FPS: frames a second, and the time between frames.
+      Switching Debug reloads the page.
+    </p>
   </section>
 {/if}
 

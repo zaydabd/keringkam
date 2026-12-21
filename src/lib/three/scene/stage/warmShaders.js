@@ -33,8 +33,9 @@ export function warmShaders(renderer, scene, camera, { target = null, overrides 
     if (any) waits.push(renderer.compileAsync(scene, everything));
     meshes.forEach((o, i) => (o.material = kept[i]));
   };
-  for (const override of overrides) withMaterial((o) => (Array.isArray(o.material) || o.material.allowOverride === false ? null : override));
-  withMaterial((o) => (o.castShadow ? o.customDepthMaterial ?? null : null));
+  for (const override of overrides)
+    withMaterial((o) => (Array.isArray(o.material) || o.material.allowOverride === false ? null : override));
+  withMaterial((o) => (o.castShadow ? (o.customDepthMaterial ?? null) : null));
   renderer.setRenderTarget(was);
   return Promise.all(waits);
 }

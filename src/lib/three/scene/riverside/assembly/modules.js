@@ -9,19 +9,43 @@ export const MODULES = {
   'tree-column'(ctx, p) {
     const { s, C } = ctx;
     const A = s.arcade;
-    treeColumn(ctx.writer, { index: p.index, count: A.columns, ring: ctx.shape.ring, brim: ctx.shape.brim, y0: s.podium.height, y1: A.top, spring: A.spring, reach: A.reach, shaft: 1.2, arm: 0.7, mullion: 0.35, color: C.white });
+    treeColumn(ctx.writer, {
+      index: p.index,
+      count: A.columns,
+      ring: ctx.shape.ring,
+      brim: ctx.shape.brim,
+      y0: s.podium.height,
+      y1: A.top,
+      spring: A.spring,
+      reach: A.reach,
+      shaft: 1.2,
+      arm: 0.7,
+      mullion: 0.35,
+      color: C.white,
+    });
     // Under each point of the star the column flares like a trumpet out to the brim's point
     // (model: a solid sweep from about half height, widening as it rises).
     const per = A.columns / s.points;
     if (p.index % per !== 0) return;
     const a = (p.index / A.columns) * Math.PI * 2;
-    const r0 = ctx.shape.ring(a), r1 = s.brim.tip - 2.5;
+    const r0 = ctx.shape.ring(a),
+      r1 = s.brim.tip - 2.5;
     const y0 = s.podium.height + (A.top - s.podium.height) * 0.4;
     const n = 6;
     const at = (u) => P(a, r0 + (r1 - r0) * (1 - Math.cos(u)), y0 + (A.top - y0) * Math.sin(u));
     for (let k = 0; k < n; k++) {
-      const u0 = (k / n) * (Math.PI / 2), u1 = ((k + 1) / n) * (Math.PI / 2);
-      beam(ctx.writer, 'rib', at(u0), at(u1), [Math.sin(a), 0, Math.cos(a)], 1.4 + 3.2 * ((k + 0.5) / n) ** 2, 1.6, C.white);
+      const u0 = (k / n) * (Math.PI / 2),
+        u1 = ((k + 1) / n) * (Math.PI / 2);
+      beam(
+        ctx.writer,
+        'rib',
+        at(u0),
+        at(u1),
+        [Math.sin(a), 0, Math.cos(a)],
+        1.4 + 3.2 * ((k + 0.5) / n) ** 2,
+        1.6,
+        C.white,
+      );
     }
   },
   pyramid(ctx, p) {
@@ -36,7 +60,8 @@ export const MODULES = {
     const corner = (cu, cv) => offset(centre, [u, cu * k], [v, cv * k]);
     const base = [corner(-1, 1), corner(1, 1), corner(1, -1), corner(-1, -1)]; // outer edge first
     const apex = [centre[0], Y.apex, centre[2]];
-    for (let i = 0; i < 4; i++) writer.tri('gold', base[i], base[(i + 1) % 4], apex, i % 2 === 0 ? C.gold : C.goldShade);
+    for (let i = 0; i < 4; i++)
+      writer.tri('gold', base[i], base[(i + 1) % 4], apex, i % 2 === 0 ? C.gold : C.goldShade);
   },
   kiosk(ctx, p) {
     const { s, C, writer } = ctx;
@@ -47,17 +72,44 @@ export const MODULES = {
       // the two at the sides: small copies of the main roof on four legs, with a spire (P1, P2)
       const y = 0;
       const c = [p.x, y, p.z];
-      const R = { folds: K.folds, valley: K.eave * k, rValley: K.rValley * k, rTip: K.rTip * k, tipDrop: 0.5 * k, top: K.top * k, neck: 0.35 * k, power: 1.6, fascia: 0.25 * k };
+      const R = {
+        folds: K.folds,
+        valley: K.eave * k,
+        rValley: K.rValley * k,
+        rTip: K.rTip * k,
+        tipDrop: 0.5 * k,
+        top: K.top * k,
+        neck: 0.35 * k,
+        power: 1.6,
+        fascia: 0.25 * k,
+      };
       foldedRoof(writer, c, R, light, { rings: 5 });
       for (let i = 0; i < 4; i++) {
         const a = Math.PI / 4 + (i * Math.PI) / 2;
         const foot = [c[0] + Math.sin(a) * K.legs * k, y, c[2] + Math.cos(a) * K.legs * k];
-        beam(writer, 'rib', foot, [foot[0], y + K.eave * k - 0.3, foot[2]], [Math.sin(a), 0, Math.cos(a)], 0.22 * k, 0.22 * k, C.white, true);
+        beam(
+          writer,
+          'rib',
+          foot,
+          [foot[0], y + K.eave * k - 0.3, foot[2]],
+          [Math.sin(a), 0, Math.cos(a)],
+          0.22 * k,
+          0.22 * k,
+          C.white,
+          true,
+        );
       }
       for (let i = 0; i < 6; i++) {
-        const a0 = (i / 6) * Math.PI * 2, a1 = ((i + 1) / 6) * Math.PI * 2;
+        const a0 = (i / 6) * Math.PI * 2,
+          a1 = ((i + 1) / 6) * Math.PI * 2;
         const r = 0.3 * k;
-        writer.tri('gold', [c[0] + Math.sin(a0) * r, y + K.top * k - 0.2, c[2] + Math.cos(a0) * r], [c[0] + Math.sin(a1) * r, y + K.top * k - 0.2, c[2] + Math.cos(a1) * r], [c[0], y + K.spire * k, c[2]], C.bronze);
+        writer.tri(
+          'gold',
+          [c[0] + Math.sin(a0) * r, y + K.top * k - 0.2, c[2] + Math.cos(a0) * r],
+          [c[0] + Math.sin(a1) * r, y + K.top * k - 0.2, c[2] + Math.cos(a1) * r],
+          [c[0], y + K.spire * k, c[2]],
+          C.bronze,
+        );
       }
       return;
     }
@@ -73,12 +125,26 @@ export const MODULES = {
       const j = (i + 1) % 4;
       const col = i % 2 ? light.goldShade : light.gold;
       // lower skirt (shallow), then the steeper upper part: a concave profile
-      writer.quad('gold', corner(i, Q.half, Q.eave), corner(j, Q.half, Q.eave), corner(j, Q.half * 0.5, Q.eave + Q.rise * 0.35), corner(i, Q.half * 0.5, Q.eave + Q.rise * 0.35), col);
-      writer.tri('gold', corner(i, Q.half * 0.5, Q.eave + Q.rise * 0.35), corner(j, Q.half * 0.5, Q.eave + Q.rise * 0.35), [p.x, y + Q.eave + Q.rise, p.z], col);
+      writer.quad(
+        'gold',
+        corner(i, Q.half, Q.eave),
+        corner(j, Q.half, Q.eave),
+        corner(j, Q.half * 0.5, Q.eave + Q.rise * 0.35),
+        corner(i, Q.half * 0.5, Q.eave + Q.rise * 0.35),
+        col,
+      );
+      writer.tri(
+        'gold',
+        corner(i, Q.half * 0.5, Q.eave + Q.rise * 0.35),
+        corner(j, Q.half * 0.5, Q.eave + Q.rise * 0.35),
+        [p.x, y + Q.eave + Q.rise, p.z],
+        col,
+      );
     }
     const fork = [p.x, y + Q.fork, p.z];
     beam(writer, 'rib', [p.x, y, p.z], fork, [0, 0, 1], 0.4, 0.4, C.white, true);
-    for (let i = 0; i < 4; i++) beam(writer, 'rib', fork, corner(i, Q.half * 0.75, Q.eave - 0.1), [0, 0, 1], 0.25, 0.25, C.white, true);
+    for (let i = 0; i < 4; i++)
+      beam(writer, 'rib', fork, corner(i, Q.half * 0.75, Q.eave - 0.1), [0, 0, 1], 0.25, 0.25, C.white, true);
   },
   podium({ s, C, writer, shape }) {
     band(writer, 'stone', 90, shape.podium, 0, shape.podium, s.podium.height, C.stone, false, 0);
@@ -129,17 +195,20 @@ export const MODULES = {
       return zigzag(R.folds, [r, y], [r * ratio, y + (R.valley[1] - R.tip[1]) * f]);
     });
     rings.push(ctxRim(R).fasciaBottom);
-    for (let k = 0; k < rings.length - 1; k++) loft(writer, 'stone', rings[k], rings[k + 1], (i) => (i % 2 ? C.bowlShade : C.bowl));
+    for (let k = 0; k < rings.length - 1; k++)
+      loft(writer, 'stone', rings[k], rings[k + 1], (i) => (i % 2 ? C.bowlShade : C.bowl));
     // The struts: from every fold tip at the bowl's foot, one strut turns a fold's width left and
     // one right as it climbs to the fascia's lower edge, so neighbours cross half way (the X
     // lattice of the photos); a rib runs straight up each tip. They follow the bowl's outline at
     // the tips, `out` in front of it.
     const T = s.struts;
     const outline = [...W.profile, [R.tip[0] + R.rim, R.tip[1] - R.fascia]]; // (radius, height) at the tips, bottom to top
-    const y0 = outline[0][1], y1 = outline.at(-1)[1];
+    const y0 = outline[0][1],
+      y1 = outline.at(-1)[1];
     const radius = (y) => {
       for (let k = 0; k < outline.length - 1; k++) {
-        const [ra, ya] = outline[k], [rb, yb] = outline[k + 1];
+        const [ra, ya] = outline[k],
+          [rb, yb] = outline[k + 1];
         if (y <= yb) return ra + ((rb - ra) * (y - ya)) / (yb - ya || 1);
       }
       return outline.at(-1)[0];
@@ -151,7 +220,8 @@ export const MODULES = {
         return { a: a0 + turn * t, p: P(a0 + turn * t, radius(y) + T.out, y) };
       };
       for (let k = 0; k < T.segments; k++) {
-        const u = at(k / T.segments), v = at((k + 1) / T.segments);
+        const u = at(k / T.segments),
+          v = at((k + 1) / T.segments);
         const m = (u.a + v.a) / 2;
         beam(writer, 'gold', u.p, v.p, [Math.sin(m), 0, Math.cos(m)], T.width, T.depth, col);
       }
@@ -180,11 +250,13 @@ export const MODULES = {
       const ratio = R.valley[0] / R.tip[0] + (0.95 - R.valley[0] / R.tip[0]) * f;
       rings.push(zigzag(R.folds, [rt, yt], [rt * ratio, yv]));
     }
-    for (let k = 0; k < R.rings; k++) loft(writer, 'gold', rings[k], rings[k + 1], (i) => (i % 2 ? C.goldShade : C.gold));
+    for (let k = 0; k < R.rings; k++)
+      loft(writer, 'gold', rings[k], rings[k + 1], (i) => (i % 2 ? C.goldShade : C.gold));
   },
   neck({ s, C, writer }) {
     // the folds carry on up a short gold neck, between two light bands
-    const R = s.roof, N = s.neck;
+    const R = s.roof,
+      N = s.neck;
     const lower = zigzag(R.folds, [R.neck, R.top], [R.neck * 0.95, R.top]);
     const upper = zigzag(R.folds, [N.r1, N.top], [N.r1 * 0.95, N.top]);
     loft(writer, 'gold', lower, upper, (i) => (i % 2 ? C.goldShade : C.gold));
@@ -203,7 +275,8 @@ export const MODULES = {
   },
   needle({ s, C, writer }) {
     for (let i = 0; i < 6; i++) {
-      const a = (i / 6) * Math.PI * 2, b = ((i + 1) / 6) * Math.PI * 2;
+      const a = (i / 6) * Math.PI * 2,
+        b = ((i + 1) / 6) * Math.PI * 2;
       writer.tri('stone', P(a, s.needle.r, s.cone.top), P(b, s.needle.r, s.cone.top), [0, s.height, 0], C.cone);
     }
   },

@@ -55,7 +55,10 @@ export function pieceDistance(on) {
       const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
       const len2 = d[0] * d[0] + d[1] * d[1] + d[2] * d[2] || 1;
       const t = Math.min(1, Math.max(0, ((x - a[0]) * d[0] + (y - a[1]) * d[1] + (z - a[2]) * d[2]) / len2));
-      distance = Math.min(distance, Math.max(0, Math.hypot(x - a[0] - d[0] * t, y - a[1] - d[1] * t, z - a[2] - d[2] * t) - r));
+      distance = Math.min(
+        distance,
+        Math.max(0, Math.hypot(x - a[0] - d[0] * t, y - a[1] - d[1] * t, z - a[2] - d[2] * t) - r),
+      );
     }
     return { distance, x, y, z };
   };
@@ -127,9 +130,21 @@ function tablePiece({ x0, x1, z0, z1, h }) {
   const R = r + 0.008;
   const boxes = [[[0, h - 0.0175, 0], [2 * ex, 0.035, 2 * ez], 0]];
   const capsules = [];
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) capsules.push([[sx * (w / 2 - 0.05), 0, sz * (d / 2 - 0.05)], [sx * (w / 2 - 0.05), h, sz * (d / 2 - 0.05)], 0.028]);
-  capsules.push([[-ex, y, -ez], [ex, y, -ez], R], [[-ex, y, ez], [ex, y, ez], R], [[-ex, y, -ez], [-ex, y, ez], R], [[ex, y, -ez], [ex, y, ez], R]);
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) capsules.push([[sx * ex, y, sz * ez], [sx * ex, y, sz * ez], R + 0.004]);
+  for (const sx of [-1, 1])
+    for (const sz of [-1, 1])
+      capsules.push([
+        [sx * (w / 2 - 0.05), 0, sz * (d / 2 - 0.05)],
+        [sx * (w / 2 - 0.05), h, sz * (d / 2 - 0.05)],
+        0.028,
+      ]);
+  capsules.push(
+    [[-ex, y, -ez], [ex, y, -ez], R],
+    [[-ex, y, ez], [ex, y, ez], R],
+    [[-ex, y, -ez], [-ex, y, ez], R],
+    [[ex, y, -ez], [ex, y, ez], R],
+  );
+  for (const sx of [-1, 1])
+    for (const sz of [-1, 1]) capsules.push([[sx * ex, y, sz * ez], [sx * ex, y, sz * ez], R + 0.004]);
   return { frame: { x: (x0 + x1) / 2, z: (z0 + z1) / 2, ry: 0 }, boxes, capsules };
 }
 
@@ -254,7 +269,18 @@ export function drape(place) {
     position[i * 3 + 1] = y;
     position[i * 3 + 2] = frame.z - x * sin + z * cos;
   }
-  return { name: place.name, grid: [cols, rows], cols: fine.cols, rows: fine.rows, position, out: vote < 0 ? -1 : 1, ms: performance.now() - t0, steps: settled.steps, fastest: settled.fastest, inside: sim.inside() || fit.inside() };
+  return {
+    name: place.name,
+    grid: [cols, rows],
+    cols: fine.cols,
+    rows: fine.rows,
+    position,
+    out: vote < 0 ? -1 : 1,
+    ms: performance.now() - t0,
+    steps: settled.steps,
+    fastest: settled.fastest,
+    inside: sim.inside() || fit.inside(),
+  };
 }
 
 /** Catmull-Rom weights for t in [0, 1]. */
@@ -269,7 +295,8 @@ export function smoothGrid(position, cols, rows, split) {
   const nc = (cols - 1) * split + 1;
   const nr = (rows - 1) * split + 1;
   const pos = new Float64Array(nc * nr * 3);
-  const at = (c, r, a) => position[(Math.min(rows - 1, Math.max(0, r)) * cols + Math.min(cols - 1, Math.max(0, c))) * 3 + a];
+  const at = (c, r, a) =>
+    position[(Math.min(rows - 1, Math.max(0, r)) * cols + Math.min(cols - 1, Math.max(0, c))) * 3 + a];
   for (let r = 0; r < nr; r++) {
     const r0 = Math.min(rows - 2, Math.floor(r / split));
     const wr = cr(r / split - r0);

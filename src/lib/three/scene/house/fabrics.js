@@ -65,7 +65,11 @@ export function drapeAll(places = PLAN.fabrics) {
  * `foldAcross` folds across the width the same way (one or the other, not both).
  */
 const FOLD_GAP = 0.005;
-export function fabricGeometry({ cols, rows, position, out = 1 }, crop, { flip = false, fold = 0, foldAcross = 0 } = {}) {
+export function fabricGeometry(
+  { cols, rows, position, out = 1 },
+  crop,
+  { flip = false, fold = 0, foldAcross = 0 } = {},
+) {
   const nc0 = cols;
   const nr0 = rows;
   const S = position;
@@ -89,7 +93,10 @@ export function fabricGeometry({ cols, rows, position, out = 1 }, crop, { flip =
         const a = c / (nc - 1);
         const u = across ? t : a;
         const v = across ? a : t;
-        uv.push(crop.u0 + (crop.u1 - crop.u0) * u, flip ? crop.v0 + (crop.v1 - crop.v0) * v : crop.v1 - (crop.v1 - crop.v0) * v);
+        uv.push(
+          crop.u0 + (crop.u1 - crop.u0) * u,
+          flip ? crop.v0 + (crop.v1 - crop.v0) * v : crop.v1 - (crop.v1 - crop.v0) * v,
+        );
       }
     for (let r = 0; r < list.length - 1; r++)
       for (let c = 0; c < nc - 1; c++) {
@@ -105,25 +112,35 @@ export function fabricGeometry({ cols, rows, position, out = 1 }, crop, { flip =
   band(rowsOf((r) => [(c) => p(c, r), (r / (nr - 1)) * part]));
   if (folds) {
     const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
-    const unit = (v) => { const l = Math.hypot(...v) || 1; return v.map((x) => x / l); };
+    const unit = (v) => {
+      const l = Math.hypot(...v) || 1;
+      return v.map((x) => x / l);
+    };
     const normal = (c, r) => {
       const a = sub(p(Math.min(nc - 1, c + 1), r), p(Math.max(0, c - 1), r));
       const b = sub(p(c, Math.min(nr - 1, r + 1)), p(c, Math.max(0, r - 1)));
-      return unit([a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]).map((x) => x * out);
+      return unit([a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]).map(
+        (x) => x * out,
+      );
     };
     const under = (c, r) => p(c, r).map((x, k) => x - normal(c, r)[k] * FOLD_GAP);
     band(rowsOf((r) => [(c) => under(c, r), 2 * part - (r / (nr - 1)) * part]));
     // The fold: a half round from the top layer's far edge, out past the end, to the under layer's.
     const end = nr - 1;
     const steps = 6;
-    band(Array.from({ length: steps + 1 }, (_, k) => [(c) => {
-      const n = normal(c, end);
-      const t = unit(sub(p(c, end), p(c, end - 1)));
-      const q = p(c, end);
-      const h = FOLD_GAP / 2;
-      const th = (k / steps) * Math.PI;
-      return [0, 1, 2].map((i) => q[i] - n[i] * h + (n[i] * Math.cos(th) + t[i] * Math.sin(th)) * h);
-    }, part]));
+    band(
+      Array.from({ length: steps + 1 }, (_, k) => [
+        (c) => {
+          const n = normal(c, end);
+          const t = unit(sub(p(c, end), p(c, end - 1)));
+          const q = p(c, end);
+          const h = FOLD_GAP / 2;
+          const th = (k / steps) * Math.PI;
+          return [0, 1, 2].map((i) => q[i] - n[i] * h + (n[i] * Math.cos(th) + t[i] * Math.sin(th)) * h);
+        },
+        part,
+      ]),
+    );
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3));

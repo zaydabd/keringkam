@@ -32,44 +32,109 @@ import { labelWind } from '../windLabel.js';
 export const BARK_PATTERNS = {
   // Rain tree: grey bark "furrowed into long plates" (Little & Skolmen, see treeStudies.js);
   // moss and pale lichen as on the user's roadside photos (guess).
-  plates: { cell: [0.11, 0.5], jitter: 0.85, furrow: 0.42, depth: 0.06, keep: 0.95, cross: 0.3, dark: 0.6, twist: 0, patch: 0.14, streak: 0.12, rough: 0.2, moss: ['#55702c', 0.5], lichen: ['#b9bcae', 0.2], rings: [0, 1], dashes: [0, 1, 1] },
+  plates: {
+    cell: [0.11, 0.5],
+    jitter: 0.85,
+    furrow: 0.42,
+    depth: 0.06,
+    keep: 0.95,
+    cross: 0.3,
+    dark: 0.6,
+    twist: 0,
+    patch: 0.14,
+    streak: 0.12,
+    rough: 0.2,
+    moss: ['#55702c', 0.5],
+    lichen: ['#b9bcae', 0.2],
+    rings: [0, 1],
+    dashes: [0, 1, 1],
+  },
   // Trumpet tree: long narrow ridges that interlace and twist slowly (guess).
-  ridges: { cell: [0.06, 0.75], jitter: 0.7, furrow: 0.36, depth: 0.03, keep: 0.95, cross: 0.15, dark: 0.5, twist: 0.04, patch: 0.08, streak: 0.18, rough: 0.16, moss: ['#5d7232', 0.2], lichen: ['#c4c6b6', 0.12], rings: [0, 1], dashes: [0, 1, 1] },
+  ridges: {
+    cell: [0.06, 0.75],
+    jitter: 0.7,
+    furrow: 0.36,
+    depth: 0.03,
+    keep: 0.95,
+    cross: 0.15,
+    dark: 0.5,
+    twist: 0.04,
+    patch: 0.08,
+    streak: 0.18,
+    rough: 0.16,
+    moss: ['#5d7232', 0.2],
+    lichen: ['#c4c6b6', 0.12],
+    rings: [0, 1],
+    dashes: [0, 1, 1],
+  },
   // Kapok: pale smooth bark in big soft patches, a few shallow cracks, ring scars and lenticel
   // dashes, pale lichen (the user's Kuching kapok photos; guess).
-  flakes: { cell: [0.34, 0.4], jitter: 0.95, furrow: 0.05, depth: 0.006, keep: 0.2, cross: 0.12, dark: 0.22, twist: 0, patch: 0.08, streak: 0.05, rough: 0.18, moss: ['#6f7d3c', 0.12], lichen: ['#e6e3d4', 0.28], rings: [0.35, 0.42], dashes: [0.35, 0.07, 0.11] },
+  flakes: {
+    cell: [0.34, 0.4],
+    jitter: 0.95,
+    furrow: 0.05,
+    depth: 0.006,
+    keep: 0.2,
+    cross: 0.12,
+    dark: 0.22,
+    twist: 0,
+    patch: 0.08,
+    streak: 0.05,
+    rough: 0.18,
+    moss: ['#6f7d3c', 0.12],
+    lichen: ['#e6e3d4', 0.28],
+    rings: [0.35, 0.42],
+    dashes: [0.35, 0.07, 0.11],
+  },
   // Pedada: "flaky, slightly fissured", greyish pale brown (sources in pedada.js): small flakes
   // with shallow fissures (the sizes are a guess).
-  scaly: { cell: [0.07, 0.25], jitter: 0.9, furrow: 0.18, depth: 0.012, keep: 0.7, cross: 0.2, dark: 0.2, twist: 0, patch: 0.2, streak: 0.08, rough: 0.14, moss: ['#5d7232', 0.15], lichen: ['#d6d4c4', 0.15], rings: [0, 1], dashes: [0, 1, 1] },
+  scaly: {
+    cell: [0.07, 0.25],
+    jitter: 0.9,
+    furrow: 0.18,
+    depth: 0.012,
+    keep: 0.7,
+    cross: 0.2,
+    dark: 0.2,
+    twist: 0,
+    patch: 0.2,
+    streak: 0.08,
+    rough: 0.14,
+    moss: ['#5d7232', 0.15],
+    lichen: ['#d6d4c4', 0.15],
+    rings: [0, 1],
+    dashes: [0, 1, 1],
+  },
 };
 
 /** A cel bark material for `pattern` (a BARK_PATTERNS entry or its name). Vertex colours on. */
 export function createBarkMaterial(pattern = 'plates') {
   const P = typeof pattern === 'string' ? BARK_PATTERNS[pattern] : pattern;
-  return labelWind(new THREE.ShaderMaterial({
-    uniforms: {
-      sunDir: { value: FOLIAGE_SUN },
-      cellAlong: { value: P.cell[1] },
-      cellAround: { value: P.cell[0] },
-      jitter: { value: P.jitter },
-      furrow: { value: P.furrow },
-      depth: { value: P.depth },
-      keep: { value: P.keep },
-      crossKeep: { value: P.cross },
-      dark: { value: P.dark },
-      twist: { value: P.twist },
-      plateTone: { value: P.patch },
-      streak: { value: P.streak },
-      rough: { value: P.rough },
-      mossColor: { value: new THREE.Color(P.moss[0]) },
-      moss: { value: P.moss[1] },
-      lichenColor: { value: new THREE.Color(P.lichen[0]) },
-      lichen: { value: P.lichen[1] },
-      rings: { value: new THREE.Vector2(...P.rings) },
-      dashes: { value: new THREE.Vector3(...P.dashes) },
-    },
-    vertexColors: true,
-    vertexShader: /* glsl */ `
+  return labelWind(
+    new THREE.ShaderMaterial({
+      uniforms: {
+        sunDir: { value: FOLIAGE_SUN },
+        cellAlong: { value: P.cell[1] },
+        cellAround: { value: P.cell[0] },
+        jitter: { value: P.jitter },
+        furrow: { value: P.furrow },
+        depth: { value: P.depth },
+        keep: { value: P.keep },
+        crossKeep: { value: P.cross },
+        dark: { value: P.dark },
+        twist: { value: P.twist },
+        plateTone: { value: P.patch },
+        streak: { value: P.streak },
+        rough: { value: P.rough },
+        mossColor: { value: new THREE.Color(P.moss[0]) },
+        moss: { value: P.moss[1] },
+        lichenColor: { value: new THREE.Color(P.lichen[0]) },
+        lichen: { value: P.lichen[1] },
+        rings: { value: new THREE.Vector2(...P.rings) },
+        dashes: { value: new THREE.Vector3(...P.dashes) },
+      },
+      vertexColors: true,
+      vertexShader: /* glsl */ `
       attribute float barkRep;
       varying vec3 vNormal;
       varying vec3 vWorldNormal;
@@ -89,7 +154,7 @@ export function createBarkMaterial(pattern = 'plates') {
         vViewPos = mv.xyz;
         gl_Position = projectionMatrix * mv;
       }`,
-    fragmentShader: /* glsl */ `
+      fragmentShader: /* glsl */ `
       uniform vec3 sunDir;
       uniform float cellAlong, cellAround, jitter, furrow, depth, keep, crossKeep, dark, twist, plateTone, streak, rough;
       uniform vec3 mossColor;
@@ -225,7 +290,9 @@ export function createBarkMaterial(pattern = 'plates') {
         gl_FragColor = vec4(base * band * shadowTint + rimLight * base, 1.0);
         #include <colorspace_fragment>
       }`,
-  }), 'tree');
+    }),
+    'tree',
+  );
 }
 
 /** Cells around a stem of radius r for a pattern: a whole number, at least 1. */

@@ -20,7 +20,19 @@ import { clothHang } from './clothHang.js';
  * Returns { group, pending, showFull(name), mesh(name), dispose() }: mesh() is a fabric's settled
  * mesh once it is in the room (house/fabricFloat.js lifts a copy of it).
  */
-export function loadFabrics({ renderer, scene, camera, theme, clay, flat, stage, previewsOnly, onMade, onPlaced, onFull }) {
+export function loadFabrics({
+  renderer,
+  scene,
+  camera,
+  theme,
+  clay,
+  flat,
+  stage,
+  previewsOnly,
+  onMade,
+  onPlaced,
+  onFull,
+}) {
   const group = new THREE.Group();
   group.visible = !stage;
   scene.add(group);
@@ -40,24 +52,40 @@ export function loadFabrics({ renderer, scene, camera, theme, clay, flat, stage,
       const maps = clay ? [] : await Promise.all(PLAN.fabrics.map((f) => store.get(fabricIndex(f.fabric), 'preview')));
       if (destroyed) return;
       const staged = new THREE.Group();
-      gradient = toonGradient(theme.shading.bands.map((b) => Array(3).fill((b[0] + b[1] + b[2]) / 3)), { smooth: theme.shading.smooth });
+      gradient = toonGradient(
+        theme.shading.bands.map((b) => Array(3).fill((b[0] + b[1] + b[2]) / 3)),
+        { smooth: theme.shading.smooth },
+      );
       PLAN.fabrics.forEach((f, k) => {
         const g = fabricGeometry(results[k], FABRIC_PHOTOS[fabricIndex(f.fabric)].crop, f);
         partColour(g, k);
         const material = clay
           ? clayMaterial({ fog: false, side: THREE.DoubleSide })
           : new THREE.MeshToonMaterial({
-              map: flat ? null : maps[k], color: flat ? new THREE.Color(FLAT_GREY) : new THREE.Color(...theme.fabric.balance), gradientMap: gradient, fog: false, side: THREE.DoubleSide,
-              transparent: true, opacity: 1, depthWrite: true, // opaque, as in the photos: at 0.95 the chair showed through the black scarf (5% of a lit chair is half the cloth's own value)
+              map: flat ? null : maps[k],
+              color: flat ? new THREE.Color(FLAT_GREY) : new THREE.Color(...theme.fabric.balance),
+              gradientMap: gradient,
+              fog: false,
+              side: THREE.DoubleSide,
+              transparent: true,
+              opacity: 1,
+              depthWrite: true, // opaque, as in the photos: at 0.95 the chair showed through the black scarf (5% of a lit chair is half the cloth's own value)
               // The photo's own colours (no part tint; the ink still reads the part id from the
               // colour attribute). Alpha 0 in the scene buffer marks the cloth, so the ink, the
               // pigment and the grade leave it close to its photo (theme.fabric).
-              blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
-              blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.ZeroFactor,
+              blending: THREE.CustomBlending,
+              blendSrc: THREE.SrcAlphaFactor,
+              blendDst: THREE.OneMinusSrcAlphaFactor,
+              blendSrcAlpha: THREE.ZeroFactor,
+              blendDstAlpha: THREE.ZeroFactor,
             });
         // It moves in the wind (scene/wind/cloth.js) where it hangs free of its piece (clothHang,
         // worked out only if the wind asks); over the window rail, only on the room's side.
-        labelWind(material, 'cloth', { name: f.name, onWindow: f.on.startsWith('window'), hang: () => clothHang(g, f.on) });
+        labelWind(material, 'cloth', {
+          name: f.name,
+          onWindow: f.on.startsWith('window'),
+          hang: () => clothHang(g, f.on),
+        });
         const mesh = new THREE.Mesh(g, material);
         mesh.name = `fabric-${f.name}`;
         mesh.receiveShadow = true;
@@ -75,7 +103,13 @@ export function loadFabrics({ renderer, scene, camera, theme, clay, flat, stage,
       const compileMs = performance.now() - compileAt;
       group.add(...staged.children);
       pending = false;
-      onPlaced({ settledMs: Math.round(settledMs), compileMs: Math.round(compileMs), readyMs: Math.round(performance.now() - at), steps: results.map((r) => r.steps), simMs: results.map((r) => Math.round(r.ms)) });
+      onPlaced({
+        settledMs: Math.round(settledMs),
+        compileMs: Math.round(compileMs),
+        readyMs: Math.round(performance.now() - at),
+        steps: results.map((r) => r.steps),
+        simMs: results.map((r) => Math.round(r.ms)),
+      });
       // Then every fabric's full photo, one after another, so the room views show them sharp too
       // (the 512 px previews blur at a laptop's 2x).
       if (!previewsOnly)
@@ -105,7 +139,7 @@ export function loadFabrics({ renderer, scene, camera, theme, clay, flat, stage,
   return {
     group,
     showFull,
-    mesh: (name) => (pending ? null : meshes.get(name) ?? null),
+    mesh: (name) => (pending ? null : (meshes.get(name) ?? null)),
     get pending() {
       return pending;
     },

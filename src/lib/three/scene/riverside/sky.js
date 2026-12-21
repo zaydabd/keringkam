@@ -30,12 +30,33 @@ export function paintSoftSky(seed = 25, { colours: C, pattern: P, haze }) {
     for (let n = 0; n < Wa.strokes; n++) {
       const y = horizon * (0.05 + 0.9 * r());
       const len = vary(r, Wa.length);
-      blot(g, W, r() * W, y, len / 2, vary(r, Wa.thick) / 2, css(r() < 0.5 ? C.washLight : C.washDeep), vary(r, Wa.opacity));
+      blot(
+        g,
+        W,
+        r() * W,
+        y,
+        len / 2,
+        vary(r, Wa.thick) / 2,
+        css(r() < 0.5 ? C.washLight : C.washDeep),
+        vary(r, Wa.opacity),
+      );
     }
     // blooms: irregular pale patches where water ran back into the drying wash
     for (let n = 0; n < Wa.blooms; n++) {
-      const x = r() * W, y = horizon * (0.15 + 0.7 * r()), rad = vary(r, Wa.bloom);
-      for (let k = 0; k < 5; k++) blot(g, W, x + (r() - 0.5) * rad * 1.6, y + (r() - 0.5) * rad * 0.6, rad * (0.4 + 0.4 * r()), rad * (0.2 + 0.2 * r()), css(C.washLight), 0.12);
+      const x = r() * W,
+        y = horizon * (0.15 + 0.7 * r()),
+        rad = vary(r, Wa.bloom);
+      for (let k = 0; k < 5; k++)
+        blot(
+          g,
+          W,
+          x + (r() - 0.5) * rad * 1.6,
+          y + (r() - 0.5) * rad * 0.6,
+          rad * (0.4 + 0.4 * r()),
+          rad * (0.2 + 0.2 * r()),
+          css(C.washLight),
+          0.12,
+        );
     }
   }
   if (Gr) {

@@ -19,7 +19,6 @@ import { WATERFRONT, FRONT_PAINT, buildRailing, checkFooting, paveQuad } from '.
 import { bridgePiers } from './bridgePlace.js';
 import { lerp } from '../../../utils/vec3.js';
 
-
 // Paint, as vertex colours (themes/outside.js).
 export const BANK_PAINT = rgbTable(OUTSIDE_THEME.farBank);
 
@@ -27,7 +26,10 @@ export const BANK_PAINT = rgbTable(OUTSIDE_THEME.farBank);
 function sweep(w, slot, rows, colour, landOnLeft, stats) {
   for (let i = 0; i < rows.length - 1; i++) {
     for (let k = 0; k < rows[i].length - 1; k++) {
-      const a = rows[i][k], b = rows[i + 1][k], c = rows[i + 1][k + 1], d = rows[i][k + 1];
+      const a = rows[i][k],
+        b = rows[i + 1][k],
+        c = rows[i + 1][k + 1],
+        d = rows[i][k + 1];
       const col = colour(i, k);
       if (landOnLeft) w.quad(slot, a, d, c, b, col);
       else w.quad(slot, a, b, c, d, col);
@@ -41,7 +43,9 @@ function fill(w, slot, contour, y, colour) {
   const pts = contour.map(([x, z]) => new THREE.Vector2(x, z));
   const faces = THREE.ShapeUtils.triangulateShape(pts, []);
   for (const [i, j, k] of faces) {
-    const a = [pts[i].x, y, pts[i].y], b = [pts[j].x, y, pts[j].y], c = [pts[k].x, y, pts[k].y];
+    const a = [pts[i].x, y, pts[i].y],
+      b = [pts[j].x, y, pts[j].y],
+      c = [pts[k].x, y, pts[k].y];
     const up = (b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2]) > 0;
     if (up) w.tri(slot, a, b, c, colour);
     else w.tri(slot, a, c, b, colour);
@@ -53,22 +57,38 @@ function fill(w, slot, contour, y, colour) {
  * What the sweep must satisfy whatever the numbers: no fold, every face up, no sliver. `slot` is a
  * slot name (faces from index `from`) or a list of [slot, from] pairs.
  */
-export function checkSweep(contract, w, slot, rows, stations, from = 0, { minArea: smallest = 0.01, minAdvance = 0.05 } = {}) {
+export function checkSweep(
+  contract,
+  w,
+  slot,
+  rows,
+  stations,
+  from = 0,
+  { minArea: smallest = 0.01, minAdvance = 0.05 } = {},
+) {
   let fold = Infinity;
   for (let i = 0; i < rows.length - 1; i++) {
     for (let k = 0; k < rows[i].length; k++) {
-      const a = rows[i][k], b = rows[i + 1][k], s = stations[i];
+      const a = rows[i][k],
+        b = rows[i + 1][k],
+        s = stations[i];
       fold = Math.min(fold, (b[0] - a[0]) * s.tx + (b[2] - a[2]) * s.tz);
     }
   }
   contract.min('every column advances along the river (m per station; no fold)', fold, minAdvance);
-  let minUp = Infinity, minArea = Infinity;
+  let minUp = Infinity,
+    minArea = Infinity;
   for (const [name, start] of Array.isArray(slot) ? slot : [[slot, from]]) {
     const s = w.slot(name);
     for (let t = start; t < s.triangles; t++) {
-      const p = s.position, o = t * 9;
-      const ux = p[o + 3] - p[o], uy = p[o + 4] - p[o + 1], uz = p[o + 5] - p[o + 2];
-      const vx = p[o + 6] - p[o], vy = p[o + 7] - p[o + 1], vz = p[o + 8] - p[o + 2];
+      const p = s.position,
+        o = t * 9;
+      const ux = p[o + 3] - p[o],
+        uy = p[o + 4] - p[o + 1],
+        uz = p[o + 5] - p[o + 2];
+      const vx = p[o + 6] - p[o],
+        vy = p[o + 7] - p[o + 1],
+        vz = p[o + 8] - p[o + 2];
       minArea = Math.min(minArea, Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx) / 2);
       minUp = Math.min(minUp, s.normal[o + 1], s.normal[o + 4], s.normal[o + 7]);
     }
@@ -82,9 +102,16 @@ function tuft(w, at, dir, { height, width, colour, rand, blades = 3 }) {
   for (let j = 0; j < blades; j++) {
     const f = (j + 0.5) / blades - 0.5; // -0.5 .. 0.5 across the fan
     const h = height * (0.7 + rand() * 0.5) * (1 - Math.abs(f) * 0.5);
-    const c = at[0] + dir[0] * f * width, d = at[2] + dir[1] * f * width;
+    const c = at[0] + dir[0] * f * width,
+      d = at[2] + dir[1] * f * width;
     const half = (width / blades) * 0.7;
-    w.tri('blade', [c - dir[0] * half, at[1] - 0.03, d - dir[1] * half], [c + dir[0] * half, at[1] - 0.03, d + dir[1] * half], [c + dir[0] * f * h * 1.1, at[1] + h, d + dir[1] * f * h * 1.1], colour);
+    w.tri(
+      'blade',
+      [c - dir[0] * half, at[1] - 0.03, d - dir[1] * half],
+      [c + dir[0] * half, at[1] - 0.03, d + dir[1] * half],
+      [c + dir[0] * f * h * 1.1, at[1] + h, d + dir[1] * f * h * 1.1],
+      colour,
+    );
   }
   return blades;
 }
@@ -116,13 +143,17 @@ export const FAR_FRONT = { reach: 330, drawn: 0.14 }; // reach: now only the str
  * railing casts none there: the sun stands behind the far bank, so its shadow falls on the water.
  */
 export function farEdges(stations) {
-  const K = WATERFRONT.kerb, F = SITE.far, out = [];
+  const K = WATERFRONT.kerb,
+    F = SITE.far,
+    out = [];
   const reach = (s) => Math.hypot(s.x, s.z + 5);
   const at = (st, o) => [st.x + st.nx * o, st.z + st.nz * o];
   for (let i = 0; i < stations.length - 1; i++) {
-    const a = stations[i], b = stations[i + 1];
+    const a = stations[i],
+      b = stations[i + 1];
     if (reach(a) > FAR_FRONT.reach && reach(b) > FAR_FRONT.reach) continue;
-    const n = [(a.nx + b.nx) / 2, (a.nz + b.nz) / 2], l = Math.hypot(n[0], n[1]) || 1;
+    const n = [(a.nx + b.nx) / 2, (a.nz + b.nz) / 2],
+      l = Math.hypot(n[0], n[1]) || 1;
     out.push({ kind: 'band', name: 'kerb', a: at(a, K.width), b: at(b, K.width), side: [n[0] / l, n[1] / l] });
     out.push({ kind: 'band', name: 'verge', a: at(a, F.rough), b: at(b, F.rough), side: [-n[0] / l, -n[1] / l] });
   }
@@ -136,7 +167,10 @@ export function farEdges(stations) {
  * 'paint' (ground, posts, rails), 'paving' and 'blade' (ticks on the slope, two-sided).
  */
 export function buildFarBank(w, { seed = 0, paint = null } = {}) {
-  const S = SITE, F = S.far, C = paint ? { ...BANK_PAINT, ...paint } : BANK_PAINT, R = FAR_RELIEF; // paint: overrides (grass.js FAR_GRASS_GROUND)
+  const S = SITE,
+    F = S.far,
+    C = paint ? { ...BANK_PAINT, ...paint } : BANK_PAINT,
+    R = FAR_RELIEF; // paint: overrides (grass.js FAR_GRASS_GROUND)
   const rand = mulberry32(211 + seed);
   const stations = sampleLine(S.farLine, { landOnLeft: false, ...R.stations });
   const lawnAt = (s) => THREE.MathUtils.smoothstep(s.x, F.lawnFrom[0], F.lawnFrom[1]); // 0 natural bank, 1 embankment
@@ -186,41 +220,97 @@ export function buildFarBank(w, { seed = 0, paint = null } = {}) {
     if (o < F.crest) return L > 0.5 ? C.lawn : C.meadow;
     return L > 0.5 ? C.terrace : C.meadowFar;
   };
-  const stats = { stations: stations.length, columns: columns.length, quads: 0, street: 0, ticks: 0, wall: 0, land: 0, relief: {} };
-  sweep(w, 'paint', rows, (i, k) => band(columns[k], (lawnAt(stations[i]) + lawnAt(stations[i + 1])) / 2), false, stats);
+  const stats = {
+    stations: stations.length,
+    columns: columns.length,
+    quads: 0,
+    street: 0,
+    ticks: 0,
+    wall: 0,
+    land: 0,
+    relief: {},
+  };
+  sweep(
+    w,
+    'paint',
+    rows,
+    (i, k) => band(columns[k], (lawnAt(stations[i]) + lawnAt(stations[i + 1])) / 2),
+    false,
+    stats,
+  );
 
   const contract = createContract('far bank');
   checkSweep(contract, w, 'paint', rows, stations);
-  contract.is('every cross-section has the same columns', sections.every((c) => c.length === columns.length && c.every(([o], k) => k === 0 || o > c[k - 1][0])), true);
-  contract.near('the path starts at the street\'s inner edge, level with it (m)', Math.max(...sections.map((c) => Math.abs(c[0][1] - top) + Math.abs(c[0][0] - F.rough))), 0, 1e-9);
-  contract.range('embankment slope (degrees)', THREE.MathUtils.radToDeg(Math.atan2(F.crestY - footY, F.crest - F.foot)), 10, 25);
+  contract.is(
+    'every cross-section has the same columns',
+    sections.every((c) => c.length === columns.length && c.every(([o], k) => k === 0 || o > c[k - 1][0])),
+    true,
+  );
+  contract.near(
+    "the path starts at the street's inner edge, level with it (m)",
+    Math.max(...sections.map((c) => Math.abs(c[0][1] - top) + Math.abs(c[0][0] - F.rough))),
+    0,
+    1e-9,
+  );
+  contract.range(
+    'embankment slope (degrees)',
+    THREE.MathUtils.radToDeg(Math.atan2(F.crestY - footY, F.crest - F.foot)),
+    10,
+    25,
+  );
   contract.range('embankment height above the path (m)', F.crestY - footY, 2.5, 5);
   // The built embankment stays straight: its foot, slope and crest have no relief where L = 1.
   const built = stations.map((st, i) => [st, sections[i]]).filter(([st]) => lawnAt(st) === 1);
-  const bend = Math.max(0, ...built.map(([, c]) => Math.max(...[F.foot, slopeLow, F.crest].map((o) => {
-    const y = c.find(([oo]) => oo === o)[1];
-    return Math.abs(y - (o === F.foot ? footY : o === slopeLow ? lerp(footY, F.crestY, 0.2) : F.crestY));
-  }))));
+  const bend = Math.max(
+    0,
+    ...built.map(([, c]) =>
+      Math.max(
+        ...[F.foot, slopeLow, F.crest].map((o) => {
+          const y = c.find(([oo]) => oo === o)[1];
+          return Math.abs(y - (o === F.foot ? footY : o === slopeLow ? lerp(footY, F.crestY, 0.2) : F.crestY));
+        }),
+      ),
+    ),
+  );
   contract.max('embankment straight: relief on its foot, slope and crest (m)', bend, 1e-9);
   const natural = stations.map((st, i) => [st, sections[i]]).filter(([st]) => lawnAt(st) === 0);
   const rolls = natural.map(([, c]) => c[c.findIndex(([o]) => o === F.crest)][1] - F.meadowY);
   stats.relief.meadow = [Math.min(...rolls), Math.max(...rolls)].map((v) => +v.toFixed(2));
-  contract.min('meadow rolls at the crest distance (m, highest minus lowest)', stats.relief.meadow[1] - stats.relief.meadow[0], 1.5);
-  contract.near('land behind fades flat at its edge (m)', Math.max(...sections.map((c) => Math.abs(c[c.length - 1][1] - F.backY))), 0, 1e-6);
-  const right = built.length, left = natural.length;
+  contract.min(
+    'meadow rolls at the crest distance (m, highest minus lowest)',
+    stats.relief.meadow[1] - stats.relief.meadow[0],
+    1.5,
+  );
+  contract.near(
+    'land behind fades flat at its edge (m)',
+    Math.max(...sections.map((c) => Math.abs(c[c.length - 1][1] - F.backY))),
+    0,
+    1e-6,
+  );
+  const right = built.length,
+    left = natural.length;
   contract.min('stations on the embankment', right, 8);
   contract.min('stations on the natural bank', left, 8);
 
   // The waterfront street, from the water to the path (waterfront.js; the same pieces as our
   // side): the concrete edge face down into the water, the kerb, the paving.
-  const K = WATERFRONT.kerb, kerbY = top + K.rise;
+  const K = WATERFRONT.kerb,
+    kerbY = top + K.rise;
   const at = (st, o, y) => [st.x + st.nx * o, y, st.z + st.nz * o];
   for (let i = 0; i < stations.length - 1; i++) {
-    const a = stations[i], b = stations[i + 1];
+    const a = stations[i],
+      b = stations[i + 1];
     const deep = S.water - WATERFRONT.edgeDepth;
     w.quad('paint', at(a, 0, deep), at(b, 0, deep), at(b, 0, kerbY), at(a, 0, kerbY), FRONT_PAINT.edge); // faces the river
     w.quad('paint', at(a, 0, kerbY), at(b, 0, kerbY), at(b, K.width, kerbY), at(a, K.width, kerbY), FRONT_PAINT.kerb);
-    w.quad('paint', at(a, K.width, kerbY), at(b, K.width, kerbY), at(b, K.width, top), at(a, K.width, top), FRONT_PAINT.kerb);
+    w.quad(
+      'paint',
+      at(a, K.width, kerbY),
+      at(b, K.width, kerbY),
+      at(b, K.width, top),
+      at(a, K.width, top),
+      FRONT_PAINT.kerb,
+    );
     paveQuad(w, at(a, K.width, top), at(b, K.width, top), at(b, F.rough, top), at(a, F.rough, top));
     stats.street += 8;
   }
@@ -236,14 +326,28 @@ export function buildFarBank(w, { seed = 0, paint = null } = {}) {
   contract.range('far street width (m), estimated', F.rough - K.width, 5, 10);
   checkFooting(contract, 'far', railing, K.width, kerbY);
   contract.is('far railing gaps', railing.gaps, 0);
-  contract.min('far railing bays: the whole far bank', railing.bays, Math.floor((stations.at(-1).s - stations[0].s) / WATERFRONT.railing.spacing) - 1);
+  contract.min(
+    'far railing bays: the whole far bank',
+    railing.bays,
+    Math.floor((stations.at(-1).s - stations[0].s) / WATERFRONT.railing.spacing) - 1,
+  );
   const piers = bridgePiers();
-  contract.min('a bridge tower pier from the far railing (m)', Math.min(...railing.footing.flatMap((p) => piers.map(([x, z]) => Math.hypot(p.x - x, p.z - z)))), 5);
+  contract.min(
+    'a bridge tower pier from the far railing (m)',
+    Math.min(...railing.footing.flatMap((p) => piers.map(([x, z]) => Math.hypot(p.x - x, p.z - z)))),
+    5,
+  );
 
   // The land beyond, to where the haze ends: one polygon at the terrace's height.
   const E = S.extent;
   const outer = rows.map((r) => [r[r.length - 1][0], r[r.length - 1][2]]);
-  stats.land = fill(w, 'paint', [...outer, [E.x1, E.z1], [E.x1, E.z0], [E.x0, E.z0], [E.x0, outer[0][1] - landEnd]], F.backY, C.terrace);
+  stats.land = fill(
+    w,
+    'paint',
+    [...outer, [E.x1, E.z1], [E.x1, E.z0], [E.x0, E.z0], [E.x0, outer[0][1] - landEnd]],
+    F.backY,
+    C.terrace,
+  );
   contract.is('land beyond: triangles = corners - 2', stats.land, outer.length + 4 - 2);
 
   // Retaining wall on the terrace (right part only): front, top, back.
@@ -254,7 +358,12 @@ export function buildFarBank(w, { seed = 0, paint = null } = {}) {
     if (s.x < W.from) continue;
     const base = rows[i][wallCol];
     const at = (o, y) => [s.x + s.nx * o, y, s.z + s.nz * o];
-    const cur = [at(W.offset, base[1] - 0.3), at(W.offset, base[1] + W.height), at(W.offset + 0.6, base[1] + W.height), at(W.offset + 0.6, base[1] - 0.3)];
+    const cur = [
+      at(W.offset, base[1] - 0.3),
+      at(W.offset, base[1] + W.height),
+      at(W.offset + 0.6, base[1] + W.height),
+      at(W.offset + 0.6, base[1] - 0.3),
+    ];
     if (prev) {
       for (let k = 0; k < 3; k++) w.quad('paint', prev[k], cur[k], cur[k + 1], prev[k + 1], C.wall);
       stats.wall += 3;
@@ -273,8 +382,15 @@ export function buildFarBank(w, { seed = 0, paint = null } = {}) {
   };
   /** A point between stations i and i + 1 (t 0..1), with its own cross-section. */
   const between = (i, t) => {
-    const a = stations[i], b = stations[i + 1];
-    const st = { x: lerp(a.x, b.x, t), z: lerp(a.z, b.z, t), s: lerp(a.s, b.s, t), nx: lerp(a.nx, b.nx, t), nz: lerp(a.nz, b.nz, t) };
+    const a = stations[i],
+      b = stations[i + 1];
+    const st = {
+      x: lerp(a.x, b.x, t),
+      z: lerp(a.z, b.z, t),
+      s: lerp(a.s, b.s, t),
+      nx: lerp(a.nx, b.nx, t),
+      nz: lerp(a.nz, b.nz, t),
+    };
     st.c = cross(st);
     return st;
   };
@@ -282,11 +398,13 @@ export function buildFarBank(w, { seed = 0, paint = null } = {}) {
   // Ticks on the mown slope (the reeds and tufts of the mud and the rough grass went with them, e11).
   let lowestPlant = Infinity;
   for (let i = 0; i < stations.length - 1; i++) {
-    const s = stations[i], n = stations[i + 1];
+    const s = stations[i],
+      n = stations[i + 1];
     if (reach(s) > 260) continue;
     const len = Math.hypot(n.x - s.x, n.z - s.z);
     const put = (o0, o1) => {
-      const st = between(i, rand()), o = lerp(o0, o1, rand());
+      const st = between(i, rand()),
+        o = lerp(o0, o1, rand());
       const y = profile(o, st.c);
       lowestPlant = Math.min(lowestPlant, y);
       return [st.x + st.nx * o, y, st.z + st.nz * o];
@@ -295,7 +413,8 @@ export function buildFarBank(w, { seed = 0, paint = null } = {}) {
     if (lawnAt(s) === 1) {
       for (let k = 0; k < Math.round(len * 0.35); k++) {
         const p = put(slopeLow, F.crest - 1); // drawn either way, so the dice stay the same outside the river front
-        if (!underForecourt(s.x, (p[0] - s.x) * s.nx + (p[2] - s.z) * s.nz)) stats.ticks += tuft(w, p, dir, { height: 0.42, width: 0.8, colour: C.tick, rand, blades: 2 });
+        if (!underForecourt(s.x, (p[0] - s.x) * s.nx + (p[2] - s.z) * s.nz))
+          stats.ticks += tuft(w, p, dir, { height: 0.42, width: 0.8, colour: C.tick, rand, blades: 2 });
       }
     }
   }
@@ -305,11 +424,16 @@ export function buildFarBank(w, { seed = 0, paint = null } = {}) {
 
   /** Height of the bank at a point: the nearest station, moved along the line to the point. */
   const groundAt = (x, z) => {
-    let bi = 0, bd = Infinity, bo = 0, ba = 0;
+    let bi = 0,
+      bd = Infinity,
+      bo = 0,
+      ba = 0;
     for (let i = 0; i < stations.length; i++) {
       const s = stations[i];
-      const dx = x - s.x, dz = z - s.z;
-      const along = dx * s.tx + dz * s.tz, off = dx * s.nx + dz * s.nz;
+      const dx = x - s.x,
+        dz = z - s.z;
+      const along = dx * s.tx + dz * s.tz,
+        off = dx * s.nx + dz * s.nz;
       const d = Math.hypot(along, off - Math.min(landEnd, Math.max(0, off)));
       if (d < bd) [bd, bi, bo, ba] = [d, i, off, along];
     }
@@ -324,7 +448,8 @@ export function buildFarBank(w, { seed = 0, paint = null } = {}) {
   const place = (xWater, offset) => {
     let i = 0;
     while (i < stations.length - 2 && stations[i + 1].x < xWater) i++;
-    const a = stations[i], b = stations[i + 1];
+    const a = stations[i],
+      b = stations[i + 1];
     const st = between(i, Math.min(1, Math.max(0, (xWater - a.x) / (b.x - a.x))));
     return [st.x + st.nx * offset, profile(offset, st.c) - 0.05, st.z + st.nz * offset];
   };

@@ -1,7 +1,9 @@
 import { mulberry32 } from '../../../utils/rng.js';
 
 // World metres. The shore bends, so equal x intervals would bunch trees on the bend.
-const FRONT = 32, INLAND = 14, BACK = 7;
+const FRONT = 32,
+  INLAND = 14,
+  BACK = 7;
 const distance = (a, b) => Math.hypot(a[0] - b[0], a[2] - b[2]);
 function alongBank(place) {
   const samples = [];
@@ -13,8 +15,12 @@ function alongBank(place) {
   }
   return (fraction, offset) => {
     const target = fraction * length;
-    const i = Math.max(1, samples.findIndex((p) => p.length >= target));
-    const a = samples[i - 1], b = samples[i];
+    const i = Math.max(
+      1,
+      samples.findIndex((p) => p.length >= target),
+    );
+    const a = samples[i - 1],
+      b = samples[i];
     return place(a.x + (target - a.length) / (b.length - a.length), INLAND + offset);
   };
 }
@@ -22,7 +28,8 @@ function alongBank(place) {
 // Kuching design seeds 1 and 4 are rain trees, 2 and 5 kapoks, 3 the pink trumpet.
 const designs = [1, 4, 2, 1, 4, 3, 1, 5];
 export function bankRow({ place, groundAt }) {
-  const trees = [], point = alongBank(place);
+  const trees = [],
+    point = alongBank(place);
   const random = mulberry32(11);
   const jitter = (amount) => (2 * random() - 1) * amount;
   function add(at, row, seed, pedada = false) {
@@ -30,9 +37,25 @@ export function bankRow({ place, groundAt }) {
     const height = (pedada ? 9 : seed === 5 ? 15 : 11) * (1 + jitter(0.1));
     const squash = 1 + jitter(0.08);
     const width = (pedada ? 5 : 8) * squash;
-    const group = pedada ? 'proposed: pedada (shore row)' : stair ? 'proposed: rain tree (by the stairs)' : 'proposed: rain tree (shore row)';
+    const group = pedada
+      ? 'proposed: pedada (shore row)'
+      : stair
+        ? 'proposed: rain tree (by the stairs)'
+        : 'proposed: rain tree (shore row)';
     const leaves = pedada ? undefined : seed === 2 ? 2.4 : seed === 5 ? 2.5 : 1.6;
-    trees.push({ at, group, row, kind: 'tree', seed, height, width, squash, leaves, faceEye: stair, yaw: random() * Math.PI * 2 });
+    trees.push({
+      at,
+      group,
+      row,
+      kind: 'tree',
+      seed,
+      height,
+      width,
+      squash,
+      leaves,
+      faceEye: stair,
+      yaw: random() * Math.PI * 2,
+    });
   }
   for (let i = 0; i < FRONT; i++) {
     const fraction = (i + (i === 0 || i === FRONT - 1 ? 0 : jitter(0.065))) / (FRONT - 1);
@@ -42,18 +65,24 @@ export function bankRow({ place, groundAt }) {
   const rearDesigns = [1, 4, 2, 4];
   for (let i = 0; i < FRONT - 1; i++) {
     if (i % 3 === 1) continue;
-    add(point((i + 0.5 + jitter(0.08)) / (FRONT - 1), BACK + jitter(0.45)), 'back', rearDesigns[(trees.length - FRONT) % rearDesigns.length]);
+    add(
+      point((i + 0.5 + jitter(0.08)) / (FRONT - 1), BACK + jitter(0.45)),
+      'back',
+      rearDesigns[(trees.length - FRONT) % rearDesigns.length],
+    );
   }
 
   // The diagram's two short rows, with extra trees tucked between pairs.
   function stairs(a, b, count, fillers) {
-    const dx = b[0] - a[0], dz = b[1] - a[1], length = Math.hypot(dx, dz);
+    const dx = b[0] - a[0],
+      dz = b[1] - a[1],
+      length = Math.hypot(dx, dz);
     for (let i = 0; i < count + fillers; i++) {
       const rear = i >= count;
       const f = (rear ? i - count + 0.5 : i) / (count - 1);
       const offset = rear ? -6 : 0;
-      const x = a[0] + f * dx + offset * dz / length + jitter(0.35);
-      const z = a[1] + f * dz - offset * dx / length + jitter(0.35);
+      const x = a[0] + f * dx + (offset * dz) / length + jitter(0.35);
+      const z = a[1] + f * dz - (offset * dx) / length + jitter(0.35);
       add([x, groundAt(x, z) - 0.05, z], rear ? 'stair-back' : 'stair', i % 2 ? 4 : 1);
     }
   }

@@ -74,13 +74,27 @@ export { WIND_LOOK, windRise } from './settings.js';
  * patchOverrides(materials), addCloth(meshes), dispose() } (strengthAt, way and window: for the
  * leaf bits, leafBits.js).
  */
-export function applyWind({ roots, room = null, indoors = null, curtains, valances = null, river, setRiver, on, control = { sine: true, strength: 0.5, lean: 1, pickup: 0, curtains: 1 } }) {
+export function applyWind({
+  roots,
+  room = null,
+  indoors = null,
+  curtains,
+  valances = null,
+  river,
+  setRiver,
+  on,
+  control = { sine: true, strength: 0.5, lean: 1, pickup: 0, curtains: 1 },
+}) {
   const clock = createWindClock({ river, setRiver, on, control, curtains });
   const { shared } = clock;
   // What the movers hand over in their labels: where the curtains hang (house/index.js), the
   // flags' size (riverside/index.js); and the room's walls. The shaders read them as they compile,
   // after the walk below.
-  const at = { ...NOWHERE, room: indoors ?? NOWHERE.room, curtain: { ...NOWHERE.curtain, ...handed(curtains?.material) } };
+  const at = {
+    ...NOWHERE,
+    room: indoors ?? NOWHERE.room,
+    curtain: { ...NOWHERE.curtain, ...handed(curtains?.material) },
+  };
   const found = gatherMovers({ roots, room, curtains, valances, shared, at });
   const { movers, seen, stats, code, defaults } = found;
   let overridesPatched = false;
@@ -135,8 +149,17 @@ export function applyWind({ roots, room = null, indoors = null, curtains, valanc
         for (let a = o; a; a = a.parent) path = `${a.name || a.type}/${path}`;
         const m = [o.material].flat()[0];
         const g = o.geometry?.attributes ?? {};
-        const attrs = ['windRoot', 'windLimb', 'windTwig', 'windFree', 'windCode'].map((k) => (g[k] ? `${k}:${g[k].array ? fnv(Array.from(g[k].array, (v) => v.toFixed(4)).join()) : 'on the GPU only'}` : '')).filter(Boolean).join(' ');
-        rows.push(`${path} | ${o.userData.windKind} | ${JSON.stringify(seen.get(m))} | ${attrs} | shader ${m.userData.windShader ?? '-'} | noAO ${!!o.userData.noAO}`);
+        const attrs = ['windRoot', 'windLimb', 'windTwig', 'windFree', 'windCode']
+          .map((k) =>
+            g[k]
+              ? `${k}:${g[k].array ? fnv(Array.from(g[k].array, (v) => v.toFixed(4)).join()) : 'on the GPU only'}`
+              : '',
+          )
+          .filter(Boolean)
+          .join(' ');
+        rows.push(
+          `${path} | ${o.userData.windKind} | ${JSON.stringify(seen.get(m))} | ${attrs} | shader ${m.userData.windShader ?? '-'} | noAO ${!!o.userData.noAO}`,
+        );
       }
       return rows.sort();
     },

@@ -68,11 +68,23 @@ void main() {
 }`;
 
 /** The packed numbers of an ellipse (see blend.js ellipse). */
-export const ellipsePaint = (cx, cz, dx, dz, along, across, dark, soft) => ({ a: [cx, cz, dx, dz], b: [along, across, dark, soft], c: [0, 0, 0, KIND.ellipse] });
+export const ellipsePaint = (cx, cz, dx, dz, along, across, dark, soft) => ({
+  a: [cx, cz, dx, dz],
+  b: [along, across, dark, soft],
+  c: [0, 0, 0, KIND.ellipse],
+});
 /** The packed numbers of a swept box (blend.js swept). */
-export const sweptPaint = (cx, cz, hx, hz, o0, o1, dark, edge, steps) => ({ a: [cx, cz, hx, hz], b: [o0[0], o0[1], o1[0], o1[1]], c: [dark, edge, steps, KIND.swept] });
+export const sweptPaint = (cx, cz, hx, hz, o0, o1, dark, edge, steps) => ({
+  a: [cx, cz, hx, hz],
+  b: [o0[0], o0[1], o1[0], o1[1]],
+  c: [dark, edge, steps, KIND.swept],
+});
 /** The packed numbers of a band (blend.js band). */
-export const bandPaint = (a, u, side, len, width, dark) => ({ a: [a[0], a[1], u[0], u[1]], b: [side[0], side[1], len, width], c: [dark, 0, 0, KIND.band] });
+export const bandPaint = (a, u, side, len, width, dark) => ({
+  a: [a[0], a[1], u[0], u[1]],
+  b: [side[0], side[1], len, width],
+  c: [dark, 0, 0, KIND.band],
+});
 
 /**
  * A painter of shadow maps on `renderer`. paint(shapes, texel, maxSize, target?) returns
@@ -100,22 +112,41 @@ export function createShadowPainter(renderer) {
       target?.dispose();
       return null;
     }
-    let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
+    let x0 = Infinity,
+      z0 = Infinity,
+      x1 = -Infinity,
+      z1 = -Infinity;
     for (const s of shapes) {
-      x0 = Math.min(x0, s.box[0]); z0 = Math.min(z0, s.box[1]);
-      x1 = Math.max(x1, s.box[2]); z1 = Math.max(z1, s.box[3]);
+      x0 = Math.min(x0, s.box[0]);
+      z0 = Math.min(z0, s.box[1]);
+      x1 = Math.max(x1, s.box[2]);
+      z1 = Math.max(z1, s.box[3]);
     }
-    x0 -= texel; z0 -= texel; x1 += texel; z1 += texel;
+    x0 -= texel;
+    z0 -= texel;
+    x1 += texel;
+    z1 += texel;
     const w = Math.max(2, Math.min(maxSize, Math.ceil((x1 - x0) / texel)));
     const h = Math.max(2, Math.min(maxSize, Math.ceil((z1 - z0) / texel)));
     const rect = new THREE.Vector4(x0, z0, 1 / (x1 - x0), 1 / (z1 - z0));
 
     if (!target) {
-      target = new THREE.WebGLRenderTarget(w, h, { format: THREE.RedFormat, type: THREE.UnsignedByteType, depthBuffer: false, magFilter: THREE.LinearFilter, minFilter: THREE.LinearFilter });
+      target = new THREE.WebGLRenderTarget(w, h, {
+        format: THREE.RedFormat,
+        type: THREE.UnsignedByteType,
+        depthBuffer: false,
+        magFilter: THREE.LinearFilter,
+        minFilter: THREE.LinearFilter,
+      });
     } else target.setSize(w, h);
 
     const n = shapes.length;
-    const attrs = { box: new Float32Array(n * 4), pa: new Float32Array(n * 4), pb: new Float32Array(n * 4), pc: new Float32Array(n * 4) };
+    const attrs = {
+      box: new Float32Array(n * 4),
+      pa: new Float32Array(n * 4),
+      pb: new Float32Array(n * 4),
+      pc: new Float32Array(n * 4),
+    };
     shapes.forEach((s, i) => {
       attrs.box.set(s.box, i * 4);
       attrs.pa.set(s.paint.a, i * 4);
@@ -125,7 +156,8 @@ export function createShadowPainter(renderer) {
     const geometry = new THREE.InstancedBufferGeometry();
     geometry.index = quad.index;
     geometry.setAttribute('position', quad.getAttribute('position'));
-    for (const [name, array] of Object.entries(attrs)) geometry.setAttribute(name, new THREE.InstancedBufferAttribute(array, 4));
+    for (const [name, array] of Object.entries(attrs))
+      geometry.setAttribute(name, new THREE.InstancedBufferAttribute(array, 4));
     geometry.instanceCount = n;
     const mesh = new THREE.Mesh(geometry, material);
     mesh.frustumCulled = false;
@@ -143,7 +175,13 @@ export function createShadowPainter(renderer) {
     renderer.setRenderTarget(was.target);
     geometry.dispose(); // its quad's position and index stay with `quad`
 
-    return { target, texture: target.texture, rect, size: [w, h], texel: +Math.max((x1 - x0) / w, (z1 - z0) / h).toFixed(3) };
+    return {
+      target,
+      texture: target.texture,
+      rect,
+      size: [w, h],
+      texel: +Math.max((x1 - x0) / w, (z1 - z0) / h).toFixed(3),
+    };
   }
 
   return {

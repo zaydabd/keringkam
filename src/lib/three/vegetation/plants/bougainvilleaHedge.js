@@ -40,7 +40,11 @@ export function hedgeLumps([w, d, h], seed, H = HEDGE) {
   const out = [];
   const q = new THREE.Vector3();
   const add = (x, y, z) => {
-    q.set(THREE.MathUtils.clamp(x, -hw + r, hw - r), THREE.MathUtils.clamp(y, r, h - r), THREE.MathUtils.clamp(z, -hd + r, hd - r));
+    q.set(
+      THREE.MathUtils.clamp(x, -hw + r, hw - r),
+      THREE.MathUtils.clamp(y, r, h - r),
+      THREE.MathUtils.clamp(z, -hd + r, hd - r),
+    );
     const n = new THREE.Vector3(x, y, z).sub(q);
     if (n.lengthSq() < 1e-8) return;
     n.normalize();
@@ -99,7 +103,11 @@ function create({ seed = 1 } = {}) {
   const group = new THREE.Group();
   group.name = 'bougainvillea hedge';
   group.add(cards.mesh);
-  const bounds = new THREE.Box3().setFromObject(group).getSize(new THREE.Vector3()).toArray().map((v) => +v.toFixed(2));
+  const bounds = new THREE.Box3()
+    .setFromObject(group)
+    .getSize(new THREE.Vector3())
+    .toArray()
+    .map((v) => +v.toFixed(2));
   return {
     group,
     stats: {

@@ -17,7 +17,8 @@ test('seeded random numbers are unchanged', () => {
   const r = mulberry32(1);
   assert.deepEqual([r(), r(), r()], [0.6270739405881613, 0.002735721180215478, 0.5274470399599522]);
   // the same seed gives the same sequence
-  const a = mulberry32(42), b = mulberry32(42);
+  const a = mulberry32(42),
+    b = mulberry32(42);
   for (let i = 0; i < 100; i++) assert.equal(a(), b());
   assert.equal(shuffled(mulberry32(3), [1, 2, 3, 4, 5]).length, 5);
   assert.equal(stratified(mulberry32(3), 8).length, 8);
@@ -39,12 +40,18 @@ test('no furniture overlaps', () => {
 test('the Assembly building compiles to the same triangles and passes its checks', () => {
   const h = createHash('sha1');
   const counts = {};
-  const writer = new Proxy({}, {
-    get: (_, k) => (k === 'triangles' ? () => ({ ...counts }) : (...args) => {
-      counts[args[0]] = (counts[args[0]] ?? 0) + 1;
-      h.update(String(k) + JSON.stringify(args));
-    }),
-  });
+  const writer = new Proxy(
+    {},
+    {
+      get: (_, k) =>
+        k === 'triangles'
+          ? () => ({ ...counts })
+          : (...args) => {
+              counts[args[0]] = (counts[args[0]] ?? 0) + 1;
+              h.update(String(k) + JSON.stringify(args));
+            },
+    },
+  );
   const report = compileAssembly(planAssembly(), writer); // throws if a contract check fails
   assert.deepEqual(report.triangles, { rib: 3618, gold: 2480, stone: 1547, glass: 270 });
   assert.equal(h.digest('hex'), '669387783f786722a2f356af7049b93a4a48d9a0');

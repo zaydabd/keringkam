@@ -76,14 +76,19 @@ test('joined garden vines cast for the sun and each leaf sits on the stem it swi
   }
   const stems = meshes.find((m) => !m.isInstancedMesh);
   const lines = stemLines(stems.geometry.attributes);
-  const matrix = new THREE.Matrix4(), pivot = new THREE.Vector3(), nearest = new THREE.Vector3();
+  const matrix = new THREE.Matrix4(),
+    pivot = new THREE.Vector3(),
+    nearest = new THREE.Vector3();
   for (const m of meshes.filter((m) => m.isInstancedMesh)) {
     assert.ok(m.count > 0);
     for (let i = 0; i < m.count; i++) {
       m.getMatrixAt(i, matrix);
       pivot.setFromMatrixPosition(matrix);
       const strand = lines.get(joint(m.geometry.attributes, i));
-      assert.ok(strand?.some((s) => s.closestPointToPoint(pivot, true, nearest).distanceTo(pivot) < 1e-5), `${m.name} leaf ${i}`);
+      assert.ok(
+        strand?.some((s) => s.closestPointToPoint(pivot, true, nearest).distanceTo(pivot) < 1e-5),
+        `${m.name} leaf ${i}`,
+      );
     }
   }
 });

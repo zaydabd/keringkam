@@ -11,7 +11,24 @@
  * curtain, valance, cloth, flag, banner: cloth; still: left still on purpose (pots, planters).
  * A plant's parts in the room move as the room's plants (WIND_LOOK.room), whatever their kind.
  */
-export const WIND_KINDS = ['tree', 'treeLeaf', 'crown', 'shrub', 'shrubLeaf', 'palmLeaf', 'vine', 'vineLeaf', 'curtain', 'grass', 'palm', 'valance', 'cloth', 'flag', 'banner', 'still'];
+export const WIND_KINDS = [
+  'tree',
+  'treeLeaf',
+  'crown',
+  'shrub',
+  'shrubLeaf',
+  'palmLeaf',
+  'vine',
+  'vineLeaf',
+  'curtain',
+  'grass',
+  'palm',
+  'valance',
+  'cloth',
+  'flag',
+  'banner',
+  'still',
+];
 
 /** Labels `material` with how it moves (`kind`, WIND_KINDS) and the maker's own numbers. Returns it. */
 export function labelWind(material, kind, own = {}) {

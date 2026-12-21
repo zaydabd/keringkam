@@ -71,7 +71,9 @@ export function createLeafTextures(seed, pal, pattern) {
       // gradients or brush noise. Bands: deep base, green blade, lighter tip (guess).
       const px = 1.5 / W; // edge softness: about one texel
       const band = (e, x) => THREE.MathUtils.smoothstep(x, e - px, e + px);
-      c.copy(pal.deep).lerp(pal.green, band(0.12 + 0.03 * (noise(u, 0.1) - 0.5), t)).lerp(pal.tip, band(0.78 + 0.04 * (noise(u, 0.9) - 0.5), t) * 0.6);
+      c.copy(pal.deep)
+        .lerp(pal.green, band(0.12 + 0.03 * (noise(u, 0.1) - 0.5), t))
+        .lerp(pal.tip, band(0.78 + 0.04 * (noise(u, 0.9) - 0.5), t) * 0.6);
       // Variegation: a light core whose edge steps out along each vein; a slight wobble keeps it
       // hand-drawn rather than mechanical.
       const vein = Math.cos(Math.PI * 2 * p);

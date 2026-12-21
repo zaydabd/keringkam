@@ -34,14 +34,22 @@ const SKY = {
   // shot until the capture matches the samples. No clouds: takram's are drawn over the dome
   // (post/takramClouds.js; the old painted ones went on 2026-12-06).
   watercolour: {
-    gradient: [[0, '#2a86e8'], [0.55, '#3c9eee'], [0.9, '#7cc8f0']], // [height, colour] from the top; the haze below
+    gradient: [
+      [0, '#2a86e8'],
+      [0.55, '#3c9eee'],
+      [0.9, '#7cc8f0'],
+    ], // [height, colour] from the top; the haze below
     washLight: '#8ccaf4', // the wash's paler strokes and the blooms' middles
     washDeep: '#1e74d8', // and its deeper strokes
     pool: '#9098d0', // the paper grain's dark specks
   },
   // soft (R2): a plain pale blue (the painter's other option; not used in the current shot).
   soft: {
-    gradient: [[0, '#a9c8e4'], [0.5, '#d6e6ee'], [0.8, '#eaf2ee']],
+    gradient: [
+      [0, '#a9c8e4'],
+      [0.5, '#d6e6ee'],
+      [0.8, '#eaf2ee'],
+    ],
   },
   // The marks over the gradient (paintSoftSky), on a 2048 x 1024 sky. Design choices.
   marks: {
@@ -83,7 +91,15 @@ const PLANT = {
   fern: '#5c9638',
   fernLight: '#84b44a',
   // the far bank as grass fur (?flora=stylised, grass.js and fur.js): dark greens like the trees' leaves
-  furGround: { path: '#3b5a2a', verge: '#3a5929', lawnFoot: '#3d5e2b', lawn: '#3f612c', terrace: '#3a5a2a', meadow: '#365427', meadowFar: '#334f26' },
+  furGround: {
+    path: '#3b5a2a',
+    verge: '#3a5929',
+    lawnFoot: '#3d5e2b',
+    lawn: '#3f612c',
+    terrace: '#3a5a2a',
+    meadow: '#365427',
+    meadowFar: '#334f26',
+  },
   furShort: ['#2c4a24', '#355a28', '#3b6229', '#2a4621'],
   furTall: ['#4c7a33', '#5d8a3a', '#46702f'],
 };
@@ -94,18 +110,45 @@ const WOOD = {
 
 // Boat paint, chosen from the photos: each river taxi is painted its own bright colours.
 const PAINT = {
-  red: { // B1 ("Kuching river taxi 03"): red hull and cabin, black bottom, dark rub rail, white roof,
+  red: {
+    // B1 ("Kuching river taxi 03"): red hull and cabin, black bottom, dark rub rail, white roof,
     // pale green ceiling, orange roof edges
-    bottom: '#1c1a1a', stripe: '#3a2a26', hull: '#c42a1e', cabin: '#c42a1e', frame: '#e07a1f',
-    roof: '#f2efe8', roofUnder: '#a9c9b4', fascia: '#e07a1f', hatch: '#f6f4ee', hatchEdge: '#e07a1f',
+    bottom: '#1c1a1a',
+    stripe: '#3a2a26',
+    hull: '#c42a1e',
+    cabin: '#c42a1e',
+    frame: '#e07a1f',
+    roof: '#f2efe8',
+    roofUnder: '#a9c9b4',
+    fascia: '#e07a1f',
+    hatch: '#f6f4ee',
+    hatchEdge: '#e07a1f',
   },
-  orange: { // B3 ("Kuching river taxi 02"): teal bottom, yellow stripe, orange cabin, blue roof, yellow edge
-    bottom: '#1e9a95', stripe: '#f0c419', hull: '#e5671c', cabin: '#e5671c', frame: '#d4561a',
-    roof: '#2f5fa8', roofUnder: '#8a7a66', fascia: '#f0c419', hatch: '#e9eef0', hatchEdge: '#2f9a4a',
+  orange: {
+    // B3 ("Kuching river taxi 02"): teal bottom, yellow stripe, orange cabin, blue roof, yellow edge
+    bottom: '#1e9a95',
+    stripe: '#f0c419',
+    hull: '#e5671c',
+    cabin: '#e5671c',
+    frame: '#d4561a',
+    roof: '#2f5fa8',
+    roofUnder: '#8a7a66',
+    fascia: '#f0c419',
+    hatch: '#e9eef0',
+    hatchEdge: '#2f9a4a',
   },
-  green: { // B2, B4 ("Kuching river taxi 01", "boatman"): green hull, white roof, red roof patch
-    bottom: '#1d3b2c', stripe: '#e8e4da', hull: '#2e8a4e', cabin: '#2e8a4e', frame: '#f1ede4',
-    roof: '#efece4', roofUnder: '#9a958a', fascia: '#d23b2a', hatch: '#d23b2a', hatchEdge: '#efece4',
+  green: {
+    // B2, B4 ("Kuching river taxi 01", "boatman"): green hull, white roof, red roof patch
+    bottom: '#1d3b2c',
+    stripe: '#e8e4da',
+    hull: '#2e8a4e',
+    cabin: '#2e8a4e',
+    frame: '#f1ede4',
+    roof: '#efece4',
+    roofUnder: '#9a958a',
+    fascia: '#d23b2a',
+    hatch: '#d23b2a',
+    hatchEdge: '#efece4',
   },
 };
 
@@ -190,7 +233,13 @@ const BUILT = {
   kioskGoldShade: [0.8, 0.53, 0.02], // (pass e15c; was 0.88, 0.66, 0.3)
   // The Darul Hana Bridge (linear): white, as the user asked (2026-11-26, from test renders); the
   // platforms' roofs take the Assembly's gold (riverside/bridge.js).
-  bridge: { body: [0.93, 0.91, 0.86], walk: [0.79, 0.74, 0.64], tower: [0.97, 0.96, 0.93], pier: [0.69, 0.65, 0.58], cable: [0.62, 0.61, 0.58] }, // cable: lighter, no ink of its own (look pass)
+  bridge: {
+    body: [0.93, 0.91, 0.86],
+    walk: [0.79, 0.74, 0.64],
+    tower: [0.97, 0.96, 0.93],
+    pier: [0.69, 0.65, 0.58],
+    cable: [0.62, 0.61, 0.58],
+  }, // cable: lighter, no ink of its own (look pass)
 };
 
 // --- 2. The theme -----------------------------------------------------------------------------------
@@ -231,7 +280,24 @@ export const OUTSIDE_THEME = {
   // `caustic`); sparse white outline shapes drifting with the current (`shapes`); foam along both
   // banks (`bankFoam`) and round the piers, with rings and a wake (`pierFoam`). Paint controls.
   hyacinth: WATER.hyacinth,
-  water: { body: WATER.river, film: WATER.film, foam: WATER.foam, silt: 0.3, filmAmount: 0.5, gain: 1.6, bodyLight: 0.45, chop: 0.45, streak: 0.14, glint: 0.9, shallow: 0.35, caustic: 0.12, shapes: 0.5, bankFoam: 0.7, pierFoam: 0.9, paint: 1 }, // paint: painted reflections (water.js; later the same day)
+  water: {
+    body: WATER.river,
+    film: WATER.film,
+    foam: WATER.foam,
+    silt: 0.3,
+    filmAmount: 0.5,
+    gain: 1.6,
+    bodyLight: 0.45,
+    chop: 0.45,
+    streak: 0.14,
+    glint: 0.9,
+    shallow: 0.35,
+    caustic: 0.12,
+    shapes: 0.5,
+    bankFoam: 0.7,
+    pierFoam: 0.9,
+    paint: 1,
+  }, // paint: painted reflections (water.js; later the same day)
 
   // The far bank (banks.js), as vertex colours.
   farBank: {
@@ -271,7 +337,16 @@ export const OUTSIDE_THEME = {
   // The Kuching Waterfront below the window (waterfront.js; pass e11): vertex colours; the street's
   // tint is white, its colour is the texture's (textures.paving).
   waterfront: {
-    paint: { kerb: STREET.kerb, edge: STREET.edge, iron: STREET.iron, wood: STREET.wood, steps: STREET.steps, stepCheek: STREET.stepCheek, grass: PLANT.rough, pavingTint: '#ffffff' },
+    paint: {
+      kerb: STREET.kerb,
+      edge: STREET.edge,
+      iron: STREET.iron,
+      wood: STREET.wood,
+      steps: STREET.steps,
+      stepCheek: STREET.stepCheek,
+      grass: PLANT.rough,
+      pavingTint: '#ffffff',
+    },
   },
 
   // Painted textures (paint.js).
@@ -279,7 +354,13 @@ export const OUTSIDE_THEME = {
     // The street (paint.js paintPaving): one tile of `tile` metres at `perMetre` px. Sizes are
     // estimates from the user's photos (bricks about 0.1 x 0.2 m; swirl bands about 0.3 m wide).
     paving: {
-      colours: { brick: STREET.brick, brickDark: STREET.brickDark, joint: STREET.joint, swirl: STREET.swirl, swirlLight: STREET.swirlLight },
+      colours: {
+        brick: STREET.brick,
+        brickDark: STREET.brickDark,
+        joint: STREET.joint,
+        swirl: STREET.swirl,
+        swirlLight: STREET.swirlLight,
+      },
       pattern: {
         tile: 4,
         perMetre: 192,
@@ -300,7 +381,14 @@ export const OUTSIDE_THEME = {
     // cream concrete, near white so the vertex colour keeps the hue. Sizes are estimates; at 254 m
     // a bay is about 13 px wide in the window shot, so only the mullions and transoms are drawn.
     assembly: {
-      colours: { glassTop: '#3c3329', glassBottom: '#1f1810', pane: '#2e261d', frame: '#8c7a5c', stain: '#7a5a28', grime: '#5a4020' },
+      colours: {
+        glassTop: '#3c3329',
+        glassBottom: '#1f1810',
+        pane: '#2e261d',
+        frame: '#8c7a5c',
+        stain: '#7a5a28',
+        grime: '#5a4020',
+      },
       pattern: {
         size: 256, // px, each half 256 x 256
         mullions: 3, // per bay (the bay's edges and two between)
@@ -320,8 +408,31 @@ export const OUTSIDE_THEME = {
       size: 256,
       base: 214,
       colours: { light: '#fff6dc', dark: '#6b4a24', wash: '#8a6232' },
-      c: { blots: 18, blotAlpha: [0.1, 0.12], strokes: { count: 8, length: [90, 80], width: [8, 8], opacity: [0.06, 0.08], angle: 0, turn: 0.15, darkShare: 0.4 } },
-      d: { dabs: { count: 220, length: [14, 18], width: [4, 5], opacity: [0.1, 0.12], angle: 0.35, turn: 0.45, darkShare: 0.45 }, warm: 0.1 },
+      c: {
+        blots: 18,
+        blotAlpha: [0.1, 0.12],
+        strokes: {
+          count: 8,
+          length: [90, 80],
+          width: [8, 8],
+          opacity: [0.06, 0.08],
+          angle: 0,
+          turn: 0.15,
+          darkShare: 0.4,
+        },
+      },
+      d: {
+        dabs: {
+          count: 220,
+          length: [14, 18],
+          width: [4, 5],
+          opacity: [0.1, 0.12],
+          angle: 0.35,
+          turn: 0.45,
+          darkShare: 0.45,
+        },
+        warm: 0.1,
+      },
       // C's light painted in: vertex colours scaled from the building's foot to its top (riverside/index.js)
       light: { c: [0.78, 1.12], d: [1, 1], cd: [0.88, 1.06] },
     },
@@ -342,7 +453,11 @@ export const OUTSIDE_THEME = {
   // The banners hung along the bridge's railings (bridge.js flagGeometry; the user's photos show a
   // row of small Sarawak flags there): top to bottom stripes [colour, share of the height], after the
   // state flag's yellow, red and black (the black kept thin, as on the flag).
-  bridgeFlags: [['#f2c21b', 0.45], ['#c8241c', 0.37], ['#1e1a18', 0.18]],
+  bridgeFlags: [
+    ['#f2c21b', 0.45],
+    ['#c8241c', 0.37],
+    ['#1e1a18', 0.18],
+  ],
 
   // The far bank's grass fur (?flora=stylised): the ground under it (grass.js) and its blades (fur.js).
   fur: { ground: PLANT.furGround, short: PLANT.furShort, tall: PLANT.furTall },

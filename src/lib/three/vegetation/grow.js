@@ -15,7 +15,11 @@ export function resample(curve, step) {
 export function pointAt(points, t) {
   const f = THREE.MathUtils.clamp(t, 0, 1) * (points.length - 1);
   const i = Math.min(points.length - 2, Math.floor(f));
-  return { index: i, point: points[i].clone().lerp(points[i + 1], f - i), tangent: points[i + 1].clone().sub(points[i]).normalize() };
+  return {
+    index: i,
+    point: points[i].clone().lerp(points[i + 1], f - i),
+    tangent: points[i + 1].clone().sub(points[i]).normalize(),
+  };
 }
 
 /**
@@ -35,7 +39,12 @@ export function taper(n, r0, r1, power = 1) {
 /** A smooth seeded wander: three detuned sines per axis. */
 export function wanderField(rand) {
   const w = Array.from({ length: 6 }, () => ({ f: range(rand, 2, 9), p: range(rand, 0, Math.PI * 2) }));
-  return (s, out) => out.set(Math.sin(w[0].f * s + w[0].p) + 0.5 * Math.sin(w[1].f * s + w[1].p), 0, Math.sin(w[2].f * s + w[2].p) * 0.4);
+  return (s, out) =>
+    out.set(
+      Math.sin(w[0].f * s + w[0].p) + 0.5 * Math.sin(w[1].f * s + w[1].p),
+      0,
+      Math.sin(w[2].f * s + w[2].p) * 0.4,
+    );
 }
 
 /** Grows one hanging stem from `origin` with direction `dir`. */
@@ -61,7 +70,9 @@ export function growHanging(rand, origin, dir, { step, gravity, wander, plane = 
 /** A tendril: a coil that tightens towards the tip, around an axis that leans down. */
 export function growTendril(rand, origin, dir, spec) {
   const axis = dir.clone().addScaledVector(DOWN, 0.6).normalize();
-  const side = new THREE.Vector3().crossVectors(axis, Math.abs(axis.z) > 0.9 ? UP : new THREE.Vector3(0, 0, 1)).normalize();
+  const side = new THREE.Vector3()
+    .crossVectors(axis, Math.abs(axis.z) > 0.9 ? UP : new THREE.Vector3(0, 0, 1))
+    .normalize();
   const other = new THREE.Vector3().crossVectors(axis, side);
   const turns = range(rand, ...spec.turns) * (rand() < 0.5 ? -1 : 1);
   const length = range(rand, ...spec.length);

@@ -82,7 +82,11 @@ export function sunHeight(hour) {
 /** The sun's colour temperature at `hour`. */
 export function sunKelvin(hour) {
   const T = TIME_OF_DAY;
-  return THREE.MathUtils.lerp(T.kelvin[0], T.kelvin[1], THREE.MathUtils.smoothstep(sunHeight(hour), T.warm[0], T.warm[1]));
+  return THREE.MathUtils.lerp(
+    T.kelvin[0],
+    T.kelvin[1],
+    THREE.MathUtils.smoothstep(sunHeight(hour), T.warm[0], T.warm[1]),
+  );
 }
 
 /** `hour` (7.5) as a clock time ("7:30 am"). */

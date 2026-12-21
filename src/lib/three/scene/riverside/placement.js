@@ -50,7 +50,8 @@ const RIDGE = PENAMBANG.roof.low + PENAMBANG.roof.rise; // the roof's ridge abov
 
 /** The railing's top line seen from the window (the slope of the sight line over it). */
 export function railTan() {
-  const R = WATERFRONT.railing, K = WATERFRONT.kerb;
+  const R = WATERFRONT.railing,
+    K = WATERFRONT.kerb;
   return (SITE.ground + K.rise + R.height - EYE[1]) / (EYE[2] - (SITE.near.waterline + R.inset));
 }
 
@@ -61,12 +62,15 @@ export function edgeTan() {
 
 /** Where the sight line from the eye through (x, z) meets the far waterline (SITE.farLine), in xz. */
 export function farWaterline(x, z) {
-  const dx = x - EYE[0], dz = z - EYE[2];
+  const dx = x - EYE[0],
+    dz = z - EYE[2];
   let best = null;
   const L = SITE.farLine;
   for (let i = 0; i < L.length - 1; i++) {
-    const [ax, az] = L[i], [bx, bz] = L[i + 1];
-    const ex = bx - ax, ez = bz - az;
+    const [ax, az] = L[i],
+      [bx, bz] = L[i + 1];
+    const ex = bx - ax,
+      ez = bz - az;
     const den = dx * ez - dz * ex;
     if (Math.abs(den) < 1e-12) continue;
     const t = ((ax - EYE[0]) * ez - (az - EYE[2]) * ex) / den; // along the sight line
@@ -78,10 +82,14 @@ export function farWaterline(x, z) {
 
 /** One boat in the shot: both hull ends, its roof ridge, its distances. */
 export function boatInShot(b) {
-  const L = PENAMBANG.length / 2, bow = [Math.cos(b.ry), -Math.sin(b.ry)];
+  const L = PENAMBANG.length / 2,
+    bow = [Math.cos(b.ry), -Math.sin(b.ry)];
   const ends = [1, -1].map((k) => [b.x + bow[0] * L * k, b.z + bow[1] * L * k]);
   const water = ends.map(([x, z]) => inShot([x, SITE.water, z]));
-  const ridge = Math.min(...ends.map(([x, z]) => inShot([x, SITE.water + RIDGE, z]).tan), inShot([b.x, SITE.water + RIDGE, b.z]).tan);
+  const ridge = Math.min(
+    ...ends.map(([x, z]) => inShot([x, SITE.water + RIDGE, z]).tan),
+    inShot([b.x, SITE.water + RIDGE, b.z]).tan,
+  );
   const far = farWaterline(b.x, b.z);
   return {
     f: [Math.min(...water.map((e) => e.f)), Math.max(...water.map((e) => e.f))],
@@ -95,21 +103,33 @@ export function boatInShot(b) {
 
 /** The placement contract for SITE.boats ([near, far]). Throws on a failed check. */
 export function checkBoats(boats = SITE.boats) {
-  const P = BOAT_PLACE, c = createContract('boat placement');
+  const P = BOAT_PLACE,
+    c = createContract('boat placement');
   const [near, far] = boats.map(boatInShot);
   const rail = railTan();
   const piers = bridgePiers().map(([x, z]) => inShot([x, SITE.water, z]).f); // the bridge's tower piers (bridge.js)
   c.max('near boat from the eye (m)', near.eye, P.nearMax);
   c.range('far boat from the eye (m)', far.eye, ...P.farRange);
-  c.min('near boat on water seen past the street\'s edge (tan)', near.low - edgeTan(), P.onWater);
-  c.max('near boat\'s roof ridge above the railing top (tan)', near.ridge - rail, P.atRail);
+  c.min("near boat on water seen past the street's edge (tan)", near.low - edgeTan(), P.onWater);
+  c.max("near boat's roof ridge above the railing top (tan)", near.ridge - rail, P.atRail);
   c.min('far boat above the railing top (tan)', far.low - rail, P.farOverRail);
   c.min('gap across the opening between the boats (f)', Math.max(near.f[0] - far.f[1], far.f[0] - near.f[1]), P.apart);
-  c.min('far boat clear of the bridge piers\' columns (f)', Math.min(...piers.map((pier) => Math.max(pier - far.f[1], far.f[0] - pier))), P.pier);
-  for (const [name, v] of [['near', near], ['far', far]]) {
+  c.min(
+    "far boat clear of the bridge piers' columns (f)",
+    Math.min(...piers.map((pier) => Math.max(pier - far.f[1], far.f[0] - pier))),
+    P.pier,
+  );
+  for (const [name, v] of [
+    ['near', near],
+    ['far', far],
+  ]) {
     c.min(`${name} boat from our waterline (m)`, v.toNear, P.bank);
     c.min(`${name} boat from the far waterline (m)`, v.toFar, P.bank);
-    c.min(`${name} boat inside the curtains' gap (f, the nearer edge)`, Math.min(v.f[0] - P.open[0], P.open[1] - v.f[1]), 0);
+    c.min(
+      `${name} boat inside the curtains' gap (f, the nearer edge)`,
+      Math.min(v.f[0] - P.open[0], P.open[1] - v.f[1]),
+      0,
+    );
   }
   c.min('between the boats (m)', Math.hypot(boats[0].x - boats[1].x, boats[0].z - boats[1].z), P.between);
   c.min('headings differ (degrees)', (Math.abs(boats[0].ry - boats[1].ry) * 180) / Math.PI, P.turn);

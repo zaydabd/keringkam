@@ -68,7 +68,8 @@ function arc(w, slot, c, u, v, r, a0, a1, width, segments, colour) {
   const at = (a, rr) => add(add(c, u, Math.cos(a) * rr), v, Math.sin(a) * rr);
   let tris = 0;
   for (let i = 0; i < n; i++) {
-    const t0 = a0 + ((a1 - a0) * i) / n, t1 = a0 + ((a1 - a0) * (i + 1)) / n;
+    const t0 = a0 + ((a1 - a0) * i) / n,
+      t1 = a0 + ((a1 - a0) * (i + 1)) / n;
     w.quad(slot, at(t0, r - width / 2), at(t1, r - width / 2), at(t1, r + width / 2), at(t0, r + width / 2), colour);
     tris += 2;
   }
@@ -84,18 +85,34 @@ function arc(w, slot, c, u, v, r, a0, a1, width, segments, colour) {
  * footing, skipped, coplanar } for the contract (checkFooting): footing is each post's place, base y
  * and the inland offsets of its footprint's edges; skipped, the stations left out.
  */
-export function buildRailing(w, stations, { kerbY, lattice = true, skip = () => false, colour = FRONT_PAINT.iron, minSize = 0 }) {
+export function buildRailing(
+  w,
+  stations,
+  { kerbY, lattice = true, skip = () => false, colour = FRONT_PAINT.iron, minSize = 0 },
+) {
   // minSize: the posts and the top rail are drawn at least this thick (the far bank: so they stay a
   // pixel wide in the window shot and the railing reads as one line, not dashes; a stylisation)
-  const R = { ...WATERFRONT.railing, post: Math.max(WATERFRONT.railing.post, minSize), topRail: Math.max(WATERFRONT.railing.topRail, minSize) };
+  const R = {
+    ...WATERFRONT.railing,
+    post: Math.max(WATERFRONT.railing.post, minSize),
+    topRail: Math.max(WATERFRONT.railing.topRail, minSize),
+  };
   // posts at even spacing along the line, interpolated between stations
-  const posts = [], skipped = [];
+  const posts = [],
+    skipped = [];
   let next = stations[0].s;
   for (let i = 0; i < stations.length - 1; i++) {
-    const a = stations[i], b = stations[i + 1];
+    const a = stations[i],
+      b = stations[i + 1];
     while (next <= b.s + 1e-9) {
       const t = (next - a.s) / (b.s - a.s || 1);
-      const st = { x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t, nx: a.nx + (b.nx - a.nx) * t, nz: a.nz + (b.nz - a.nz) * t, s: next };
+      const st = {
+        x: a.x + (b.x - a.x) * t,
+        z: a.z + (b.z - a.z) * t,
+        nx: a.nx + (b.nx - a.nx) * t,
+        nz: a.nz + (b.nz - a.nz) * t,
+        s: next,
+      };
       const l = Math.hypot(st.nx, st.nz) || 1;
       st.nx /= l;
       st.nz /= l;
@@ -106,7 +123,10 @@ export function buildRailing(w, stations, { kerbY, lattice = true, skip = () => 
       next += R.spacing;
     }
   }
-  let tris = 0, bays = 0, gaps = 0, coplanar = Infinity;
+  let tris = 0,
+    bays = 0,
+    gaps = 0,
+    coplanar = Infinity;
   // what each post stands on: its base y and the inland offsets of its footprint (the foot, or the
   // post itself without one), for checkFooting
   const footHalf = (lattice ? R.foot[0] : R.post) / 2;
@@ -132,13 +152,16 @@ export function buildRailing(w, stations, { kerbY, lattice = true, skip = () => 
     }
   }
   for (let k = 0; k < posts.length - 1; k++) {
-    const p = posts[k], q = posts[k + 1];
+    const p = posts[k],
+      q = posts[k + 1];
     if (!p || !q) {
       gaps++;
       continue;
     }
     bays++;
-    const d = sub(q, p), L = Math.hypot(d[0], d[2]), u = norm([d[0], 0, d[2]]);
+    const d = sub(q, p),
+      L = Math.hypot(d[0], d[2]),
+      u = norm([d[0], 0, d[2]]);
     const mid = (h) => add(add(p, d, 0.5), UP, h);
     const half = L / 2 - R.post / 2;
     // the top rail and the bottom rail (boxes; the round top rail is under 2 px from the window)
@@ -158,19 +181,23 @@ export function buildRailing(w, stations, { kerbY, lattice = true, skip = () => 
     // the first and third uprights' middles, half circles on the frame at the middle upright
     const n = [-u[2], 0, u[0]]; // the panel's plane normal (horizontal, across the railing)
     const P = (x, y) => [p[0] + u[0] * x, p[1] + slope * x + y, p[2] + u[2] * x];
-    const [y0, y1] = R.panel, ym = (y0 + y1) / 2;
-    const x0 = R.post / 2, x1 = L - R.post / 2;
+    const [y0, y1] = R.panel,
+      ym = (y0 + y1) / 2;
+    const x0 = R.post / 2,
+      x1 = L - R.post / 2;
     tris += bar(w, 'blade', P(x0, y0), P(x1, y0), n, R.bar, colour);
     tris += bar(w, 'blade', P(x0, y1), P(x1, y1), n, R.bar, colour);
     tris += bar(w, 'blade', P(x0, ym), P(x1, ym), n, R.bar, colour);
     for (const f of [0.25, 0.5, 0.75]) tris += bar(w, 'blade', P(L * f, y0), P(L * f, y1), n, R.bar, colour);
     // the circles sit ARC_LIFT in front of the bars' plane, so where they cross no two faces share
     // a plane (the geometry skill's coplanar rule); the separation is measured from the emitted centres
-    const v = [0, 1, 0], uu = u;
+    const v = [0, 1, 0],
+      uu = u;
     const A = (x, y) => add(P(x, y), n, ARC_LIFT);
     const centres = [A(L * 0.25, ym), A(L * 0.75, ym), A(L / 2, y0), A(L / 2, y1)];
     for (const cc of centres) coplanar = Math.min(coplanar, Math.abs(dot(sub(cc, P(x0, y0)), n)));
-    for (const cc of centres.slice(0, 2)) tris += arc(w, 'blade', cc, uu, v, R.ring, 0, Math.PI * 2, R.bar, R.segments, colour);
+    for (const cc of centres.slice(0, 2))
+      tris += arc(w, 'blade', cc, uu, v, R.ring, 0, Math.PI * 2, R.bar, R.segments, colour);
     tris += arc(w, 'blade', centres[2], uu, v, R.ring, 0, Math.PI, R.bar, R.segments, colour);
     tris += arc(w, 'blade', centres[3], uu, v, R.ring, Math.PI, Math.PI * 2, R.bar, R.segments, colour);
   }
@@ -184,7 +211,11 @@ export function buildRailing(w, stations, { kerbY, lattice = true, skip = () => 
 export function checkFooting(c, label, railing, kerbWidth, kerbTop) {
   const off = railing.footing.map((f) => Math.max(0, -f.from, f.to - kerbWidth));
   c.max(`${label} post footprint off the kerb strip (m)`, Math.max(0, ...off), 0);
-  c.max(`${label} post base off the kerb top (m)`, Math.max(0, ...railing.footing.map((f) => Math.abs(f.base - kerbTop))), 1e-9);
+  c.max(
+    `${label} post base off the kerb top (m)`,
+    Math.max(0, ...railing.footing.map((f) => Math.abs(f.base - kerbTop))),
+    1e-9,
+  );
 }
 
 /**
@@ -208,7 +239,8 @@ export function paveQuad(w, a, b, c, d) {
  */
 export function buildNearWaterfront(w) {
   const N = SITE.near;
-  const top = SITE.ground, zw = N.waterline; // the grass is the house's ground: the stilts stand on it
+  const top = SITE.ground,
+    zw = N.waterline; // the grass is the house's ground: the stilts stand on it
   const deep = SITE.water - WATERFRONT.edgeDepth;
   const tris = { edge: 0, grass: 0 };
   let edgeLow = Infinity;
@@ -216,7 +248,12 @@ export function buildNearWaterfront(w) {
   for (let x = N.x0; x < N.x1 - 1e-9; x += N.step) {
     const x1 = Math.min(N.x1, x + N.step);
     // the edge face, facing the river (-z)
-    const face = [[x1, deep, zw], [x, deep, zw], [x, top, zw], [x1, top, zw]];
+    const face = [
+      [x1, deep, zw],
+      [x, deep, zw],
+      [x, top, zw],
+      [x1, top, zw],
+    ];
     w.quad('paint', ...face, FRONT_PAINT.edge);
     edgeLow = Math.min(edgeLow, ...face.map((q) => q[1]));
     tris.edge += 2;

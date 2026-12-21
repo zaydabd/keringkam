@@ -16,7 +16,10 @@ export const HYACINTH = {
   count: 28,
   // z bands they drift in: inside the river for every x of the drift, clear of the near tower pier
   // (its centre at z -48, its block reaching about 13.4 m from it) and of our bank's foam line
-  lanes: [[-31, -22], [-82, -64]],
+  lanes: [
+    [-31, -22],
+    [-82, -64],
+  ],
   x: [-160, 15], // where they drift, upstream to downstream (the river bends towards us past x 20)
   width: [0.9, 2.2], // a clump's width (m)
   fade: 8, // metres at each end of the drift over which a clump grows from nothing or shrinks away
@@ -75,9 +78,11 @@ export function planHyacinth(rand) {
 
 /** Every lane on the river for the whole drift and clear of the tower piers. */
 export function checkHyacinth(plan, place = SITE.bridge) {
-  const H = HYACINTH, c = createContract('water hyacinth');
+  const H = HYACINTH,
+    c = createContract('water hyacinth');
   const piers = bridgePiers(place);
-  let off = 0, near = Infinity;
+  let off = 0,
+    near = Infinity;
   for (const k of plan) {
     for (let x = H.x[0]; x <= H.x[1]; x += 5) {
       for (const dz of [-k.width / 2, k.width / 2]) if (!inRiver([x, k.z + dz])) off++;
@@ -97,7 +102,11 @@ export function checkHyacinth(plan, place = SITE.bridge) {
  */
 export function createHyacinth({ level, material, rand, layers = [] }) {
   const H = HYACINTH;
-  const colours = { leaf: OUTSIDE_THEME.hyacinth.leaf.map(rgb), flower: rgb(OUTSIDE_THEME.hyacinth.flower), heart: rgb(OUTSIDE_THEME.hyacinth.heart) };
+  const colours = {
+    leaf: OUTSIDE_THEME.hyacinth.leaf.map(rgb),
+    flower: rgb(OUTSIDE_THEME.hyacinth.flower),
+    heart: rgb(OUTSIDE_THEME.hyacinth.heart),
+  };
   const plan = planHyacinth(rand);
   const contract = checkHyacinth(plan);
   const group = new THREE.Group();
@@ -111,9 +120,14 @@ export function createHyacinth({ level, material, rand, layers = [] }) {
     group.add(mesh);
     return { mesh, list };
   });
-  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), pos = new THREE.Vector3(), scale = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
+  const m = new THREE.Matrix4(),
+    q = new THREE.Quaternion(),
+    pos = new THREE.Vector3(),
+    scale = new THREE.Vector3(),
+    up = new THREE.Vector3(0, 1, 0);
   const span = H.x[1] - H.x[0];
-  let drift = 0, last = 0; // metres drifted so far: the sum of each frame's speed, so a change of wind never jumps
+  let drift = 0,
+    last = 0; // metres drifted so far: the sum of each frame's speed, so a change of wind never jumps
   function update(t, wind = WIND) {
     const push = Math.max(0, wind.dir[0] / Math.hypot(...wind.dir)) * wind.strength * H.windDrift;
     drift += Math.max(0, t - last) * (FLOW.speed * FLOW.dir[0] + push);
@@ -132,7 +146,10 @@ export function createHyacinth({ level, material, rand, layers = [] }) {
     }
   }
   update(0);
-  const triangles = kinds.reduce((a, { mesh, list }) => a + (mesh.geometry.attributes.position.count / 3) * list.length, 0);
+  const triangles = kinds.reduce(
+    (a, { mesh, list }) => a + (mesh.geometry.attributes.position.count / 3) * list.length,
+    0,
+  );
   return {
     mesh: group,
     update,

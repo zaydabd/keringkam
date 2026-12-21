@@ -18,10 +18,13 @@ export function star(n, tip, valley) {
   return (a) => {
     const t = ((a % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
     const i = Math.floor(t / step);
-    const a0 = i * step, a1 = (i + 1) * step;
-    const r0 = i % 2 === 0 ? tip : valley, r1 = i % 2 === 0 ? valley : tip;
+    const a0 = i * step,
+      a1 = (i + 1) * step;
+    const r0 = i % 2 === 0 ? tip : valley,
+      r1 = i % 2 === 0 ? valley : tip;
     // the ray at angle t meets the edge from (a0, r0) to (a1, r1)
-    const p0 = [Math.sin(a0) * r0, Math.cos(a0) * r0], p1 = [Math.sin(a1) * r1, Math.cos(a1) * r1];
+    const p0 = [Math.sin(a0) * r0, Math.cos(a0) * r0],
+      p1 = [Math.sin(a1) * r1, Math.cos(a1) * r1];
     const d = [Math.sin(t), Math.cos(t)];
     const e = [p1[0] - p0[0], p1[1] - p0[1]];
     const den = d[0] * e[1] - d[1] * e[0];
@@ -50,10 +53,19 @@ export function beam(writer, slot, a, b, out, w, d, color, back = false) {
     const c = (p, sx, sf) => offset(p, [side, (sx * w) / 2], [front, (sf * d) / 2]);
     const ring = (p) => {
       const k = cut(p);
-      const kx = 1 - k, kf = 1 - (k * w) / d; // the cut is the same length along both faces
-      return [c(p, -1, -1), c(p, -1, Math.max(-0.9, kf)), c(p, -kx, 1), c(p, kx, 1), c(p, 1, Math.max(-0.9, kf)), c(p, 1, -1)];
+      const kx = 1 - k,
+        kf = 1 - (k * w) / d; // the cut is the same length along both faces
+      return [
+        c(p, -1, -1),
+        c(p, -1, Math.max(-0.9, kf)),
+        c(p, -kx, 1),
+        c(p, kx, 1),
+        c(p, 1, Math.max(-0.9, kf)),
+        c(p, 1, -1),
+      ];
     };
-    const A = ring(a), B = ring(b);
+    const A = ring(a),
+      B = ring(b);
     for (let i = 0; i < 5; i++) writer.quad(slot, A[i], A[i + 1], B[i + 1], B[i], color);
     if (back) writer.quad(slot, A[5], A[0], B[0], B[5], color);
     return;
@@ -76,7 +88,8 @@ export function wearAt(p) {
 /** A band of quads between two circles (r0 at y0, r1 at y1), facing outwards (or inwards). */
 export function band(writer, slot, segs, r0, y0, r1, y1, color, inward = false, a0 = 0) {
   for (let i = 0; i < segs; i++) {
-    const p = a0 + (i / segs) * Math.PI * 2, q = a0 + ((i + 1) / segs) * Math.PI * 2;
+    const p = a0 + (i / segs) * Math.PI * 2,
+      q = a0 + ((i + 1) / segs) * Math.PI * 2;
     const [a, b, c, d] = [radiusAt(r0, p), radiusAt(r0, q), radiusAt(r1, q), radiusAt(r1, p)];
     if (inward) writer.quad(slot, P(q, b, y0), P(p, a, y0), P(p, d, y1), P(q, c, y1), color);
     else writer.quad(slot, P(p, a, y0), P(q, b, y0), P(q, c, y1), P(p, d, y1), color);
@@ -86,7 +99,8 @@ export function band(writer, slot, segs, r0, y0, r1, y1, color, inward = false, 
 /** A flat ring at height y from r0 (inner) to r1 (outer), facing up (or down). */
 export function annulus(writer, slot, segs, r0, r1, y, color, down = false) {
   for (let i = 0; i < segs; i++) {
-    const p = (i / segs) * Math.PI * 2, q = ((i + 1) / segs) * Math.PI * 2;
+    const p = (i / segs) * Math.PI * 2,
+      q = ((i + 1) / segs) * Math.PI * 2;
     const [i0, i1, o0, o1] = [radiusAt(r0, p), radiusAt(r0, q), radiusAt(r1, p), radiusAt(r1, q)];
     if (down) writer.quad(slot, P(p, i0, y), P(q, i1, y), P(q, o1, y), P(p, o0, y), color);
     else writer.quad(slot, P(p, i0, y), P(p, o0, y), P(q, o1, y), P(q, i1, y), color);
@@ -158,14 +172,16 @@ export function treeColumn(writer, { index, count, ring, brim, y0, y1, spring, r
       return { ang, p: P(ang, ring(ang) + (brim(ang) - 1.5 - ring(ang)) * f * f, ys + rise * f) };
     };
     for (let k = 0; k < n; k++) {
-      const u0 = (k / n) * (Math.PI / 2), u1 = ((k + 1) / n) * (Math.PI / 2);
+      const u0 = (k / n) * (Math.PI / 2),
+        u1 = ((k + 1) / n) * (Math.PI / 2);
       beam(writer, 'rib', at(u0).p, at(u1).p, out(at((u0 + u1) / 2).ang), arm, arm * 1.3, color);
     }
   }
   // a thin mullion in the middle of each bay, up to where the arms cross
   const cross = rise * Math.sin(Math.acos(1 - 1 / (2 * reach)));
   const m = a + da / 2;
-  if (mullion) beam(writer, 'rib', P(m, ring(m) - 0.6, y0), P(m, ring(m) - 0.6, ys + cross), out(m), mullion, mullion, color);
+  if (mullion)
+    beam(writer, 'rib', P(m, ring(m) - 0.6, y0), P(m, ring(m) - 0.6, ys + cross), out(m), mullion, mullion, color);
 }
 
 /** A ring of 2 * folds points: tips (even) at [radius, height] `tip`, valleys (odd) at `valley`. */

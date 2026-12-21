@@ -27,8 +27,14 @@ export const SHOWCASE = [
     label: 'Keringkam',
     title: 'Black gold-flower scarf',
     malay: '[Malay name of the piece]',
-    story: '[Its story: who made it, who wore it, and when. Two or three short sentences about the piece and the gold-thread work on it.]',
-    details: [['Kind', '[Scarf]'], ['Thread', '[Gold]'], ['Maker', '[Maker]'], ['Year', '[Year]']],
+    story:
+      '[Its story: who made it, who wore it, and when. Two or three short sentences about the piece and the gold-thread work on it.]',
+    details: [
+      ['Kind', '[Scarf]'],
+      ['Thread', '[Gold]'],
+      ['Maker', '[Maker]'],
+      ['Year', '[Year]'],
+    ],
     show: 1,
     pictures: [
       { image: 'black-goldflower-scarf-25', caption: '[Caption: the same scarf laid flat]' },
@@ -42,7 +48,12 @@ export const SHOWCASE = [
     title: 'Maroon and gold songket',
     malay: '[Malay name of the piece]',
     story: '[Its story: who wove it, for what occasion, and what its woven band means.]',
-    details: [['Kind', '[Songket]'], ['Thread', '[Gold]'], ['Maker', '[Maker]'], ['Year', '[Year]']],
+    details: [
+      ['Kind', '[Songket]'],
+      ['Thread', '[Gold]'],
+      ['Maker', '[Maker]'],
+      ['Year', '[Year]'],
+    ],
     show: 2,
     pictures: [
       { image: 'maroon-gold-songket-15', caption: '[Caption]' },
@@ -56,7 +67,12 @@ export const SHOWCASE = [
     title: 'Teal songket',
     malay: '[Malay name of the piece]',
     story: '[Its story.]',
-    details: [['Kind', '[Songket]'], ['Thread', '[Gold]'], ['Maker', '[Maker]'], ['Year', '[Year]']],
+    details: [
+      ['Kind', '[Songket]'],
+      ['Thread', '[Gold]'],
+      ['Maker', '[Maker]'],
+      ['Year', '[Year]'],
+    ],
     show: 2,
     pictures: [
       { image: 'teal-songket-30', caption: '[Caption]' },
@@ -71,7 +87,12 @@ export const SHOWCASE = [
     title: 'Lilac beaded scarf',
     malay: '[Malay name of the piece]',
     story: '[Its story.]',
-    details: [['Kind', '[Scarf]'], ['Work', '[Beads]'], ['Maker', '[Maker]'], ['Year', '[Year]']],
+    details: [
+      ['Kind', '[Scarf]'],
+      ['Work', '[Beads]'],
+      ['Maker', '[Maker]'],
+      ['Year', '[Year]'],
+    ],
     show: 1,
     pictures: [{ image: 'lilac-beaded-scarf-21', caption: '[Caption]' }],
   },
@@ -82,7 +103,12 @@ export const SHOWCASE = [
     title: 'Plum embroidered scarf',
     malay: '[Malay name of the piece]',
     story: '[Its story.]',
-    details: [['Kind', '[Scarf]'], ['Thread', '[Thread]'], ['Maker', '[Maker]'], ['Year', '[Year]']],
+    details: [
+      ['Kind', '[Scarf]'],
+      ['Thread', '[Thread]'],
+      ['Maker', '[Maker]'],
+      ['Year', '[Year]'],
+    ],
     show: 1,
     pictures: [
       { image: 'plum-embroidered-scarf-03', caption: '[Caption]' },
@@ -97,7 +123,12 @@ export const SHOWCASE = [
     title: 'Songket on the window rail',
     malay: '[Malay name of the piece]',
     story: '[Its story.]',
-    details: [['Kind', '[Songket]'], ['Thread', '[Gold]'], ['Maker', '[Maker]'], ['Year', '[Year]']],
+    details: [
+      ['Kind', '[Songket]'],
+      ['Thread', '[Gold]'],
+      ['Maker', '[Maker]'],
+      ['Year', '[Year]'],
+    ],
     show: 1,
     pictures: [{ image: 'maroon-gold-songket-16', caption: '[Caption]' }],
   },

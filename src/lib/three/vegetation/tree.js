@@ -64,39 +64,187 @@ export const TREE_SPECIES = {
     bark: birchBark,
     levels: [
       { length: [5.2, 6.2], radius: 0.12, tip: 0.025, sections: 22, radial: 10, gnarl: 0.02, up: 0.08, lean: 0.03 },
-      { count: 10, emerge: [0.35, 0.9], angle: [0.85, 1.15], length: [0.4, 0.52], radius: 0.38, tip: 0.012, sections: 9, radial: 6, gnarl: 0.16, up: 0.07, shorten: 0.6 },
-      { count: 5, emerge: [0.3, 0.95], angle: [0.5, 0.85], length: [0.4, 0.55], radius: 0.5, tip: 0.006, sections: 5, radial: 4, gnarl: 0.2, up: 0.08, shorten: 0.3 },
-      { count: 5, emerge: [0.2, 1], angle: [0.6, 1.0], length: [0.45, 0.65], radius: 0.6, tip: 0.003, sections: 4, radial: 3, gnarl: 0.25, up: 0.02, shorten: 0.3 },
+      {
+        count: 10,
+        emerge: [0.35, 0.9],
+        angle: [0.85, 1.15],
+        length: [0.4, 0.52],
+        radius: 0.38,
+        tip: 0.012,
+        sections: 9,
+        radial: 6,
+        gnarl: 0.16,
+        up: 0.07,
+        shorten: 0.6,
+      },
+      {
+        count: 5,
+        emerge: [0.3, 0.95],
+        angle: [0.5, 0.85],
+        length: [0.4, 0.55],
+        radius: 0.5,
+        tip: 0.006,
+        sections: 5,
+        radial: 4,
+        gnarl: 0.2,
+        up: 0.08,
+        shorten: 0.3,
+      },
+      {
+        count: 5,
+        emerge: [0.2, 1],
+        angle: [0.6, 1.0],
+        length: [0.45, 0.65],
+        radius: 0.6,
+        tip: 0.003,
+        sections: 4,
+        radial: 3,
+        gnarl: 0.25,
+        up: 0.02,
+        shorten: 0.3,
+      },
     ],
-    foliage: { radius: 0.75, merge: 1.1, density: 1.5, card: 0.16, mask: { curve: 0.06 }, tones: ['#3d6418', '#7fa72a', '#d2e35e'] },
+    foliage: {
+      radius: 0.75,
+      merge: 1.1,
+      density: 1.5,
+      card: 0.16,
+      mask: { curve: 0.06 },
+      tones: ['#3d6418', '#7fa72a', '#d2e35e'],
+    },
   },
   oak: {
     bark: oakBark,
     levels: [
       { length: [2.2, 2.8], radius: 0.3, tip: 0.17, sections: 16, radial: 12, gnarl: 0.05, up: 0.15, lean: 0.05 },
-      { count: 4, emerge: [0.65, 1], angle: [0.8, 1.1], length: [1.1, 1.4], radius: 0.62, tip: 0.04, sections: 14, radial: 8, gnarl: 0.12, up: 0.05, shorten: 0.2 },
-      { count: 6, emerge: [0.3, 0.95], angle: [0.7, 1.0], length: [0.45, 0.6], radius: 0.5, tip: 0.012, sections: 7, radial: 5, gnarl: 0.22, up: 0.1, shorten: 0.3 },
-      { count: 6, emerge: [0.15, 1], angle: [0.6, 1.0], length: [0.4, 0.6], radius: 0.6, tip: 0.004, sections: 4, radial: 3, gnarl: 0.25, up: 0.05, shorten: 0.3 },
+      {
+        count: 4,
+        emerge: [0.65, 1],
+        angle: [0.8, 1.1],
+        length: [1.1, 1.4],
+        radius: 0.62,
+        tip: 0.04,
+        sections: 14,
+        radial: 8,
+        gnarl: 0.12,
+        up: 0.05,
+        shorten: 0.2,
+      },
+      {
+        count: 6,
+        emerge: [0.3, 0.95],
+        angle: [0.7, 1.0],
+        length: [0.45, 0.6],
+        radius: 0.5,
+        tip: 0.012,
+        sections: 7,
+        radial: 5,
+        gnarl: 0.22,
+        up: 0.1,
+        shorten: 0.3,
+      },
+      {
+        count: 6,
+        emerge: [0.15, 1],
+        angle: [0.6, 1.0],
+        length: [0.4, 0.6],
+        radius: 0.6,
+        tip: 0.004,
+        sections: 4,
+        radial: 3,
+        gnarl: 0.25,
+        up: 0.05,
+        shorten: 0.3,
+      },
     ],
-    foliage: { radius: 0.95, merge: 1.1, density: 1.5, card: 0.18, mask: { curve: 0.04 }, tones: ['#1c4a3c', '#3f8656', '#a3dca0'] },
+    foliage: {
+      radius: 0.95,
+      merge: 1.1,
+      density: 1.5,
+      card: 0.18,
+      mask: { curve: 0.04 },
+      tones: ['#1c4a3c', '#3f8656', '#a3dca0'],
+    },
   },
   birchBush: {
     bark: birchBark,
     levels: [
       { length: [0.25, 0.3], radius: 0.05, tip: 0.035, sections: 3, radial: 8, gnarl: 0.05, up: 0.05, lean: 0.05 },
-      { count: 6, emerge: [0.2, 1], angle: [0.4, 0.9], length: [3.0, 4.0], radius: 0.6, tip: 0.008, sections: 7, radial: 5, gnarl: 0.18, up: 0.12, shorten: 0.2 },
-      { count: 5, emerge: [0.3, 0.95], angle: [0.5, 0.9], length: [0.35, 0.5], radius: 0.6, tip: 0.003, sections: 4, radial: 3, gnarl: 0.22, up: 0.06, shorten: 0.2 },
+      {
+        count: 6,
+        emerge: [0.2, 1],
+        angle: [0.4, 0.9],
+        length: [3.0, 4.0],
+        radius: 0.6,
+        tip: 0.008,
+        sections: 7,
+        radial: 5,
+        gnarl: 0.18,
+        up: 0.12,
+        shorten: 0.2,
+      },
+      {
+        count: 5,
+        emerge: [0.3, 0.95],
+        angle: [0.5, 0.9],
+        length: [0.35, 0.5],
+        radius: 0.6,
+        tip: 0.003,
+        sections: 4,
+        radial: 3,
+        gnarl: 0.22,
+        up: 0.06,
+        shorten: 0.2,
+      },
     ],
-    foliage: { radius: 0.4, merge: 1.0, density: 1.0, card: 0.09, mask: { curve: 0.06 }, tones: ['#3d6418', '#7fa72a', '#d2e35e'] },
+    foliage: {
+      radius: 0.4,
+      merge: 1.0,
+      density: 1.0,
+      card: 0.09,
+      mask: { curve: 0.06 },
+      tones: ['#3d6418', '#7fa72a', '#d2e35e'],
+    },
   },
   oakBush: {
     bark: oakBark,
     levels: [
       { length: [0.25, 0.3], radius: 0.07, tip: 0.05, sections: 3, radial: 8, gnarl: 0.05, up: 0.05, lean: 0.05 },
-      { count: 5, emerge: [0.2, 1], angle: [0.5, 0.95], length: [2.6, 3.4], radius: 0.6, tip: 0.012, sections: 7, radial: 5, gnarl: 0.22, up: 0.1, shorten: 0.2 },
-      { count: 5, emerge: [0.3, 0.95], angle: [0.5, 0.9], length: [0.35, 0.5], radius: 0.6, tip: 0.004, sections: 4, radial: 3, gnarl: 0.22, up: 0.06, shorten: 0.2 },
+      {
+        count: 5,
+        emerge: [0.2, 1],
+        angle: [0.5, 0.95],
+        length: [2.6, 3.4],
+        radius: 0.6,
+        tip: 0.012,
+        sections: 7,
+        radial: 5,
+        gnarl: 0.22,
+        up: 0.1,
+        shorten: 0.2,
+      },
+      {
+        count: 5,
+        emerge: [0.3, 0.95],
+        angle: [0.5, 0.9],
+        length: [0.35, 0.5],
+        radius: 0.6,
+        tip: 0.004,
+        sections: 4,
+        radial: 3,
+        gnarl: 0.22,
+        up: 0.06,
+        shorten: 0.2,
+      },
     ],
-    foliage: { radius: 0.42, merge: 1.0, density: 1.0, card: 0.1, mask: { curve: 0.04 }, tones: ['#1c4a3c', '#3f8656', '#a3dca0'] },
+    foliage: {
+      radius: 0.42,
+      merge: 1.0,
+      density: 1.0,
+      card: 0.1,
+      mask: { curve: 0.04 },
+      tones: ['#1c4a3c', '#3f8656', '#a3dca0'],
+    },
   },
 };
 
@@ -203,10 +351,11 @@ export const TREE_SUN = FOLIAGE_SUN;
  * by AO and a darkening on the crown side away from the sun. No translucency. Not tone mapped.
  */
 function createClumpMaterial(map, tones) {
-  const material = labelWind(new THREE.ShaderMaterial({
-    uniforms: { map: { value: map }, ...toneUniforms(tones) },
-    // `spin`: see SPIN_GLSL (vegetation/stylised.js draws these leaves as one shared card).
-    vertexShader: /* glsl */ `
+  const material = labelWind(
+    new THREE.ShaderMaterial({
+      uniforms: { map: { value: map }, ...toneUniforms(tones) },
+      // `spin`: see SPIN_GLSL (vegetation/stylised.js draws these leaves as one shared card).
+      vertexShader: /* glsl */ `
       ${SPIN_GLSL}
       attribute vec3 centre;
       attribute vec3 color;
@@ -226,7 +375,7 @@ function createClumpMaterial(map, tones) {
         vTint = color;
         vAo = ao;
       }`,
-    fragmentShader: /* glsl */ `
+      fragmentShader: /* glsl */ `
       uniform sampler2D map;
       uniform vec3 sunDir;
       ${CEL_RAMP_GLSL}
@@ -242,8 +391,10 @@ function createClumpMaterial(map, tones) {
         gl_FragColor = vec4(celRamp(shade) * vTint * tex.rgb, 1.0);
         #include <colorspace_fragment>
       }`,
-    side: THREE.DoubleSide,
-  }), 'treeLeaf');
+      side: THREE.DoubleSide,
+    }),
+    'treeLeaf',
+  );
   material.defaultAttributeValues = { ...material.defaultAttributeValues, spin: [1, 0] };
   material.userData.leafCards = true; // vegetation/stylised.js: these leaves can be drawn as one shared card
   return material;
@@ -278,7 +429,16 @@ export function growBranches(rand, species) {
   const trunkDir = new THREE.Vector3(Math.cos(leanAz) * T.lean, 1, Math.sin(leanAz) * T.lean);
   const trunkLen = range(rand, ...T.length);
   const trunkPts = growBranch(rand, new THREE.Vector3(0, -0.05, 0), trunkDir, trunkLen, T);
-  const queue = [{ level: 0, points: trunkPts, radii: radiiFor(trunkPts.length, T.radius, T.tip), length: trunkLen, parent: -1, t: 0 }];
+  const queue = [
+    {
+      level: 0,
+      points: trunkPts,
+      radii: radiiFor(trunkPts.length, T.radius, T.tip),
+      length: trunkLen,
+      parent: -1,
+      t: 0,
+    },
+  ];
   const branches = [];
 
   while (queue.length) {
@@ -290,7 +450,10 @@ export function growBranches(rand, species) {
     // Stratified heights; angular slots spread around the parent then shuffled.
     let heights = stratified(rand, spec.count, ...spec.emerge);
     const turn = range(rand, 0, Math.PI * 2);
-    let azimuths = shuffled(rand, heights.map((_, i) => turn + (i / spec.count) * Math.PI * 2 + range(rand, -0.3, 0.3)));
+    let azimuths = shuffled(
+      rand,
+      heights.map((_, i) => turn + (i / spec.count) * Math.PI * 2 + range(rand, -0.3, 0.3)),
+    );
     if (spec.whorl) {
       // Whorls (optional): `whorl` children at each of count/whorl heights, evenly spaced round
       // the parent, each tier turned from the last (the kapok's tiers of horizontal branches).
@@ -298,7 +461,7 @@ export function growBranches(rand, species) {
       const tierT = stratified(rand, tiers, ...spec.emerge);
       heights = [];
       azimuths = [];
-      tierT.forEach((t, j) => {
+      tierT.forEach((t) => {
         const spin = range(rand, 0, Math.PI * 2);
         for (let w = 0; w < spec.whorl; w++) {
           heights.push(t);
@@ -317,7 +480,14 @@ export function growBranches(rand, species) {
       const length = job.length * range(rand, ...spec.length) * (1 - spec.shorten * t);
       const r0 = Math.max(spec.tip * 1.5, at.radius * spec.radius);
       const points = growBranch(rand, at.point, dir, length, spec, at.tangent);
-      queue.push({ level: job.level + 1, points, radii: radiiFor(points.length, r0, spec.tip), length, parent: index, t });
+      queue.push({
+        level: job.level + 1,
+        points,
+        radii: radiiFor(points.length, r0, spec.tip),
+        length,
+        parent: index,
+        t,
+      });
     });
   }
   if (species.pipe) pipeRadii(branches, species.pipe, T.radius);
@@ -363,13 +533,18 @@ function pipeRadii(branches, P, trunkRadius) {
   const fade = P.fade ?? 0.12;
   const tipR = P.twig * (P.end ?? 0.45);
   const kids = branches.map(() => []);
-  branches.forEach((b, i) => { if (b.parent >= 0) kids[b.parent].push(i); });
+  branches.forEach((b, i) => {
+    if (b.parent >= 0) kids[b.parent].push(i);
+  });
   const base = new Array(branches.length);
   for (let i = branches.length - 1; i >= 0; i--) {
     const b = branches[i];
     const n = b.points.length;
     if (!kids[i].length) {
-      b.radii = Array.from({ length: n }, (_, j) => P.twig * THREE.MathUtils.lerp(1, P.end ?? 0.45, (j / (n - 1)) ** (P.hold ?? 1.6)));
+      b.radii = Array.from(
+        { length: n },
+        (_, j) => P.twig * THREE.MathUtils.lerp(1, P.end ?? 0.45, (j / (n - 1)) ** (P.hold ?? 1.6)),
+      );
     } else {
       b.radii = Array.from({ length: n }, (_, j) => {
         const u = j / (n - 1);
@@ -452,7 +627,9 @@ export function shapeBranches(branches, species, { detail = 1 } = {}) {
     b.radii = b.radii.map((r, j) => Math.min(r, orig[i].radii[j] * 1.35));
   });
   // Each child's parent radius where it leaves, on the parent as it is now (before densify).
-  const parentR = branches.map((b) => (b.parent < 0 ? 0 : pointAndRadius(branches[b.parent].points, branches[b.parent].radii, b.t).radius));
+  const parentR = branches.map((b) =>
+    b.parent < 0 ? 0 : pointAndRadius(branches[b.parent].points, branches[b.parent].radii, b.t).radius,
+  );
 
   branches.forEach((b, bi) => {
     const spec = L[b.level];
@@ -467,7 +644,10 @@ export function shapeBranches(branches, species, { detail = 1 } = {}) {
       if (spec.dome && b.radii.at(-1) > 0.05) {
         const n = b.points.length;
         const tip = b.points[n - 1];
-        const tan = tip.clone().sub(b.points[n - 2]).normalize();
+        const tan = tip
+          .clone()
+          .sub(b.points[n - 2])
+          .normalize();
         const r = b.radii[n - 1];
         for (const a of [0.45, 0.85, 1.25]) {
           b.points.push(tip.clone().addScaledVector(tan, r * Math.sin(a) * 0.7));
@@ -505,7 +685,10 @@ function clumpsOf(branches, species) {
     if (b.level !== last) continue;
     const n = b.points.length;
     const tip = b.points[n - 1];
-    const dir = tip.clone().sub(b.points[n - 2]).normalize();
+    const dir = tip
+      .clone()
+      .sub(b.points[n - 2])
+      .normalize();
     const c = tip.clone().addScaledVector(dir, F.radius * 0.3);
     if (clumps.every((o) => o.centre.distanceTo(c) > F.radius * F.merge)) clumps.push({ centre: c, branch: b });
   }
@@ -529,17 +712,18 @@ export function writeBranches(writer, branches, species, { radial } = {}) {
     if (b.level !== 0) trunkOnly = false;
     const spec = species.levels[b.level];
     const lobes = b.baseLobes;
-    const shape = lobes && lobes.lobes
-      ? (i, ang) => {
-          // Buttress fins: `sharp` narrows each lobe into a plank (kapok); each fin its own size.
-          const fin = Math.max(0, Math.cos(lobes.lobes * ang + 0.7)) ** (lobes.sharp ?? 2);
-          const size = 0.65 + 0.35 * Math.sin(Math.round((lobes.lobes * ang + 0.7) / (2 * Math.PI)) * 2.4 + 1.3);
-          // Height profile: plank fins run up the trunk and die out at `height`; round lobes fade fast.
-          const h = lobes.d[i] / lobes.height;
-          const rise = lobes.sharp ? Math.max(0, 1 - h) ** 2.2 : Math.exp(-h / 0.35);
-          return 1 + lobes.lobe * rise * (fin * size - 0.3 / (lobes.sharp ?? 2));
-        }
-      : undefined;
+    const shape =
+      lobes && lobes.lobes
+        ? (i, ang) => {
+            // Buttress fins: `sharp` narrows each lobe into a plank (kapok); each fin its own size.
+            const fin = Math.max(0, Math.cos(lobes.lobes * ang + 0.7)) ** (lobes.sharp ?? 2);
+            const size = 0.65 + 0.35 * Math.sin(Math.round((lobes.lobes * ang + 0.7) / (2 * Math.PI)) * 2.4 + 1.3);
+            // Height profile: plank fins run up the trunk and die out at `height`; round lobes fade fast.
+            const h = lobes.d[i] / lobes.height;
+            const rise = lobes.sharp ? Math.max(0, 1 - h) ** 2.2 : Math.exp(-h / 0.35);
+            return 1 + lobes.lobe * rise * (fin * size - 0.3 / (lobes.sharp ?? 2));
+          }
+        : undefined;
     tris += addTube(writer, b.points, b.radii, {
       radial: radial ? radial(b.level, b) : spec.radial,
       colorAt: (v, u, t) => species.bark(v, u, t, b.level),
@@ -600,7 +784,16 @@ export const cardGrowth = (detail) => {
   const t = Math.max(-1, Math.min(1, detail));
   return t >= 0 ? 1 + (LOW_CARDS.card - 1) * (1 - t) : LOW_CARDS.card * (1 + (LOW_CARDS.lowest - 1) * -t);
 };
-export function createTree({ seed = 1, kind = 'birch', species: given = TREE_SPECIES[kind], lite = false, detail = lite ? 0 : 1, branchPx = null, low = false, tight = 0 } = {}) {
+export function createTree({
+  seed = 1,
+  kind = 'birch',
+  species: given = TREE_SPECIES[kind],
+  lite = false,
+  detail = lite ? 0 : 1,
+  branchPx = null,
+  low = false,
+  tight = 0,
+} = {}) {
   const t = Math.min(1, Math.max(-1, detail));
   const u = Math.max(0, -t); // how far below the lite tree
   const newCards = low && !lite; // the lower details' cards (LOW_CARDS), in the view only
@@ -623,16 +816,21 @@ export function createTree({ seed = 1, kind = 'birch', species: given = TREE_SPE
   shapeBranches(branches, species, { detail: t >= DETAIL_STEPS.rings ? 1 : 0 });
   // Low detail: every other ring along each limb above the trunk (the first and last kept), so the
   // limbs keep their path; the trunk keeps all of its rings (its buttress lobes follow them).
-  if (t < DETAIL_STEPS.halfRings) for (const br of branches) {
-    if (br.level === 0 || br.points.length <= 3) continue;
-    const every = t < DETAIL_STEPS.thinner ? 3 : 2;
-    const keep = (_, i, all) => i % every === 0 || i === all.length - 1;
-    br.points = br.points.filter(keep);
-    br.radii = br.radii.filter(keep);
-  }
-  const byLevel = t < 1 ? (level) => Math.max(LITE.minSides, Math.round(species.levels[level].radial * sides)) : (level) => species.levels[level].radial;
+  if (t < DETAIL_STEPS.halfRings)
+    for (const br of branches) {
+      if (br.level === 0 || br.points.length <= 3) continue;
+      const every = t < DETAIL_STEPS.thinner ? 3 : 2;
+      const keep = (_, i, all) => i % every === 0 || i === all.length - 1;
+      br.points = br.points.filter(keep);
+      br.radii = br.radii.filter(keep);
+    }
+  const byLevel =
+    t < 1
+      ? (level) => Math.max(LITE.minSides, Math.round(species.levels[level].radial * sides))
+      : (level) => species.levels[level].radial;
   const finest = species.levels.length - 1;
-  const cut = t < DETAIL_STEPS.thinner && finest >= 3 ? finest - 1 : t < DETAIL_STEPS.twigs && finest >= 2 ? finest : Infinity;
+  const cut =
+    t < DETAIL_STEPS.thinner && finest >= 3 ? finest - 1 : t < DETAIL_STEPS.twigs && finest >= 2 ? finest : Infinity;
   let kept = branches.filter((br) => br.level < cut);
   let radial = t < 1 ? byLevel : undefined;
   if (branchPx?.amount > 0) {
@@ -650,7 +848,8 @@ export function createTree({ seed = 1, kind = 'birch', species: given = TREE_SPE
       br.points = br.points.filter(keep);
       br.radii = br.radii.filter(keep);
     }
-    radial = (level, br) => Math.min(byLevel(level), Math.max(LITE.minSides, Math.round((Math.PI * px.get(br)) / (BRANCH_PX.side * amount))));
+    radial = (level, br) =>
+      Math.min(byLevel(level), Math.max(LITE.minSides, Math.round((Math.PI * px.get(br)) / (BRANCH_PX.side * amount))));
   }
   stats.triangles.stems += writeBranches(stems, kept, species, { radial });
 
@@ -676,7 +875,12 @@ export function createTree({ seed = 1, kind = 'birch', species: given = TREE_SPE
   const p = new THREE.Vector3();
   const n = new THREE.Vector3();
   const cn = new THREE.Vector3();
-  const CORNERS = [[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]];
+  const CORNERS = [
+    [-0.5, -0.5],
+    [0.5, -0.5],
+    [0.5, 0.5],
+    [-0.5, 0.5],
+  ];
   let cards = 0;
   const NONE = [0, 0, 0, 0];
   for (const { centre: c, branch } of clumps) {
@@ -774,7 +978,11 @@ export function createTree({ seed = 1, kind = 'birch', species: given = TREE_SPE
   stats.triangles.leaves = leafGeometry.index.count / 3;
   stats.clumps = centres.length;
   stats.triangles.total = stats.triangles.stems + stats.triangles.leaves;
-  stats.bounds = new THREE.Box3().setFromObject(group).getSize(new THREE.Vector3()).toArray().map((v) => +v.toFixed(2));
+  stats.bounds = new THREE.Box3()
+    .setFromObject(group)
+    .getSize(new THREE.Vector3())
+    .toArray()
+    .map((v) => +v.toFixed(2));
 
   return {
     group,

@@ -11,4 +11,5 @@ const TO = 'interleavedGradientNoise( floor( shadowCoord.xy * shadowMapSize ) )'
 
 const chunk = THREE.ShaderChunk.shadowmap_pars_fragment;
 if (chunk.includes(FROM)) THREE.ShaderChunk.shadowmap_pars_fragment = chunk.replaceAll(FROM, TO);
-else if (!chunk.includes(TO)) console.warn('stableShadows: the shadow chunk has changed (three.js update?); shadow edges stay screen-dithered');
+else if (!chunk.includes(TO))
+  console.warn('stableShadows: the shadow chunk has changed (three.js update?); shadow edges stay screen-dithered');

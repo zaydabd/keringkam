@@ -113,12 +113,21 @@ export const VINE_PAINT = {
 export function createVineCurtain({ seed = 1, species = VINE_CURTAIN, paint = VINE_PAINT } = {}) {
   const rand = mulberry32(seed);
   const stems = createMeshWriter({ wind: true });
-  const stats = { seed, levels: { arch: 0, strand: 0, shoot: 0, tendril: 0 }, triangles: { stems: 0, leaves: 0 }, leaves: 0 };
+  const stats = {
+    seed,
+    levels: { arch: 0, strand: 0, shoot: 0, tendril: 0 },
+    triangles: { stems: 0, leaves: 0 },
+    leaves: 0,
+  };
   const branches = []; // finished stems, for the leaf pass: { kind, points, radii }
 
   // ---- Level 0: the arch (authored).
   const arch = species.arch;
-  const archCurve = new THREE.CatmullRomCurve3(arch.points.map((p) => new THREE.Vector3(...p)), false, 'centripetal');
+  const archCurve = new THREE.CatmullRomCurve3(
+    arch.points.map((p) => new THREE.Vector3(...p)),
+    false,
+    'centripetal',
+  );
   const archPoints = resample(archCurve, arch.step);
   // Thick in the middle of each hump, thinner at the hanging ends.
   const archRadii = archPoints.map((_, i) => {
@@ -139,8 +148,13 @@ export function createVineCurtain({ seed = 1, species = VINE_CURTAIN, paint = VI
         (t) => t < s.gap[0] || t > s.gap[1] || rand() < 0.3,
       );
       // Leaders: the slot nearest the middle of each hump.
-      const leaderAt = [0.41, 0.61].map((h) => slots.reduce((best, t) => (Math.abs(t - h) < Math.abs(best - h) ? t : best), Infinity));
-      const leans = shuffled(rand, slots.map((_, i) => (i / Math.max(1, slots.length - 1) - 0.5) * 2));
+      const leaderAt = [0.41, 0.61].map((h) =>
+        slots.reduce((best, t) => (Math.abs(t - h) < Math.abs(best - h) ? t : best), Infinity),
+      );
+      const leans = shuffled(
+        rand,
+        slots.map((_, i) => (i / Math.max(1, slots.length - 1) - 0.5) * 2),
+      );
       slots.forEach((t, i) => {
         const at = pointAt(job.points, t);
         const leader = leaderAt.includes(t) && s.leaders > 0;
@@ -158,7 +172,13 @@ export function createVineCurtain({ seed = 1, species = VINE_CURTAIN, paint = VI
         });
         const r0 = Math.min(leader ? s.leaderRadius : s.radius, job.radii[at.index] * 0.9);
         // `limb`: the wind's branch data, the strand's top and length (its shoots and tendrils swing with it).
-        queue.push({ kind: 'strand', points, radii: taper(points.length, r0, s.tipRadius, 0.7), leader, limb: branchJoint(points) });
+        queue.push({
+          kind: 'strand',
+          points,
+          radii: taper(points.length, r0, s.tipRadius, 0.7),
+          leader,
+          limb: branchJoint(points),
+        });
       });
     } else if (job.kind === 'strand') {
       branches.push(job);
@@ -191,7 +211,10 @@ export function createVineCurtain({ seed = 1, species = VINE_CURTAIN, paint = VI
   function tendrilJob(parent) {
     const n = parent.points.length;
     const tip = parent.points[n - 1];
-    const dir = tip.clone().sub(parent.points[n - 2]).normalize();
+    const dir = tip
+      .clone()
+      .sub(parent.points[n - 2])
+      .normalize();
     const t = species.tendril;
     const points = growTendril(rand, tip, dir, t);
     const r0 = Math.min(t.radius, parent.radii[n - 1] * 1.1);
@@ -205,7 +228,11 @@ export function createVineCurtain({ seed = 1, species = VINE_CURTAIN, paint = VI
     shoot: { radial: species.shoot.radial, color: paint.strand },
     tendril: { radial: species.tendril.radial, color: paint.tendril },
   };
-  for (const b of branches) stats.triangles.stems += addTube(stems, b.points, b.radii, { ...tubeStyle[b.kind], wind: { limb: b.limb ?? null, twig: null } });
+  for (const b of branches)
+    stats.triangles.stems += addTube(stems, b.points, b.radii, {
+      ...tubeStyle[b.kind],
+      wind: { limb: b.limb ?? null, twig: null },
+    });
 
   // ---- Leaves, after the stems are final.
   const L = species.leaf;
@@ -238,14 +265,25 @@ export function createVineCurtain({ seed = 1, species = VINE_CURTAIN, paint = VI
     let proxy;
     let depth;
     if (isArch) {
-      proxy = root.clone().addScaledVector(y, size * 0.5).sub(archCentre);
+      proxy = root
+        .clone()
+        .addScaledVector(y, size * 0.5)
+        .sub(archCentre);
       depth = Math.min(1, proxy.length() / archRadius);
     } else {
       proxy = y.clone().addScaledVector(axis, -y.dot(axis)).addScaledVector(z, 0.3);
       depth = 0.8;
     }
     if (proxy.lengthSq() < 1e-8) proxy.set(0, 0, 1);
-    leaves.push({ proxy: proxy.normalize(), depth, position: root.clone(), quaternion: new THREE.Quaternion().setFromRotationMatrix(basis), scale: size, tint, limb });
+    leaves.push({
+      proxy: proxy.normalize(),
+      depth,
+      position: root.clone(),
+      quaternion: new THREE.Quaternion().setFromRotationMatrix(basis),
+      scale: size,
+      tint,
+      limb,
+    });
   };
 
   const facingFor = () => {
@@ -297,7 +335,10 @@ export function createVineCurtain({ seed = 1, species = VINE_CURTAIN, paint = VI
   const leafGeometry = createLeafGeometry();
   // Cel ramp tones from the leaf paint (edge → blade → half-way to vein; the full vein yellow read
   // as blotches), so the vine keeps its colours.
-  const leafMaterial = createCelLeafMaterial({ tones: [LEAF_PAINT.edge, LEAF_PAINT.blade, LEAF_PAINT.blade.clone().lerp(LEAF_PAINT.vein, 0.5)], paintRef: LEAF_PAINT.blade });
+  const leafMaterial = createCelLeafMaterial({
+    tones: [LEAF_PAINT.edge, LEAF_PAINT.blade, LEAF_PAINT.blade.clone().lerp(LEAF_PAINT.vein, 0.5)],
+    paintRef: LEAF_PAINT.blade,
+  });
   setCelLeafAttributes(leafGeometry, leaves);
   setLeafJoints(leafGeometry, leaves);
   const leafMesh = new THREE.InstancedMesh(leafGeometry, leafMaterial, leaves.length);
@@ -316,7 +357,10 @@ export function createVineCurtain({ seed = 1, species = VINE_CURTAIN, paint = VI
   stats.triangles.leaves = (leafGeometry.index.count / 3) * leaves.length;
   stats.triangles.total = stats.triangles.stems + stats.triangles.leaves;
   const box = new THREE.Box3().setFromObject(group);
-  stats.bounds = box.getSize(new THREE.Vector3()).toArray().map((v) => +v.toFixed(3));
+  stats.bounds = box
+    .getSize(new THREE.Vector3())
+    .toArray()
+    .map((v) => +v.toFixed(3));
 
   return {
     group,

@@ -23,11 +23,17 @@ import { sliceInstances } from '../../vegetation/leafInstances.js';
 const FADE = [7, 26]; // m: where the ink's lines fade (toon.js `fade`)
 const SOLID = 10; // a solid thing's score: over any plant's, so the slider never takes them
 const VINES = /vine/; // a mesh under a group with this name is one of the vines by the window
-const PLANT = (mesh) => !!(mesh.geometry.attributes.centre || mesh.geometry.attributes.windRoot || (mesh.isInstancedMesh && /leaves/.test(mesh.name)));
+const PLANT = (mesh) =>
+  !!(
+    mesh.geometry.attributes.centre ||
+    mesh.geometry.attributes.windRoot ||
+    (mesh.isInstancedMesh && /leaves/.test(mesh.name))
+  );
 
 /** Whether the ink pass's trim may take a twin of `mesh`. */
 function trimmable(mesh) {
-  if (!mesh.isMesh || !mesh.layers.isEnabled(0) || mesh.name.includes('(lite)') || mesh.name.endsWith('(ink)')) return false;
+  if (!mesh.isMesh || !mesh.layers.isEnabled(0) || mesh.name.includes('(lite)') || mesh.name.endsWith('(ink)'))
+    return false;
   const g = mesh.geometry;
   if (!g?.attributes.position || Array.isArray(mesh.material) || g.groups.length > 0) return false;
   return true;
@@ -38,7 +44,10 @@ const isVine = (mesh) => {
   return false;
 };
 
-const v = new THREE.Vector3(), c = new THREE.Vector3(), e = new THREE.Vector3(), w = new THREE.Vector3();
+const v = new THREE.Vector3(),
+  c = new THREE.Vector3(),
+  e = new THREE.Vector3(),
+  w = new THREE.Vector3();
 const smooth = (a, b, x) => {
   const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
   return t * t * (3 - 2 * t);
@@ -89,10 +98,18 @@ function measure(mesh, eye) {
     const m = new THREE.Matrix4();
     if (!mesh.boundingSphere) mesh.computeBoundingSphere();
     const mid = mesh.boundingSphere.center;
-    parts = partsOf(mesh, mesh.count, (i, out) => out.setFromMatrixPosition(mesh.getMatrixAt(i, m)), (i, out) => out.copy(mid), () => 0, eye);
+    parts = partsOf(
+      mesh,
+      mesh.count,
+      (i, out) => out.setFromMatrixPosition(mesh.getMatrixAt(i, m)),
+      (i, out) => out.copy(mid),
+      () => 0,
+      eye,
+    );
   } else if (g.isInstancedBufferGeometry) {
     // Leaves drawn as one shared card (vegetation/leafInstances.js): a part is a leaf.
-    const P = a.position, C = a.centre;
+    const P = a.position,
+      C = a.centre;
     if (!g.boundingSphere) g.computeBoundingSphere();
     const mid = g.boundingSphere.center;
     parts = partsOf(
@@ -107,23 +124,52 @@ function measure(mesh, eye) {
     const index = g.index ? g.index.array : null;
     const at = (t, k) => (index ? index[t * 3 + k] : t * 3 + k);
     const tris = (index ? index.length : a.position.count) / 3;
-    const P = a.position, C = a.centre, R = a.windRoot;
+    const P = a.position,
+      C = a.centre,
+      R = a.windRoot;
     if (!g.boundingSphere) g.computeBoundingSphere();
     const mid = g.boundingSphere.center;
     parts = partsOf(
       mesh,
       tris,
       // A card's corners share its point; any other triangle sits at its middle.
-      (t, out) => (C ? out.fromBufferAttribute(P, at(t, 0)) : out.fromBufferAttribute(P, at(t, 0)).add(c.fromBufferAttribute(P, at(t, 1))).add(c.fromBufferAttribute(P, at(t, 2))).divideScalar(3)),
-      (t, out) => (C ? out.fromBufferAttribute(C, at(t, 0)) : R ? out.set(R.getX(at(t, 0)), R.getY(at(t, 0)) + R.getW(at(t, 0)) * 0.5, R.getZ(at(t, 0))) : out.copy(mid)),
-      (t) => (C ? `${C.getX(at(t, 0))},${C.getY(at(t, 0))},${C.getZ(at(t, 0))}` : R ? `${R.getX(at(t, 0))},${R.getZ(at(t, 0))}` : ''),
+      (t, out) =>
+        C
+          ? out.fromBufferAttribute(P, at(t, 0))
+          : out
+              .fromBufferAttribute(P, at(t, 0))
+              .add(c.fromBufferAttribute(P, at(t, 1)))
+              .add(c.fromBufferAttribute(P, at(t, 2)))
+              .divideScalar(3),
+      (t, out) =>
+        C
+          ? out.fromBufferAttribute(C, at(t, 0))
+          : R
+            ? out.set(R.getX(at(t, 0)), R.getY(at(t, 0)) + R.getW(at(t, 0)) * 0.5, R.getZ(at(t, 0)))
+            : out.copy(mid),
+      (t) =>
+        C
+          ? `${C.getX(at(t, 0))},${C.getY(at(t, 0))},${C.getZ(at(t, 0))}`
+          : R
+            ? `${R.getX(at(t, 0))},${R.getZ(at(t, 0))}`
+            : '',
       eye,
     );
   }
   const n = parts.score.length;
   // A stable sort, best first: a card's two triangles (one score) stay together.
   const order = Uint32Array.from({ length: n }, (_, i) => i).sort((x, y) => parts.score[y] - parts.score[x] || x - y);
-  return { mesh, source: g, count: mesh.isInstancedMesh ? mesh.count : null, n, order, score: Float32Array.from(order, (i) => parts.score[i]), dist: Float32Array.from(order, (i) => parts.dist[i]), twin: null, list: null };
+  return {
+    mesh,
+    source: g,
+    count: mesh.isInstancedMesh ? mesh.count : null,
+    n,
+    order,
+    score: Float32Array.from(order, (i) => parts.score[i]),
+    dist: Float32Array.from(order, (i) => parts.dist[i]),
+    twin: null,
+    list: null,
+  };
 }
 
 /** The ink-only twin of a measured mesh, its parts in `keep` (a list of part numbers, best first). */
@@ -141,8 +187,15 @@ function twinOf(rec, keep) {
         geo.setAttribute(name, attr);
         continue;
       }
-      const copy = new THREE.InstancedBufferAttribute(new attr.array.constructor(Math.max(1, n) * attr.itemSize), attr.itemSize, attr.normalized, attr.meshPerAttribute);
-      keep.forEach((i, k) => copy.array.set(attr.array.subarray(i * attr.itemSize, (i + 1) * attr.itemSize), k * attr.itemSize));
+      const copy = new THREE.InstancedBufferAttribute(
+        new attr.array.constructor(Math.max(1, n) * attr.itemSize),
+        attr.itemSize,
+        attr.normalized,
+        attr.meshPerAttribute,
+      );
+      keep.forEach((i, k) =>
+        copy.array.set(attr.array.subarray(i * attr.itemSize, (i + 1) * attr.itemSize), k * attr.itemSize),
+      );
       geo.setAttribute(name, copy);
     }
     if (g.index) geo.setIndex(g.index);
@@ -224,15 +277,19 @@ export function createInkTrim(roots, eye) {
     }
     // One threshold for all the plants' parts within farCut: the slider's share of them kept.
     const all = [];
-    for (const rec of recs) for (let i = 0; i < rec.n; i++) if (rec.score[i] < SOLID && rec.dist[i] <= farCut) all.push(rec.score[i]);
+    for (const rec of recs)
+      for (let i = 0; i < rec.n; i++) if (rec.score[i] < SOLID && rec.dist[i] <= farCut) all.push(rec.score[i]);
     all.sort((a, b) => b - a);
     const keep = Math.round(all.length * amount);
     threshold = amount >= 1 || !all.length ? -Infinity : keep > 0 ? all[keep - 1] - 1e-6 : Infinity;
-    let parts = 0, kept = 0, twins = 0;
+    let parts = 0,
+      kept = 0,
+      twins = 0;
     for (const rec of recs) {
       if (!rec.order) continue;
       const list = [];
-      for (let k = 0; k < rec.n; k++) if (rec.dist[k] <= farCut && (rec.score[k] >= SOLID || rec.score[k] > threshold)) list.push(rec.order[k]);
+      for (let k = 0; k < rec.n; k++)
+        if (rec.dist[k] <= farCut && (rec.score[k] >= SOLID || rec.score[k] > threshold)) list.push(rec.order[k]);
       parts += rec.n;
       kept += list.length;
       rec.twin?.removeFromParent();

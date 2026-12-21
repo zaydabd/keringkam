@@ -19,14 +19,25 @@ export function neutral(color) {
 
 /** An object's size [x, y, z] in m, rounded to cm (for a plant's stats). */
 export function boundsOf(object) {
-  return new THREE.Box3().setFromObject(object).getSize(new THREE.Vector3()).toArray().map((v) => +v.toFixed(2));
+  return new THREE.Box3()
+    .setFromObject(object)
+    .getSize(new THREE.Vector3())
+    .toArray()
+    .map((v) => +v.toFixed(2));
 }
 
 /**
  * A three-band toon ramp: shadow, mid, light. Each band is an RGB colour, so the shadow band can
  * lean cool (blue-violet) instead of just going darker. Nearest filtering keeps the bands hard.
  */
-export function toonGradient(bands = [[0.34, 0.4, 0.62], [0.8, 0.76, 0.8], [1.0, 0.97, 0.9]], { smooth = false } = {}) {
+export function toonGradient(
+  bands = [
+    [0.34, 0.4, 0.62],
+    [0.8, 0.76, 0.8],
+    [1.0, 0.97, 0.9],
+  ],
+  { smooth = false } = {},
+) {
   const data = new Uint8Array(bands.length * 4);
   bands.forEach((c, i) => data.set([c[0] * 255, c[1] * 255, c[2] * 255, 255], i * 4));
   const tex = new THREE.DataTexture(data, bands.length, 1, THREE.RGBAFormat);

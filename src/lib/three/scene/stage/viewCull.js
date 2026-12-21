@@ -30,11 +30,21 @@ export function roomOpenings(plan = PLAN, margin = OPENING_MARGIN, side = SIDE_O
   const y1 = plan.window.y1 + margin;
   const back = plan.backWindows.map((w) => {
     const [x0, x1, y0] = [w.x0 - margin, w.x1 + margin, -margin];
-    return [[x0, y0, R.z0], [x1, y0, R.z0], [x1, y1, R.z0], [x0, y1, R.z0]];
+    return [
+      [x0, y0, R.z0],
+      [x1, y0, R.z0],
+      [x1, y1, R.z0],
+      [x0, y1, R.z0],
+    ];
   });
   const s = plan.sideWindow;
   const [z0, z1, y0] = [s.z0 - margin, s.z1 + margin, s.y0 - margin];
-  const right = [[R.x1, y0, z0], [R.x1, y0, z1], [R.x1, y1, z1], [R.x1, y1, z0]];
+  const right = [
+    [R.x1, y0, z0],
+    [R.x1, y0, z1],
+    [R.x1, y1, z1],
+    [R.x1, y1, z0],
+  ];
   return [...back, ...(side ? [right] : [])].map((q) => q.map((p) => new THREE.Vector3(...p)));
 }
 
@@ -79,7 +89,9 @@ export function createViewCull({ roots, plan = PLAN }) {
       root.traverse((o) => {
         if (!(o.isMesh || o.isPoints) || !o.layers.isEnabled(INK_LAYER) || !o.geometry?.attributes.position) return;
         // an InstancedMesh: all its copies' box (its geometry's is one copy's, at its own origin)
-        const local = o.isInstancedMesh ? (o.computeBoundingBox(), o.boundingBox) : (o.geometry.computeBoundingBox(), o.geometry.boundingBox);
+        const local = o.isInstancedMesh
+          ? (o.computeBoundingBox(), o.boundingBox)
+          : (o.geometry.computeBoundingBox(), o.geometry.boundingBox);
         meshes.push({ mesh: o, box: local.clone().applyMatrix4(o.matrixWorld).expandByScalar(margin) });
       });
     }

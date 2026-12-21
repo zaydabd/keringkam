@@ -93,7 +93,10 @@ export function createTakramWeather(enuToEcef, toSun, layers) {
     const spread = THREE.MathUtils.degToRad(T.spread);
     const soft = THREE.MathUtils.degToRad(T.soft);
     // where the sun's line crosses each layer (m along the sun's way)
-    const spans = W.channels.map((c) => [layers[c].altitude / tanEl - S.margin, (layers[c].altitude + layers[c].height) / tanEl + S.margin]);
+    const spans = W.channels.map((c) => [
+      layers[c].altitude / tanEl - S.margin,
+      (layers[c].altitude + layers[c].height) / tanEl + S.margin,
+    ]);
     for (let i = 0; i < N * N; i++) {
       const e = metresOf[i * 2];
       const n = metresOf[i * 2 + 1];
@@ -103,7 +106,10 @@ export function createTakramWeather(enuToEcef, toSun, layers) {
       const dist = Math.hypot(e, n);
       // thinner round the sun's way
       const ang = Math.abs(Math.atan2(across, along));
-      const near = (1 - smooth(ang, spread, spread + soft)) * smooth(dist, T.out[0] * 0.5, T.out[0]) * (1 - smooth(dist, T.out[1], T.out[1] * 1.3));
+      const near =
+        (1 - smooth(ang, spread, spread + soft)) *
+        smooth(dist, T.out[0] * 0.5, T.out[0]) *
+        (1 - smooth(dist, T.out[1], T.out[1] * 1.3));
       const thin = 1 - (1 - T.by) * near;
       const inAcross = 1 - smooth(Math.abs(across), S.width * 0.5, S.width * 0.5 + S.soft);
       for (let k = 0; k < W.channels.length; k++) {
@@ -181,7 +187,11 @@ export function createTakramWeather(enuToEcef, toSun, layers) {
           const x = Math.floor(THREE.MathUtils.euclideanModulo(s, 1) * N);
           const y = Math.floor(THREE.MathUtils.euclideanModulo(tt, 1) * N);
           const w = data[(y * N + x) * 4 + c] / 255;
-          od += density(w, (a - L.altitude) / L.height, coverage, L.coverageFilterWidth) * L.densityScale * (step / toSun.y) * 0.02;
+          od +=
+            density(w, (a - L.altitude) / L.height, coverage, L.coverageFilterWidth) *
+            L.densityScale *
+            (step / toSun.y) *
+            0.02;
         }
       }
       return 1 - Math.exp(-od);

@@ -28,10 +28,25 @@ export function sceneOptions() {
 // Only an explicit diagnostic view may change the picture. The measurement scripts
 // use ?debug=1 to inspect the same scene visitors see.
 const DEBUG_VIEWS = new Set([
-  'nopost', 'flat', 'silhouette', 'ao', 'gloss', 'meter', 'fabric-mask',
-  'paint-pigment', 'paint-edge', 'paint-bleed',
-  'water-normal', 'water-fresnel', 'water-filter', 'water-reflection', 'water-body',
-  'water-crest', 'water-lost', 'water-foam', 'water-wind',
+  'nopost',
+  'flat',
+  'silhouette',
+  'ao',
+  'gloss',
+  'meter',
+  'fabric-mask',
+  'paint-pigment',
+  'paint-edge',
+  'paint-bleed',
+  'water-normal',
+  'water-fresnel',
+  'water-filter',
+  'water-reflection',
+  'water-body',
+  'water-crest',
+  'water-lost',
+  'water-foam',
+  'water-wind',
 ]);
 
 export function debugOptions(params) {
