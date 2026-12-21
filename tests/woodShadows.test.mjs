@@ -12,10 +12,16 @@ import { PLAN } from '../src/lib/three/scene/world/plan.js';
 test('the opaque toon shader gates the sun and keeps the painted wall shading', (t) => {
   const scene = new THREE.Scene();
   const lights = createLights(scene, {
-    L: INTERIOR_THEME.light, level: 1, size: { sun: 512, sky: 512, side: 512 }, off: new Set(),
+    L: INTERIOR_THEME.light,
+    level: 1,
+    size: { sun: 512, sky: 512, side: 512 },
+    off: new Set(),
   });
   t.after(() => Object.values(lights).forEach((light) => light.dispose()));
-  assert.equal(scene.children.find((o) => o.isDirectionalLight), lights.sun);
+  assert.equal(
+    scene.children.find((o) => o.isDirectionalLight),
+    lights.sun,
+  );
   assert.ok(lights.sun.castShadow);
 
   // Exercise the installed three.js chunks so a shader change cannot silently drop the patch.
@@ -26,7 +32,10 @@ test('the opaque toon shader gates the sun and keeps the painted wall shading', 
   const shader = { ...THREE.ShaderLib.toon };
   wall.onBeforeCompile(shader);
   assert.match(shader.fragmentShader, /vWallFace/);
-  assert.match(shader.fragmentShader, /#if UNROLLED_LOOP_INDEX == 0\s+directLight\.color \*= .*dot\(geometryNormal, directLight\.direction\)/);
+  assert.match(
+    shader.fragmentShader,
+    /#if UNROLLED_LOOP_INDEX == 0\s+directLight\.color \*= .*dot\(geometryNormal, directLight\.direction\)/,
+  );
 });
 
 test('the solid lining blocks the wall between windows and leaves the openings clear', (t) => {
