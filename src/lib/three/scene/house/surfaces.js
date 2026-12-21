@@ -32,6 +32,32 @@ export function shadeWalls(material, top, windowWall = 1) {
 }
 
 /**
+ * The walls take no sun shadows on the side turned from the sun (the user, 2026-12-21: "the vine
+ * shadows also seep through the wood ensure it only passes through the curtains"). A wall's
+ * shadow is drawn from its own face turned from the sun (three draws a caster's back faces into
+ * the map), so the inside of the back wall never shades itself: it only took the shadows of what
+ * hangs outside it, and the vines were printed on the inside of the boards. The toon bands still
+ * give that side its low band (the light bounced round the room), now even, with no leaves in it.
+ * The sun is the first directional light (stage/lights.js), so loop index 0.
+ */
+export function noSunShadowsBehind(material) {
+  const before = material.onBeforeCompile;
+  material.onBeforeCompile = (shader, renderer) => {
+    before?.call(material, shader, renderer);
+    const shadowed = '( directLight.visible && receiveShadow ) ? getShadow( directionalShadowMap[ i ]';
+    const chunk = THREE.ShaderChunk.lights_fragment_begin;
+    if (!chunk.includes(shadowed)) throw new Error('noSunShadowsBehind: three.js lights_fragment_begin changed');
+    shader.fragmentShader = shader.fragmentShader.replace(
+      '#include <lights_fragment_begin>',
+      chunk.replace(
+        shadowed,
+        '( directLight.visible && receiveShadow && !( UNROLLED_LOOP_INDEX == 0 && dot( geometryNormal, directLight.direction ) < 0.0 ) ) ? getShadow( directionalShadowMap[ i ]',
+      ),
+    );
+  };
+}
+
+/**
  * Polished boards (R2): the floor and the table tops mirror the bright windows. Done in the
  * material: each fragment's view ray is reflected off the (level) surface and followed to the
  * window wall; where it lands in an opening
