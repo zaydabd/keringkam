@@ -7,7 +7,7 @@
 
 import * as THREE from 'three';
 import { PLAN } from '../world/plan.js';
-import { NO_INK_LAYER } from '../shared/layers.js';
+import { NO_INK_LAYER, coverInk } from '../shared/layers.js';
 import { SUN_LIT_GLSL, sunShadowUniforms, SUN_RAYS } from '../post/sunRays.js';
 import { sunTint, onSun } from '../settings/timeOfDay.js';
 
@@ -109,6 +109,7 @@ export function createSunDust({ sun, wind = null, amount = 0.5 }) {
   points.name = 'sun dust';
   points.frustumCulled = false;
   points.layers.set(NO_INK_LAYER);
+  coverInk(points); // its light lies over the ink too (toon.js)
   points.userData.noAO = true;
   const way = new THREE.Vector3();
 

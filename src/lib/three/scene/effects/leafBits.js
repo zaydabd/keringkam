@@ -10,7 +10,7 @@
 
 import * as THREE from 'three';
 import { CEL_RAMP_GLSL } from '../../vegetation/celFoliage.js';
-import { NO_INK_LAYER } from '../shared/layers.js';
+import { NO_INK_LAYER, coverInk } from '../shared/layers.js';
 
 export const LEAF_BITS = {
   from: 0.6, // wind strength (0..1) where bits start to come off
@@ -136,6 +136,7 @@ export function createLeafBits({ wind, plants, amount = 0.5 }) {
   mesh.count = 0;
   mesh.frustumCulled = false;
   mesh.layers.set(NO_INK_LAYER); // drawn without ink, like the bush's cards
+  coverInk(mesh); // and hides the ink behind it (toon.js)
   mesh.userData.noAO = true;
 
   const bits = [];

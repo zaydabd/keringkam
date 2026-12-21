@@ -19,3 +19,15 @@ export const CARD_MASK_LAYER = 6;
 export const SOFT_INK_LAYER = 7;
 // Cast the sun's shadow: what its makers label for the sun (shadowLabel.js, stage/shadows.js).
 export const SUN_SHADOW_LAYER = 8;
+// See-through things over the ink (toon.js createOutline): drawn again with their own materials
+// into the ink's cover buffer, so a line is hidden as much as what it outlines (the user,
+// 2026-12-21: "what hides meshes hides the outline"). Blended ones (the bridge's splashes, the
+// falling leaf bits) hide it by their alpha; additive ones (the sun's dust) add their light over it.
+export const INK_COVER_LAYER = 9;
+export const INK_COVERS = new Set();
+/** Puts `mesh` in the ink's cover buffer (INK_COVER_LAYER). */
+export function coverInk(mesh) {
+  mesh.layers.enable(INK_COVER_LAYER);
+  INK_COVERS.add(mesh);
+  return mesh;
+}

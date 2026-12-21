@@ -11,7 +11,27 @@
 
 import { SPIN_GLSL } from '../../vegetation/tree.js';
 import * as THREE from 'three';
-import { INK_LAYER } from '../shared/layers.js';
+import { INK_LAYER, INK_COVER_LAYER, INK_COVERS } from '../shared/layers.js';
+
+// A see-through material's blending in the cover buffer (createOutline render); returns what it
+// changed, to put back. Additive ones (the dust) add their light to rgb and leave alpha; the others
+// leave rgb and lay their alpha over alpha (how much of what is behind they hide).
+const BLEND_KEYS = ['blending', 'blendEquation', 'blendEquationAlpha', 'blendSrc', 'blendDst', 'blendSrcAlpha', 'blendDstAlpha', 'depthWrite'];
+function coverBlend(mat) {
+  const kept = Object.fromEntries(BLEND_KEYS.map((k) => [k, mat[k]]));
+  const light = mat.blending === THREE.AdditiveBlending;
+  Object.assign(mat, {
+    blending: THREE.CustomBlending,
+    blendEquation: THREE.AddEquation,
+    blendEquationAlpha: THREE.AddEquation,
+    blendSrc: light ? THREE.SrcAlphaFactor : THREE.ZeroFactor,
+    blendDst: THREE.OneFactor,
+    blendSrcAlpha: light ? THREE.ZeroFactor : THREE.OneFactor,
+    blendDstAlpha: light ? THREE.OneFactor : THREE.OneMinusSrcAlphaFactor,
+    depthWrite: false,
+  });
+  return kept;
+}
 
 const EDGE_VERTEX = /* glsl */ `
   attribute vec3 color;
@@ -109,6 +129,12 @@ const OUTLINE_SHADER = {
     tClouds: { value: null },
     tCloudOut: { value: null },
     cloudFade: { value: 0 },
+    // The cover buffer (createOutline render, layers.js INK_COVER_LAYER): rgb the additive light laid
+    // over the lines (the sun's dust), alpha how much the see-through things in front hide them.
+    tCover: { value: null },
+    // The haze outside (scene.fog, linear): the lines of the view fade into it as the view does.
+    fogColor: { value: new THREE.Color(0, 0, 0) },
+    fogRange: { value: new THREE.Vector3(0, 1, 0) }, // near, far, on (0/1)
     tNoise: { value: null }, // the random lattice of the hand and grain noise (fieldNoiseTexture)
     pixelRatio: { value: 1 }, // the hand and the grain are sized in CSS pixels, the same at any ratio
     resolution: { value: new THREE.Vector2(1, 1) },
@@ -141,8 +167,9 @@ const OUTLINE_SHADER = {
   `,
   fragmentShader: /* glsl */ `
     #include <packing>
-    uniform sampler2D tDiffuse, tEdge, tDepth, tSceneDepth, tClouds, tCloudOut;
+    uniform sampler2D tDiffuse, tEdge, tDepth, tSceneDepth, tClouds, tCloudOut, tCover;
     uniform float cloudFade;
+    uniform vec3 fogColor, fogRange;
     uniform vec2 resolution, fade, farDepth;
     uniform mat3 viewRotation;
     uniform float focal, pixelRatio;
@@ -236,9 +263,16 @@ const OUTLINE_SHADER = {
         edge *= 1.0 - cloud;
         seam *= 1.0 - cloud;
       }
+      // The see-through things in front (the cover buffer) hide the lines as they hide the scene,
+      // and the dust's light lies over the line as it lies over the scene.
+      vec4 cover = texture2D(tCover, vUv);
+      edge *= 1.0 - clamp(cover.a, 0.0, 1.0);
+      seam *= 1.0 - clamp(cover.a, 0.0, 1.0);
+      // The haze outside: a line of the view is as hazed as what it outlines (three's linear fog).
+      vec3 lineInk = mix(ink, fogColor, fogRange.z * smoothstep(fogRange.x, fogRange.y, nearest) * smoothstep(fade.x, fade.y, nearest));
       edge *= 1.0 - pressure * 0.5 * (1.0 - hand.w); // uneven pressure: the line thins and breaks
       edge *= lines;
-      col = mix(base.rgb, ink, edge * strength);
+      col = mix(base.rgb, lineInk + cover.rgb, edge * strength);
       col *= 1.0 - lines * seam * 0.55 * (1.0 - smoothstep(fade.x, fade.y, dc)) * (cm ? 0.0 : 1.0); // seams darken whatever they cross, so they show on dark wood too
       }
       // Paper grain: fine tooth plus a faint larger mottling, like watercolour paper. It stays on
@@ -303,6 +337,14 @@ export function createOutline(
   const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType });
   target.depthTexture = new THREE.DepthTexture(1, 1);
   target.texture.minFilter = target.texture.magFilter = THREE.NearestFilter;
+  // The cover buffer: the see-through things (INK_COVER_LAYER) tested against the edge buffer's
+  // depth (shared), so only what is in front of an outlined object counts.
+  const coverTarget = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType });
+  coverTarget.depthTexture = target.depthTexture;
+  const resize = (w, h) => {
+    target.setSize(w, h);
+    coverTarget.setSize(w, h);
+  };
   const edgeMaterial = new THREE.ShaderMaterial({
     vertexShader: EDGE_VERTEX,
     fragmentShader: EDGE_FRAGMENT,
@@ -363,15 +405,15 @@ export function createOutline(
     setLines(on) {
       lines = !!on;
       material.uniforms.lines.value = lines ? 1 : 0;
-      if (lines) target.setSize(...size);
-      else target.setSize(1, 1);
+      if (lines) resize(...size);
+      else resize(1, 1);
     },
     get lines() {
       return lines;
     },
     setSize(w, h, pixelRatio) {
       size = [Math.round(w * pixelRatio), Math.round(h * pixelRatio)];
-      if (lines) target.setSize(...size);
+      if (lines) resize(...size);
       material.uniforms.resolution.value.set(w * pixelRatio, h * pixelRatio);
       material.uniforms.thickness.value = Math.max(0.75, pixelRatio * 0.7) * lineWidth;
       material.uniforms.pixelRatio.value = pixelRatio;
@@ -410,6 +452,25 @@ export function createOutline(
         }
         renderer.autoClear = autoClear;
       }
+      // The see-through things, with their own materials (their own shaders move them), blended
+      // into the cover buffer: additive light into rgb, the others' alpha into alpha.
+      renderer.setRenderTarget(coverTarget);
+      renderer.clear(true, false, false); // keep the shared depth
+      const covers = [];
+      for (const m of INK_COVERS) {
+        if (!m.parent) INK_COVERS.delete(m); // taken out of the scene
+        else if (m.visible) covers.push(m.material);
+      }
+      if (covers.length) {
+        const autoClear = renderer.autoClear;
+        renderer.autoClear = false;
+        scene.overrideMaterial = null;
+        camera.layers.set(INK_COVER_LAYER);
+        const kept = covers.map(coverBlend);
+        renderer.render(scene, camera);
+        covers.forEach((mat, i) => Object.assign(mat, kept[i]));
+        renderer.autoClear = autoClear;
+      }
       renderer.setRenderTarget(null);
       skip.forEach((m, i) => (m.visible = shown[i]));
       renderer.setClearColor(clear, alpha);
@@ -420,11 +481,16 @@ export function createOutline(
       const u = material.uniforms;
       u.tEdge.value = target.texture;
       u.tDepth.value = target.depthTexture;
+      u.tCover.value = coverTarget.texture;
+      const fog = scene.fog?.isFog ? scene.fog : null;
+      if (fog) u.fogColor.value.copy(fog.color);
+      u.fogRange.value.set(fog?.near ?? 0, fog?.far ?? 1, fog ? 1 : 0);
       u.cameraNear.value = camera.near;
       u.cameraFar.value = camera.far;
     },
     dispose() {
       target.depthTexture.dispose();
+      coverTarget.dispose();
       target.dispose();
       edgeMaterial.dispose();
       for (const m of masks) m.material.dispose();

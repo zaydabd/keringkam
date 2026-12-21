@@ -23,7 +23,7 @@ import * as THREE from 'three';
 import { toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
 import modelUrl from '../../../../assets/models/darul-hana-bridge.bin?url';
 import { createContract } from './contract.js';
-import { NO_INK_LAYER, SOFT_INK_LAYER, MIRROR_LAYER } from '../shared/layers.js';
+import { NO_INK_LAYER, SOFT_INK_LAYER, MIRROR_LAYER, coverInk } from '../shared/layers.js';
 import { OUTSIDE_THEME } from '../themes/index.js';
 import { rgb } from '../world/site.js';
 import { sub, cross } from '../../../utils/vec3.js';
@@ -568,7 +568,7 @@ export function createBridge({
   const inked = make('bridge', material, [0, MIRROR_LAYER]);
   const soft = make('bridge-soft', material, [NO_INK_LAYER, SOFT_INK_LAYER, MIRROR_LAYER]);
   const splashMat = painted && splash ? splashMaterial(splash.time, splash.color, splash.wind) : null;
-  const splashes = splashMat ? make('bridge-splashes', splashMat, [NO_INK_LAYER]) : null;
+  const splashes = splashMat ? coverInk(make('bridge-splashes', splashMat, [NO_INK_LAYER])) : null; // hides the ink behind it (toon.js)
   const flags =
     painted && flagMaterial
       ? make('bridge-flags', labelWind(flagMaterial, 'banner'), [NO_INK_LAYER, MIRROR_LAYER])
