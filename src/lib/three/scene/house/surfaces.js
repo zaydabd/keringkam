@@ -6,8 +6,29 @@ import { INTERIOR_THEME as THEME } from '../themes/index.js';
 import { PLAN } from '../world/plan.js';
 import { seatFeet, tableFeet } from './furniture.js';
 import { NO_INK_LAYER } from '../shared/layers.js';
+import { chainCompile } from '../shared/shaderPatch.js';
 
 const vec3 = (a) => `vec3(${a.map((n) => n.toFixed(2)).join(', ')})`; // a linear colour, written into GLSL
+
+// The toon ramp still gives a surface facing away from a light some of its colour.
+// Keep that fill from the sky, but let direct sun fall only on the exposed side of
+// opaque surfaces. Otherwise the shadow of an outdoor leaf shows on the inside of
+// the same board. Ease in at grazing angles as the sun moves past a window jamb.
+// stage/lights.js adds the shadow-casting sun first, before the directional sky.
+const DIRECTIONAL = 'getDirectionalLightInfo( directionalLight, directLight );';
+const SOLID_LIGHTS = THREE.ShaderChunk.lights_fragment_begin.replace(
+  DIRECTIONAL,
+  `${DIRECTIONAL}
+    #if UNROLLED_LOOP_INDEX == 0
+      directLight.color *= smoothstep(0.0, 0.1, dot(geometryNormal, directLight.direction));
+    #endif`,
+);
+
+export function blockBacklight(material) {
+  chainCompile(material, 'opaque-sun', (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace('#include <lights_fragment_begin>', SOLID_LIGHTS);
+  });
+}
 
 /**
  * R2's walls are darker low down and lighter up near the ceiling. Done in the material, not in the

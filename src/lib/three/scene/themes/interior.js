@@ -171,7 +171,7 @@ const HOUSE_OUTSIDE = {
   clad: '#c8923c', // ochre-painted weatherboards (E1)
   zinc: '#a4442c', // red-painted corrugated zinc (E1)
   trim: '#eee8da', // white window surrounds, fascia, rails (E1)
-  post: '#6a5848', // dark timber: the lining behind the cladding, plinth vents (E4)
+  post: '#6a5848', // dark timber at the plinth vents (E4)
   concrete: '#a29d93', // stumps and pads
   ground: '#74903a', // grass round the house: the waterfront's grass (themes/outside.js rough)
   earth: '#7c6a52', // bare earth along the plinth's foot

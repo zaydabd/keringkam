@@ -12,7 +12,7 @@
 //       walls, a corrugated zinc roof.
 // Massing after E4 (one small room) but on the ground; finishes after E1. Every size below is an ESTIMATE
 // unless its comment says otherwise. Materials: clad, zinc, trim, post, concrete, ground, earth
-// (scene/index.js), and the room's frame for the door leaf.
+// (scene/index.js), and the room's frame for the wall lining and door leaf.
 
 import * as THREE from 'three';
 import { PLAN } from '../world/plan.js';
@@ -258,18 +258,17 @@ function liningStrips(b, holes, { X0, X1, Z0, Z1 }) {
     }
     if (to > a) place(a, to, y0, y1);
   };
-  strips(X0, X1, holes.back, (a0, a1, b0, b1) =>
-    b.box('post', a1 - a0, b1 - b0, 0.02, (a0 + a1) / 2, (b0 + b1) / 2, R.z0 - 0.05, 0, 0, 0, 0),
-  );
-  strips(X0, X1, holes.front, (a0, a1, b0, b1) =>
-    b.box('post', a1 - a0, b1 - b0, 0.02, (a0 + a1) / 2, (b0 + b1) / 2, R.z1 + 0.05, 0, 0, 0, 0),
-  );
-  strips(Z0, Z1, holes.side, (a0, a1, b0, b1) =>
-    b.box('post', 0.02, b1 - b0, a1 - a0, R.x1 + 0.05, (b0 + b1) / 2, (a0 + a1) / 2, 0, 0, 0, 0),
-  );
-  strips(Z0, Z1, [], (a0, a1, b0, b1) =>
-    b.box('post', 0.02, b1 - b0, a1 - a0, R.x0 - 0.05, (b0 + b1) / 2, (a0 + a1) / 2, 0, 0, 0, 0),
-  );
+  // Place the lining just inside the weatherboards. This leaves the inner board
+  // edges farther from its shadow than the sun's depth bias, even in the seams.
+  const inset = 0.03;
+  const alongX = (z) => (a0, a1, b0, b1) =>
+    b.box('frame', a1 - a0, b1 - b0, 0.02, (a0 + a1) / 2, (b0 + b1) / 2, z, 0, 0, 0, 0);
+  const alongZ = (x) => (a0, a1, b0, b1) =>
+    b.box('frame', 0.02, b1 - b0, a1 - a0, x, (b0 + b1) / 2, (a0 + a1) / 2, 0, 0, 0, 0);
+  strips(X0, X1, holes.back, alongX(Z0 + inset));
+  strips(X0, X1, holes.front, alongX(Z1 - inset));
+  strips(Z0, Z1, holes.side, alongZ(X1 - inset));
+  strips(Z0, Z1, [], alongZ(X0 + inset));
 }
 
 /** White boards lining an opening's sides and head, from the inner wall (`inner`) to the cladding (`outer`). */

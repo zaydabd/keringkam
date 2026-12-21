@@ -19,7 +19,7 @@ import { buildFloraStylised } from '../../vegetation/stylised.js';
 import { gardenChoice, buildGarden, buildBeds } from './garden/garden.js';
 import { joinVines } from '../../vegetation/joinVines.js';
 import { joinMeshes, shareColours } from '../../vegetation/joinMeshes.js';
-import { shadeWalls, glossBoards, buildContactShadows } from './surfaces.js';
+import { shadeWalls, glossBoards, blockBacklight, buildContactShadows } from './surfaces.js';
 import { maskOf } from './helpers.js';
 import { loadFabrics } from './fabricLoader.js';
 import { NO_INK_LAYER, INK_MASK_LAYER } from '../shared/layers.js';
@@ -185,6 +185,8 @@ export function createHouse({
   // cut out by their texture: their shadows get the same holes. Both stay out of the ink pass
   // (the edge buffer would see a solid panel).
   for (const mesh of room.children) {
+    // Only the thin cloth transmits sunlight. The carved panels admit it through their holes.
+    if (!clay && !['sheer', 'valance', 'white'].includes(mesh.name)) blockBacklight(mesh.material);
     const lights = ['sun'];
     if (['wood', 'top', 'carve'].includes(mesh.name)) lights.push('sky');
     if (['wood', 'top', 'carve', 'wall', 'frame'].includes(mesh.name)) lights.push('side');
@@ -211,10 +213,9 @@ export function createHouse({
   const shell = new THREE.Group();
   shell.name = 'shell';
   shell.add(...hb.build(materials));
-  // The house casts no sun shadow for now (no shadow label): its eaves shaded the curtains, and
-  // its deeper window reveals narrowed the sun on the floor, so both room views changed. The
-  // room's own walls still cast the house's shadow on the ground. The ground takes the haze: it
-  // runs far inland.
+  // The wall lining and closed door seal the seams between the room's boards.
+  // Leave the eaves and deep reveals out to keep the designed window light.
+  labelShadow(shell.getObjectByName('frame'), { lights: ['sun'] });
   if (!clay) materials.ground.fog = true;
   // Its parts that differ only in colour drawn as one mesh (vegetation/joinMeshes.js shareColours):
   // `shared` gives the material each part now draws with.
