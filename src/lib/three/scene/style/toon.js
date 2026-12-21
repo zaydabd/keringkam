@@ -438,6 +438,8 @@ export function createOutline(
     setTrim(t) {
       trim = t;
     },
+    /** Whether the edge buffer is drawn (post.js: the AO keeps to its depth). */
+    drawn: () => lines,
     /** The lines on or off. Off: the edge buffer is not drawn (render() does nothing) and shrinks to 1x1. */
     setLines(on) {
       lines = !!on;

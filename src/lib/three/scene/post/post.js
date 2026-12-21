@@ -114,7 +114,12 @@ export function createPost(
           bufferScale: aoScale,
           samples: num('aosamples'),
         });
-  if (ao) composer.addPass(ao);
+  if (ao) {
+    composer.addPass(ao);
+    // ao.js keepToSeen: the ink's edge buffer depth (the sheers, and the lattice by its mask), its own
+    // target; the composer's depth would be bound to the buffer the AO writes to.
+    ao.sceneDepth = () => (inkPass && outline.drawn?.() !== false ? outline.material.uniforms.tDepth.value : null);
+  }
   // Watercolour (watercolour.js): pigment in linear light, then the finish pass.
   const pigment = new ShaderPass(PIGMENT_SHADER);
   const finish = new ShaderPass(FINISH_SHADER);

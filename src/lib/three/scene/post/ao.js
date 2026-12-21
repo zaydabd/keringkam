@@ -128,6 +128,12 @@ class StillAOPass extends GTAOPass {
   render(renderer, writeBuffer, readBuffer, deltaTime, maskActive) {
     const { seen, camera } = this;
     camera.updateMatrixWorld();
+    // Only on what the AO saw (createAO keepToSeen): the scene's depth against the AO's own.
+    const keep = this.blendMaterial.uniforms;
+    const sceneDepth = this.sceneDepth?.() ?? null;
+    keep.tSceneDepth.value = sceneDepth;
+    keep.tAODepth.value = this.depthTexture;
+    keep.nearFar.value.set(camera.near, sceneDepth ? camera.far : 0);
     const moved = !seen.view.equals(camera.matrixWorld) || !seen.projection.equals(camera.projectionMatrix);
     // The AO setting auto (quality.js AO): smaller buffers on frames where the view moves, the full
     // ones from the first frame it holds still (worked out once more there, then blended).
@@ -156,9 +162,42 @@ class StillAOPass extends GTAOPass {
   }
 }
 
+/**
+ * The AO only where the scene shows what the AO's own render saw. The noAO meshes (the sheer
+ * curtains, the lattice) are left out of that render, so where one hangs in front, the AO is of the
+ * wall behind it: the wall's plank seams showed as dark lines on the curtain (the user, 2026-12-21,
+ * circled on a screenshot with the outlines off). Where the scene is nearer than the AO's depth
+ * by more than 1-3%, no AO. post.js gives the pass sceneDepth() (the scene's depth texture).
+ */
+function keepToSeen(material) {
+  Object.assign(material.uniforms, {
+    tSceneDepth: { value: null },
+    tAODepth: { value: null },
+    nearFar: { value: new THREE.Vector2(0.05, 0) }, // far 0: no scene depth, the AO everywhere
+  });
+  material.fragmentShader = /* glsl */ `
+    #include <packing>
+    uniform float intensity;
+    uniform sampler2D tDiffuse, tSceneDepth, tAODepth;
+    uniform vec2 nearFar;
+    varying vec2 vUv;
+    void main() {
+      vec4 texel = texture2D(tDiffuse, vUv);
+      float seen = 1.0;
+      if (nearFar.y > 0.0) {
+        float s = -perspectiveDepthToViewZ(texture2D(tSceneDepth, vUv).x, nearFar.x, nearFar.y);
+        float a = -perspectiveDepthToViewZ(texture2D(tAODepth, vUv).x, nearFar.x, nearFar.y);
+        seen = 1.0 - smoothstep(0.01, 0.03, (a - s) / max(s, 1e-3));
+      }
+      gl_FragColor = vec4(mix(vec3(1.0), texel.rgb, intensity * seen), texel.a);
+    }`;
+  material.needsUpdate = true;
+}
+
 /** The AO pass for the room, with the theme's look (themes/interior.js light.ao). view 'ao' shows the AO alone. */
 export function createAO(scene, camera, look, { view = false, bufferScale, samples } = {}) {
   const pass = new StillAOPass(scene, camera, look, { bufferScale, samples });
   if (view) pass.output = GTAOPass.OUTPUT.Denoise;
+  keepToSeen(pass.blendMaterial);
   return pass;
 }
