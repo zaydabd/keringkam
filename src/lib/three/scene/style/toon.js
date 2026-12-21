@@ -136,7 +136,7 @@ const OUTLINE_SHADER = {
     fogColor: { value: new THREE.Color(0, 0, 0) },
     fogRange: { value: new THREE.Vector3(0, 1, 0) }, // near, far, on (0/1)
     // How much harder a line fades than its object behind see-through things, the more so the darker
-    // the ink is than the object (the Look panel's Ink through, settings/look.js): 0 as much as the object.
+    // the ink is than the object there (the user, 2026-12-21): 0 would be as much as the object.
     throughFade: { value: 0.5 },
     tNoise: { value: null }, // the random lattice of the hand and grain noise (fieldNoiseTexture)
     pixelRatio: { value: 1 }, // the hand and the grain are sized in CSS pixels, the same at any ratio
