@@ -19,7 +19,7 @@ import { buildFloraStylised } from '../../vegetation/stylised.js';
 import { gardenChoice, buildGarden, buildBeds } from './garden/garden.js';
 import { joinVines } from '../../vegetation/joinVines.js';
 import { joinMeshes, shareColours } from '../../vegetation/joinMeshes.js';
-import { shadeWalls, noSunShadowsBehind, glossBoards, buildContactShadows } from './surfaces.js';
+import { shadeWalls, glossBoards, buildContactShadows } from './surfaces.js';
 import { maskOf } from './helpers.js';
 import { loadFabrics } from './fabricLoader.js';
 import { NO_INK_LAYER, INK_MASK_LAYER } from '../shared/layers.js';
@@ -161,7 +161,6 @@ export function createHouse({
   labelWind(materials.valance, 'valance', { valance: [...Wn.valance] });
   for (const m of Object.values(materials)) own(m);
   if (!clay) shadeWalls(materials.wall, PLAN.room.top, L.windowWallShade);
-  noSunShadowsBehind(materials.wall); // the vines' shadows stay off the inside of the walls
   if (!clay && !off.has('gloss')) {
     const { window: windowGloss } = L.gloss;
     glossBoards(materials.floor, { window: windowGloss, ...L.gloss.floor, light: LIGHT, view: debug === 'gloss' });
