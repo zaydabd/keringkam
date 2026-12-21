@@ -104,6 +104,11 @@ const OUTLINE_SHADER = {
     tEdge: { value: null },
     tDepth: { value: null },
     tSceneDepth: { value: null },
+    // The clouds laid over the scene (post.js shares takramClouds.js inkCover): they hide the lines
+    // of what is behind them as much as they hide it. cloudFade 0: no clouds this frame.
+    tClouds: { value: null },
+    tCloudOut: { value: null },
+    cloudFade: { value: 0 },
     tNoise: { value: null }, // the random lattice of the hand and grain noise (fieldNoiseTexture)
     pixelRatio: { value: 1 }, // the hand and the grain are sized in CSS pixels, the same at any ratio
     resolution: { value: new THREE.Vector2(1, 1) },
@@ -136,7 +141,8 @@ const OUTLINE_SHADER = {
   `,
   fragmentShader: /* glsl */ `
     #include <packing>
-    uniform sampler2D tDiffuse, tEdge, tDepth, tSceneDepth;
+    uniform sampler2D tDiffuse, tEdge, tDepth, tSceneDepth, tClouds, tCloudOut;
+    uniform float cloudFade;
     uniform vec2 resolution, fade, farDepth;
     uniform mat3 viewRotation;
     uniform float focal, pixelRatio;
@@ -223,6 +229,13 @@ const OUTLINE_SHADER = {
       float visibleInk = 1.0 - smoothstep(0.002, 0.01, (nearest - front) / max(front, 0.001));
       edge *= visibleInk;
       seam *= visibleInk;
+      // What the clouds hide of the scene, they hide of its lines (takramClouds.js OVER: the scene
+      // is kept by 1 - alpha there).
+      if (cloudFade > 0.0) {
+        float cloud = (texture2D(tClouds, vUv) * texture2D(tCloudOut, vUv).g).a * cloudFade;
+        edge *= 1.0 - cloud;
+        seam *= 1.0 - cloud;
+      }
       edge *= 1.0 - pressure * 0.5 * (1.0 - hand.w); // uneven pressure: the line thins and breaks
       edge *= lines;
       col = mix(base.rgb, ink, edge * strength);

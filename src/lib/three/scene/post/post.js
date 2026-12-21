@@ -78,7 +78,12 @@ export function createPost(
     sun && sky?.material?.map && !clay && !stage && !off.has('clouds')
       ? createTakramClouds(renderer, composer, camera, sun, params.get('takramview'), Q.clouds, sky)
       : null;
-  if (takram) composer.addPass(takram.pass);
+  if (takram) {
+    composer.addPass(takram.pass);
+    // The clouds hide the ink of what is behind them (toon.js): the same uniforms, so it reads them as laid.
+    const u = outline.material.uniforms;
+    [u.tClouds, u.tCloudOut, u.cloudFade] = [takram.inkCover.tClouds, takram.inkCover.tOut, takram.inkCover.fade];
+  }
   // Read the original scene depth before AO swaps the composer's colour buffers.
   // Rays and clouds already provide depth textures on most presets.
   const inkPass = !off.has('ink') && !clay;

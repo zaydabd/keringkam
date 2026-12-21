@@ -230,6 +230,9 @@ export function createTakramClouds(renderer, composer, camera, sun, view = null,
     blendDstAlpha: THREE.OneFactor,
   });
   const over = new FullScreenQuad(overMaterial);
+  // For the ink (toon.js): the clouds laid over the scene this frame, so the lines of what is behind
+  // them are hidden as much as it is. fade is 0 when none were laid.
+  const inkCover = { tClouds: overMaterial.uniforms.tClouds, tOut: overMaterial.uniforms.tOut, fade: { value: 0 } };
   const outMaterial = new THREE.ShaderMaterial({
     ...OUT,
     uniforms: {
@@ -274,6 +277,7 @@ export function createTakramClouds(renderer, composer, camera, sun, view = null,
       outTarget.setSize(Math.max(1, w >> 1), Math.max(1, h >> 1));
     }
     render(renderer, writeBuffer, readBuffer, deltaTime = 0) {
+      inkCover.fade.value = 0;
       if (!on) return;
       if (kept) {
         if (viewChanged()) {
@@ -290,6 +294,7 @@ export function createTakramClouds(renderer, composer, camera, sun, view = null,
           renderer.autoClear = false;
           renderer.setRenderTarget(readBuffer);
           over.render(renderer);
+          inkCover.fade.value = u.fade.value;
           renderer.autoClear = autoClear;
           return;
         }
@@ -329,6 +334,7 @@ export function createTakramClouds(renderer, composer, camera, sun, view = null,
       if (u.tClouds.value && u.fade.value > 0) {
         renderer.setRenderTarget(target);
         over.render(renderer);
+        inkCover.fade.value = u.fade.value;
       }
     }
     renderer.autoClear = autoClear;
@@ -473,6 +479,7 @@ export function createTakramClouds(renderer, composer, camera, sun, view = null,
 
   return {
     pass,
+    inkCover,
     clouds,
     bake, // baked clouds: their cubes (for checks)
     /** The Clouds setting, between 'live' and 'kept' (quality.js clouds); 'baked' is made at load. */
