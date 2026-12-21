@@ -7,8 +7,8 @@
 // soaks through. Light that comes through dyed cloth is dyed twice over (it crosses the dye, not
 // just bounces off it), so the glow takes the cloth's colour squared: the patches burn in their own
 // colours, like stained glass, and the cream ground goes warm white. "The sun reaches it" is the sun's own shadow map (post/sunRays.js SUN_LIT_GLSL),
-// tested where the cloth hangs at rest (the shadows are drawn once, still: a curtain blown into the
-// room would sit in its own resting shadow), a few centimetres toward the sun so it does not shade
+// tested on the billowing cloth when shadows move, or at rest for a fixed shadow map.
+// Sample a few centimetres toward the sun so the cloth does not shade
 // itself. So the glow sits only where the beams hit: by the window openings, and not in the shade
 // of the wall or of a fold in front. Added to the material's own light (emissive), past its toon
 // steps. The Look panel's "Curtain glow" slider sets it (0: none). Every number is a design choice.
@@ -32,12 +32,13 @@ export const CURTAIN_GLOW = {
  * directional light `sun` shines on their far side. Returns { setAmount(a) (0..1, 0.5 the designed
  * look), update() (hands the shader the sun's shadow map once it exists), stats }.
  */
-export function applyCurtainGlow({ materials, sun, amount = 0.5 }) {
+export function applyCurtainGlow({ materials, sun, shadows, amount = 0.5 }) {
   const shadow = sunShadowUniforms(sun);
   const G = CURTAIN_GLOW;
   const toSun = sun.userData.toSun ?? sun.position.clone().sub(sun.target.position).normalize(); // follows the sun (timeOfDay.js)
   const uniforms = {
     ...shadow.uniforms,
+    glowMoving: { value: shadows.moving },
     glowSun: { value: toSun },
     glowColour: { value: new THREE.Color() },
     glowShape: { value: new THREE.Vector4(G.soak, G.power, G.bend, G.lift) },
@@ -53,7 +54,7 @@ export function applyCurtainGlow({ materials, sun, amount = 0.5 }) {
           '#include <project_vertex>',
           `#include <project_vertex>
   {
-    vec4 rest = vec4(position, 1.0); // where the cloth hangs at rest: the shadows were drawn with it there
+    vec4 rest = vec4(position, 1.0);
     vec4 now = vec4(transformed, 1.0);
     #ifdef USE_INSTANCING
       rest = instanceMatrix * rest;
@@ -69,6 +70,7 @@ export function applyCurtainGlow({ materials, sun, amount = 0.5 }) {
           `#include <common>
 varying vec3 vGlowRest;
 varying vec3 vGlowAt;
+uniform bool glowMoving;
 uniform vec3 glowSun;
 uniform vec3 glowColour;
 uniform vec4 glowShape; // soak, power, bend, lift
@@ -79,7 +81,8 @@ ${SUN_LIT_GLSL}`,
           '#include <emissivemap_fragment>',
           `#include <emissivemap_fragment>
   {
-    float lit = sunLit(vGlowRest + glowSun * glowShape.w);
+    vec3 at = glowMoving ? vGlowAt : vGlowRest;
+    float lit = sunLit(at + glowSun * glowShape.w);
     if (lit > 0.0) {
       vec3 n = inverseTransformDirection(normal, viewMatrix); // faces the eye (two-sided cloth)
       vec3 v = normalize(cameraPosition - vGlowAt);
@@ -100,6 +103,7 @@ ${SUN_LIT_GLSL}`,
   return {
     setAmount,
     update() {
+      uniforms.glowMoving.value = shadows.moving;
       shadow.update();
     },
     stats: { materials: list.length },

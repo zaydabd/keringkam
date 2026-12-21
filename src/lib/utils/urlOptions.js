@@ -13,7 +13,8 @@
 //   view    = seat | window | fabric-<name>     the camera shot to start in
 //   fabrics = which fabric set         eye/yaw/pitch/fov = a free camera; look = x,y; cam = near | far
 //   live    = 1 | 0                     the Graphics panel's Debug switch for this load, not saved (quality.js loadDebug)
-//   debug, off, set, seed, t, perf, dpr, aa, stage, shot, maxpx: inspection (see scene/index.js's header)
+//   debug   = 1 for stats and the inspection handle, or a named diagnostic view
+//   off, set, seed, t, perf, dpr, aa, stage, shot, maxpx: inspection (see scene/index.js's header)
 // Plant preview (#/vegetation?…, read by VegetationPreview.svelte):
 //   plant, seed, lod, az, el, d, ty, leaves, bare, variant, clean
 
@@ -22,6 +23,23 @@ const NO_WINDOW = typeof window === 'undefined'; // tools under Node import the 
 /** The scene's options: the query string before the #. Empty under Node. */
 export function sceneOptions() {
   return new URLSearchParams(NO_WINDOW ? '' : window.location.search);
+}
+
+// Only an explicit diagnostic view may change the picture. The measurement scripts
+// use ?debug=1 to inspect the same scene visitors see.
+const DEBUG_VIEWS = new Set([
+  'nopost', 'flat', 'silhouette', 'ao', 'gloss', 'meter', 'fabric-mask',
+  'paint-pigment', 'paint-edge', 'paint-bleed',
+  'water-normal', 'water-fresnel', 'water-filter', 'water-reflection', 'water-body',
+  'water-crest', 'water-lost', 'water-foam', 'water-wind',
+]);
+
+export function debugOptions(params) {
+  const value = params.get('debug');
+  return {
+    inspecting: value !== null && value !== '0' && value !== 'false',
+    view: DEBUG_VIEWS.has(value) ? value : null,
+  };
 }
 
 /** The plant preview's options: the query string after `#/vegetation?`. */

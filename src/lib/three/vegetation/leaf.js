@@ -9,7 +9,7 @@
 import * as THREE from 'three';
 
 export const LEAF_SHAPE = {
-  petiole: 0.2, // share of the length taken by the petiole
+  petiole: 0.32, // fraction from the stem to the blade's notch
   // Lobes: angle from the tip direction (radians), reach, width (radians).
   lobes: [
     { angle: 0, reach: 1, width: 0.42 },
@@ -58,11 +58,16 @@ export function bladeRadius(phi, shape = LEAF_SHAPE) {
   return { r, vein };
 }
 
+// A four-sided stalk wide enough to read edge-on at the window, tapered towards the blade.
+const STALK_RADIUS = [0.038, 0.027]; // fractions of the full leaf length
+
 export function createLeafGeometry(shape = LEAF_SHAPE, paint = LEAF_PAINT) {
   const seg = shape.segments;
-  const bladeLen = 1 - shape.petiole;
-  const R = bladeLen / 2; // the tip lobe reaches 1 * R from the centre
-  const cy = shape.petiole + R * 0.92; // blade centre (the notch pulls the base in)
+  // The notch is much closer to the centre than the tip. Fit those two actual
+  // radii between the end of the stalk and the tip so the stalk keeps its length.
+  const notch = bladeRadius(-Math.PI, shape).r;
+  const R = (1 - shape.petiole) / (notch + bladeRadius(0, shape).r);
+  const cy = shape.petiole + R * notch;
 
   const positions = [];
   const colors = [];
@@ -75,8 +80,8 @@ export function createLeafGeometry(shape = LEAF_SHAPE, paint = LEAF_PAINT) {
     const d2 = dx * dx + dy * dy;
     return -shape.cup * R * d2 + shape.fold * Math.abs(x);
   };
-  const push = (x, y, color) => {
-    positions.push(x, y, bend(x, y));
+  const push = (x, y, color, z = bend(x, y)) => {
+    positions.push(x, y, z);
     colors.push(color.r, color.g, color.b);
     return positions.length / 3 - 1;
   };
@@ -103,17 +108,20 @@ export function createLeafGeometry(shape = LEAF_SHAPE, paint = LEAF_PAINT) {
     indices.push(inner[j], rim[j], rim[i]);
   }
 
-  // Petiole: two crossed thin strips from the root to the blade base.
-  const w = 0.025;
-  const base = cy - R * bladeRadius(Math.PI, shape).r * 1.02;
-  for (const [ax, az] of [
-    [w, 0],
-    [0, w],
-  ]) {
-    const a = positions.length / 3;
-    positions.push(-ax, 0, -az, ax, 0, az, -ax * 0.6, base, -az * 0.6 + bend(0, base), ax * 0.6, base, az * 0.6 + bend(0, base));
-    for (let k = 0; k < 4; k++) colors.push(paint.petiole.r, paint.petiole.g, paint.petiole.b);
-    indices.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
+  // The two caps share their centres with the instance pivot and the blade rim.
+  const root = push(0, 0, paint.petiole, 0);
+  const stalk = STALK_RADIUS.map((radius, end) => {
+    const y = end * shape.petiole;
+    const z = end * bend(0, y);
+    return [[radius, 0], [0, radius], [-radius, 0], [0, -radius]].map(
+      ([dx, dz]) => push(dx, y, paint.petiole, z + dz),
+    );
+  });
+  const [base, tip] = stalk;
+  for (let i = 0; i < base.length; i++) {
+    const j = (i + 1) % base.length;
+    indices.push(base[i], tip[i], base[j], base[j], tip[i], tip[j]);
+    indices.push(root, base[i], base[j], rim[0], tip[j], tip[i]);
   }
 
   const g = new THREE.BufferGeometry();
@@ -128,7 +136,7 @@ export function createLeafGeometry(shape = LEAF_SHAPE, paint = LEAF_PAINT) {
 // A heart-shaped, smooth-edged leaf with a pointed tip (reference V2: glossy, no teeth, two
 // rounded lobes either side of the petiole). The lobe table is a design choice.
 export const HEART_LEAF_SHAPE = {
-  petiole: 0.18,
+  petiole: 0.31,
   lobes: [
     { angle: 0, reach: 1, width: 0.32 },
     { angle: 1.75, reach: 0.74, width: 0.85 },

@@ -287,6 +287,9 @@ export function createShadows(renderer, lights) {
   return {
     add,
     redraw,
+    get moving() {
+      return movingOn && windOn;
+    },
     /** The Graphics panel's Moving shadows: off, a light's shadows are drawn only when asked. */
     setMoving(on) {
       movingOn = on;

@@ -1,4 +1,4 @@
-// The window view as a visitor gets it (no ?debug, so the wind runs): load, press "Look out of
+// The window view as a visitor gets it with the clock running: load, press "Look out of
 // the window", wait, shoot. node scripts/measure/visitor-shot.mjs out.png [--q=quality=high] [--wait=20000] [--w= --h= --dpr=]
 import { chromium } from 'playwright-core';
 const argv = process.argv.slice(2);

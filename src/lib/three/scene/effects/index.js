@@ -17,7 +17,7 @@ import { createSunDust } from './sunDust.js';
  * group; `look`: the Look panel's values at the start. Returns { items (each update(t, dt), for
  * the frame), setLook(look), addFabric(mesh), setView(heightPx, fov), dispose() }.
  */
-export function createSunEffects({ renderer, scene, post, sun, time, wind, room, roomPlants, sunDisc, look, clay, debug, off }) {
+export function createSunEffects({ renderer, scene, post, sun, shadows, time, wind, room, roomPlants, sunDisc, look, clay, debug, off }) {
   const items = [];
   const owned = [];
   const own = (x) => (x && owned.push(x), x);
@@ -31,7 +31,7 @@ export function createSunEffects({ renderer, scene, post, sun, time, wind, room,
     items.push(dust);
   }
   post.bloom?.setAmount(look.bloom); // the Look panel's Glow slider (post/bloom.js)
-  const glow = plain || off.has('glow') ? null : own(applyCurtainGlow({ materials: [room?.getObjectByName('sheer')?.material, room?.getObjectByName('valance')?.material], sun, amount: look.curtainGlow }));
+  const glow = plain || off.has('glow') ? null : own(applyCurtainGlow({ materials: [room?.getObjectByName('sheer')?.material, room?.getObjectByName('valance')?.material], sun, shadows, amount: look.curtainGlow }));
   if (glow) items.push(glow);
   const bounce = plain || off.has('sunbounce') ? null : own(createSunBounce({ renderer, sun, amount: look.sunBounce }));
   if (bounce) {

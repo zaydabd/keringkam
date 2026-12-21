@@ -16,9 +16,7 @@
 //   scene (linear HDR) -> ink (toon.js) -> pigment (watercolour.js) -> finish (exposure from
 //   settings/exposure.js, the one tone map, sRGB, grade) -> anti-aliasing (SMAA).
 // Inspection, all as URL parameters before the #:
-//   debug = nopost | flat | silhouette | paint-pigment | paint-edge | paint-bleed | gloss | meter | fabric-mask
-//           | water-normal | water-fresnel | water-filter | water-reflection | water-body
-//           | water-crest | water-lost
+//   debug = 1 (inspect the live scene) or a diagnostic view (see utils/urlOptions.js)
 //   off   = ink, pigment, grade, aa, outside, ao, contact, gloss (comma-separated: switches those off),
 //           the lights: sun, sky, side, bounce, and skyshadow (the sky light casts no shadow)
 //   cam   = design (default) | near | far      look = x,y (fixes the pointer sway, -1..1)
@@ -58,7 +56,7 @@ import { loadLook } from './settings/look.js';
 import { applyWind } from './wind/index.js';
 import { createLeafBits } from './effects/leafBits.js';
 import { createSunEffects } from './effects/index.js';
-import { sceneOptions } from '../../utils/urlOptions.js';
+import { debugOptions, sceneOptions } from '../../utils/urlOptions.js';
 import { createLights } from './stage/lights.js';
 import { createShadows } from './stage/shadows.js';
 import { createResolution, movementOf } from './stage/resolution.js';
@@ -91,7 +89,7 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
   // Graphics: a grass detail or density change rewrites every blade (riverside/fur.js).
   function applyGrass(q) {
     const drawn = landscape.setGrass?.({ detail: q.grassDetail, density: q.grassDensity / 100 });
-    if (debug && drawn) console.info('[grass]', JSON.stringify(drawn));
+    if (inspecting && drawn) console.info('[grass]', JSON.stringify(drawn));
   }
   // Graphics: the Kuching trees (quality.js keptTrees, bushDetail, treeFurthest, blobTrees;
   // riverside/index.js setTrees, setBlobs), baked again only when a group's detail changed. With no ink on the view outside
@@ -123,11 +121,11 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
     const drawn = landscape.setTrees?.({ zones, branches: q.branchDetail / 100 });
     if (!drawn) return;
     shadows.redraw(); // the trees' shadows from their new shapes
-    if (debug) console.info('[trees]', JSON.stringify(drawn));
+    if (inspecting) console.info('[trees]', JSON.stringify(drawn));
   }
   const startedAt = performance.now();
   const params = sceneOptions();
-  const debug = params.get('debug');
+  const { inspecting, view: debug } = debugOptions(params);
   const clay = CLAY_LOOK !== null; // the clay theme: the look switched off (themes/clay.js)
   const off = new Set((params.get('off') ?? '').split(',').filter(Boolean));
   const seed = Number(params.get('seed') ?? 0) || 0;
@@ -178,7 +176,7 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
       onResolution?.({ width: buffer.x, height: buffer.y, cssWidth: w, cssHeight: h, pixelRatio: +ratio.toFixed(3) });
     },
   }));
-  const metrics = createMetrics({ renderer, params, inspecting: !!debug });
+  const metrics = createMetrics({ renderer, params, inspecting });
 
   const scene = new THREE.Scene();
   const L = THEME.light;
@@ -224,7 +222,7 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
       shadows.redraw(); // with the fabrics in the room
       post.ao?.refresh(); // and the AO: worked out before they came, it painted the chairs behind on them
       if (perf) Object.assign(perfLoad, { fabricsMs: stats.readyMs });
-      if (debug) console.info('fabrics', JSON.stringify(stats));
+      if (inspecting) console.info('fabrics', JSON.stringify(stats));
       if (SHOTS[rig.shot].fabric) fabrics.showFull(SHOTS[rig.shot].fabric);
       float.retry(); // a fabric's view chosen before they were settled
     },
@@ -307,7 +305,7 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
   const viewCull = cullRoots.length && params.get('cull') !== 'off' ? own(createViewCull({ roots: cullRoots })) : null;
   if (flora === 'stylised') console.info('[flora] stylised', JSON.stringify({ outside: landscape.floraStats, room: house.stats.plants }));
   if (house.stats.garden) console.info('[garden]', JSON.stringify(house.stats.garden));
-  if (debug) {
+  if (inspecting) {
     console.info('outside', JSON.stringify(landscape.stats));
     for (const [name, r] of Object.entries(landscape.reports)) {
       if (r.contract) console.info(`contract ${r.contract.name}: ${r.contract.checks.map((c) => `${c.id} = ${c.value}`).join('; ')}`);
@@ -337,7 +335,7 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
   wind?.patchOverrides(post.outline.overrides); // the ink's lines move with what they outline
   // The sun's effects (effects/index.js): dust in the beams, the curtains' glow, the floor's
   // bounce, the sun's disc and the clouds' shade.
-  const effects = own(createSunEffects({ renderer, scene, post, sun, time, wind, room, roomPlants: house.roomPlants, sunDisc: landscape.sunDisc, look: looks, clay, debug, off }));
+  const effects = own(createSunEffects({ renderer, scene, post, sun, shadows, time, wind, room, roomPlants: house.roomPlants, sunDisc: landscape.sunDisc, look: looks, clay, debug, off }));
   const items = [house, landscape, ...(wind ? [wind] : []), ...(leafBits ? [leafBits] : []), ...effects.items]; // each update(t, dt)
   const meter = debug === 'meter' ? own(createMeter(renderer)) : null; // a check only: post/meter.js
   let meterDue = !!meter;
@@ -417,7 +415,7 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
       // after 12 s without them).
       readyCalled = true;
       if (perf) perfLoad.readyAtMs = Math.round(performance.now());
-      if (debug) console.info('triangles', renderer.info.render.triangles, 'calls', renderer.info.render.calls, 'programs', renderer.info.programs.length);
+      if (inspecting) console.info('triangles', renderer.info.render.triangles, 'calls', renderer.info.render.calls, 'programs', renderer.info.programs.length);
       onReady?.();
     }
     if (readyCalled) {
@@ -443,7 +441,7 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
     for (const pass of post.composer.passes) perf.wrap(pass, post.passName(pass));
   }
   // Inspection handle for profiling scripts (?perf or ?debug only): stop the loop, draw one frame.
-  if (perf || debug) {
+  if (perf || inspecting) {
     window.__interior = {
       renderer, scene, camera, composer: post.composer, outline: post.outline, landscape, setShot: rig.setShot, takram: post.takram, shadows,
       get aoComputes() { return post.ao?.computes ?? null; }, // frames the AO was worked out (ao.js)
@@ -466,7 +464,7 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
   compiling.then(() => {
     if (destroyed) return;
     perfLoad.compileMs = Math.round(performance.now() - built);
-    if (debug) console.info('[shaders] built in', perfLoad.compileMs, 'ms', renderer.info.programs.length, 'programs');
+    if (inspecting) console.info('[shaders] built in', perfLoad.compileMs, 'ms', renderer.info.programs.length, 'programs');
     if (!LIVE_DEBUG) landscape.release?.({ renderer, scene, camera }); // kept while debugging (quality.js LIVE_DEBUG)
     resolution.resize();
     frame = requestAnimationFrame(tick);

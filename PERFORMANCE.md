@@ -116,7 +116,7 @@ frame afterwards.
 - **Trust pass medians, not frame totals.** The GPU timer's frame total jumps 1–2 ms at random.
 
 ## How to measure
-- **Live:** `?debug=1` shows the stats. **Note:** `?debug=1` turns the wind off, so check ghosting without it.
+- `?debug=1` shows stats with the live rendering settings. Add `&sway=off` to stop the wind.
 The scripts are in `scripts/measure/`; its README has every option.
 - **Per-pass GPU times:** `node scripts/measure/gpu-times.cjs out.json --gl=default --url=http://localhost:5174 --q=quality=high`
 - **Window shot:** `node scripts/measure/window-shot.mjs out.png --q=quality=lightest` (takes `--w --h --dpr --t`).

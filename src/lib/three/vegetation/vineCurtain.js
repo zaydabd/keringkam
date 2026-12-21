@@ -1,7 +1,7 @@
 // A hanging vine curtain, built from the 16 views of reference V1 (see research/CREDITS.md):
 // an arched woody runner like an "M" (two humps that dip in the middle), long pendant strands
 // hanging from it, short leafy side shoots, and thin curled tendrils at the tips. The leaves are
-// large and crowded on the arch and get smaller towards the strand tips. The curtain is thin.
+// largest on the arch and get smaller towards the strand tips. The curtain is thin.
 //
 // After .claude/skills/threejs-procedural-vegetation (growth contract):
 //   - a species table per level (VINE_CURTAIN, below);
@@ -52,25 +52,25 @@ export const VINE_CURTAIN = {
     step: 0.012,
   },
   strand: {
-    count: 16,
+    count: 8,
     leaders: 2, // the thickest strands, in the middle of each hump
-    slots: [0.1, 0.9],
-    gap: [0.44, 0.56], // fewer strands from the centre dip
+    slots: [0.36, 0.66], // across the humps, clear of the long vertical sides of the arch
+    gap: [0.49, 0.525], // fewer strands from the centre dip
     radius: 0.0034,
     leaderRadius: 0.0055,
     tipRadius: 0.0011,
     radial: 5,
     step: 0.018,
-    bottom: [0.0, 0.32], // where a strand stops (y, metres)
+    bottom: [0.08, 0.5], // where a strand stops (y, metres)
     gravity: 0.6,
-    wander: 0.16,
+    wander: 0.055,
     plane: 0.7, // pull towards z = 0
     spread: 0.08, // initial outward lean
-    sideShoots: [0, 2],
-    tendril: 0.6, // chance of a tendril at the tip
+    sideShoots: [0, 1],
+    tendril: 0.3, // chance of a tendril at the tip
   },
   shoot: {
-    length: [0.06, 0.16],
+    length: [0.055, 0.105],
     angle: 0.75, // radians off the strand
     radius: 0.0016,
     tipRadius: 0.0007,
@@ -89,12 +89,13 @@ export const VINE_CURTAIN = {
     samples: 34,
   },
   leaf: {
-    archSpacing: 0.011,
-    archSize: [0.1, 0.145],
+    archSpacing: 0.042,
+    crownY: 1.1, // above the sides of the arch the blades can also point up
+    archSize: [0.07, 0.105],
     archDepth: 0.05, // how far forward the arch leaves reach (scales the blade's z)
-    strandSpacing: 0.04,
-    strandSize: [0.05, 0.14], // at the tip and at the top
-    shootSize: [0.035, 0.07],
+    strandSpacing: 0.065,
+    strandSize: [0.043, 0.087], // at the tip and at the top
+    shootSize: [0.037, 0.055],
     faceBack: 0.08, // share of leaves turned to face the back
   },
 };
@@ -134,11 +135,11 @@ export function createVineCurtain({ seed = 1, species = VINE_CURTAIN, paint = VI
     if (job.kind === 'arch') {
       branches.push(job);
       const s = species.strand;
-      const slots = stratified(rand, s.count, s.slots[0], s.slots[1]).filter(
+      const slots = stratified(rand, s.count, s.slots[0], s.slots[1], 0.5).filter(
         (t) => t < s.gap[0] || t > s.gap[1] || rand() < 0.3,
       );
       // Leaders: the slot nearest the middle of each hump.
-      const leaderAt = [0.3, 0.7].map((h) => slots.reduce((best, t) => (Math.abs(t - h) < Math.abs(best - h) ? t : best)));
+      const leaderAt = [0.41, 0.61].map((h) => slots.reduce((best, t) => (Math.abs(t - h) < Math.abs(best - h) ? t : best), Infinity));
       const leans = shuffled(rand, slots.map((_, i) => (i / Math.max(1, slots.length - 1) - 0.5) * 2));
       slots.forEach((t, i) => {
         const at = pointAt(job.points, t);
@@ -163,7 +164,7 @@ export function createVineCurtain({ seed = 1, species = VINE_CURTAIN, paint = VI
       branches.push(job);
       const s = species.strand;
       const sh = species.shoot;
-      const n = Math.round(range(rand, s.sideShoots[0], s.sideShoots[1] + 0.99));
+      const n = Math.floor(range(rand, s.sideShoots[0], s.sideShoots[1] + 1));
       const sides = shuffled(rand, [-1, 1, -1, 1]);
       stratified(rand, n, 0.15, 0.8).forEach((t, i) => {
         const at = pointAt(job.points, t);
@@ -267,11 +268,12 @@ export function createVineCurtain({ seed = 1, species = VINE_CURTAIN, paint = VI
       const root = at.point.clone();
       const blade = new THREE.Vector3(side * range(rand, 0.4, 1.1), range(rand, -1.1, -0.2), 0);
       if (b.kind === 'arch') {
-        // The arch carries a deep, crowded mass; leaves spread in depth and point every way.
+        // The leaves spread forward at the crown and trail down the two sides.
         size = range(rand, ...L.archSize) * (0.75 + 0.25 * Math.min(1, Math.min(t, 1 - t) * 6));
         // Blades reach forward out of the arch (the stem stays at the back), which gives the
         // top its depth in the side views while every leaf stays rooted on the stem.
-        blade.set(range(rand, -1, 1), range(rand, -0.9, 0.7), range(rand, 0.1, 1) * L.archDepth * 12);
+        blade.z = range(rand, 0.1, 1) * L.archDepth * 12;
+        if (root.y > L.crownY) blade.y = range(rand, -0.9, 0.7);
       } else if (b.kind === 'strand') {
         const top = 1 - THREE.MathUtils.smoothstep(t, 0, 1);
         size = THREE.MathUtils.lerp(L.strandSize[0], L.strandSize[1], top ** 1.3) * range(rand, 0.85, 1.15);

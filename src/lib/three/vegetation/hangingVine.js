@@ -1,5 +1,5 @@
 // A hanging vine on a short branch, built from the 16 views of reference V2 (see
-// research/CREDITS.md): a dense crown of large heart-shaped leaves at the top, about eight thin
+// research/CREDITS.md): a crown of large heart-shaped leaves at the top, thin
 // pale-green strands hanging almost straight down, leaves that shrink towards the tips, a few bare
 // strands, and small curls at some tips. Narrow: about a third as wide as it is tall.
 //
@@ -20,7 +20,7 @@ import { labelWind } from '../windLabel.js';
 export const HANGING_VINE = {
   branch: { length: 0.34, radius: 0.012, tipRadius: 0.005, radial: 7, step: 0.02, droop: 0.12 },
   strand: {
-    count: 9,
+    count: 6,
     slots: [0.05, 0.95],
     radius: 0.0035,
     tipRadius: 0.0012,
@@ -28,16 +28,16 @@ export const HANGING_VINE = {
     step: 0.02,
     length: [0.55, 1.05],
     gravity: 0.7,
-    wander: 0.12,
+    wander: 0.055,
     bare: 0.2, // share of strands with leaves only near the top
-    tendril: 0.45,
+    tendril: 0.25,
   },
   tendril: { radius: 0.0012, tipRadius: 0.0006, radial: 4, turns: [1.5, 3], coil: [0.012, 0.004], length: [0.04, 0.08], samples: 30 },
   leaf: {
-    crown: 48, // extra leaves on the branch: the dense top
-    crownSize: [0.13, 0.19],
-    spacing: 0.055,
-    size: [0.06, 0.16], // at the tip and at the top of a strand
+    crown: 21,
+    crownSize: [0.085, 0.13],
+    spacing: 0.072,
+    size: [0.048, 0.105], // at the tip and at the top of a strand
     faceBack: 0.15,
   },
 };
@@ -71,8 +71,8 @@ export function createHangingVine({ seed = 1, species = HANGING_VINE, paint = HA
     branches.push(job);
     if (job.kind === 'branch') {
       const s = species.strand;
-      const leans = shuffled(rand, Array.from({ length: s.count }, (_, i) => (i / (s.count - 1) - 0.5) * 0.3));
-      stratified(rand, s.count, ...s.slots).forEach((t, i) => {
+      const leans = shuffled(rand, Array.from({ length: s.count }, (_, i) => (i / Math.max(1, s.count - 1) - 0.5) * 0.3));
+      stratified(rand, s.count, ...s.slots, 0.5).forEach((t, i) => {
         const at = pointAt(job.points, t);
         const dir = new THREE.Vector3(leans[i], -1, range(rand, -0.35, 0.35));
         const points = growHanging(rand, at.point, dir, {
