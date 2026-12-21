@@ -137,7 +137,7 @@ const OUTLINE_SHADER = {
     fogRange: { value: new THREE.Vector3(0, 1, 0) }, // near, far, on (0/1)
     // How much harder a line fades than its object behind see-through things, the more so the darker
     // the ink is than the object there (the user, 2026-12-21): 0 would be as much as the object.
-    throughFade: { value: 0.5 },
+    throughFade: { value: 2 }, // the user, 2026-12-21: "make it stronger fade"
     tNoise: { value: null }, // the random lattice of the hand and grain noise (fieldNoiseTexture)
     pixelRatio: { value: 1 }, // the hand and the grain are sized in CSS pixels, the same at any ratio
     resolution: { value: new THREE.Vector2(1, 1) },
@@ -274,7 +274,7 @@ const OUTLINE_SHADER = {
       // The line fades with its object, and harder by how much darker the ink is than what is there:
       // a dark line on pale wood would still read where the wood itself barely does.
       float gap = clamp(1.0 - dot(lineInk, vec3(0.2126, 0.7152, 0.0722)) / max(dot(base.rgb, vec3(0.2126, 0.7152, 0.0722)), 1e-3), 0.0, 1.0);
-      float through = pow(shows, 1.0 + throughFade * 6.0 * gap);
+      float through = pow(shows, 1.0 + throughFade * 6.0 * gap) * smoothstep(0.35, 1.0, shows);
       edge *= through;
       seam *= through;
       col = mix(base.rgb, lineInk + cover.rgb, edge * strength);
