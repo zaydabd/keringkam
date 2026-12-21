@@ -33,6 +33,37 @@ function coverBlend(mat) {
   return kept;
 }
 
+// Every attribute the edge and mask shaders (and the wind's patch of them, wind/index.js
+// patchOverrides) read, given to each mesh they draw that lacks it, as a real buffer of the "no
+// value" (the user, 2026-12-21: wall seams and the ring's outline seen through the curtain, the
+// lattice's pattern on the walls). A material's defaultAttributeValues are not enough: three sets
+// them only when it first binds a geometry to a program, and the value of a missing attribute is the
+// GL context's, which any other program changes after; so a still wall read another mesh's windCode
+// and its lines swayed out over the curtain in front of it, and the lattice's mask read another
+// mesh's corner and was drawn across the walls. 1-byte buffers: a few bytes a vertex.
+const FILLS = {
+  color: () => [3, Uint8Array, 0, true],
+  windCode: () => [1, Uint8Array, 0, false],
+  kind: () => [1, Uint8Array, 0, false],
+  corner: () => [2, Int8Array, 0, false],
+  spin: () => [2, Int8Array, [127, 0], true], // (1, 0): no turn
+};
+const filled = new WeakSet();
+function fillAttributes(mesh) {
+  const geometry = mesh.geometry;
+  if (filled.has(geometry) || !geometry?.attributes?.position) return;
+  const n = geometry.attributes.position.count;
+  for (const [name, fill] of Object.entries(FILLS)) {
+    if (geometry.attributes[name]) continue;
+    if (name === 'windCode' && mesh.userData.windKind) continue; // a mover: the wind gives it its own
+    const [size, Type, value, normalized] = fill();
+    const array = new Type(n * size);
+    if (Array.isArray(value)) for (let i = 0; i < n; i++) array.set(value, i * size);
+    geometry.setAttribute(name, new THREE.BufferAttribute(array, size, normalized));
+  }
+  filled.add(geometry);
+}
+
 const EDGE_VERTEX = /* glsl */ `
   attribute vec3 color;
   varying vec3 vNormal;
@@ -440,6 +471,8 @@ export function createOutline(
       scene.background = null;
       scene.overrideMaterial = edgeMaterial;
       camera.layers.set(layer);
+      const drawn = masks.reduce((bits, m) => bits | (1 << m.layer), 1 << layer);
+      scene.traverseVisible((o) => o.isMesh && o.layers.mask & drawn && fillAttributes(o));
       const shown = skip.map((m) => m.visible);
       for (const m of skip) m.visible = false;
       renderer.setRenderTarget(target);
