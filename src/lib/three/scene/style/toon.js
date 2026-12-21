@@ -135,6 +135,9 @@ const OUTLINE_SHADER = {
     // The haze outside (scene.fog, linear): the lines of the view fade into it as the view does.
     fogColor: { value: new THREE.Color(0, 0, 0) },
     fogRange: { value: new THREE.Vector3(0, 1, 0) }, // near, far, on (0/1)
+    // How much harder a line fades than its object behind see-through things, the more so the darker
+    // the ink is than the object (the Look panel's Ink through, settings/look.js): 0 as much as the object.
+    throughFade: { value: 0.5 },
     tNoise: { value: null }, // the random lattice of the hand and grain noise (fieldNoiseTexture)
     pixelRatio: { value: 1 }, // the hand and the grain are sized in CSS pixels, the same at any ratio
     resolution: { value: new THREE.Vector2(1, 1) },
@@ -168,7 +171,7 @@ const OUTLINE_SHADER = {
   fragmentShader: /* glsl */ `
     #include <packing>
     uniform sampler2D tDiffuse, tEdge, tDepth, tSceneDepth, tClouds, tCloudOut, tCover;
-    uniform float cloudFade;
+    uniform float cloudFade, throughFade;
     uniform vec3 fogColor, fogRange;
     uniform vec2 resolution, fade, farDepth;
     uniform mat3 viewRotation;
@@ -258,20 +261,22 @@ const OUTLINE_SHADER = {
       seam *= visibleInk;
       // What the clouds hide of the scene, they hide of its lines (takramClouds.js OVER: the scene
       // is kept by 1 - alpha there).
-      if (cloudFade > 0.0) {
-        float cloud = (texture2D(tClouds, vUv) * texture2D(tCloudOut, vUv).g).a * cloudFade;
-        edge *= 1.0 - cloud;
-        seam *= 1.0 - cloud;
-      }
+      float shows = 1.0; // how much of the object behind still shows
+      if (cloudFade > 0.0) shows *= 1.0 - (texture2D(tClouds, vUv) * texture2D(tCloudOut, vUv).g).a * cloudFade;
       // The see-through things in front (the cover buffer) hide the lines as they hide the scene,
       // and the dust's light lies over the line as it lies over the scene.
       vec4 cover = texture2D(tCover, vUv);
-      edge *= 1.0 - clamp(cover.a, 0.0, 1.0);
-      seam *= 1.0 - clamp(cover.a, 0.0, 1.0);
+      shows *= 1.0 - clamp(cover.a, 0.0, 1.0);
       // The haze outside: a line of the view is as hazed as what it outlines (three's linear fog).
       vec3 lineInk = mix(ink, fogColor, fogRange.z * smoothstep(fogRange.x, fogRange.y, nearest) * smoothstep(fade.x, fade.y, nearest));
       edge *= 1.0 - pressure * 0.5 * (1.0 - hand.w); // uneven pressure: the line thins and breaks
       edge *= lines;
+      // The line fades with its object, and harder by how much darker the ink is than what is there:
+      // a dark line on pale wood would still read where the wood itself barely does.
+      float gap = clamp(1.0 - dot(lineInk, vec3(0.2126, 0.7152, 0.0722)) / max(dot(base.rgb, vec3(0.2126, 0.7152, 0.0722)), 1e-3), 0.0, 1.0);
+      float through = pow(shows, 1.0 + throughFade * 6.0 * gap);
+      edge *= through;
+      seam *= through;
       col = mix(base.rgb, lineInk + cover.rgb, edge * strength);
       col *= 1.0 - lines * seam * 0.55 * (1.0 - smoothstep(fade.x, fade.y, dc)) * (cm ? 0.0 : 1.0); // seams darken whatever they cross, so they show on dark wood too
       }

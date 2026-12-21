@@ -86,6 +86,7 @@ export function createSunEffects({
     dust?.setAmount(post.raysOn?.() === false ? 0 : l.rays); // no dust with the Sun rays setting off
     glow?.setAmount(l.curtainGlow);
     bounce?.setAmount(l.sunBounce);
+    if (post.outline) post.outline.material.uniforms.throughFade.value = l.inkThrough ?? 0.5; // toon.js
     post.bloom?.setAmount(l.bloom);
   }
   setLook(look);

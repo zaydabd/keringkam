@@ -40,6 +40,8 @@ export const SUN_RAYS_START = 0.5;
 export const CURTAIN_GLOW_START = 0.5;
 /** The Sun bounce slider: the sun patches' light thrown back into the room (sunBounce.js), 0 none .. 1; 0.5 is the designed look. */
 export const SUN_BOUNCE_START = 0.5;
+/** The Ink through slider: how much harder a line fades than its object through see-through things (clouds, splash, leaf bits), the more so the darker the ink is than the object (toon.js throughFade), 0 as much as the object .. 1. */
+export const INK_THROUGH_START = 0.5;
 /** The Glow slider: the glow on the bright parts (post/bloom.js), 0 none .. 1; 0.5 is the designed look. */
 export const GLOW_START = 0.5;
 /** The Cloud shade slider: how much a cloud over the sun dims its light (post/takramClouds.js cover), 0 none .. 1 all; it starts in the middle. */
@@ -72,6 +74,7 @@ export function normaliseLook(saved = {}) {
     rays: read('rays', SUN_RAYS_START),
     curtainGlow: read('curtainGlow', CURTAIN_GLOW_START),
     sunBounce: read('sunBounce', SUN_BOUNCE_START),
+    inkThrough: read('inkThrough', INK_THROUGH_START),
     bloom: read('bloom', GLOW_START),
     clouds: read('clouds', CLOUDS_START),
     brightness: read('brightness', BRIGHTNESS.start, BRIGHTNESS.min, BRIGHTNESS.max),
@@ -135,6 +138,7 @@ export function saveLook(look) {
         rays: look.rays,
         curtainGlow: look.curtainGlow,
         sunBounce: look.sunBounce,
+        inkThrough: look.inkThrough,
         bloom: look.bloom,
         hour: look.hour,
         clouds: look.clouds,

@@ -124,6 +124,7 @@
             {@render slider('rays', 'Sun rays', pct(look.rays, 'beams from the windows.'))}
             {@render slider('curtainGlow', 'Curtain glow', pct(look.curtainGlow, 'the sun through the cloth.'))}
             {@render slider('sunBounce', 'Sun bounce', pct(look.sunBounce, 'the sun patches light the room.'))}
+            {@render slider('inkThrough', 'Ink through', pct(look.inkThrough, 'lines fade harder than their object behind clouds, spray and leaves.'))}
             {@render slider('bloom', 'Glow', pct(look.bloom, 'the brightest parts shine.'))}
             {@render slider('cloudShade', 'Cloud shade', pct(look.cloudShade, 'a cloud over the sun dims it.'))}
           {/if}
