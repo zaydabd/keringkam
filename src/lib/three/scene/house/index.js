@@ -15,7 +15,7 @@ import { buildCurtains, CURTAIN } from './curtains.js';
 import { buildSeat, furnitureOverlaps, buildTable } from './furniture.js';
 import { buildHangings } from './hangings.js';
 import { buildPots } from './pots.js';
-import { windowHangingProposal, roomPlantsProposal, floorPots } from './garden/plants.js';
+import { roomPlantsProposal, floorPots } from './garden/plants.js';
 import { buildFloraStylised } from '../../vegetation/stylised.js';
 import { gardenChoice, buildGarden, buildBeds } from './garden/garden.js';
 import { joinVines } from '../../vegetation/joinVines.js';
@@ -167,8 +167,7 @@ export function createHouse({
   const overlaps = furnitureOverlaps();
   if (overlaps.length) console.warn('furniture overlaps:', overlaps.join('; '));
   buildHangings(b.as('hangings'));
-  const plants =
-    flora === 'stylised' ? [...windowHangingProposal(PLAN, { skipMiddle: true }), ...roomPlantsProposal(PLAN)] : [];
+  const plants = flora === 'stylised' ? roomPlantsProposal(PLAN) : [];
   buildPots(b.as('pots'), plants);
   const room = new THREE.Group();
   room.name = 'room';

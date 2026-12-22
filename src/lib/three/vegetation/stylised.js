@@ -120,6 +120,7 @@ export function copiesOf(entries, eye) {
           height: e.height,
           squash: 1,
           index: index + i,
+          seed: e.seed,
           fit: e.fit && { ...e.fit, share: 1 / n },
         });
       }

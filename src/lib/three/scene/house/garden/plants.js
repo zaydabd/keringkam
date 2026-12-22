@@ -1,5 +1,5 @@
-// Where the house's plants stand, as data: the room's plants and the window-ledge troughs.
-// vegetation/stylised.js grows the plants at these entries. An entry's `fit` keeps its plant off
+// Where the house's plants stand, as data. The window ledges stay bare (the user, 2026-12-23).
+// vegetation/stylised.js grows the plants at these entries. An entry's `seed` picks the plant's shape; its `fit` keeps its plant off
 // what stands round it: `hits(x, y, z)` is true where no leaf or stem may go (m, the room), and
 // `mouth` how far from the middle its stems may stand (m), `pot` the rim its vines hang over (vegetation/plants/satinPothos.js).
 
@@ -50,8 +50,7 @@ export function floorPots(PLAN) {
 
 /**
  * Placeholder plants inside the room, away from the window ledges. After interior-design guides:
- * mix upright and trailing shapes, let trailers spill down, repeat the trailing look of the ledge
- * troughs elsewhere, and keep plants back from the glass. Sizes are guesses.
+ * mix upright and trailing shapes, let trailers spill down, and keep plants back from the glass. Sizes are guesses.
  */
 export function roomPlantsProposal(PLAN) {
   const { z0 } = PLAN.room;
@@ -78,6 +77,7 @@ export function roomPlantsProposal(PLAN) {
     width: 0.38,
     height: 0.75,
     yaw: 0,
+    seed: 5,
     fit: { mouth: JAR.width * 0.19, hits: (x, y, z) => around(x, y, z) || lip(x, y, z) },
   });
   // Tall upright plant in the back-left corner, clear of the window.
@@ -115,9 +115,10 @@ export function roomPlantsProposal(PLAN) {
     width: 0.18,
     height: 0.18,
     yaw: 0,
+    seed: 4,
   });
   // A low plant stand about 0.9 m in front of the left window (below its rail, so the view stays
-  // open), its trailer spilling over the bowl: repeats the troughs. On the right it would hide
+  // open), its trailer spilling over the bowl. On the right it would hide
   // behind the front armchair.
   const [sx, , sz] = spots.stand;
   const standH = STAND.height;
@@ -129,6 +130,7 @@ export function roomPlantsProposal(PLAN) {
     width: 0.4,
     height: 0.22,
     yaw: 0,
+    seed: 1,
     fit: {
       pot: { radius: STAND.width * 0.49, rim: 0.03, drop: [0.2, 0.44] },
       hits: (x, y, z) =>
@@ -144,69 +146,5 @@ export function roomPlantsProposal(PLAN) {
     depth: 0.15,
     yaw: 0,
   });
-  return out;
-}
-
-/**
- * PROPOSED (markers only, design guesses): one long trough planter on each back window's ledge
- * (the lattice rail, room.js: top at window.lattice + 0.06, its room face 1.5 cm into the room),
- * its foliage mounded on top and leaves spilling a little over the room side.
- */
-export function windowHangingProposal(PLAN, { skipMiddle = false } = {}) {
-  const around = roomAround(PLAN);
-  const { z0 } = PLAN.room;
-  const ledge = PLAN.window.lattice + 0.06;
-  const depth = 0.14,
-    front = z0 + 0.05, // overhangs the rail's room face by 3.5 cm
-    lift = 0.022; // it stands on the cloth over the rail (PLAN.fabrics)
-  const zc = front - depth / 2,
-    tall = 0.14;
-  const out = [];
-  // Only the two left windows (lowest x); each trough covers the ledge's middle, clear of the curtains.
-  // skipMiddle (?flora=stylised, the user's choice): the middle window keeps its ledge bare.
-  [...PLAN.backWindows]
-    .sort((a, b) => a.x0 - b.x0)
-    .slice(0, 2)
-    .forEach((w, i) => {
-      if (skipMiddle && i === 1) return;
-      const drop = [0.34, 0.38][i];
-      const span = w.x1 - w.x0,
-        len = span * 0.46,
-        x = (w.x0 + w.x1) / 2,
-        base = ledge + lift;
-      out.push({
-        group: 'proposed: ledge trough',
-        kind: 'planter',
-        at: [x, base, zc],
-        width: len,
-        height: tall,
-        depth,
-        yaw: 0,
-      });
-      out.push({
-        group: 'proposed: satin pothos (ledge)',
-        kind: 'bush',
-        at: [x, base + tall - 0.04, zc],
-        width: len * 1.1,
-        height: 0.22,
-        depth: depth * 1.5,
-        yaw: 0,
-        fit: {
-          pot: { half: [len / 2, depth / 2], rim: 0.04, drop: [0.16, drop] },
-          hits: (x1, y, z) =>
-            (z < front + 0.012 && y < base + tall + 0.012) || // the trough, and the rail and cloth under it
-            around(x1, y, z),
-        },
-      });
-      out.push({
-        group: 'proposed: satin pothos trailing (ledge)',
-        kind: 'vine',
-        at: [x, ledge + tall - drop, front + 0.02],
-        width: len * 0.7,
-        height: drop,
-        depth: 0.15,
-        yaw: 0,
-      });
-    });
   return out;
 }

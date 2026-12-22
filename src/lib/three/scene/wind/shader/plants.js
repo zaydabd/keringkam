@@ -16,11 +16,10 @@ export const plantGlsl = /* glsl */ `  #if WIND_PLANT
   float h = clamp((w.y - R.y) / H, 0.0, 1.0);
   gain *= windIndoor(R);
   if (h <= 0.0) {
-    // Below its base: a strand trailing from a plant in the room (the pothos on the window ledge
-    // and on the stand). Held where it leaves the pot, it swings into the room as a vine does,
-    // the tip the most and later, each strand a little out of step with the next. (The ledge's
-    // trough stands in the wall, just behind the room's box: 0.15 m more counts.)
-    float hang = windInside(R + vec3(0.0, 0.0, 0.15)) * clamp((R.y - w.y) / ${f(IN.hang)}, 0.0, 1.0);
+    // Below its base: a strand trailing from a plant in the room (the pothos on
+    // the stand). Held where it leaves the pot, it swings into the room as a vine does,
+    // the tip the most and later, each strand a little out of step with the next.
+    float hang = windInside(R) * clamp((R.y - w.y) / ${f(IN.hang)}, 0.0, 1.0);
     if (hang <= 0.0) return vec3(0.0);
     float ph = windHash(floor(R * 10.0));
     vec2 sp = windSpring(R.xz, windKind.w + ${f(W.vine.down)} * hang, ${f(springOf(SP.vine))});

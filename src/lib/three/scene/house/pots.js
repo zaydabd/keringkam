@@ -1,12 +1,9 @@
 // What the room's plants stand in (garden/plants.js names the places): a glazed jar (tempayan, as
-// kept in Sarawak homes) on the floor, a turned stand with a pale bowl, and a wooden trough with a
-// carved front on the window ledge. Materials: plain (glazes and soil), wood.
+// kept in Sarawak homes) on the floor, and a turned stand with a pale bowl. Materials: plain (glazes and soil), wood.
 
 import { INTERIOR_THEME as THEME } from '../themes/index.js';
-import { M, linear, roundedBoxWithGrainUVs } from './builder.js';
-import { join, turned, smooth, stroke, tendril, flower, wrapRound, slabEdge, bent, roundRect } from './shapes.js';
-
-const part = (w, h, d) => roundedBoxWithGrainUVs(w, h, d, 0.003);
+import { M, linear } from './builder.js';
+import { join, turned, smooth, stroke, tendril, flower, wrapRound, bent, roundRect } from './shapes.js';
 
 /** The radius of a lathe profile ([[r, y], ...], going up) at height y. */
 const radiusAt = (profile) => (y) => {
@@ -176,53 +173,7 @@ function stand(b, { at: [x, y, z], width, height: h }) {
   put('plain', join(ribs), 0.02, C.bowl);
 }
 
-/** The ledge trough: boards with a moulded rim, a tendril carved along the front, and soil. */
-function trough(b, { at: [x, y, z], width: w, height: h, depth: d }) {
-  const C = THEME.materials.pots;
-  const put = (g, m) => b.place('wood', g, m.premultiply(M(x, y, z)), 0.08);
-  const t = 0.014;
-  const foot = 0.01;
-  for (const s of [-1, 1]) {
-    put(part(w - 0.012, h - foot - 0.012, t), M(0, foot + (h - foot - 0.012) / 2, s * (d / 2 - 0.006 - t / 2)));
-    put(part(t, h - foot - 0.012, d - 0.014), M(s * (w / 2 - 0.006 - t / 2), foot + (h - foot - 0.012) / 2, 0));
-    put(part(0.03, foot + 0.004, d - 0.02), M(s * (w / 2 - 0.05), (foot + 0.004) / 2, 0));
-  }
-  const rim = slabEdge(
-    w,
-    d,
-    [
-      [0.022, -0.012],
-      [0.022, 0],
-      [0.006, 0.002],
-      [0.001, 0],
-      [0, -0.005],
-      [0.003, -0.01],
-      [0.007, -0.016],
-      [0.022, -0.016],
-    ],
-    0.006,
-  );
-  put(rim, M(0, h - 0.002, 0));
-  const mid = foot + (h - foot) * 0.44;
-  const carving = join([
-    flower([0, mid], 0.027, 0.005),
-    tendril({
-      x0: 0.03,
-      x1: w / 2 - 0.022,
-      waves: 4,
-      mid: () => mid,
-      amp: () => 0.034,
-      width: 0.0036,
-      height: 0.0045,
-      mirror: true,
-    }),
-  ]);
-  put(carving, M(0, 0, d / 2 - 0.006));
-  b.place('plain', part(w - 0.03, 0.02, d - 0.03), M(x, y + h - 0.035, z), 0.02, false, linear(C.soil));
-}
-
 const MAKERS = [
-  [/ledge trough/, trough],
   [/plant stand/, stand],
   [/floor pot/, jar],
 ];

@@ -10,7 +10,7 @@ import { Builder } from '../src/lib/three/scene/house/builder.js';
 import { CURTAIN, buildCurtains } from '../src/lib/three/scene/house/curtains.js';
 import { drape } from '../src/lib/three/scene/house/drape.js';
 import { buildSeat, buildTable } from '../src/lib/three/scene/house/furniture.js';
-import { roomPlantsProposal, windowHangingProposal } from '../src/lib/three/scene/house/garden/plants.js';
+import { roomPlantsProposal } from '../src/lib/three/scene/house/garden/plants.js';
 import { buildLattice } from '../src/lib/three/scene/house/lattice.js';
 import { buildPots } from '../src/lib/three/scene/house/pots.js';
 import { buildRoom } from '../src/lib/three/scene/house/room.js';
@@ -26,9 +26,7 @@ function built(make) {
 }
 const all = (parts) => Object.values(parts).flat();
 
-const entries = [...windowHangingProposal(PLAN, { skipMiddle: true }), ...roomPlantsProposal(PLAN)].filter(
-  (e) => !/\(table\)|table pot/.test(e.group),
-);
+const entries = roomPlantsProposal(PLAN).filter((e) => !/\(table\)|table pot/.test(e.group));
 const curtains = built(buildCurtains);
 const seats = [PLAN.settee, ...PLAN.chairs].map((s) => all(built((b) => buildSeat(b, s))));
 const tables = PLAN.tables.map((t) => all(built((b) => buildTable(b, t))));
@@ -81,7 +79,7 @@ test('the cloths lie on the furniture, not in it', () => {
 });
 
 test('the plants keep off the curtains, the furniture, the walls, the cloths and their pots', () => {
-  assert.ok(plants.length >= 4);
+  assert.ok(plants.length >= 3);
   const round = {
     curtains: [...curtains.sheer, ...curtains.ties, ...curtains.valance],
     furniture: [...seats, ...tables].flat(),

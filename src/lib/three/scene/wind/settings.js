@@ -99,7 +99,7 @@ export const WIND_LOOK = {
     room: { swing: 0.12, most: 0.015 },
   },
   // The room's plants (house/index.js: the floor aglaonema, the table's Schismatoglottis, the satin
-  // pothos on the stand and the window ledge): as the bushes, gentler.
+  // pothos on the stand): as the bushes, gentler.
   room: { bend: 0.02, natural: 0.4, branch: 0.5, lag: 0.15, parts: [0.5, 0.5] },
   // In the room the wind through the back windows weakens away from them: `keep` of it `over` m in.
   // The strands that trail from its plants' pots swing `swing` m at `hang` m below the pot.
