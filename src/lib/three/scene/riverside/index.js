@@ -73,6 +73,9 @@ export { SITE };
  * About 5 m from the house, on the line from the left and middle windows to the bridge's cut end, so its crown hides
  * that end from people walking in the room (the user, 2026-12-22: 'in a way that we dont see the bridge being cut in half'). */
 export const LEFT_PINK = { at: [-7, SITE.ground, -11], height: 8, width: 9, yaw: 0.6 };
+/** A second one further left, turned another way: it fills the left window seen from the middle one, where the first
+ * leaves sky (the user, 2026-12-22: 'okay two trees then'). One tree cannot do both. */
+export const LEFT_PINK_SIDE = { ...LEFT_PINK, at: [-11.3, SITE.ground, -8.6], yaw: 2.4 };
 
 export const OBJECTS = ['farbank', 'forecourt', 'waterfront', 'river', 'assembly', 'bridge', 'boats', 'sky'];
 
@@ -204,18 +207,20 @@ export function createRiverside({
   if (want('forecourt')) reports.forecourt = buildForecourt(w); // the Assembly's river front on the embankment (pass e7)
   if (want('waterfront')) reports.waterfront = buildNearWaterfront(w); // our side: the waterfront's street and railing (pass e11)
   // Our side's planting (verge trees, bank shrubs, the belt behind the house) was deleted on 2026-12-18 (the user: 'get rid of the trees too at our side').
-  // One pink trumpet tree on our bank, its crown in the left window's view from the seat, over the bridge's cut end (the user,
+  // Two pink trumpet trees on our bank (the second: LEFT_PINK_SIDE). The first has its crown in the left window's view
+  // from the seat, over the bridge's cut end (the user,
   // 2026-12-18: 'i need a fully detailed pink tree on the left window to cover the empty bridge'). Seed 3: the trumpet
   // tree's design (kuchingTree.js DESIGN_BY_SEED); full detail at any distance, as every pink tree (nearAlways below).
   if (flora && want('waterfront'))
-    floraEntries.push({
-      group: 'proposed: rain tree (pink, left window)',
-      kind: 'tree',
-      ...LEFT_PINK,
-      squash: 1,
-      seed: 3,
-      lod: 'near',
-    });
+    for (const tree of [LEFT_PINK, LEFT_PINK_SIDE])
+      floraEntries.push({
+        group: 'proposed: rain tree (pink, left window)',
+        kind: 'tree',
+        ...tree,
+        squash: 1,
+        seed: 3,
+        lod: 'near',
+      });
 
   // --- Assembly building (planned, then compiled; measured on the user's Sketchfab model) -------
   if (want('assembly')) {
