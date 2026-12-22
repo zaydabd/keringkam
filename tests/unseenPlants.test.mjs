@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { buildFarBank } from '../src/lib/three/scene/riverside/banks.js';
 import { SlotWriter } from '../src/lib/three/scene/riverside/contract.js';
 import { farBankPlanting } from '../src/lib/three/scene/riverside/planting.js';
-import { UNSEEN_PLANTS, HIDDEN_FROM_VIEW, isGone } from '../src/lib/three/scene/riverside/unseenPlants.js';
+import { UNSEEN_PLANTS, isGone } from '../src/lib/three/scene/riverside/unseenPlants.js';
 import { copiesOf } from '../src/lib/three/vegetation/stylised.js';
 
 const copies = copiesOf(farBankPlanting(buildFarBank(new SlotWriter(), { seed: 0 })), null);
@@ -19,9 +19,7 @@ test('every entry of the never-seen list is a plant that stands there', () => {
   );
 });
 
-test('the marks leave out what they say, and no plant is listed twice', () => {
-  assert.equal(new Set(UNSEEN_PLANTS.map((e) => e.slice(0, 3).join())).size, UNSEEN_PLANTS.length);
-  assert.ok(UNSEEN_PLANTS.every((e) => ['view', 'gone', 'both'].includes(e[3])));
-  for (const e of UNSEEN_PLANTS) assert.equal(isGone(standsAt(e)[0]), e[3] !== 'view');
-  assert.equal(HIDDEN_FROM_VIEW.length, UNSEEN_PLANTS.filter((e) => e[3] !== 'gone').length);
+test('every listed plant leaves the scene, and none is listed twice', () => {
+  assert.equal(new Set(UNSEEN_PLANTS.map((e) => e.join())).size, UNSEEN_PLANTS.length);
+  for (const e of UNSEEN_PLANTS) assert.ok(isGone(standsAt(e)[0]));
 });

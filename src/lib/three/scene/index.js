@@ -109,7 +109,7 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
   }
   function applyTrees(q) {
     applyInk(q);
-    if (landscape.setHidden?.(true)) shadows.redraw(); // the plants and bridge parts no one sees from the house, always left out (riverside/unseenPlants.js; the user, 2026-12-18: "remove hidden trees indefinitely")
+    if (landscape.setHidden?.(true)) shadows.redraw(); // the bridge parts no one sees from the house, always left out (riverside/bridgeSeen.js; the user, 2026-12-18: "remove hidden trees indefinitely")
     const key = [q.treeFurthest, q.keptTrees, q.bushDetail].join();
     if (key === treeKey) return;
     treeKey = key;

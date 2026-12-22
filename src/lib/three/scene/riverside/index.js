@@ -44,7 +44,7 @@ import { farBankPlanting, proposal } from './planting.js';
 import { buildLayoutPlaceholders } from './landscapePlan.js';
 import { farBankPlanEntries, farBankPlanFlora, plannedOut } from './farBankPlan.js';
 import { buildFloraStylised } from '../../vegetation/stylised.js';
-import { isGone, HIDDEN_FROM_VIEW } from './unseenPlants.js';
+import { isGone } from './unseenPlants.js';
 import { groupOf, isCut } from './treeView.js';
 import { DESIGN_BY_SEED } from '../../vegetation/plants/kuchingTree.js';
 import { buildNearWaterfront } from './waterfront.js';
@@ -556,9 +556,6 @@ export function createRiverside({
             keep: (c) => /by the stairs|near verge/.test(c.group),
             group: (c) => groupOf(c, { kept: /by the stairs|near verge/.test(c.group) }),
           },
-          // The plants never seen from inside the house that leave the view (unseenPlants.js), for the
-          // scene's setHidden, always on.
-          hidden: HIDDEN_FROM_VIEW,
         })
       : null;
   if (stylised) group.add(stylised.group);
@@ -671,14 +668,12 @@ export function createRiverside({
       return drawn;
     },
     /**
-     * The plants never seen from inside the house (unseenPlants.js) and the bridge's unseen triangles
-     * (bridgeSeen.js) left out of the view or not (always out: scene/index.js applyTrees). Returns whether that changed.
+     * The bridge's triangles never seen from inside the house (bridgeSeen.js) left out of the view or not (always out: scene/index.js applyTrees). Returns whether that changed.
      */
     setHidden(on) {
-      const plants = stylised?.setHidden(on) ?? false;
       const bridge = setBridgeHidden?.(on) ?? false;
-      if (plants || bridge) mirrorTrim.dirty();
-      return plants || bridge;
+      if (bridge) mirrorTrim.dirty();
+      return bridge;
     },
     /**
      * The view's meshes the ink pass draws (layer 0) that lie wholly further than INK_CLEAR m from
