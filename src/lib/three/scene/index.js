@@ -422,7 +422,6 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
       clay,
       stage,
       seed,
-      inkMask: house.inkMask,
       sun,
       sky: landscape.group.getObjectByName('sky'),
     }),

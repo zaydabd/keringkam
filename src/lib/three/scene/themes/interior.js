@@ -29,14 +29,12 @@ const BOARD_GRAIN = {
   sheen: { count: 30, length: [60, 200], dash: [6, 22], gap: [3, 10], thickness: 1.5, opacity: [0.18, 0.15] }, // broken dry-brush highlights
 };
 
-// Brush tone along carved straps (paintCarving, paintWindowLattice), per 512 px square.
-const CARVING_TONE = { count: 400, length: [10, 30], width: [2, 3], opacity: [0.06, 0.08], darkShare: 0.5 };
-
 const WOOD = {
   walls: '#977462', // mid brown boards, a little grey, as in R2
   ceiling: '#6e5646', // grey-brown boards, as R2's ceiling (seen on tall screens)
   frames: '#6a3a24', // window frames, dado rail
   floor: '#a06e50', // warm brown floor boards (R2)
+  lattice: '#8a5236', // the window lattice: W1's red-brown wood
   furniture: '#9c683e', // honey-brown furniture (R2 is browner than R1's gold)
   tableTop: '#c08a56', // table tops: brown and polished in R2 (they mirror the windows)
   pictureFrame: '#6b4a2c',
@@ -72,98 +70,122 @@ const WOOD = {
       knots: { ...BOARD_GRAIN.knots, count: 0 },
     },
   },
-  // The carving in the chair and settee backs (paintCarving): dark carving behind light strips.
-  carving: { dark: '#3a2418', light: '#efe2c8', toneDark: '#785032', toneLight: '#fffaf0' },
-  carvingMarks: {
-    back: { strip: 26, node: 17, ring: 34 }, // the dark carving: strip width, small and ring node radius
-    front: { strip: 17, node: 12, ring: 29 }, // the light strips on top
-    hole: { radius: 18, edge: 4 }, // the hole through each ring node, and its dark edge
-    tone: CARVING_TONE,
-  },
-  // The window lattice (paintWindowLattice), after the user's photo W1. The texture multiplies the
-  // material colour (the room's furniture wood), so these are multipliers: light keeps the wood,
-  // fade turns it W1's red-brown (about #7a3a24 on screen), dark is the deep red-brown carved edge.
-  windowLattice: { dark: '#6a3c3c', light: '#fff6ee', fade: '#c88f94', toneDark: '#a07070', toneLight: '#fffaf0' },
-  windowLatticeMarks: {
-    face: 41, // the strap's face: 3.2 cm at 1280 px/m (W1: about 8% of a motif)
-    edge: 54, // with its dark carved edge
-    plait: { face: 22, edge: 32 }, // the bands' woven strands: about half a strap (W1)
-    fade: { count: 16, radius: [50, 70], opacity: [0.5, 0.35] }, // soft red-brown patches, per tile
-    tone: CARVING_TONE,
-  },
 };
 
 const FABRIC = {
   undyed: '#ffffff', // cloth whose colour is all in its painted texture (no tint)
-  white: '#fffaf2', // pale curtains
-  whiteGlow: '#fff4e4', // and the light through them
-  // Curtain batik (paintCurtain), after R2: hand-painted patches on a dyed ground.
+  // Curtain batik (paintCurtain), in R2's colours: rust, slate blue, cream and ochre.
   valance: {
     ground: '#94412a', // rust
     dye: ['#6e2416', '#b45a32'], // uneven dye: darker, lighter
-    inks: ['#ead7aa', '#dcb46e', '#efe0bc', '#e2c48a', '#6e2616'], // cream and ochre patches
-    hem: '#5c1e12', // dark hem band
+    wax: '#f0e2bc', // the lines and dots the wax kept clear of dye
+    // large and small flowers
+    flowers: [
+      { petal: '#e6cd96', deep: '#b8642e', heart: '#7a2c1a' },
+      { petal: '#d9a558', deep: '#8e3a20', heart: '#f0e2bc' },
+    ],
+    leaf: '#b8763a',
+    leafDeep: '#7e3a20',
+    border: { ground: '#5c1e12', line: '#e2c07a', shoot: '#94412a' }, // the hem's bamboo shoots
   },
   drape: {
-    ground: '#8f8274', // cream-grey
+    ground: '#9b8d7c', // cream-grey
     dye: ['#9696a0', '#e8dcc8'],
-    inks: ['#8e4630', '#66728a', '#9c5638', '#55637c', '#cdbda4', '#7a4a3a', '#6b7890'], // rust and slate-blue patches
+    wax: '#efe4cf',
+    flowers: [
+      { petal: '#a8492e', deep: '#6e2a1c', heart: '#e2b868' },
+      { petal: '#7f93b8', deep: '#3f5580', heart: '#e2b868' },
+    ],
+    leaf: '#66789a',
+    leafDeep: '#45587a',
   },
-  sheerGround: '#efe6d6', // the pale sheer: the drape's pattern, very faint on cream
   curtainStreaks: ['#3c221a', '#fff4e2'], // brush streaks down every curtain: dark, light
-  // The batik's marks (paintCurtain), one tile = 0.5 m. Motif sizes are shares of the cell.
+  // The batik's marks (paintCurtain), one tile = 0.5 m.
   batikMarks: {
     valance: {
       dye: { count: 18, size: [20, 40], opacity: [0.12, 0.14], darkShare: 0.5 }, // uneven dye blots
-      motifs: { cell: 51.2, opacity: [0.78, 0.2], main: [0.44, 0.14], inner: [0.16, 0.08], beside: [0.14, 0.08] }, // five across the tile
+      batik: {
+        dots: { count: 90, size: [0.7, 0.5], opacity: 0.7 },
+        // [across, down (shares of the tile), 0 large or 1 small]: above the border, below the ruffle
+        flowers: [
+          [0.13, 0.42, 0],
+          [0.63, 0.55, 0],
+          [0.38, 0.68, 1],
+          [0.88, 0.7, 1],
+          [0.4, 0.33, 1],
+          [0.87, 0.28, 1],
+        ],
+        radius: [27, 14],
+        leaves: [4, 3],
+      },
       streaks: { count: 22, width: [2, 9], darkOpacity: [0.05, 0.08], lightOpacity: [0.04, 0.07], darkShare: 0.5 },
-      hem: { fromBottom: 22, height: 7, opacity: 0.6 }, // the dark hem band
+      border: { height: 34, shoots: 12, line: 1.8 },
     },
     drape: {
       dye: { count: 18, size: [20, 40], opacity: [0.12, 0.14], darkShare: 0.5 },
-      motifs: { cell: 64, opacity: [0.78, 0.2], main: [0.44, 0.14], inner: [0.16, 0.08], beside: [0.14, 0.08] }, // four across
+      batik: {
+        dots: { count: 110, size: [0.7, 0.5], opacity: 0.65 },
+        flowers: [
+          [0.24, 0.24, 0],
+          [0.74, 0.74, 0],
+          [0.74, 0.2, 1],
+          [0.22, 0.72, 1],
+          [0.5, 0.48, 1],
+          [0.99, 0.47, 1],
+        ],
+        radius: [40, 21],
+        leaves: [4, 3],
+      },
       streaks: { count: 22, width: [2, 9], darkOpacity: [0.05, 0.08], lightOpacity: [0.04, 0.07], darkShare: 0.5 },
-      hem: null,
-    },
-    // the sheer: the drape's pattern, very faint
-    pale: {
-      dye: { count: 18, size: [20, 40], opacity: [0.04, 0.05], darkShare: 0.5 },
-      motifs: { cell: 64, opacity: 0.08, main: [0.44, 0.14], inner: [0.16, 0.08], beside: [0.14, 0.08] },
-      streaks: { count: 22, width: [2, 9], darkOpacity: [0.02, 0.03], lightOpacity: [0.04, 0.07], darkShare: 0.5 },
-      hem: null,
     },
   },
-  // Woven mats on the wall (paintDecor): two colours of check each, a soft shadow on each strand.
-  mats: [
-    ['#d8b77a', '#a8804a'],
-    ['#7da35a', '#d9c690'],
-    ['#8a5a8a', '#e0c890'],
-    ['#c9a05a', '#5f8a6a'],
-    ['#b04a3a', '#e8d4a8'],
-  ],
-  matShadow: '#28180c',
-  matEdge: '#3a2418',
-  matMarks: { cells: 12, shadow: 2, shadowOpacity: 0.18, edge: 8 }, // checks across, strand shadow px, border px
+  tie: '#8c3a24', // the curtains' tie-backs
+  // Woven mats on the wall (house/hangings.js): the two colours of split pandan in each.
+  mats: {
+    natural: ['#d8b77a', '#a8743e'],
+    green: ['#7f9c56', '#e0cb98'],
+    violet: ['#84547e', '#e0c890'],
+    teal: ['#cda55c', '#4f7f6c'],
+    red: ['#b04a34', '#e8d4a8'],
+  },
 };
 
 const PAPER = {
-  // Framed pictures (paintDecor): the painted ground and the flowers on it.
-  pictures: [
-    { ground: '#efe6d0', flower: '#d8473a' },
-    { ground: '#d9e4e8', flower: '#3a6aa8' },
-    { ground: '#f2ead8', flower: '#e09a2a' },
-  ],
-  pictureMarks: { frame: 18, stems: 5, stemWidth: 3, flower: [7, 6] }, // frame width, stems per picture, flower radius (px)
-};
-
-const PLANT = {
-  paintedStem: '#4c7a3a', // the stems in the framed pictures
-  pot: '#9a8f84', // the planters and plant stand: the neutral grey of unglazed pots (vegetation/stylised.js)
+  // The pictures (paintDecor): flower studies in ink and wash.
+  paper: '#e9dcc0',
+  wash: '#d9b98a', // the paper's age
+  ink: '#4a2c1c',
+  leaf: '#6f8f4e',
+  leafDeep: '#40633a',
+  studies: {
+    hibiscus: { petal: '#cf4a34', deep: '#7e1f1c', heart: '#efc25a' },
+    pea: { petal: '#5a74b4', deep: '#2e3f7c', heart: '#f2e3a0' },
+    orchid: { petal: '#e3a93c', deep: '#a8501e', heart: '#8a2c20' },
+    pitcher: { petal: '#b4583a', deep: '#6e2020', heart: '#a9b060' },
+  },
+  marks: { line: 2.2, wash: { count: 5, size: [40, 50], opacity: 0.16 } },
 };
 
 const CERAMIC = {
-  plate: '#e6dcc0',
+  // The plate on the wall (paintDecor)
+  plate: {
+    glaze: '#f0e6cd',
+    band: '#5f7898',
+    leaf: '#8fa3b4',
+    flower: '#c65a3c',
+    flowerDeep: '#7e2a1c',
+    gold: '#c9973f',
+  },
+  // The plant pots (house/pots.js): a glazed jar (tempayan) and a pale bowl
+  jar: '#7a4a28',
+  jarGlaze: '#4e2c1a', // the darker glaze run down from its shoulder
+  jarFoot: '#a8815a', // bare clay
+  bowl: '#7f9a92', // celadon
+  bowlRim: '#d9d2ba',
+  soil: '#3b2a1e',
 };
+
+const BRASS = '#c4943e';
 
 // The house seen from outside (house/exterior.js). Picked by eye from the user's reference E1
 // (ochre walls, white trim, red zinc roof) and E4 (weathered timber): ESTIMATES, not measured.
@@ -188,18 +210,20 @@ export const INTERIOR_THEME = {
     frame: WOOD.frames,
     wood: WOOD.furniture,
     top: WOOD.tableTop,
-    lattice: WOOD.furniture, // the window lattice: the room's wood, faded red-brown by its texture
-    carve: WOOD.furniture, // chair-back carving: the furniture's wood
+    lattice: WOOD.lattice,
     valance: FABRIC.undyed,
     sheer: FABRIC.undyed,
-    white: FABRIC.white,
-    decor: FABRIC.undyed, // mats and pictures: all colour is in the texture
-    plate: CERAMIC.plate,
-    pot: PLANT.pot,
+    decor: FABRIC.undyed, // pictures and plate: all colour is in the texture
+    plain: FABRIC.undyed, // small painted or glazed things: each part brings its own colour
+    weave: FABRIC.undyed, // the mats: each strip brings its own colour
+    // Those parts' own colours (Builder.add)
+    trimmings: { tie: FABRIC.tie, brass: BRASS },
+    mats: FABRIC.mats,
+    pots: CERAMIC,
     ...HOUSE_OUTSIDE,
   },
   // The colour of the light through the curtains (emissive; strengths are in light.glow).
-  glow: { valance: FABRIC.undyed, sheer: FABRIC.undyed, white: FABRIC.whiteGlow },
+  glow: { valance: FABRIC.undyed, sheer: FABRIC.undyed },
   wallTint: 0.45, // R2: neighbouring wall boards differ clearly in value
   partWarmth: 0.5, // each plank and part is also a little warmer or cooler: this share of its value variation
 
@@ -210,27 +234,11 @@ export const INTERIOR_THEME = {
       floor: { colours: WOOD.grain, pattern: WOOD.grainMarks.floor },
       wall: { colours: WOOD.grain, pattern: WOOD.grainMarks.wall },
     },
-    carving: { colours: WOOD.carving, pattern: WOOD.carvingMarks },
-    windowLattice: { colours: WOOD.windowLattice, pattern: WOOD.windowLatticeMarks },
     curtains: {
       valance: { colours: { ...FABRIC.valance, streaks: FABRIC.curtainStreaks }, pattern: FABRIC.batikMarks.valance },
       drape: { colours: { ...FABRIC.drape, streaks: FABRIC.curtainStreaks }, pattern: FABRIC.batikMarks.drape },
-      pale: {
-        colours: { ...FABRIC.drape, ground: FABRIC.sheerGround, streaks: FABRIC.curtainStreaks },
-        pattern: FABRIC.batikMarks.pale,
-      },
     },
-    decor: {
-      colours: {
-        mats: FABRIC.mats,
-        matShadow: FABRIC.matShadow,
-        matEdge: FABRIC.matEdge,
-        pictures: PAPER.pictures,
-        frame: WOOD.pictureFrame,
-        stem: PLANT.paintedStem,
-      },
-      pattern: { weave: FABRIC.matMarks, picture: PAPER.pictureMarks },
-    },
+    decor: { colours: { ...PAPER, plate: CERAMIC.plate }, pattern: PAPER.marks },
   },
 
   light: {
@@ -251,7 +259,7 @@ export const INTERIOR_THEME = {
     // intensity is a blend from none (0) to full (1): above 1 the result turns negative (a teal stain).
     ao: { intensity: 1, radius: 0.6, distanceExponent: 1, thickness: 1, scale: 1.3 },
     // Curtains lit from behind (emissive strength, times the level above).
-    glow: { valance: 0.25, sheer: 0.12, white: 0.35 },
+    glow: { valance: 0.25, sheer: 0.12 },
     // Polished boards mirror the bright windows (glossBoards in house/surfaces.js).
     gloss: {
       window: [1.0, 0.74, 0.46], // the windows' colour in the boards (linear)
@@ -263,6 +271,7 @@ export const INTERIOR_THEME = {
     contactShadow: { color: '#24140e', opacity: 0.9, core: 0.85, foot: 1, footSize: 0.18 },
     // The window wall is the one wall the windows cannot light: it keeps this much of its colour.
     windowWallShade: 0.64,
+    pleatShade: [0.5, 0.4, 0.42], // the hollows of the curtains' folds, as a share of the cloth's light
   },
 
   // Soft painted ramp (R2): lavender-grey shade, warm half-tones, cream light, blended not stepped.

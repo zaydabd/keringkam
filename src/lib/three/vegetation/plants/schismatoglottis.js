@@ -1,4 +1,4 @@
-// Schismatoglottis 'Sarawak' in a plastic nursery pot. Original procedural design: geometry and
+// Schismatoglottis 'Sarawak' in a glazed pot. Original procedural design: geometry and
 // textures are generated here; nothing is copied from any model or image. The user's reference
 // photo was looked at for proportions only.
 //
@@ -12,7 +12,7 @@
 //
 // From the reference photo (estimates, not measurements): a low mound of ~15–25 leaves from the
 // soil centre; ovate blades with a short point, roughly 10–16 cm long; thick, pale green,
-// arching petioles; satin shine; black plastic nursery pot.
+// arching petioles; satin shine; a dark glazed pot with a painted band.
 //
 // Stylisation (method only; the guides are for trees and foliage, so only parts apply):
 //   - Anime foliage pipeline: normals pulled towards one crown volume so light and shadow fall
@@ -57,21 +57,24 @@ const GOLDEN = Math.PI * (3 - Math.sqrt(5));
 const LEAF = { length: [0.13, 0.18], width: 0.7, thick: 0.03 };
 const VARIANTS = 4; // mottling patterns in the leaf texture
 
-// Nursery pot profile (radius, height): base, foot, tapered wall, rolled rim, inside to soil.
+// Glazed pot profile (radius, height): base, foot, a full belly drawn in to a neck, rolled rim, inside to soil.
 const POT_PROFILE = [
   [0.0, 0.006],
-  [0.054, 0.006],
-  [0.058, 0.0],
-  [0.064, 0.0],
-  [0.066, 0.005],
-  [0.074, 0.116],
-  [0.0755, 0.121],
-  [0.079, 0.123],
-  [0.0815, 0.127],
-  [0.0815, 0.135],
-  [0.0795, 0.138],
-  [0.0745, 0.138],
-  [0.073, 0.131],
+  [0.044, 0.006],
+  [0.047, 0.0],
+  [0.054, 0.0],
+  [0.056, 0.008],
+  [0.068, 0.028],
+  [0.0765, 0.056],
+  [0.0785, 0.082],
+  [0.0745, 0.106],
+  [0.0705, 0.116],
+  [0.0755, 0.122],
+  [0.08, 0.127],
+  [0.081, 0.133],
+  [0.078, 0.138],
+  [0.073, 0.137],
+  [0.0715, 0.13],
   [0.0715, 0.12],
 ];
 const SOIL_Y = 0.12;
@@ -123,7 +126,8 @@ function leafPaint(u, v) {
 // Atlas for the pot mesh. Regions (u, v): pot [0, .5]×[.25, 1], soil [0, .5]×[0, .25],
 // petiole [.5, .875]×[0, 1], plain white [.875, 1]×[0, 1].
 const ATLAS = { pot: [0, 0.25, 0.5, 1], soil: [0, 0, 0.5, 0.25], petiole: [0.5, 0, 0.875, 1], white: [0.875, 0, 1, 1] };
-const PLASTIC = hex('#45474b'); // neutral charcoal (was slate blue)
+const GLAZE = hex('#45474b'); // neutral charcoal (was slate blue)
+const SLIP = hex('#d8c9a2');
 const SOIL = hex('#5a4231');
 
 const potArc = arcShares(POT_PROFILE);
@@ -136,18 +140,24 @@ const POT = {
   potRegion: ATLAS.pot,
   soilRegion: ATLAS.soil,
 }; // dome: m the soil rises in the middle (guess)
-const WALL = [potArc[4], potArc[5]];
-const INSIDE = potArc[11];
+const WALL = [potArc[4], potArc[9]];
+const RIM = [potArc[10], potArc[13]];
+const INSIDE = potArc[15];
 
 function atlasPaint(u, v) {
   if (u < 0.5 && v >= 0.25) {
     const pv = (v - 0.25) / 0.75;
-    // Painted value gradient: lighter towards the rim, darker at the base; a light rim edge.
-    let col = PLASTIC.map((c) => c * (0.7 + 0.45 * sstep(WALL[0], WALL[1], pv)));
-    if (pv > potArc[8] && pv < potArc[10]) col = mix3(col, hex('#7d848c'), 0.6);
-    // Ribs under the rim as light lines (guess), darker inside, a soft lighter band low down.
+    // Dark glaze, lighter towards the rim, with a pale rim edge.
+    let col = GLAZE.map((c) => c * (0.7 + 0.45 * sstep(WALL[0], WALL[1], pv)));
+    if (pv > RIM[0] && pv < RIM[1]) col = mix3(col, SLIP, 0.6);
+    // A band painted round the belly in cream slip: dark lozenges between two lines.
     const wallT = (pv - WALL[0]) / (WALL[1] - WALL[0]);
-    if (wallT > 0.84 && wallT < 1 && Math.sin(wallT * 230) > 0.6) col = col.map((c) => c * 1.35);
+    const band = Math.abs(wallT - 0.6) / 0.15;
+    if (band < 1) {
+      const across = Math.abs(((u * 2 * 14) % 1) - 0.5) * 2;
+      const lozenge = across + band * 1.15;
+      if (band > 0.8 || (lozenge > 0.95 ? lozenge > 1.12 : lozenge < 0.4)) col = mix3(col, SLIP, 0.85);
+    }
     if (pv > INSIDE) col = col.map((c) => c * 0.55);
     return col;
   }

@@ -4,25 +4,25 @@
 // { group, update(t, dt), dispose() }, plus what the rest of the scene needs from it.
 
 import * as THREE from 'three';
-import { paintPlanks, paintCarving, paintWindowLattice, paintCurtain, paintDecor, paintGlow } from './paint.js';
+import { paintPlanks, paintCurtain, paintDecor, paintGlow } from './paint.js';
 import { setPaintDetail } from '../paint/core.js';
 import { PLAN } from '../world/plan.js';
 import { Builder } from './builder.js';
 import { buildRoom } from './room.js';
 import { buildExterior } from './exterior.js';
-import { buildLattice, LATTICE_TILE } from './lattice.js';
-import { buildCurtains } from './curtains.js';
+import { buildLattice } from './lattice.js';
+import { buildCurtains, CURTAIN } from './curtains.js';
 import { buildSeat, furnitureOverlaps, buildTable } from './furniture.js';
 import { buildHangings } from './hangings.js';
+import { buildPots } from './pots.js';
 import { windowHangingProposal, roomPlantsProposal } from './garden/plants.js';
 import { buildFloraStylised } from '../../vegetation/stylised.js';
 import { gardenChoice, buildGarden, buildBeds } from './garden/garden.js';
 import { joinVines } from '../../vegetation/joinVines.js';
 import { joinMeshes, shareColours } from '../../vegetation/joinMeshes.js';
-import { shadeWalls, glossBoards, blockBacklight, buildContactShadows } from './surfaces.js';
-import { maskOf } from './helpers.js';
+import { shadeWalls, shadePleats, glossBoards, blockBacklight, buildContactShadows } from './surfaces.js';
 import { loadFabrics } from './fabricLoader.js';
-import { NO_INK_LAYER, INK_MASK_LAYER } from '../shared/layers.js';
+import { NO_INK_LAYER } from '../shared/layers.js';
 import { clayMaterial, FLAT_GREY } from '../shared/debugMaterials.js';
 import { labelWind } from '../../windLabel.js';
 import { labelShadow } from '../../shadowLabel.js';
@@ -30,9 +30,8 @@ import { labelShadow } from '../../shadowLabel.js';
 /**
  * Builds the house. `theme` is the room's theme, `light` its overall level, `sky` the sky light
  * (the contact shadows fall its way), `TX` the texture detail setting (quality.js TEXTURES).
- * Returns { group, update, dispose, fabrics, inkMask, stats }: `fabrics` is the fabric loader
- * (house/fabricLoader.js, which adds its own group to `scene`), `inkMask` the lattice texture that
- * masks the ink of the view behind it.
+ * Returns { group, update, dispose, fabrics, stats }: `fabrics` is the fabric loader
+ * (house/fabricLoader.js, which adds its own group to `scene`).
  */
 export function createHouse({
   renderer,
@@ -71,24 +70,19 @@ export function createHouse({
     planks: paintPlanks(1 + seed, T.planks.boards),
     floor: paintPlanks(9 + seed, T.planks.floor),
     wall: paintPlanks(5 + seed, T.planks.wall),
-    lattice: paintWindowLattice(11, T.windowLattice, LATTICE_TILE),
-    carve: paintCarving(17, T.carving),
     valance: paintCurtain(12 + seed, T.curtains.valance),
     sheer: paintCurtain(16 + seed, T.curtains.drape),
-    pale: paintCurtain(31 + seed, T.curtains.pale),
     decor: paintDecor(14, T.decor),
     blob: paintGlow('round'),
     footBlob: paintGlow('contact'),
   };
   setPaintDetail(paintWas);
-  textures.carve.repeat.set(3.4, 3.4); // finer: chair-back carving
   const aniso = Math.min(TX.anisotropy, renderer.capabilities.getMaxAnisotropy());
   for (const t of Object.values(textures)) own(t).anisotropy = aniso;
   const D = THREE.DoubleSide;
   const M = THEME.materials;
   const G = THEME.glow;
   const materials = {};
-  const masks = [];
   for (const [key, color, map, extra] of [
     ['floor', M.floor, textures.floor],
     ['wall', M.wall, textures.wall],
@@ -96,8 +90,7 @@ export function createHouse({
     ['frame', M.frame, textures.planks],
     ['wood', M.wood, textures.planks],
     ['top', M.top, textures.planks],
-    ['lattice', M.lattice, textures.lattice, { side: D, alphaTest: 0.5 }],
-    ['carve', M.carve, textures.carve, { side: D, alphaTest: 0.5 }],
+    ['lattice', M.lattice, textures.planks],
     [
       'valance',
       M.valance,
@@ -110,14 +103,9 @@ export function createHouse({
       textures.sheer,
       { side: D, emissive: G.sheer, emissiveMap: textures.sheer, emissiveIntensity: L.glow.sheer },
     ],
-    [
-      'white',
-      M.white,
-      textures.pale,
-      { side: D, emissive: G.white, emissiveMap: textures.pale, emissiveIntensity: L.glow.white },
-    ],
-    ['decor', M.decor, textures.decor, { side: D }],
-    ['plate', M.plate, null],
+    ['decor', M.decor, textures.decor],
+    ['plain', M.plain, null], // painted and glazed small things, each part its own colour
+    ['weave', M.weave, textures.planks], // the mats' strips, each its own colour
     // The house outside (house/exterior.js)
     ['clad', M.clad, textures.wall],
     ['zinc', M.zinc, null],
@@ -128,20 +116,13 @@ export function createHouse({
     ['earth', M.earth, null],
   ]) {
     if (clay) {
-      // Plain grey, lit as it is; the lattice and carving keep their holes (their texture as a mask).
-      const cut = key === 'lattice' || key === 'carve';
-      if (cut) masks.push(own(maskOf(map)));
-      materials[key] = clayMaterial({
-        fog: false,
-        side: extra?.side ?? THREE.FrontSide,
-        map: cut ? masks.at(-1) : null,
-        alphaTest: cut ? 0.5 : 0,
-      });
+      // Plain grey, lit as it is.
+      materials[key] = clayMaterial({ fog: false, side: extra?.side ?? THREE.FrontSide });
       continue;
     }
     materials[key] = new THREE.MeshToonMaterial({ color, map, vertexColors: true, gradientMap, fog: false, ...extra });
     materials[key].emissiveIntensity *= LIGHT;
-    if (debug === 'flat' && key !== 'lattice' && key !== 'carve') {
+    if (debug === 'flat') {
       materials[key].map = null;
       materials[key].color.set(FLAT_GREY);
     }
@@ -154,6 +135,7 @@ export function createHouse({
   labelWind(materials.sheer, 'curtain', {
     valance: [...Wn.valance],
     tie: Wn.tie,
+    rod: CURTAIN.rod,
     top: Wn.y1,
     sideWall: PLAN.room.x1,
     sideSill: PLAN.sideWindow.y0,
@@ -161,6 +143,7 @@ export function createHouse({
   labelWind(materials.valance, 'valance', { valance: [...Wn.valance] });
   for (const m of Object.values(materials)) own(m);
   if (!clay) shadeWalls(materials.wall, PLAN.room.top, L.windowWallShade);
+  if (!clay) for (const m of [materials.sheer, materials.valance]) shadePleats(m, L.pleatShade);
   if (!clay && !off.has('gloss')) {
     const { window: windowGloss } = L.gloss;
     glossBoards(materials.floor, { window: windowGloss, ...L.gloss.floor, light: LIGHT, view: debug === 'gloss' });
@@ -177,26 +160,24 @@ export function createHouse({
   const overlaps = furnitureOverlaps();
   if (overlaps.length) console.warn('furniture overlaps:', overlaps.join('; '));
   buildHangings(b.as('hangings'));
+  const plants =
+    flora === 'stylised' ? [...windowHangingProposal(PLAN, { skipMiddle: true }), ...roomPlantsProposal(PLAN)] : [];
+  buildPots(b.as('pots'), plants);
   const room = new THREE.Group();
   room.name = 'room';
   room.add(...b.build(materials));
-  // The room's shadows (shadowLabel.js): everything casts the sun's but the decor; the furniture
-  // the sky's too; the furniture, walls and frames the side window's. The lattice and carving are
-  // cut out by their texture: their shadows get the same holes. Both stay out of the ink pass
-  // (the edge buffer would see a solid panel).
+  // The room's shadows (shadowLabel.js): everything casts the sun's but what hangs flat on the
+  // walls; the furniture and pots the sky's too; the furniture, walls and frames the side window's.
   for (const mesh of room.children) {
     // Only the thin cloth transmits sunlight. The carved panels admit it through their holes.
-    if (!clay && !['sheer', 'valance', 'white'].includes(mesh.name)) blockBacklight(mesh.material);
+    if (!clay && !['sheer', 'valance'].includes(mesh.name)) blockBacklight(mesh.material);
     const lights = ['sun'];
-    if (['wood', 'top', 'carve'].includes(mesh.name)) lights.push('sky');
-    if (['wood', 'top', 'carve', 'wall', 'frame'].includes(mesh.name)) lights.push('side');
-    const cutout = mesh.name === 'lattice' ? textures.lattice : mesh.name === 'carve' ? textures.carve : null;
-    labelShadow(mesh, { lights: mesh.name === 'decor' ? [] : lights, cutout });
-    if (cutout) {
-      mesh.layers.set(NO_INK_LAYER);
-      if (mesh.name === 'lattice') mesh.layers.enable(INK_MASK_LAYER); // and masks the ink of the view behind it (toon.js)
-    }
-    if (['lattice', 'carve', 'sheer', 'white'].includes(mesh.name)) mesh.userData.noAO = true; // cut-outs and sheer cloth (ao.js)
+    if (['wood', 'top', 'plain'].includes(mesh.name)) lights.push('sky');
+    if (['wood', 'top', 'plain', 'wall', 'frame'].includes(mesh.name)) lights.push('side');
+    labelShadow(mesh, { lights: ['decor', 'weave'].includes(mesh.name) ? [] : lights });
+    // The mats' strips are finer than an ink line: their frames are outlined, they are not.
+    if (mesh.name === 'weave') mesh.layers.set(NO_INK_LAYER);
+    if (['lattice', 'sheer'].includes(mesh.name)) mesh.userData.noAO = true; // pierced work and sheer cloth (ao.js)
   }
   group.add(room);
   const contact = buildContactShadows(textures.blob, sky.target.position.clone().sub(sky.position), textures.footBlob); // they fall the way the sky's light travels
@@ -249,8 +230,7 @@ export function createHouse({
   let vineBlockout = null;
   if (flora === 'stylised') {
     vineBlockout = own(
-      buildFloraStylised([...windowHangingProposal(PLAN, { skipMiddle: true }), ...roomPlantsProposal(PLAN)], {
-        potColour: THEME.materials.pot,
+      buildFloraStylised(plants, {
         shadow: { lights: ['sun'] },
         palette: true,
       }),
@@ -269,7 +249,6 @@ export function createHouse({
   return {
     group,
     fabrics,
-    inkMask: textures.lattice,
     /** The planting round the house (garden.js), or null: lit by the scene's sun (scene/index.js). */
     outsidePlants: garden?.group ?? null,
     /** The house's outside (house/exterior.js: cladding, roof, posts, ground, the garden's beds): the view's culling (stage/viewCull.js). */

@@ -53,6 +53,25 @@ export function shadeWalls(material, top, windowWall = 1) {
 }
 
 /**
+ * Curtains darker in the hollows of their folds (the geometry's `pleat`, house/curtains.js), where
+ * the cloth lies double against the light. In the material, not in the vertex colours: the ink pass
+ * tells parts apart by those. `tone` is the colour a full hollow is multiplied by.
+ */
+export function shadePleats(material, tone) {
+  chainCompile(material, 'pleats', (shader) => {
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nattribute float pleat;\nvarying float vPleat;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvPleat = pleat;');
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying float vPleat;')
+      .replace(
+        '#include <opaque_fragment>',
+        `outgoingLight *= mix(vec3(1.0), ${vec3(tone)}, vPleat);\n#include <opaque_fragment>`,
+      );
+  });
+}
+
+/**
  * Polished boards (R2): the floor and the table tops mirror the bright windows. Done in the
  * material: each fragment's view ray is reflected off the (level) surface and followed to the
  * window wall; where it lands in an opening

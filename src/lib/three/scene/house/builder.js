@@ -16,6 +16,9 @@ export const ONE = V(1, 1, 1);
 
 export const M = (x, y, z, rx, ry, rz) => new THREE.Matrix4().compose(V(x, y, z), Q(rx, ry, rz), ONE);
 
+/** A hex colour as linear [r, g, b], for a part's own colour (Builder.add). */
+export const linear = (hex) => new THREE.Color(hex).toArray();
+
 // Randomness, the way 3D tools split it (SpeedTree generators, Blender Random Value Seed/ID,
 // Unreal PCG seeds): one master seed; one job per thing that makes a set of similar pieces
 // ('room/floor', 'vines', 'look/furniture'…); and a number per piece. dice(job, ...id) is that
@@ -49,7 +52,8 @@ export class Builder {
     this.object = object;
     return this;
   }
-  add(key, geometry, tint = 0.08, jitterUV = true) {
+  /** `colour` ([r, g, b], linear) dyes the part, for the materials that are white (plain, weave). */
+  add(key, geometry, tint = 0.08, jitterUV = true, colour = null) {
     const n = geometry.attributes.position.count;
     // This part's own rolls: its object's look job, numbered by the parts that object added before.
     const k = this.counts.get(this.object) ?? 0;
@@ -70,14 +74,15 @@ export class Builder {
       colors[i * 3 + 1] = shade;
       colors[i * 3 + 2] = shade - warm;
     }
+    if (colour) for (let i = 0; i < colors.length; i++) colors[i] *= colour[i % 3];
     geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
     if (!this.parts.has(key)) this.parts.set(key, []);
     this.parts.get(key).push(geometry);
   }
   /** Adds a geometry after moving it by the matrix m (for parts built in a local frame). */
-  place(key, geometry, m, tint, jitterUV) {
+  place(key, geometry, m, tint, jitterUV, colour) {
     geometry.applyMatrix4(m);
-    this.add(key, geometry, tint, jitterUV);
+    this.add(key, geometry, tint, jitterUV, colour);
   }
   /** A box of size (w, h, d) centred at (x, y, z), turned by the Euler angles (rx, ry, rz). */
   box(key, w, h, d, x, y, z, rx = 0, ry = 0, rz = 0, tint) {

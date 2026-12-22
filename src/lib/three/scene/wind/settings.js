@@ -188,7 +188,7 @@ export const ROWS = 1 + NS;
 // Where the curtains hang, the flags' size and the room's walls, for the shader before anything
 // hands them over (and in a scene without them): nowhere.
 export const NOWHERE = {
-  curtain: { valance: [0, 0], tie: 0, top: 0, sideWall: 0, sideSill: 0 },
+  curtain: { valance: [0, 0], tie: 0, rod: 0, top: 0, sideWall: 0, sideSill: 0 },
   flag: { length: 0, height: 0, droop: 0 },
   room: { x0: 0, x1: 0, z0: 0, z1: 0 },
 };

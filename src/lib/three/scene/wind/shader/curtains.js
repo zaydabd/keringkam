@@ -4,7 +4,7 @@ import { W, f, TAU, springOf } from '../settings.js';
 
 const C = W.curtain;
 
-/** `curtain`: { valance: [y0, y1], tie, top, sideWall, sideSill } (m, the room's space). */
+/** `curtain`: { valance: [y0, y1], tie, rod (the back windows'), top, sideWall, sideSill } (m, the room's space). */
 export const curtainGlsl = (
   CU,
 ) => /* glsl */ `// The curtains, in the room's own space (where they hang: CU, their label), and the valances over the back windows (windKind.x
@@ -29,7 +29,7 @@ vec3 windCurtain(vec3 p, vec3 w, float gain) {
     return vec3(0.0, 0.0, 1.0) * ${f(C.valance)} * hem * hem * (swing + 0.5 * stir * windNoise(${f(TAU * 0.6)} * t + a, 0.3));
   }
   float onSide = step(${f(CU.sideWall - 0.3)}, p.x);
-  float top = mix(${f(CU.valance[0] + 0.02)}, ${f(CU.top + 0.05)}, onSide);
+  float top = mix(${f(CU.rod)}, ${f(CU.top + 0.05)}, onSide);
   float bottom = mix(0.05, ${f(CU.sideSill + 0.02)}, onSide);
   float hold = mix(${f(CU.tie)}, top, onSide); // the tail hangs from the tie-back, or the side window's rod
   // The belly: none at the rod and at the tie (the side window's: at the rod and the hem).

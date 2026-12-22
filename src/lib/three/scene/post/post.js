@@ -12,7 +12,7 @@ import { createAO } from './ao.js';
 import { AO, LIVE_DEBUG, OUTLINES } from '../settings/quality.js';
 import { EXPOSURE } from '../settings/exposure.js';
 import * as THREE from 'three';
-import { INK_MASK_LAYER, CARD_MASK_LAYER, SOFT_INK_LAYER } from '../shared/layers.js';
+import { CARD_MASK_LAYER, SOFT_INK_LAYER } from '../shared/layers.js';
 import { createAtlas, CELLS } from '../../vegetation/plants/bougainvillea/materials.js';
 import { OUTSIDE_ALPHA } from '../style/mix.js';
 import { createSunRays } from './sunRays.js';
@@ -30,13 +30,13 @@ function setUniforms(uniforms, values) {
 
 /**
  * Builds the pass chain. `quality` is the live settings object (quality.js; setQuality changes it
- * in place); `inkMask` is the lattice texture that masks the ink of the view behind it.
+ * in place).
  */
 export function createPost(
   renderer,
   scene,
   camera,
-  { theme, outsideGrade = null, quality: Q, params, off, debug, clay, stage, seed, inkMask, sun = null, sky = null },
+  { theme, outsideGrade = null, quality: Q, params, off, debug, clay, stage, seed, sun = null, sky = null },
 ) {
   const num = (k) => (params.has(k) ? Number(params.get(k)) || 0 : null);
 
@@ -49,7 +49,6 @@ export function createPost(
     ink,
     lineWidth,
     mask: [
-      { layer: INK_MASK_LAYER, map: inkMask },
       { layer: CARD_MASK_LAYER, map: cardAtlas, cells: CELLS },
       { layer: SOFT_INK_LAYER, map: solid },
     ],

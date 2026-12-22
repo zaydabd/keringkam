@@ -1,8 +1,7 @@
-// Painted textures for the room: planks, carving, the window lattice, curtains, decor and the
+// Painted textures for the room: planks, the curtains' batik, the pictures and the plate, and the
 // soft glows under the furniture.
 
-import * as THREE from 'three';
-import { rng, canvas, texture, css, vary, wrapX, blot, brushDabs } from '../paint/core.js';
+import { rng, canvas, texture, css, vary, wrapX, blot, brushDabs, detail, setPaintDetail } from '../paint/core.js';
 
 /**
  * Wood planks. One tile is 2 m along the grain (canvas x) by 0.5 m across (canvas y), so with
@@ -137,288 +136,160 @@ export function paintPlanks(seed = 1, { colours: C, pattern: P }) {
   return texture(c, [0.5, 2]);
 }
 
-/** Carved lattice textures are drawn at this many pixels per metre (strap widths in the theme). */
-const CARVING_PX_PER_M = 1280;
+// --- Flowers, leaves and tendrils ----------------------------------------------------------------------
+// The hand the curtains' batik, the pictures and the plate are painted with. Sizes in design pixels.
+
+/** A closed shape through `pts` with soft corners. */
+function softShape(g, pts) {
+  const n = pts.length;
+  g.beginPath();
+  for (let k = 0; k <= n; k++) {
+    const [x0, y0] = pts[k % n];
+    const [x1, y1] = pts[(k + 1) % n];
+    if (k === 0) g.moveTo((x0 + x1) / 2, (y0 + y1) / 2);
+    else g.quadraticCurveTo(x0, y0, (x0 + x1) / 2, (y0 + y1) / 2);
+  }
+}
+
+/** One petal pointing along +x, `R` long and `w` wide, its tip ruffled by `r`. */
+function petal(g, r, R, w) {
+  const v = (k) => k * (0.93 + r() * 0.14);
+  softShape(g, [
+    [0, 0],
+    [R * 0.3, -w * 0.3],
+    [R * 0.6, -v(w * 0.62)],
+    [v(R * 0.94), -v(w * 0.6)],
+    [v(R * 1.08), -w * 0.22],
+    [v(R * 0.98), 0],
+    [v(R * 1.08), w * 0.22],
+    [v(R * 0.94), v(w * 0.6)],
+    [R * 0.6, v(w * 0.62)],
+    [R * 0.3, w * 0.3],
+  ]);
+}
 
 /**
- * The pierced carving in the chair and settee backs (alpha): our own pattern, not a copy of a
- * specific chair. Diagonal strips cross in a diamond grid, with a ring at every other crossing and
- * a small rosette at the rest. One tile is 0.4 m square, so with UVs in metres the repeat is 2.5.
- * Inked edges, light face: the material colour sets the wood tone.
+ * A five-petalled flower (bunga raya, the hibiscus): petals with a deep throat and fine veins,
+ * outlined in `edge`, and a pollen-tipped stamen. C: { petal, deep, edge, heart }.
  */
-export function paintCarving(seed = 17, { colours: C, pattern: P }) {
-  const r = rng(seed);
-  const S = 512;
-  const pitch = 0.1 * CARVING_PX_PER_M; // crossing pitch: 10 cm
-  const [c, g] = canvas(S, S);
+function paintFlower(g, r, x, y, R, C, { line = 1.6, petals = 5, stamen = true } = {}) {
+  const turn = r() * Math.PI * 2;
+  g.save();
+  g.translate(x, y);
+  g.rotate(turn);
+  g.lineJoin = g.lineCap = 'round';
+  for (let k = 0; k < petals; k++) {
+    g.save();
+    g.rotate((k / petals) * Math.PI * 2 + (r() - 0.5) * 0.12);
+    petal(g, r, R, (R * 4.9) / petals);
+    g.fillStyle = C.petal;
+    g.fill();
+    g.strokeStyle = C.edge;
+    g.lineWidth = line;
+    g.stroke();
+    // the throat: deeper colour running out along the veins
+    const throat = g.createRadialGradient(0, 0, 0, 0, 0, R * 0.8);
+    throat.addColorStop(0, `rgba(${css(C.deep)},0.95)`);
+    throat.addColorStop(0.45, `rgba(${css(C.deep)},0.45)`);
+    throat.addColorStop(1, `rgba(${css(C.deep)},0)`);
+    g.fillStyle = throat;
+    g.fill();
+    g.strokeStyle = `rgba(${css(C.deep)},0.55)`;
+    g.lineWidth = line * 0.5;
+    for (const s of [-0.34, -0.12, 0.12, 0.34]) {
+      g.beginPath();
+      g.moveTo(R * 0.2, s * R * 0.2);
+      g.quadraticCurveTo(R * 0.5, s * R * 0.8, R * (0.86 - Math.abs(s) * 0.3), s * R * 1.1);
+      g.stroke();
+    }
+    g.restore();
+  }
+  g.fillStyle = C.heart;
+  g.beginPath();
+  g.arc(0, 0, R * 0.12, 0, Math.PI * 2);
+  g.fill();
+  if (stamen) {
+    g.strokeStyle = C.heart;
+    g.lineWidth = line * 1.2;
+    g.beginPath();
+    g.moveTo(0, 0);
+    g.quadraticCurveTo(R * 0.3, R * 0.05, R * 0.55, R * 0.26);
+    g.stroke();
+    for (let k = 0; k < 7; k++) {
+      g.beginPath();
+      g.arc(R * (0.42 + 0.03 * k), R * (0.14 + 0.03 * k) + (k % 2 ? 1 : -1) * R * 0.05, R * 0.035, 0, Math.PI * 2);
+      g.fill();
+    }
+  }
+  g.restore();
+}
+
+/** A leaf from (x, y) towards `angle`, with a midrib and side veins. C: { leaf, leafDeep, edge }. */
+function paintLeaf(g, x, y, L, angle, C, { line = 1.4, wide = 0.42 } = {}) {
+  g.save();
+  g.translate(x, y);
+  g.rotate(angle);
+  const w = L * wide;
+  g.beginPath();
+  g.moveTo(0, 0);
+  g.bezierCurveTo(L * 0.25, -w * 0.75, L * 0.65, -w * 0.62, L, L * 0.06);
+  g.bezierCurveTo(L * 0.68, w * 0.62, L * 0.25, w * 0.6, 0, 0);
+  g.fillStyle = C.leaf;
+  g.fill();
+  g.save();
+  g.clip();
+  g.fillStyle = `rgba(${css(C.leafDeep)},0.55)`; // the lower half in shade
+  g.fillRect(0, L * 0.02, L, w);
+  g.restore();
+  g.strokeStyle = C.edge;
+  g.lineWidth = line;
+  g.stroke();
+  g.lineWidth = line * 0.6;
+  g.beginPath();
+  g.moveTo(0, 0);
+  g.quadraticCurveTo(L * 0.5, 0, L * 0.94, L * 0.05);
+  for (let k = 1; k < 5; k++)
+    for (const s of [-1, 1]) {
+      g.moveTo(L * 0.18 * k, L * 0.01);
+      g.lineTo(L * (0.18 * k + 0.12), s * w * 0.34);
+    }
+  g.stroke();
+  g.restore();
+}
+
+/** A tendril (sulur): a stem from (x, y) that ends in a curl. */
+function paintTendril(g, x, y, L, angle, side, style, width) {
+  g.save();
+  g.translate(x, y);
+  g.rotate(angle);
+  g.strokeStyle = style;
+  g.lineWidth = width;
   g.lineCap = 'round';
-  const strips = (width, style) => {
-    g.strokeStyle = style;
-    g.lineWidth = width;
-    for (let k = -8; k <= 8; k++) {
-      g.beginPath();
-      g.moveTo(k * pitch - S, -S);
-      g.lineTo(k * pitch + S * 2, S * 2);
-      g.moveTo(k * pitch - S, S * 2);
-      g.lineTo(k * pitch + S * 2, -S);
-      g.stroke();
-    }
-  };
-  const nodes = (fn) => {
-    for (let i = -1; i <= S / 64 + 1; i++)
-      for (let j = -1; j <= S / 64 + 1; j++) if ((i + j) % 2 === 0) fn(i * 64, j * 64, (i / 2 + j / 2) % 2 === 0);
-  };
-  const { back: Bk, front: Fr, hole: Ho, tone: To } = P;
-  strips(Bk.strip, C.dark);
-  nodes((x, y, ring) => {
-    g.fillStyle = C.dark;
-    g.beginPath();
-    g.arc(x, y, ring ? Bk.ring : Bk.node, 0, Math.PI * 2);
-    g.fill();
-  });
-  strips(Fr.strip, C.light);
-  nodes((x, y, ring) => {
-    g.fillStyle = C.light;
-    g.beginPath();
-    g.arc(x, y, ring ? Fr.ring : Fr.node, 0, Math.PI * 2);
-    g.fill();
-    if (ring) {
-      g.globalCompositeOperation = 'destination-out';
-      g.beginPath();
-      g.arc(x, y, Ho.radius, 0, Math.PI * 2);
-      g.fill();
-      g.globalCompositeOperation = 'source-over';
-      g.strokeStyle = C.dark;
-      g.lineWidth = Ho.edge;
-      g.beginPath();
-      g.arc(x, y, Ho.radius, 0, Math.PI * 2);
-      g.stroke();
-    }
-  });
-  // brush tone along the strips
-  for (let i = 0; i < To.count; i++) {
-    g.fillStyle = `rgba(${r() < To.darkShare ? css(C.toneDark) : css(C.toneLight)},${vary(r, To.opacity)})`;
-    g.globalCompositeOperation = 'source-atop';
-    g.fillRect(r() * S, r() * S, vary(r, To.length), vary(r, To.width));
+  g.beginPath();
+  g.moveTo(0, 0);
+  g.quadraticCurveTo(L * 0.35, side * L * 0.3, L * 0.7, side * L * 0.1);
+  for (let k = 0; k <= 16; k++) {
+    const a = -side * Math.PI * 0.4 + side * k * 0.36;
+    const q = L * 0.2 * (1 - k / 20);
+    g.lineTo(L * 0.74 + Math.cos(a) * q, side * L * 0.28 + Math.sin(a) * q);
   }
-  g.globalCompositeOperation = 'source-over';
-  return texture(c, [2.5, 2.5]);
+  g.stroke();
+  g.restore();
 }
 
 /**
- * The window lattice, after the user's photo W1 (research/INTERIOR-NOTES.md; not in the repo):
- * a plaited band at the top and the bottom, between rails, and an interlaced field of diamonds,
- * paired scroll rings and vase-shaped straps between them. The design is simplified, not traced.
- * One tile is one motif `unit` wide (metres, wraps left to right) and the whole panel `height`
- * tall (no vertical repeat), so the bands and the rings keep their size whatever the window.
- * Sizes in metres (the tile, its rails and bands) come from LATTICE_TILE (house/lattice.js);
- * strap widths, the red-brown fade and the tone from the theme.
- */
-export function paintWindowLattice(seed, { colours: C, pattern: P }, { unit, height, rail, band }) {
-  const r = rng(seed);
-  const k = CARVING_PX_PER_M;
-  const W = Math.round(unit * k);
-  const H = Math.round(height * k);
-  const [c, g] = canvas(W, H);
-  g.lineCap = g.lineJoin = 'round';
-  const X = (x) => x * k; // metres from the tile's left edge
-  const Y = (y) => (height - y) * k; // metres up from the panel's bottom
-  const f0 = 2 * rail + band; // the field: between the bands
-  const F = (height - 2 * f0) / 2; // half the field's height
-  const ym = height / 2;
-  const U = unit;
-
-  // Every strap as a polyline [[x, y], ...] or a ring {x, y, r}, in metres. The field is mirrored
-  // top to bottom about ym, the motif left to right about its centre (a vase at 0, rings at U/2).
-  const lines = [];
-  const rings = [];
-  for (const bot of [rail / 2, height - rail / 2])
-    lines.push([
-      [-U, bot],
-      [2 * U, bot],
-    ]); // outer rails
-  for (const y of [f0 - rail / 2, height - f0 + rail / 2])
-    lines.push([
-      [-U, y],
-      [2 * U, y],
-    ]); // inner rails
-  // The plait: two zigzag strands in opposite phase; "\" strokes are drawn last, so each strand
-  // goes over, then under, along its length.
-  const p = U / 4; // W1: the weave crosses about twice per quarter motif
-  const plait = { up: [], down: [] };
-  for (const [y0, y1] of [
-    [rail, rail + band],
-    [height - f0 + rail, height - rail],
-  ]) {
-    for (let x = -U; x < 2 * U; x += p) {
-      plait.up.push(
-        [
-          [x, y0],
-          [x + p / 2, y1],
-        ],
-        [
-          [x + p / 2, y0],
-          [x + p, y1],
-        ],
-      );
-      plait.down.push(
-        [
-          [x, y1],
-          [x + p / 2, y0],
-        ],
-        [
-          [x + p / 2, y1],
-          [x + p, y0],
-        ],
-      );
-    }
-  }
-  // W1's motif: a vase (diamond waist, straight sides, a neck ending in two scroll rings by the
-  // band) per unit, and between two vases a touching pair of rings with straps that step out to
-  // the rails. Spaced for W1's thick straps (P.face, about 8% of a motif): every hole stays open.
-  const R = 0.075 * U; // scroll ring radius (centre line)
-  for (const cx of [0, U]) {
-    const bx = cx + U / 2; // the boundary to the next unit
-    for (const s of [1, -1]) {
-      const y = (v) => ym + s * v * F; // v: 0 at the field's middle, 1 at its edge
-      // the vase, half by half: waist diamond, side, shoulder, neck into a ring, ring up to the rail
-      lines.push([
-        [cx - 0.15 * U, ym],
-        [cx, y(0.22)],
-        [cx + 0.15 * U, ym],
-      ]);
-      for (const t of [1, -1]) {
-        const x = (a) => cx + t * a * U;
-        lines.push([
-          [cx, y(0.22)],
-          [x(0.22), y(0.4)],
-          [x(0.22), y(0.6)],
-          [x(0.075), y(0.72)],
-          [x(0.075), y(0.84) - s * R],
-        ]);
-        rings.push({ x: x(0.075), y: y(0.84), r: R });
-        lines.push([
-          [x(0.075), y(0.84) + s * R],
-          [x(0.075), y(1.02)],
-        ]);
-      }
-      // between vases: from each ring of the pair, up, stepping out under the band
-      for (const t of [1, -1]) {
-        const x = (a) => bx + t * a * U;
-        lines.push([
-          [x(0.075), ym + s * R],
-          [x(0.075), y(0.45)],
-          [x(0.17), y(0.65)],
-          [x(0.17), y(1.02)],
-        ]);
-      }
-    }
-    // the waist line through the diamond to the paired rings between vases
-    lines.push(
-      [
-        [cx - U / 2 + 0.075 * U + R, ym],
-        [cx - 0.15 * U, ym],
-      ],
-      [
-        [cx + 0.15 * U, ym],
-        [bx - 0.075 * U - R, ym],
-      ],
-    );
-    for (const t of [1, -1])
-      rings.push({ x: bx + t * 0.075 * U, y: ym, r: R }, { x: cx - U / 2 + t * 0.075 * U, y: ym, r: R }); // a touching pair
-  }
-
-  const stroke = (width, style, list) => {
-    g.strokeStyle = style;
-    g.lineWidth = width;
-    wrapX(W, (dx) => {
-      for (const l of list) {
-        g.beginPath();
-        l.forEach(([x, y], i) => (i ? g.lineTo(X(x) + dx, Y(y)) : g.moveTo(X(x) + dx, Y(y))));
-        g.stroke();
-      }
-    });
-  };
-  const loops = (width, style) => {
-    g.strokeStyle = style;
-    g.lineWidth = width;
-    wrapX(W, (dx) => {
-      for (const o of rings) {
-        g.beginPath();
-        g.arc(X(o.x) + dx, Y(o.y), o.r * k, 0, Math.PI * 2);
-        g.stroke();
-      }
-    });
-  };
-  const { face, edge, plait: Pl, fade: Fd, tone: To } = P;
-  // Dark carving behind, the strap's face on top: the field and rails, then each half of the plait.
-  stroke(edge, C.dark, lines);
-  loops(edge, C.dark);
-  stroke(face, C.light, lines);
-  loops(face, C.light);
-  for (const half of [plait.up, plait.down]) {
-    stroke(Pl.edge, C.dark, half);
-    stroke(Pl.face, C.light, half);
-  }
-  // The room's wood (the material colour), faded in soft patches to W1's red-brown; painted only
-  // where there is wood (source-atop), so the holes stay clear.
-  g.globalCompositeOperation = 'source-atop';
-  for (let i = 0; i < Fd.count; i++) {
-    const rx = vary(r, Fd.radius);
-    blot(g, W, r() * W, r() * H, rx, rx * (0.6 + r() * 0.8), css(C.fade), vary(r, Fd.opacity));
-  }
-  // brush tone along the straps: the theme's count is per 512 px square, as on paintCarving's tile
-  for (let i = 0; i < To.count * ((W * H) / (512 * 512)); i++) {
-    g.fillStyle = `rgba(${r() < To.darkShare ? css(C.toneDark) : css(C.toneLight)},${vary(r, To.opacity)})`;
-    g.fillRect(r() * W, r() * H, vary(r, To.length), vary(r, To.width));
-  }
-  g.globalCompositeOperation = 'source-over';
-  const t = texture(c);
-  t.wrapT = THREE.ClampToEdgeWrapping; // one panel tall
-  return t;
-}
-
-/**
- * Curtain prints. 'valance': red-orange with yellow and green sprigs, as on the window valances in
- * the reference. 'sheer': pale peach with sparse orange sprigs, for the tied-back panels. One tile
- * is 0.5 m square (repeat 2).
- */
-/** An irregular hand-painted patch (batik / ikat motif): a wobbly closed shape of about radius s. */
-function motif(g, S, x, y, s, r) {
-  const n = 7;
-  const pts = [];
-  const a0 = r() * Math.PI * 2;
-  for (let k = 0; k < n; k++) {
-    const a = a0 + (k / n) * Math.PI * 2;
-    const rad = s * (0.55 + r() * 0.75);
-    pts.push([Math.cos(a) * rad, Math.sin(a) * rad * 1.25]);
-  }
-  for (const dx of [-S, 0, S]) {
-    for (const dy of [-S, 0, S]) {
-      g.beginPath();
-      for (let k = 0; k <= n; k++) {
-        const [x0, y0] = pts[k % n];
-        const [x1, y1] = pts[(k + 1) % n];
-        const mx = (x0 + x1) / 2;
-        const my = (y0 + y1) / 2;
-        if (k === 0) g.moveTo(x + dx + mx, y + dy + my);
-        else g.quadraticCurveTo(x + dx + x0, y + dy + y0, x + dx + mx, y + dy + my);
-      }
-      g.fill();
-    }
-  }
-}
-
-/**
- * Curtain cloth after R2 (the painting): a hand-painted batik, not a printed floral.
- * 'valance': rust ground with cream and ochre patches and a dark hem band.
- * 'drape': cream-grey ground with rust and slate-blue patches. 'pale': a sheer, the same pattern
- * very faint on cream. All tile; repeat is (2, 2).
+ * Curtain cloth: hand-drawn batik. Hibiscus flowers with leaves and tendrils, each outlined where
+ * the wax kept the dye out, on an unevenly dyed ground sown with small dots (isen). 'drape': rust
+ * flowers and slate-blue leaves on cream-grey. 'valance': cream and ochre on rust, with a border
+ * of bamboo shoots (pucuk rebung) along its hem, the tile's bottom edge. One tile is 0.5 m square
+ * (repeat 2) and wraps both ways.
  */
 export function paintCurtain(seed = 12, { colours: C, pattern: P }) {
   const r = rng(seed);
   const S = 256;
+  const was = setPaintDetail(detail * 2); // fine lines: twice the room's texels
   const [c, g] = canvas(S, S);
+  setPaintDetail(was);
   g.fillStyle = C.ground;
   g.fillRect(0, 0, S, S);
   // uneven dye
@@ -434,44 +305,81 @@ export function paintCurtain(seed = 12, { colours: C, pattern: P }) {
       r() < D.darkShare ? css(C.dye[0]) : css(C.dye[1]),
       vary(r, D.opacity),
     );
-  const inks = C.inks;
-  const M = P.motifs;
-  const cell = M.cell; // large flowing shapes (R2), four or five across the tile
-  for (let y = cell / 2; y < S; y += cell) {
-    for (let x = cell / 2; x < S; x += cell) {
-      g.fillStyle = inks[Math.floor(r() * inks.length)];
-      g.globalAlpha = vary(r, M.opacity);
-      const row = Math.round(y / cell);
-      motif(
-        g,
-        S,
-        x + (r() - 0.5) * cell * 0.4 + (row % 2 ? cell / 2 : 0),
-        y + (r() - 0.5) * cell * 0.3,
-        cell * vary(r, M.main),
-        r,
-      );
-      // a smaller patch of another colour inside it, and a third beside it
-      g.fillStyle = inks[Math.floor(r() * inks.length)];
-      motif(
-        g,
-        S,
-        x + (r() - 0.5) * cell * 0.3 + (row % 2 ? cell / 2 : 0),
-        y + (r() - 0.5) * cell * 0.3,
-        cell * vary(r, M.inner),
-        r,
-      );
-      g.fillStyle = inks[Math.floor(r() * inks.length)];
-      motif(
-        g,
-        S,
-        x + cell * 0.5 + (r() - 0.5) * cell * 0.3,
-        y + cell * 0.5 + (r() - 0.5) * cell * 0.3,
-        cell * vary(r, M.beside),
-        r,
-      );
-    }
+  // Draws the same strokes at every place they show, so the tile wraps.
+  const tiled = (reach, x, y, draw) => {
+    const s0 = Math.floor(r() * 1e9);
+    for (const dx of [-S, 0, S])
+      for (const dy of [-S, 0, S]) {
+        const [X, Y] = [x + dx, y + dy];
+        if (X > -reach && X < S + reach && Y > -reach && Y < S + reach) draw(rng(s0), X, Y);
+      }
+  };
+  const B = P.batik;
+  // isen: small dots in loose rows
+  g.fillStyle = C.wax;
+  for (let i = 0; i < B.dots.count; i++) {
+    const [x, y, q] = [r() * S, r() * S, vary(r, B.dots.size)];
+    g.globalAlpha = B.dots.opacity;
+    tiled(6, x, y, (_, X, Y) => {
+      for (let k = 0; k < 3; k++) {
+        g.beginPath();
+        g.arc(X + k * 4.2, Y + Math.sin(k + x) * 1.6, q, 0, Math.PI * 2);
+        g.fill();
+      }
+    });
   }
   g.globalAlpha = 1;
+  const leaves = { leaf: C.leaf, leafDeep: C.leafDeep, edge: C.wax };
+  for (const [fx, fy, kind] of B.flowers) {
+    const F = C.flowers[kind];
+    const R = B.radius[kind];
+    const [x, y] = [fx * S, fy * S];
+    const a0 = r() * Math.PI * 2;
+    const n = B.leaves[kind];
+    for (let k = 0; k < n; k++) {
+      const a = a0 + (k / n) * Math.PI * 2 + (r() - 0.5) * 0.4;
+      const L = R * (1.0 + r() * 0.25);
+      const from = R * 0.62;
+      const side = r() < 0.5 ? 1 : -1;
+      tiled(R * 3, x, y, (_, X, Y) => {
+        const at = (q, b) => [X + Math.cos(b) * q, Y + Math.sin(b) * q];
+        paintTendril(g, ...at(from, a + 0.62), R * 1.25, a + 0.62, side, C.wax, 1.5);
+        paintLeaf(g, ...at(from, a), L, a, leaves, { line: 1.5 });
+      });
+    }
+    tiled(R * 1.2, x, y, (q, X, Y) =>
+      paintFlower(g, q, X, Y, R, { ...F, edge: C.wax }, { line: 1.8, stamen: kind === 0 }),
+    );
+  }
+  if (P.border) {
+    const { height, shoots, line } = P.border;
+    const y0 = S - height;
+    g.fillStyle = C.border.ground;
+    g.fillRect(0, y0, S, height);
+    g.fillStyle = C.border.line;
+    for (const y of [y0, y0 + line * 2.4, S - line * 2.2]) g.fillRect(0, y, S, line);
+    const w = S / shoots;
+    const [foot, tip] = [S - line * 3.6, y0 + line * 4.4];
+    for (let k = 0; k < shoots; k++) {
+      const x = (k + 0.5) * w;
+      const shoot = (q, style) => {
+        g.fillStyle = style;
+        g.beginPath();
+        g.moveTo(x - w * 0.46 * q, foot);
+        g.quadraticCurveTo(x - w * 0.2 * q, (foot + tip) / 2, x, foot + (tip - foot) * q);
+        g.quadraticCurveTo(x + w * 0.2 * q, (foot + tip) / 2, x + w * 0.46 * q, foot);
+        g.fill();
+      };
+      shoot(1, C.border.line);
+      shoot(0.72, C.border.shoot);
+      shoot(0.4, C.border.line);
+      g.fillStyle = C.border.line;
+      g.beginPath();
+      g.arc(k * w, tip + 2.5, 1.7, 0, Math.PI * 2);
+      g.arc(S, tip + 2.5, k ? 0 : 1.7, 0, Math.PI * 2);
+      g.fill();
+    }
+  }
   // brush streaks down the cloth (folds catch the paint)
   const St = P.streaks;
   for (let i = 0; i < St.count; i++) {
@@ -482,63 +390,195 @@ export function paintCurtain(seed = 12, { colours: C, pattern: P }) {
     g.fillRect(r() * S, 0, vary(r, St.width), S);
   }
   if (P.dabs) brushDabs(g, S, S, r, P.dabs, C.streaks);
-  if (P.hem) {
-    g.fillStyle = `rgba(${css(C.hem)},${P.hem.opacity})`;
-    g.fillRect(0, S - P.hem.fromBottom, S, P.hem.height);
-  }
   return texture(c, [2, 2]);
 }
 
+/** Where each painted thing sits in paintDecor's atlas of 3 x 2 square tiles: [column, row from the top]. */
+export const DECOR = { hibiscus: [0, 0], pea: [1, 0], orchid: [2, 0], pitcher: [0, 1], plate: [1, 1] };
+
+/** Moves a flat piece's UVs (0..1) into its tile of the atlas. */
+export function decorUVs(g, tile) {
+  const [tx, ty] = DECOR[tile];
+  const uv = g.attributes.uv;
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, (tx + uv.getX(i)) / 3, (1 - ty + uv.getY(i)) / 2);
+  return g;
+}
+
 /**
- * Wall hangings atlas, 4 x 2 tiles: woven mats in tan, green and violet checks, and framed pictures
- * with a painted spray of flowers. Each item's face takes one tile by its UVs.
+ * The pictures and the plate: flower studies on cream paper (hibiscus, butterfly pea, orchid), a
+ * pitcher plant, and a plate with a flowered rim, in the DECOR atlas.
  */
 export function paintDecor(seed = 14, { colours: C, pattern: P }) {
   const r = rng(seed);
-  const T = 192;
-  const [c, g] = canvas(T * 4, T * 2);
-  const { weave: Wv, picture: Pc } = P;
-  const weave = (x0, y0, [a, b]) => {
-    const n = Wv.cells;
-    const s = T / n;
-    for (let i = 0; i < n; i++)
-      for (let j = 0; j < n; j++) {
-        g.fillStyle = (i + j) % 2 ? a : b;
-        g.fillRect(x0 + i * s, y0 + j * s, s, s);
-        g.fillStyle = `rgba(${css(C.matShadow)},${Wv.shadowOpacity})`;
-        g.fillRect(x0 + i * s, y0 + j * s + ((i + j) % 2 ? 0 : s - Wv.shadow), s, Wv.shadow);
-      }
-    g.strokeStyle = C.matEdge;
-    g.lineWidth = Wv.edge;
-    g.strokeRect(x0 + Wv.edge / 2, y0 + Wv.edge / 2, T - Wv.edge, T - Wv.edge);
+  const T = 256;
+  const [c, g] = canvas(T * 3, T * 2);
+  g.lineCap = g.lineJoin = 'round';
+  const line = P.line;
+  const tile = (name, draw) => {
+    const [tx, ty] = DECOR[name];
+    g.save();
+    g.beginPath();
+    g.rect(tx * T, ty * T, T, T);
+    g.clip();
+    g.translate(tx * T, ty * T);
+    draw();
+    g.restore();
   };
-  const picture = (x0, y0, { ground, flower }) => {
-    g.fillStyle = C.frame;
-    g.fillRect(x0, y0, T, T);
-    g.fillStyle = ground;
-    g.fillRect(x0 + Pc.frame, y0 + Pc.frame, T - 2 * Pc.frame, T - 2 * Pc.frame);
-    g.strokeStyle = C.stem;
-    g.lineWidth = Pc.stemWidth;
-    for (let k = 0; k < Pc.stems; k++) {
+  const paper = () => {
+    g.fillStyle = C.paper;
+    g.fillRect(0, 0, T, T);
+    for (let i = 0; i < P.wash.count; i++)
+      blot(g, T * 4, r() * T, r() * T, vary(r, P.wash.size), vary(r, P.wash.size), css(C.wash), P.wash.opacity);
+  };
+  const stem = (pts, w = 4) => {
+    g.strokeStyle = C.leafDeep;
+    g.lineWidth = w;
+    g.beginPath();
+    g.moveTo(...pts[0]);
+    g.quadraticCurveTo(...pts[1], ...pts[2]);
+    g.stroke();
+  };
+  const leaves = { leaf: C.leaf, leafDeep: C.leafDeep, edge: C.ink };
+  const lf = (x, y, L, a, wide) => paintLeaf(g, x, y, L, a, leaves, { line: line * 0.8, wide });
+  // The studies hang as diamonds: their up is the tile's top right corner (hangings.js turns them).
+  const study = (name, F, draw) =>
+    tile(name, () => {
+      paper();
+      g.translate(T / 2, T / 2);
+      g.rotate(Math.PI / 4);
+      draw({ ...F, edge: C.ink });
+    });
+  study('hibiscus', C.studies.hibiscus, (F) => {
+    stem([
+      [6, 128],
+      [-14, 60],
+      [0, 0],
+    ]);
+    lf(0, 74, 74, -2.55);
+    lf(2, 84, 78, -0.55);
+    lf(-4, 40, 58, -2.95);
+    paintFlower(g, r, 6, -18, 62, F, { line });
+    paintFlower(g, r, -52, 26, 22, F, { line, stamen: false });
+  });
+  study('pea', C.studies.pea, (F) => {
+    stem([
+      [-6, 128],
+      [18, 40],
+      [-8, -84],
+    ]);
+    for (const [x, y, L, a] of [
+      [6, 78, 50, -0.35],
+      [6, 66, 50, -2.7],
+      [6, 16, 44, -0.6],
+      [0, -30, 38, -2.6],
+    ])
+      lf(x, y, L, a, 0.62);
+    for (const [x, y, R] of [
+      [34, -26, 34],
+      [-38, 18, 32],
+      [-10, -78, 26],
+    ])
+      paintFlower(g, r, x, y, R, F, { line, petals: 4, stamen: false });
+  });
+  study('orchid', C.studies.orchid, (F) => {
+    stem([
+      [-20, 128],
+      [40, 20],
+      [-30, -92],
+    ]);
+    lf(-14, 112, 92, -2.5, 0.26);
+    lf(-10, 112, 92, -0.7, 0.26);
+    for (const [x, y, R] of [
+      [10, 34, 32],
+      [30, -18, 32],
+      [-2, -52, 27],
+      [-34, -86, 20],
+    ])
+      paintFlower(g, r, x, y, R, F, { line, petals: 5, stamen: false });
+  });
+  // The pitcher plant (periuk kera), an upright picture: only the tile's middle 3/4 is shown.
+  tile('pitcher', () => {
+    paper();
+    const F = C.studies.pitcher;
+    stem([
+      [96, 250],
+      [104, 120],
+      [128, 26],
+    ]);
+    lf(102, 176, 92, -2.35, 0.3);
+    lf(108, 120, 92, -0.75, 0.3);
+    lf(120, 60, 62, -2.6, 0.3);
+    stem(
+      [
+        [184, 66],
+        [214, 74],
+        [168, 124],
+      ],
+      2.6,
+    );
+    g.beginPath(); // the jug
+    g.moveTo(134, 132);
+    g.bezierCurveTo(134, 168, 122, 214, 150, 222);
+    g.bezierCurveTo(182, 226, 178, 168, 172, 128);
+    g.closePath();
+    const body = g.createLinearGradient(0, 126, 0, 226);
+    body.addColorStop(0, F.petal);
+    body.addColorStop(1, F.heart);
+    g.fillStyle = body;
+    g.fill();
+    g.strokeStyle = C.ink;
+    g.lineWidth = line;
+    g.stroke();
+    g.strokeStyle = `rgba(${css(F.deep)},0.6)`;
+    g.lineWidth = line * 0.8;
+    for (const k of [0.25, 0.5, 0.75]) {
       g.beginPath();
-      g.moveTo(x0 + T / 2, y0 + T - 30);
-      g.quadraticCurveTo(x0 + T / 2 + (r() - 0.5) * 60, y0 + T / 2, x0 + 40 + r() * (T - 80), y0 + 40 + r() * 50);
+      g.moveTo(134 + 38 * k, 136);
+      g.quadraticCurveTo(132 + 42 * k, 180, 140 + 26 * k, 214);
       g.stroke();
-      g.fillStyle = flower;
-      g.beginPath();
-      g.arc(x0 + 40 + r() * (T - 80), y0 + 40 + r() * 60, vary(r, Pc.flower), 0, Math.PI * 2);
-      g.fill();
     }
-  };
-  const [m, p] = [C.mats, C.pictures];
-  weave(0, 0, m[0]);
-  weave(T, 0, m[1]);
-  picture(T * 2, 0, p[0]);
-  weave(T * 3, 0, m[2]);
-  picture(0, T, p[1]);
-  weave(T, T, m[3]);
-  picture(T * 2, T, p[2]);
-  weave(T * 3, T, m[4]);
+    g.fillStyle = F.deep; // its mouth and lid
+    g.strokeStyle = C.ink;
+    g.lineWidth = line;
+    g.beginPath();
+    g.ellipse(153, 130, 21, 8, -0.1, 0, Math.PI * 2);
+    g.fill();
+    g.stroke();
+    g.fillStyle = F.petal;
+    g.beginPath();
+    g.ellipse(166, 112, 19, 8, -0.5, 0, Math.PI * 2);
+    g.fill();
+    g.stroke();
+  });
+  tile('plate', () => {
+    const Pl = C.plate;
+    g.fillStyle = Pl.glaze;
+    g.fillRect(0, 0, T, T);
+    g.translate(T / 2, T / 2);
+    const ring = (q, w, style) => {
+      g.strokeStyle = style;
+      g.lineWidth = w;
+      g.beginPath();
+      g.arc(0, 0, q * (T / 2), 0, Math.PI * 2);
+      g.stroke();
+    };
+    ring(0.84, 40, `rgba(${css(Pl.band)},0.9)`);
+    ring(0.975, 7, Pl.gold);
+    ring(0.675, 3, Pl.gold);
+    const leavesOn = { leaf: Pl.leaf, leafDeep: Pl.band, edge: Pl.glaze };
+    const flowerOn = { petal: Pl.flower, deep: Pl.flowerDeep, heart: Pl.gold, edge: Pl.glaze };
+    for (let k = 0; k < 8; k++) {
+      g.save();
+      g.rotate((k / 8) * Math.PI * 2);
+      g.translate(T * 0.42, 0);
+      for (const s of [-1, 1])
+        paintLeaf(g, 0, s * 9, 24, (s * Math.PI) / 2 - s * 0.35, leavesOn, { line: 1.2, wide: 0.5 });
+      paintFlower(g, r, 0, 0, 14, flowerOn, { line: 1.2, stamen: false });
+      g.restore();
+    }
+    for (let k = 0; k < 5; k++) paintLeaf(g, 0, 0, 58, (k / 5) * Math.PI * 2 + 0.3, leavesOn, { line: 1.4, wide: 0.4 });
+    paintFlower(g, r, 0, 0, 34, flowerOn, { line: 1.6 });
+  });
   return texture(c, [1, 1], false);
 }
 

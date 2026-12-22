@@ -19,9 +19,8 @@ import { bakeCopies } from './bakeCopies.js';
 import { FOLIAGE_SUN } from './celFoliage.js';
 import { trianglesOf } from './leafInstances.js';
 import { joinMeshes } from './joinMeshes.js';
-
-import { labelWind } from '../windLabel.js';
 import { labelShadow } from '../shadowLabel.js';
+
 /**
  * The `?flora=` flag: 'stylised' (the stylised plants, vegetation/stylised.js; the default, the user's
  * choice, 25 Nov 2026) or null (?flora=off).
@@ -158,9 +157,9 @@ const cellOfMesh = (o) =>
     .map(Number) ?? null;
 
 /**
- * The plants for `entries`, plus a plain box for each planter entry (except the rubber plant's
- * pot: that plant was cancelled). `eye` picks each copy's level (null: all near). `layer` is
- * enabled on every mesh (the river's mirror). `shadow`: the lights the plants and pots cast for
+ * The plants for `entries` (the room builds their pots: scene/house/pots.js).
+ * `eye` picks each copy's level (null: all near). `layer` is
+ * enabled on every mesh (the river's mirror). `shadow`: the lights the plants cast for
  * (shadowLabel.js; none when not given): a leaf's shadow takes its card's shape and the wind's
  * move from its own material (scene/stage/shadows.js). `chunk` (m, 0 = off): copies baked per square
  * of that size instead of all in one mesh, so the ones out of view can be skipped. Returns { group, stats, placed, dispose }; `placed`
@@ -184,7 +183,6 @@ export function buildFloraStylised(
     branchReach = Infinity,
     eye = null,
     layer,
-    potColour = 'white',
     shadow = null,
     chunk = 0,
     nearAlways = null,
@@ -410,35 +408,6 @@ export function buildFloraStylised(
     model.dropped = true;
   }
 
-  // Planters and the plant stand: plain boxes, the neutral grey of unglazed pots.
-  const rubber = entries.find((e) => /rubber plant/.test(e.group));
-  const ownPots = OWN_POT.filter(([re]) => entries.some((e) => re.test(e.group))).map(([, potRe]) => potRe);
-  const pots = entries.filter(
-    (e) =>
-      e.kind === 'planter' &&
-      !(rubber && e.at[0] === rubber.at[0] && e.at[2] === rubber.at[2]) &&
-      !ownPots.some((re) => re.test(e.group)),
-  );
-  if (pots.length) {
-    const geo = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0);
-    const mat = labelWind(new THREE.MeshStandardMaterial({ color: potColour, roughness: 0.9 }), 'still');
-    const mesh = new THREE.InstancedMesh(geo, mat, pots.length);
-    mesh.name = 'flora-stylised pots';
-    pots.forEach((e, i) =>
-      mesh.setMatrixAt(
-        i,
-        m.compose(
-          new THREE.Vector3(...e.at),
-          q.setFromAxisAngle(up, e.yaw ?? 0),
-          new THREE.Vector3(e.width, e.height, e.depth ?? e.width),
-        ),
-      ),
-    );
-    if (layer != null) mesh.layers.enable(layer);
-    root.add(mesh);
-    disposables.push(geo, mat);
-    stats.meshes++;
-  }
   /**
    * 0..1 of the lite copies drawn in the mirror (0: none): the Graphics panel's Reflected trees and
    * bushes. A copy shows while its rank is under the amount, so they thin out evenly. Plants without
