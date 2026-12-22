@@ -149,6 +149,7 @@ the main thread; most of the rest is shaders compiling and takram's sky tables. 
 rebuild things at load, so they cost nothing per frame afterwards.
 
 ## Rules learned the hard way
+- **Small leaves need their own small pictures.** Averaged down, a leaf's cut-out falls under the 0.5 cut and whole trees vanish in a small window. `vegetation/cutoutMips.js` keeps the leaf's share in every size.
 - **A mesh joined after the wind is set up needs the ink's `windCode` attribute.** Without it, the outlines stand still while the leaves sway, which looks like a ghost. `wind/index.js patchOverrides` codes them.
 - **Moving things stay out of the AO.** It is worked out once while the view is still, so a swaying vine leaves a grey copy.
 - **Clouds are not laid over anything nearer than 40–80 m.** Takram works them out at quarter size and blends over frames, so they bled onto thin near leaves.

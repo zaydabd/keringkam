@@ -23,6 +23,7 @@ import { UP } from './grow.js';
 import { CEL_RAMP_GLSL, FOLIAGE_SUN, toneUniforms } from './celFoliage.js';
 import { barkRepeat, createBarkMaterial } from './bark.js';
 import { sinHash } from '../../utils/noise.js';
+import { cutoutMips } from './cutoutMips.js';
 
 import { labelWind } from '../windLabel.js';
 const birchBark = (() => {
@@ -336,7 +337,8 @@ function createLeafStrokeMask({ curve = 0.05 } = {}, size = 128) {
   const tex = new THREE.DataTexture(data, size, size, THREE.RGBAFormat);
   tex.magFilter = THREE.LinearFilter;
   tex.minFilter = THREE.LinearMipmapLinearFilter;
-  tex.generateMipmaps = true;
+  tex.mipmaps = cutoutMips(data, size); // small leaves stay (cutoutMips.js)
+  tex.generateMipmaps = false;
   tex.needsUpdate = true;
   return tex;
 }
