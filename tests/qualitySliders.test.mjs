@@ -36,9 +36,9 @@ test('a moved slider makes the preset custom; the low preset halves the reflecti
   );
 });
 
-test('reflection detail never goes under 11 (the user, 2026-12-23)', () => {
+test('reflection detail never goes under 15 (the user, 2026-12-23)', () => {
   const lightest = presetSettings('lightest');
-  assert.equal(lightest.reflectDetail, 11);
+  assert.equal(lightest.reflectDetail, 15);
   // Settings saved on Lightest while it was 5 are still Lightest.
   assert.equal(presetOf(normalise({ ...lightest, reflectDetail: 5 })), 'lightest');
 });
@@ -114,7 +114,7 @@ test('each preset is no finer than the one above it (the user, 2026-12-22)', () 
     for (let i = 1; i < order.length; i++) assert.ok(order[i][k] <= order[i - 1][k], k);
   assert.deepEqual(
     order.map((q) => q.reflectDetail),
-    [100, 50, 25, 11],
+    [100, 50, 25, 15],
   );
   assert.deepEqual(
     order.map((q) => q.clouds),
