@@ -1,5 +1,5 @@
-// Trees, bushes, palms and the room's plants: the bend from the base, the limbs and twigs, the
-// leaf cards and the fronds (windMove's branch), and a card's corner turned on its
+// Trees, bushes and the room's plants: the bend from the base, the limbs and twigs, the
+// leaf cards (windMove's branch), and a card's corner turned on its
 // stalk (windCornerOf).
 
 import { W, f, TAU, springOf, SP } from '../settings.js';
@@ -54,22 +54,16 @@ export const plantGlsl = /* glsl */ `  #if WIND_PLANT
   vec3 rel = w - R;
   float len = length(rel);
   if (len > 1e-3) o = normalize(rel + o) * len - rel;
-  // The leaves (cards, the nipah's leaflets): only where the wind is strong
-  // now, most on the outside facing the wind.
+  // The leaf cards: only where the wind is strong now, most on the outside facing the wind.
   if (windMode > 1.5) {
     float here = windAt(w.xz, 0.0) * gain;
     vec3 outward = w - (R + vec3(0.0, 0.6 * H, 0.0));
     float facing = 0.5 - 0.5 * dot(normalize(outward.xz + vec2(1e-4, 0.0)), wd);
     float s = windShake(here) * (0.25 + 0.75 * clamp(length(outward) / (0.5 * H), 0.0, 1.0)) * (0.45 + 0.55 * facing);
-    if (s <= 0.0) {
-      // calm here: nothing shakes (and no more work)
-    } else if (windMode < 2.5) {
+    if (s > 0.0) { // else calm here: nothing shakes (and no more work)
       float hs = windHash(p);
       windTurn = ${f(L.turn)} * s * sin(t * ${f(L.rate * TAU)} * (0.75 + 0.5 * hs) + hs * ${f(TAU)});
       windFlip = ${f(L.flip)} * s * (0.5 + 0.5 * sin(t * ${f(L.rate * TAU * 0.8)} * (0.7 + 0.6 * fract(hs * 13.7)) + hs * 31.0));
-    } else {
-      vec3 dir = vec3(0.0, 0.7, 0.0) + wd3 * 0.3;
-      o += dir * ${f(W.ripple.palm)} * s * sin(t * ${f(L.rate * TAU)} + dot(w, vec3(1.3, 1.7, 1.1)) * ${f(W.ripple.palmAcross)});
     }
   }
   return windToLocal(m, o);

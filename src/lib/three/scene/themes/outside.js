@@ -104,54 +104,6 @@ const PLANT = {
   furTall: ['#4c7a33', '#5d8a3a', '#46702f'],
 };
 
-const WOOD = {
-  deck: '#6b5440', // boat decks
-};
-
-// Boat paint, chosen from the photos: each river taxi is painted its own bright colours.
-const PAINT = {
-  red: {
-    // B1 ("Kuching river taxi 03"): red hull and cabin, black bottom, dark rub rail, white roof,
-    // pale green ceiling, orange roof edges
-    bottom: '#1c1a1a',
-    stripe: '#3a2a26',
-    hull: '#c42a1e',
-    cabin: '#c42a1e',
-    frame: '#e07a1f',
-    roof: '#f2efe8',
-    roofUnder: '#a9c9b4',
-    fascia: '#e07a1f',
-    hatch: '#f6f4ee',
-    hatchEdge: '#e07a1f',
-  },
-  orange: {
-    // B3 ("Kuching river taxi 02"): teal bottom, yellow stripe, orange cabin, blue roof, yellow edge
-    bottom: '#1e9a95',
-    stripe: '#f0c419',
-    hull: '#e5671c',
-    cabin: '#e5671c',
-    frame: '#d4561a',
-    roof: '#2f5fa8',
-    roofUnder: '#8a7a66',
-    fascia: '#f0c419',
-    hatch: '#e9eef0',
-    hatchEdge: '#2f9a4a',
-  },
-  green: {
-    // B2, B4 ("Kuching river taxi 01", "boatman"): green hull, white roof, red roof patch
-    bottom: '#1d3b2c',
-    stripe: '#e8e4da',
-    hull: '#2e8a4e',
-    cabin: '#2e8a4e',
-    frame: '#f1ede4',
-    roof: '#efece4',
-    roofUnder: '#9a958a',
-    fascia: '#d23b2a',
-    hatch: '#d23b2a',
-    hatchEdge: '#efece4',
-  },
-};
-
 // The Kuching Waterfront's street and railing (pass e11): pixel samples from the user's photos U1
 // and U3 in sun (not data), then tuned in the window shot.
 const STREET = {
@@ -167,9 +119,6 @@ const STREET = {
   steps: '#c2b494', // the concrete steps down the bank (design choice, a little paler than the kerb)
   stepCheek: '#e6ddc9', // the steps' plastered side walls, pale like the house's trim (design choice)
 };
-
-const GLASS = { cabin: '#1f2326' };
-const SHADE = { cabin: '#2a2220' }; // the dark inside of a boat's cabin
 
 // Pass e16: three stylized looks for the Assembly, picked with ?asm=c|d|cd for a side-by-side
 // comparison. C after Annie Xiao's Ghibli-style house (80.lv): a
@@ -436,13 +385,6 @@ export const OUTSIDE_THEME = {
       // C's light painted in: vertex colours scaled from the building's foot to its top (riverside/index.js)
       light: { c: [0.78, 1.12], d: [1, 1], cd: [0.88, 1.06] },
     },
-  },
-
-  // River taxis (boats.js): each scheme is one boat's paint. No people aboard (pass e9).
-  boats: {
-    schemes: { red: PAINT.red, orange: PAINT.orange, green: PAINT.green },
-    // Shared by every boat.
-    shade: { inside: SHADE.cabin, glass: GLASS.cabin, deck: WOOD.deck },
   },
 
   // The State Legislative Assembly building (assembly.js), linear.

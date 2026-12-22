@@ -1,10 +1,10 @@
-// Shared by the potted plants (schismatoglottis.js, rubberPlant.js): value noise, the colour
+// For the potted plants (schismatoglottis.js): value noise, the colour
 // helpers, painting a texture from a function, laying UVs into an atlas region, the leaf
 // placement and the pot with its soil.
 
 import * as THREE from 'three';
 
-export { sinHash as hash2, valueNoise as vnoise, valueFbm as fbm } from '../../../utils/noise.js'; // the shared noise
+export { sinHash as hash2, valueFbm as fbm } from '../../../utils/noise.js'; // the shared noise
 export const sstep = (a, b, x) => THREE.MathUtils.smoothstep(x, a, b);
 export const mix3 = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 /** A hex colour as linear [r, g, b]. */

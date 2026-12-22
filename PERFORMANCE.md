@@ -111,7 +111,7 @@ Below full detail the leaves become fewer, bigger cards, spread evenly and pulle
 
 On every preset, branches too thin to see are left out, and trees past 100 m have a trunk and leaves only.
 
-The plants never seen from the house (`riverside/unseenPlants.js`) are always left out, on every preset, and most of them from the river too (on High a crown behind the pink tree leaves a small gap of sky).
+The plants never seen from the house (`riverside/unseenPlants.js`) are always left out, on every preset, from the view and the river (on High a crown behind the pink tree leaves a small gap of sky).
 
 Two size rules are separate on purpose: the far rain trees' leaf clumps grow with distance
 (`riverside/index.js FAR_LEAVES`, so far crowns do not go see-through), and each plant kind swaps to

@@ -5,7 +5,7 @@ import { buildFarBank } from '../src/lib/three/scene/riverside/banks.js';
 import { SlotWriter } from '../src/lib/three/scene/riverside/contract.js';
 import { underBridge, inRiver } from '../src/lib/three/scene/riverside/bridgePlace.js';
 import { isCut } from '../src/lib/three/scene/riverside/treeView.js';
-import { isGone, HIDDEN_FROM_VIEW } from '../src/lib/three/scene/riverside/unseenPlants.js';
+import { isGone } from '../src/lib/three/scene/riverside/unseenPlants.js';
 
 test('shore and stair rows stay clear of water, ramps and excluded locations', () => {
   const bank = buildFarBank(new SlotWriter(), { seed: 0 });
@@ -24,9 +24,6 @@ test('shore and stair rows stay clear of water, ramps and excluded locations', (
     assert.ok(Number.isFinite(y) && z < -60 && !inRiver([x, z]));
     assert.ok(!underBridge([x, z], tree.width / 2, tree.height));
     assert.ok(!isCut(copy) && !isGone(copy));
-    assert.ok(
-      !HIDDEN_FROM_VIEW.some(([kind, a, b]) => kind === id && Math.abs(a - x) < 0.05 && Math.abs(b - z) < 0.05),
-    );
     for (const other of trees.slice(0, i)) assert.ok(Math.hypot(other.at[0] - x, other.at[2] - z) > 6);
   }
 });

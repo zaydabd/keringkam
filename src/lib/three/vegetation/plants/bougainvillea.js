@@ -1,5 +1,5 @@
 // Bougainvillea (Bougainvillea glabra type), a stylised procedural shrub in the style of the
-// oak, birch and bushes in ../tree.js. Original design: no geometry or texture is copied.
+// trees and bushes in ../tree.js. Original design: no geometry or texture is copied.
 //
 // Sourced shape facts:
 //   - Arching, cascading, climbing, multi-trunked, spreading; evergreen flowering vine.

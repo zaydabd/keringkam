@@ -78,8 +78,7 @@ export function bladePatches(slot, from, colours) {
  *    bridge: it gives the flat meadow a skyline;
  *  - a pair of tall trees each side of the forecourt, framing its stairs;
  *  - street trees along the far path, evenly spaced, both sides of the forecourt;
- *  - trees on the terrace behind the crest, their crowns showing over it, either side of the Assembly;
- *  - low bushes at the foot of the embankment, right of the forecourt.
+ *  - trees on the terrace behind the crest, their crowns showing over it, either side of the Assembly.
  */
 // Oak bushes and bougainvillea round each side stair (design guesses): a low row along the foot
 // of the planter beside the stair, and a loose drift up the slope outside it, taller at the back.
@@ -151,17 +150,6 @@ export function farBankProposal({ place, forecourt: [f0, f1], rand, stepPlanting
   // Terrace trees behind the crest, either side of the Assembly.
   for (const x of [f1 + 20, f1 + 28, f1 + 40, 60, 72])
     add('proposed: rain tree (terrace)', 'tree', place(x, 48 + rand() * 20), 11 + rand() * 4, 7 + rand() * 2, x);
-  // Bushes along the embankment's foot, right of the forecourt, in threes.
-  for (let x = f1 + 12; x < f1 + 46; x += 11)
-    for (let i = 0; i < 3; i++)
-      add(
-        'proposed: nipah palm (Nypa fruticans)',
-        'bush',
-        place(x + i * 1.6, 15.6 + rand() * 0.6),
-        1.2 + rand() * 0.5,
-        1.8 + rand() * 0.6,
-        x,
-      );
   if (stepPlanting) {
     // More trees left of the stairs (the user's asks: "put bit more trees there", and two more on
     // 2026-11-26, the last two), between the
@@ -186,10 +174,10 @@ export function farBankProposal({ place, forecourt: [f0, f1], rand, stepPlanting
     for (const e of out)
       if (e.kind === 'tree' && stairs.some((s) => Math.hypot(e.at[0] - s[0], e.at[2] - s[2]) < 45))
         Object.assign(e, { faceEye: true, lod: 'near', leaves: 0.65 });
-    // The street trees, terrace trees and nipah right of the forecourt go (the user's ask: the room
+    // The street trees and terrace trees right of the forecourt go (the user's ask: the room
     // shows little of them; at most a few through the side window, checked by ray tests from each
     // view's eye through the window openings). Dropped last, so the other plants keep their draws.
-    return out.filter((e) => !(e.line > f1 && /\((street|terrace)\)|nipah/.test(e.group)));
+    return out.filter((e) => !(e.line > f1 && /\((street|terrace)\)/.test(e.group)));
   }
   return out;
 }

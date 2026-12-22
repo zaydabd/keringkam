@@ -81,7 +81,7 @@ float windShake(float w) { return smoothstep(${f(W.shake[0])}, ${f(W.shake[1])},
 vec3 windToLocal(mat4 m, vec3 v) {
   return vec3(dot(m[0].xyz, v) / dot(m[0].xyz, m[0].xyz), dot(m[1].xyz, v) / dot(m[1].xyz, m[1].xyz), dot(m[2].xyz, v) / dot(m[2].xyz, m[2].xyz));
 }
-// A branch (a limb, a twig, a frond, a cane, a sprig; \`jl\` its joint in object space and its
+// A branch (a limb, a twig, a cane, a sprig; \`jl\` its joint in object space and its
 // length) turned about its joint, out of step with the rest (GPU Gems 3 ch. 6): pressed back where
 // it faces the wind, flapping up and down on the lee side, swinging sideways side-on, more while
 // the push builds (\`stir\`). \`a\`: press, flap, swing (rad in a full push), rate (Hz for 1 m).

@@ -5,8 +5,8 @@
 // defaults, and the measurements the wind needs (a curtain's rod, a flag's size).
 
 /**
- * The kinds. tree, shrub, palm: whole plants that bend from their base (their wood); treeLeaf,
- * shrubLeaf: leaf cards on them that also turn; palmLeaf: palm fronds that shiver;
+ * The kinds. tree, shrub: whole plants that bend from their base (their wood); treeLeaf,
+ * shrubLeaf: leaf cards on them that also turn;
  * vine, vineLeaf: hanging vines and their leaves; grass: the far bank's blades;
  * curtain, valance, cloth, flag, banner: cloth; still: left still on purpose (pots, planters).
  * A plant's parts in the room move as the room's plants (WIND_LOOK.room), whatever their kind.
@@ -16,12 +16,10 @@ export const WIND_KINDS = [
   'treeLeaf',
   'shrub',
   'shrubLeaf',
-  'palmLeaf',
   'vine',
   'vineLeaf',
   'curtain',
   'grass',
-  'palm',
   'valance',
   'cloth',
   'flag',
