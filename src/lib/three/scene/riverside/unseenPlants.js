@@ -20,6 +20,8 @@
 // all trees not possible in view only keeping a small amount near the extreme edge of the view").
 // At High a crown behind the pink trumpet tree leaves a small gap of sky and the river loses some
 // reflections (window shot, 2026-12-18); the user chose to leave them out anyway.
+// 2026-12-22: the bridge moved 10 m into the river; 7 bushes at its landing that now show were taken
+// off the list (measured from the same spots).
 // [plant id, x, z, mark]: where the copy stands (m), matched within 5 cm.
 
 export const UNSEEN_PLANTS = [
@@ -234,17 +236,10 @@ export const UNSEEN_PLANTS = [
   ['oakBush', 7.4, -185.9, 'view'], // 5.1k
   ['oakBush', 12.4, -175.9, 'view'], // 5.1k
   ['oakBush', 2.4, -170.9, 'view'], // 5.4k
-  ['oakBush', -7.6, -165.9, 'view'], // 5.4k
-  ['oakBush', 2.4, -165.9, 'view'], // 5.1k
   ['oakBush', 7.4, -165.9, 'view'], // 5.4k
   ['oakBush', 22.4, -165.9, 'view'], // 5.1k
-  ['oakBush', -7.6, -160.9, 'view'], // 5.1k
-  ['oakBush', -2.6, -160.9, 'view'], // 5.4k
   ['oakBush', 7.4, -160.9, 'view'], // 5.1k
-  ['oakBush', -2.6, -155.9, 'view'], // 5.1k
-  ['oakBush', 12.4, -155.9, 'view'], // 5.4k
-  ['oakBush', 2.4, -145.9, 'view'], // 5.4k
-  ['oakBush', 7.4, -140.9, 'view'], // 5.4k
+  ['oakBush', 19.4, -155.9, 'view'], // 5.4k
   ['oakBush', 17.05, -123.14, 'view'], // 5.4k
   ['oakBush', 17.47, -111.77, 'view'], // 5.4k
   ['oakBush', 36.76, -86.09, 'view'], // 5.4k

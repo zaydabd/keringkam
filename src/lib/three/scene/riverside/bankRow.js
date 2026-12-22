@@ -29,7 +29,7 @@ function alongBank(place) {
 // the left stair, where the ramps leave room for bushes only (the user's OK, 2026-12-22). Placed clear
 // of the ramps and judged in the window shot. The first carries the front row on by one tree.
 const BEHIND_RAMPS = [
-  [-26.4, -187.6, 1],
+  [-31, -185.7, 1],
   [-24, -206, 4],
   [-16, -203, 1],
   [-8, -205, 2],

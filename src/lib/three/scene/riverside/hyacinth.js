@@ -8,14 +8,14 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { SITE, rgb } from '../world/site.js';
 import { OUTSIDE_THEME } from '../themes/index.js';
-import { bridgePiers, inRiver } from './bridgePlace.js';
+import { builtPiers, inRiver } from './bridgePlace.js';
 import { FLOW, WIND } from './water.js';
 import { createContract } from './contract.js';
 
 export const HYACINTH = {
   count: 28,
-  // z bands they drift in: inside the river for every x of the drift, clear of the near tower pier
-  // (its centre at z -48, its block reaching about 13.4 m from it) and of our bank's foam line
+  // z bands they drift in: inside the river for every x of the drift, clear of the tower pier by the
+  // Assembly (its block reaches about 13.4 m from its centre; ours is not built) and of our bank's foam line
   lanes: [
     [-31, -22],
     [-82, -64],
@@ -80,7 +80,7 @@ export function planHyacinth(rand) {
 export function checkHyacinth(plan, place = SITE.bridge) {
   const H = HYACINTH,
     c = createContract('water hyacinth');
-  const piers = bridgePiers(place);
+  const piers = builtPiers(place);
   let off = 0,
     near = Infinity;
   for (const k of plan) {

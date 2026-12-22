@@ -1,11 +1,22 @@
 // Which bridge triangles show from inside the house: an ID pass over the scene's depth, from every spot.
+// node bridge.mjs out.json [--url=http://localhost:5174] [--write]   --write puts the list in riverside/bridgeSeen.js
+// Only the kept half of the bridge is built (bridgePlace.js KEEP_TO); the ids are mapped back to the whole
+// model's triangles, which is what bridgeSeen.js counts.
 import { chromium } from 'file:///D:/Downloads/keringkam/node_modules/playwright-core/index.mjs';
 import fs from 'node:fs';
 const out = process.argv[2];
+const url = process.argv.find((a) => a.startsWith('--url='))?.slice(6) ?? 'http://localhost:5174';
 const browser = await chromium.launch({ channel: 'chrome', headless: true, args: ['--enable-gpu', '--ignore-gpu-blocklist', '--use-angle=d3d11'] });
 const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
 page.on('pageerror', (e) => console.log('pageerror', e.message));
-await page.goto('http://localhost:5174/?debug=1');
+// the page's own copy of bridge.js also hands over which triangles it kept
+await page.route('**/riverside/bridge.js*', async (route) => {
+  const response = await route.fetch(), text = await response.text();
+  const body = text.replace('set(mesh, compact(whole, keep));', '$& (window.__keep ??= {})[mesh.name] = Array.from(keep);');
+  if (body === text) throw new Error('bridge.js: the kept triangles are no longer where this script looks');
+  await route.fulfill({ response, body });
+});
+await page.goto(`${url}/?debug=1`);
 await page.waitForFunction(() => window.__interior && !document.querySelector('.veil') && !window.__interior.landscape.pending, null, { timeout: 600000, polling: 500 });
 await page.waitForTimeout(1500);
 const r = await page.evaluate(async () => {
@@ -68,8 +79,15 @@ const r = await page.evaluate(async () => {
     renderer.autoClear = true;
     renderer.setRenderTarget(null);
   }
-  return { ms: performance.now() - t0, views: views.length, meshes: meshes.map((m, k) => ({ name: m.name, tris: m.geometry.attributes.position.count / 3, seen: [...seen[k]].sort((a, b) => a - b) })) };
+  return { ms: performance.now() - t0, views: views.length, meshes: meshes.map((m, k) => ({ name: m.name, tris: m.geometry.attributes.position.count / 3, whole: window.__keep[m.name].length, seen: (() => { const ids = []; window.__keep[m.name].forEach((v, t) => v && ids.push(t)); return [...seen[k]].map((t) => ids[t]).sort((a, b) => a - b); })() })) };
 });
 fs.writeFileSync(out, JSON.stringify(r));
 console.log((r.ms / 1000).toFixed(1), 's', r.views, 'views', r.meshes.map((m) => `${m.name}: ${m.seen.length} of ${m.tris} seen`).join('; '));
+if (process.argv.includes('--write')) {
+  const file = new URL('../../src/lib/three/scene/riverside/bridgeSeen.js', import.meta.url);
+  const head = fs.readFileSync(file, 'utf8').split('export const BRIDGE_SEEN')[0];
+  const runs = (ids) => ids.reduce((a, id) => { if (a.length && a.at(-2) + a.at(-1) === id) a[a.length - 1]++; else a.push(id, 1); return a; }, []);
+  const body = r.meshes.map((m) => `  '${m.name}': { triangles: ${m.whole}, seen: [${runs(m.seen).join(', ')}] },`).join('\n');
+  fs.writeFileSync(file, `${head}export const BRIDGE_SEEN = {\n${body}\n};\n`);
+}
 await browser.close();

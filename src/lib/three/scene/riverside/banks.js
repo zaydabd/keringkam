@@ -16,7 +16,7 @@ import { mulberry32 } from '../../../utils/rng.js';
 import { OUTSIDE_THEME } from '../themes/index.js';
 import { underForecourt } from './forecourt.js';
 import { WATERFRONT, FRONT_PAINT, buildRailing, checkFooting, paveQuad } from './waterfront.js';
-import { bridgePiers } from './bridgePlace.js';
+import { builtPiers, pierEdges } from './bridgePlace.js';
 import { lerp } from '../../../utils/vec3.js';
 
 // Paint, as vertex colours (themes/outside.js).
@@ -331,12 +331,32 @@ export function buildFarBank(w, { seed = 0, paint = null } = {}) {
     railing.bays,
     Math.floor((stations.at(-1).s - stations[0].s) / WATERFRONT.railing.spacing) - 1,
   );
-  const piers = bridgePiers();
+  const piers = builtPiers();
   contract.min(
     'a bridge tower pier from the far railing (m)',
     Math.min(...railing.footing.flatMap((p) => piers.map(([x, z]) => Math.hypot(p.x - x, p.z - z)))),
     5,
   );
+  // The pier's whole block, not only its centre: it once stood 5.9 m inside this street (2026-12-22).
+  // Metres out from the waterline, negative inland.
+  let clear = Infinity;
+  for (const [x, z] of pierEdges()) {
+    let best = Infinity,
+      out = 0;
+    for (let i = 0; i < stations.length - 1; i++) {
+      const a = stations[i],
+        b = stations[i + 1];
+      const dx = b.x - a.x,
+        dz = b.z - a.z;
+      const t = THREE.MathUtils.clamp(((x - a.x) * dx + (z - a.z) * dz) / (dx * dx + dz * dz), 0, 1);
+      const ox = x - a.x - dx * t,
+        oz = z - a.z - dz * t,
+        d = Math.hypot(ox, oz);
+      if (d < best) [best, out] = [d, ox * a.nx + oz * a.nz > 0 ? -d : d];
+    }
+    clear = Math.min(clear, out);
+  }
+  contract.min("water between the bridge tower pier's block and the far bank (m)", clear, 3);
 
   // The land beyond, to where the haze ends: one polygon at the terrace's height.
   const E = S.extent;
