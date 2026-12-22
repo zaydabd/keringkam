@@ -51,9 +51,10 @@ export const CLOUD_SHADE_START = 0.5;
 export const BRIGHTNESS = { min: -2, max: 2, start: 0 };
 /** The Clouds slider: takram's cloud cover (post/takramClouds.js), 0 clear .. 1; a bright day to start. */
 export const CLOUDS_START = 0.6;
-// The saved Look's version: noon came in at 2; older saves keep their switches and sliders but not
-// their hour.
-const VERSION = 2;
+// The saved Look's version. Noon came in at 2: older saves lose their hour. At 3 each time of day got
+// its own designed light, and only what differs from it is saved: older saves lose the light sliders
+// still at their old starts, so the designed light shows.
+const VERSION = 3;
 const STORE = 'keringkam.look';
 const KEYS = Object.keys(LOOK);
 const hourIn = (h) => Math.min(TIME_OF_DAY.to, Math.max(TIME_OF_DAY.from, h));
@@ -61,17 +62,24 @@ const hourIn = (h) => Math.min(TIME_OF_DAY.to, Math.max(TIME_OF_DAY.from, h));
 /**
  * The times of day the Look panel's slider stops at, on every Graphics preset (the user, 2026-12-22:
  * "make the slider follow the presets of time"). Each keeps its own light: the sliders in TIME_KEYS,
- * starting at `light` where it is given and the sliders' own starts where not. `hour` is a design choice.
+ * starting at `light` where it is given and the sliders' own starts where not. The user, 2026-12-22:
+ * bright and less cloudy with less wind from 8 to 12, noon's wind in the middle, then more cloud,
+ * less bright and more wind from 2:30 to 5.
  */
 export const TIMES = {
-  morning: { label: 'Morning', hour: 8, light: {} },
-  lateMorning: { label: 'Late morning', hour: 10, light: {} },
-  noon: { label: 'Noon', hour: 12, light: {} },
-  afternoon: { label: 'Afternoon', hour: 14.5, light: {} },
-  late: { label: 'Late afternoon', hour: 17, light: {} },
+  morning: {
+    label: 'Morning',
+    hour: 8,
+    light: { brightness: 0, clouds: 0.3, windStrength: 0.2, rays: 0.3, bloom: 0.35 },
+  },
+  lateMorning: { label: 'Late morning', hour: 10, light: { brightness: 0.1, clouds: 0.3, windStrength: 0.3 } },
+  noon: { label: 'Noon', hour: 12, light: { brightness: 0.1, clouds: 0.4, windStrength: 0.5 } },
+  afternoon: { label: 'Afternoon', hour: 14.5, light: { brightness: -0.3, clouds: 0.7, windStrength: 0.7 } },
+  late: { label: 'Late afternoon', hour: 17, light: { brightness: -0.6, clouds: 0.85, windStrength: 0.85 } },
 };
 /** The sliders each time of day keeps for itself: [start, min, max]. The rest of the Look is the same all day. */
 const TIME_RANGES = {
+  windStrength: [WIND_START, 0, 1],
   brightness: [BRIGHTNESS.start, BRIGHTNESS.min, BRIGHTNESS.max],
   clouds: [CLOUDS_START, 0, 1],
   rays: [SUN_RAYS_START, 0, 1],
@@ -110,6 +118,26 @@ function normaliseTimes(saved) {
   );
 }
 
+/** The light each time is designed with. */
+const DESIGNED = normaliseTimes({ times: {} });
+/** `from` without the light sliders `unset(key, value)` says are not the visitor's own. */
+const without = (from, unset) =>
+  Object.fromEntries(Object.entries(from ?? {}).filter(([k, v]) => !(k in TIME_RANGES && unset(k, v))));
+
+/** A look as saved, brought up to VERSION. */
+export function upgradeLook(saved) {
+  if (saved.v >= VERSION) return saved;
+  const atStart = (k, v) => v === TIME_RANGES[k][0];
+  const look = { ...without(saved, atStart), hour: saved.v === 2 ? saved.hour : undefined };
+  if (saved.times)
+    look.times = Object.fromEntries(Object.entries(saved.times).map(([name, l]) => [name, without(l, atStart)]));
+  return look;
+}
+
+/** What is saved of each time's light: only what differs from the designed. */
+export const changedLight = (times) =>
+  Object.fromEntries(Object.entries(times).map(([name, l]) => [name, without(l, (k, v) => v === DESIGNED[name][k])]));
+
 /** `look` at another time of day, with that time's own light. */
 export const atTime = (look, name) => ({ ...look, ...look.times[name], hour: TIMES[name].hour });
 
@@ -143,7 +171,6 @@ export function normaliseLook(saved = {}) {
   const times = normaliseTimes(saved);
   const time = timeNear(Number.isFinite(saved.hour) ? hourIn(saved.hour) : TIME_OF_DAY.start);
   Object.assign(look, {
-    windStrength: read('windStrength', WIND_START),
     lean: read('lean', LEAN.start, LEAN.min, LEAN.max),
     pickup: read('pickup', PICKUP_START),
     curtains: read('curtains', CURTAINS.start, CURTAINS.min, CURTAINS.max),
@@ -167,7 +194,7 @@ export function loadLook() {
   } catch {
     // storage blocked or not there (tools under Node): the defaults
   }
-  const look = normaliseLook({ ...saved, hour: saved.v === VERSION ? saved.hour : undefined });
+  const look = normaliseLook(upgradeLook(saved));
   const p = sceneOptions();
   if (p.has('hour')) {
     // ?hour=7..18: any hour, for captures, with the light of the time nearest it
@@ -204,12 +231,11 @@ export function saveLook(look) {
       STORE,
       JSON.stringify({
         ...Object.fromEntries(KEYS.map((k) => [k, !!look[k]])),
-        windStrength: look.windStrength,
         lean: look.lean,
         pickup: look.pickup,
         curtains: look.curtains,
         leafBits: look.leafBits,
-        times: look.times,
+        times: changedLight(look.times),
         hour: look.hour,
         v: VERSION,
       }),

@@ -3,9 +3,11 @@ import assert from 'node:assert/strict';
 import {
   TIMES,
   atTime,
+  changedLight,
   mergeLook,
   normaliseLook,
   timeNear,
+  upgradeLook,
   withSetting,
 } from '../src/lib/three/scene/settings/look.js';
 
@@ -13,6 +15,7 @@ test('each time of day keeps its own light', () => {
   let look = normaliseLook();
   assert.equal(look.hour, TIMES.noon.hour);
   const noon = look.brightness;
+  assert.equal(noon, TIMES.noon.light.brightness);
   look = withSetting(atTime(look, 'morning'), 'brightness', -1);
   assert.equal(look.brightness, -1);
   assert.equal(atTime(look, 'noon').brightness, noon);
@@ -55,4 +58,33 @@ test('the slider stops at 8, 10, 12, 2:30 and 5, in order', () => {
     Object.values(TIMES).map((t) => t.hour),
     [8, 10, 12, 14.5, 17],
   );
+});
+
+test('from morning to late afternoon: more cloud, more wind, and less bright after noon', () => {
+  const { times } = normaliseLook();
+  const [morning, lateMorning, noon, afternoon, late] = Object.keys(TIMES).map((name) => times[name]);
+  assert.ok(morning.windStrength < noon.windStrength && lateMorning.windStrength < noon.windStrength);
+  assert.ok(noon.windStrength < afternoon.windStrength && afternoon.windStrength < late.windStrength);
+  for (const l of [morning, lateMorning, noon]) {
+    assert.ok(l.clouds < afternoon.clouds && l.brightness > afternoon.brightness);
+  }
+  assert.ok(afternoon.clouds < late.clouds && afternoon.brightness > late.brightness);
+});
+
+test('an older save takes the designed light but keeps what was changed', () => {
+  const old = normaliseLook(
+    upgradeLook({ v: 2, hour: 17, times: { late: { brightness: 0, clouds: 0.6, windStrength: 0.5, rays: 0.2 } } }),
+  );
+  assert.equal(old.hour, 17);
+  assert.equal(old.rays, 0.2);
+  assert.equal(old.clouds, TIMES.late.light.clouds);
+  assert.equal(normaliseLook(upgradeLook({ v: 2, windStrength: 0.5 })).windStrength, TIMES.noon.light.windStrength);
+});
+
+test('only changed light is saved', () => {
+  const look = withSetting(normaliseLook(), 'bloom', 0.1);
+  const saved = changedLight(look.times);
+  assert.deepEqual(saved.noon, { bloom: 0.1 });
+  assert.deepEqual(saved.late, {});
+  assert.deepEqual(normaliseLook({ hour: look.hour, times: saved }), look);
 });

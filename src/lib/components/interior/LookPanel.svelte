@@ -145,8 +145,8 @@
       />
     </div>
     <p class="note">
-      Brightness and the Sun &amp; god rays sliders are kept for each time of day. Colour mix reloads the page; the rest
-      change at once. Export saves the Look and Graphics settings to a file; Import loads one.
+      Brightness, Wind strength and the Sun &amp; god rays sliders are kept for each time of day. Colour mix reloads the
+      page; the rest change at once. Export saves the Look and Graphics settings to a file; Import loads one.
     </p>
   </section>
 {/if}
