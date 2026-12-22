@@ -76,8 +76,10 @@ const FLORA_CHUNK = 60;
 
 export { SITE };
 /** The mirrored camera of the river draws this layer: the outside without the water. Lights must be on it too. */
-/** The pink tree in the left window (see createRiverside): where it stands [x, y, z], its height and width (m), its turn. */
-export const LEFT_PINK = { at: [-8.5, SITE.ground, -17], height: 8, width: 9, yaw: 0.6 };
+/** The pink tree in the left window (see createRiverside): where it stands [x, y, z], its height and width (m), its turn.
+ * About 5 m from the house, on the line from the left and middle windows to the bridge's cut end, so its crown hides
+ * that end from people walking in the room (the user, 2026-12-22: 'in a way that we dont see the bridge being cut in half'). */
+export const LEFT_PINK = { at: [-6, SITE.ground, -11], height: 8, width: 9, yaw: 0.6 };
 
 export const OBJECTS = ['farbank', 'forecourt', 'waterfront', 'river', 'assembly', 'bridge', 'boats', 'sky'];
 
