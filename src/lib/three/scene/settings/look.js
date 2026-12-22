@@ -65,7 +65,9 @@ const hourIn = (h) => Math.min(TIME_OF_DAY.to, Math.max(TIME_OF_DAY.from, h));
  */
 export const TIMES = {
   morning: { label: 'Morning', hour: 8, light: {} },
+  lateMorning: { label: 'Late morning', hour: 10, light: {} },
   noon: { label: 'Noon', hour: 12, light: {} },
+  afternoon: { label: 'Afternoon', hour: 14.5, light: {} },
   late: { label: 'Late afternoon', hour: 17, light: {} },
 };
 /** The sliders each time of day keeps for itself: [start, min, max]. The rest of the Look is the same all day. */

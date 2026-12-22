@@ -25,8 +25,8 @@ test('the wind and switches stay the same all day', () => {
 });
 
 test('a look saved with any hour opens at the nearest time', () => {
-  assert.equal(normaliseLook({ hour: 9.25 }).hour, TIMES.morning.hour);
-  assert.equal(timeNear(14.75), 'late');
+  assert.equal(normaliseLook({ hour: 9.25 }).hour, TIMES.lateMorning.hour);
+  assert.equal(timeNear(14.75), 'afternoon');
 });
 
 test('a look from before the times keeps its sliders at every time', () => {
@@ -48,4 +48,11 @@ test('an import changes only the times it names; an old file changes them all', 
   const all = mergeLook(look, { rays: 0.9 });
   assert.equal(all.rays, 0.9);
   assert.equal(all.times.morning.rays, 0.9);
+});
+
+test('the slider stops at 8, 10, 12, 2:30 and 5, in order', () => {
+  assert.deepEqual(
+    Object.values(TIMES).map((t) => t.hour),
+    [8, 10, 12, 14.5, 17],
+  );
 });
