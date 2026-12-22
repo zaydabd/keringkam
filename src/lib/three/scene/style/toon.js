@@ -16,7 +16,16 @@ import { INK_LAYER, INK_COVER_LAYER, INK_COVERS } from '../shared/layers.js';
 // A see-through material's blending in the cover buffer (createOutline render); returns what it
 // changed, to put back. Additive ones (the dust) add their light to rgb and leave alpha; the others
 // leave rgb and lay their alpha over alpha (how much of what is behind they hide).
-const BLEND_KEYS = ['blending', 'blendEquation', 'blendEquationAlpha', 'blendSrc', 'blendDst', 'blendSrcAlpha', 'blendDstAlpha', 'depthWrite'];
+const BLEND_KEYS = [
+  'blending',
+  'blendEquation',
+  'blendEquationAlpha',
+  'blendSrc',
+  'blendDst',
+  'blendSrcAlpha',
+  'blendDstAlpha',
+  'depthWrite',
+];
 function coverBlend(mat) {
   const kept = Object.fromEntries(BLEND_KEYS.map((k) => [k, mat[k]]));
   const light = mat.blending === THREE.AdditiveBlending;
@@ -497,7 +506,8 @@ export function createOutline(
       renderer.clear(true, false, false); // keep the shared depth
       const covers = [];
       for (const m of INK_COVERS) {
-        if (!m.parent) INK_COVERS.delete(m); // taken out of the scene
+        if (!m.parent)
+          INK_COVERS.delete(m); // taken out of the scene
         else if (m.visible) covers.push(m.material);
       }
       if (covers.length) {
