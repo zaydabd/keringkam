@@ -1,6 +1,6 @@
 // Gathered valances and tied-back curtains at every window (PLAN.window, backWindows, sideWindow),
 // with their rods, rings and tie-backs. Materials: valance, sheer (the cloth, which the wind
-// moves), frame (rods and rings), plain (the ties and their hooks).
+// moves), frame (rods and rings), ties (the ties and their knobs).
 
 import * as THREE from 'three';
 import { INTERIOR_THEME as THEME } from '../themes/index.js';
@@ -165,7 +165,7 @@ function tieBack(b, m, mirrored) {
   const knob = boss(0.017, 0.012, 14);
   const place = (g, colour, at) => {
     if (mirrored) flip(g);
-    b.place('plain', g, at.premultiply(m), 0.04, false, linear(colour));
+    b.place('ties', g, at.premultiply(m), 0.04, false, linear(colour));
   };
   place(band, C.tie, M(0, 0, 0));
   place(knob, C.brass, M(cx + 0.012, -0.002, cz + 0.038));

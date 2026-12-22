@@ -131,7 +131,6 @@ function buildPlate(b, z0) {
     [0.56, 0.0095],
     [0.63, 0.012],
     [0.68, 0.019],
-    [0.74, 0.0225],
     [0.86, 0.025],
     [0.96, 0.0285],
     [0.985, 0.0285],
@@ -140,7 +139,7 @@ function buildPlate(b, z0) {
     [0.7, 0.014],
     [0.6, 0.002],
   ];
-  const g = new THREE.LatheGeometry(profile.map(([k, h]) => new THREE.Vector2(k * r, h)).reverse(), 48).rotateX(
+  const g = new THREE.LatheGeometry(profile.map(([k, h]) => new THREE.Vector2(k * r, h)).reverse(), 64).rotateX(
     Math.PI / 2,
   );
   const pos = g.attributes.position;
@@ -148,7 +147,7 @@ function buildPlate(b, z0) {
   for (let i = 0; i < pos.count; i++) {
     const [px, py] = [pos.getX(i), pos.getY(i)];
     const q = Math.hypot(px, py) / r;
-    const wave = 1 + 0.018 * Math.max(0, q - 0.7) * 3.3 * Math.cos(Math.atan2(py, px) * 16);
+    const wave = 1 + 0.05 * Math.max(0, q - 0.7) * Math.cos(Math.atan2(py, px) * 8);
     uv.setXY(i, 0.5 + (px / r) * 0.496, 0.5 + (py / r) * 0.496);
     pos.setXY(i, px * wave, py * wave);
   }

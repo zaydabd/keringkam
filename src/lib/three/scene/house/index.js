@@ -105,6 +105,7 @@ export function createHouse({
     ],
     ['decor', M.decor, textures.decor],
     ['plain', M.plain, null], // painted and glazed small things, each part its own colour
+    ['ties', M.plain, null], // the curtains' ties: apart, for they cast no shadow
     ['weave', M.weave, textures.planks], // the mats' strips, each its own colour
     // The house outside (house/exterior.js)
     ['clad', M.clad, textures.wall],
@@ -167,14 +168,14 @@ export function createHouse({
   room.name = 'room';
   room.add(...b.build(materials));
   // The room's shadows (shadowLabel.js): everything casts the sun's but what hangs flat on the
-  // walls; the furniture and pots the sky's too; the furniture, walls and frames the side window's.
+  // walls and the curtains' ties (their dark patches on the table looked like stains); the furniture and pots the sky's too; the furniture, walls and frames the side window's.
   for (const mesh of room.children) {
     // Only the thin cloth transmits sunlight. The carved panels admit it through their holes.
     if (!clay && !['sheer', 'valance'].includes(mesh.name)) blockBacklight(mesh.material);
     const lights = ['sun'];
     if (['wood', 'top', 'plain'].includes(mesh.name)) lights.push('sky');
     if (['wood', 'top', 'plain', 'wall', 'frame'].includes(mesh.name)) lights.push('side');
-    labelShadow(mesh, { lights: ['decor', 'weave'].includes(mesh.name) ? [] : lights });
+    labelShadow(mesh, { lights: ['decor', 'weave', 'ties'].includes(mesh.name) ? [] : lights });
     // The mats' strips are finer than an ink line: their frames are outlined, they are not.
     if (mesh.name === 'weave') mesh.layers.set(NO_INK_LAYER);
     if (['lattice', 'sheer'].includes(mesh.name)) mesh.userData.noAO = true; // pierced work and sheer cloth (ao.js)

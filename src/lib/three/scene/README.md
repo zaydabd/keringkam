@@ -14,7 +14,11 @@ hour is one call.
   (the riverside).
 - **Items.** Each one returns `{ group, update(t, dt), dispose() }`:
   - **house/** (`createHouse`): the room, furniture, curtains, fabrics, the house's shell, its
-    paint, and `garden/` (the garden and the house's plant placement).
+    paint, and `garden/` (the garden and the house's plant placement). The room's pieces are built
+    in metres from shared shapes: `shapes.js` (carved strokes, flowers, tendrils, mouldings, bent and
+    lofted bars) and `turning.js` (lathe profiles). `furniture.js`, `curtains.js`, `lattice.js`,
+    `hangings.js`, `room.js` and `pots.js` (what the room's plants stand in) use them. One part has
+    one vertex colour, which the ink reads as its id: join relief with `join` to keep lines out of it.
   - **riverside/** (`createRiverside`): from where the garden ends to the far bank. That covers
     the waterfront, forecourt, river, bridge, the Assembly building, the banks and the far
     bank's grass and plants, plus its own paint and sky. Its `dispose()` owns the riverside geometry

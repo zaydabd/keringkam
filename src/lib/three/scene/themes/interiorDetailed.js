@@ -9,9 +9,9 @@
 //   - an HDR-photo grade (GRADE): rich colour and strong local contrast, detail in darks and lights;
 //   - the pigment field is twice as fine (detail 2): wash blotches about 90 px instead of 180;
 //   - the fine brushwork in the painted textures (FINE_MARKS: streaks, grain lines, dry-brush
-//     sheen, weathering, dye blots, brush tone along carved straps) is three times as dense, with
-//     thinner, stronger strokes, at the same texture size. The big soft patches (wood blots,
-//     lattice fade) and the knots stay as they are: they set each surface's tone and layout.
+//     sheen, weathering, dye blots) is three times as dense, with
+//     thinner, stronger strokes, at the same texture size. The big soft patches (wood blots)
+//     and the knots stay as they are: they set each surface's tone and layout.
 // The view outside keeps the original theme's own textures (themes/index.js).
 
 import { INTERIOR_THEME as ORIGINAL } from './interior.js';
