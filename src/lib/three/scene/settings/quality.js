@@ -140,7 +140,7 @@ export const SLIDERS = {
   // insides and backs of the plants' clumps and the thin poles go first; the solid pieces stay.
   reflectDetail: {
     label: 'Reflection detail',
-    min: 0,
+    min: 11, // at least some reflection on every preset (the user, 2026-12-23)
     max: 100,
     step: 1,
     debugLive: true,
@@ -237,7 +237,7 @@ export const PRESETS = {
     textures: 'low',
     reflectTrees: 50,
     reflectGrass: 50,
-    reflectDetail: 5,
+    reflectDetail: 11,
     grassDetail: 'low',
     grassDensity: 50,
     treeFurthest: 0,

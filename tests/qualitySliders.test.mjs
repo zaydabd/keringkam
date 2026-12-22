@@ -36,6 +36,13 @@ test('a moved slider makes the preset custom; the low preset halves the reflecti
   );
 });
 
+test('reflection detail never goes under 11 (the user, 2026-12-23)', () => {
+  const lightest = presetSettings('lightest');
+  assert.equal(lightest.reflectDetail, 11);
+  // Settings saved on Lightest while it was 5 are still Lightest.
+  assert.equal(presetOf(normalise({ ...lightest, reflectDetail: 5 })), 'lightest');
+});
+
 test('grass settings: High draws all the built grass, Low half, values are clamped', () => {
   const high = normalise({});
   assert.equal(high.grassDetail, 'high');
@@ -107,7 +114,7 @@ test('each preset is no finer than the one above it (the user, 2026-12-22)', () 
     for (let i = 1; i < order.length; i++) assert.ok(order[i][k] <= order[i - 1][k], k);
   assert.deepEqual(
     order.map((q) => q.reflectDetail),
-    [100, 50, 25, 5],
+    [100, 50, 25, 11],
   );
   assert.deepEqual(
     order.map((q) => q.clouds),
