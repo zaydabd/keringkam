@@ -75,6 +75,8 @@ export const LEFT_PINK = { at: [-7, SITE.ground, -11], height: 8, width: 9, yaw:
  * leaves sky (the user, 2026-12-22: 'okay two trees then'). One tree cannot do both. */
 export const LEFT_PINK_SIDE = { ...LEFT_PINK, at: [-11.3, SITE.ground, -8.6], yaw: 2.4 };
 
+const NEAR_PINK = 'proposed: rain tree (pink, left window)'; // these two trees' group: they take their own design (treeStudies.js tabebuiaNear)
+
 export const OBJECTS = ['farbank', 'forecourt', 'waterfront', 'river', 'assembly', 'bridge', 'sky'];
 
 // The sky is keyed down like the rest of the outdoors, so its blue survives an exposure set for
@@ -212,7 +214,7 @@ export function createRiverside({
   if (flora && want('waterfront'))
     for (const tree of [LEFT_PINK, LEFT_PINK_SIDE])
       floraEntries.push({
-        group: 'proposed: rain tree (pink, left window)',
+        group: NEAR_PINK,
         kind: 'tree',
         ...tree,
         squash: 1,
@@ -544,7 +546,7 @@ export function createRiverside({
           nearAlways: (c, seed) =>
             c.plant.id === 'kuchingTree' &&
             DESIGN_BY_SEED[(seed - 1) % DESIGN_BY_SEED.length] === 'tabebuia' &&
-            !/behind the house/.test(c.group) && { variant: 'tabebuiaDense' },
+            !/behind the house/.test(c.group) && { variant: c.group === NEAR_PINK ? 'tabebuiaNear' : 'tabebuiaDense' },
           // The Graphics panel's tree detail (setTrees): every tree and bush in a band by its place in the
           // window view (treeView.js groupOf); the trees by the stairs and our side's verge trees with the
           // hero. The far pink ones above are in the bands with the rest (the user, 2026-12-10: "include

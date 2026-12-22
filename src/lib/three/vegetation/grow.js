@@ -67,6 +67,25 @@ export function growHanging(rand, origin, dir, { step, gravity, wander, plane = 
   return points;
 }
 
+/** A second stem wound round `points` (its radii `radii`), `r` thick, `turns` times round, touching it all the way. */
+export function twine(points, radii, r, turns) {
+  const n = points.length * 2;
+  const side = new THREE.Vector3();
+  const other = new THREE.Vector3();
+  const out = [];
+  const ref = new THREE.Vector3(0, 0, 1);
+  for (let i = 0; i < n; i++) {
+    const t = i / (n - 1);
+    const { point, tangent, index } = pointAt(points, t);
+    side.crossVectors(tangent, ref).normalize();
+    other.crossVectors(tangent, side);
+    const a = t * turns * Math.PI * 2;
+    const away = (radii[index] + r) * 0.9;
+    out.push(point.addScaledVector(side, Math.cos(a) * away).addScaledVector(other, Math.sin(a) * away));
+  }
+  return out;
+}
+
 /** A tendril: a coil that tightens towards the tip, around an axis that leans down. */
 export function growTendril(rand, origin, dir, spec) {
   const axis = dir.clone().addScaledVector(DOWN, 0.6).normalize();

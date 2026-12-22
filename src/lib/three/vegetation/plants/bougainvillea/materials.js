@@ -185,7 +185,7 @@ export function createCardMaterial(map, leafTones, bractTones, { crown = 0.25, w
         // one screen pixel soft at any size: an edge pixel shows its share of leaf. The solid pass
         // draws the inside (and writes depth); the EDGE pass blends that soft rim on top.
         vec2 texel = vUv * vec2(textureSize(map, 0));
-        float level = max(0.0, 0.5 * log2(max(dot(dFdx(texel), dFdx(texel)), dot(dFdy(texel), dFdy(texel)))));
+        float level = max(0.0, 0.5 * log2(max(dot(dFdx(texel), dFdx(texel)), dot(dFdy(texel), dFdy(texel)))) - log2(float(textureSize(map, 0).y) / 128.0));
         float a = clamp((tex.a - 0.5) / max(fwidth(tex.a), 1e-4) + 0.5, 0.0, 1.0);
         #ifdef EDGE
           if (a < 0.004 || a >= 0.996) discard;
@@ -199,6 +199,7 @@ export function createCardMaterial(map, leafTones, bractTones, { crown = 0.25, w
         // trees' plain N.L, for hard light, mid and dark bands.
         float shade = clamp((dot(normalize(vNormal), L) + wrap) / (1.0 + wrap), 0.0, 1.0) * vAo;
         vec3 col = (mod(vKind + 0.5, 2.0) > 1.0 ? bractRamp(shade) : celRamp(shade)) * vTint * tex.r;
+        col *= mix(vec3(1.0), vec3(1.55, 1.32, 1.05), tex.b); // young leaves and pale veins (hedgeAtlas.js; 0 in the atlas above)
         // The small white flowers: a soft edge too, and blended into the bract round them once a
         // flower gets as small as a few pixels (mip levels 0.5 to 2 of the 128 px cell; at 3 it
         // is one pixel), where it could only blink. Up close they stay as they were.

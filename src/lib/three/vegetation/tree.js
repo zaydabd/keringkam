@@ -22,6 +22,7 @@ import { UP } from './grow.js';
 import { CEL_RAMP_GLSL, FOLIAGE_SUN, toneUniforms } from './celFoliage.js';
 import { barkRepeat, createBarkMaterial } from './bark.js';
 import { cutoutMips } from './cutoutMips.js';
+import { createTrumpetBunch } from './trumpetBunch.js';
 
 import { labelWind } from '../windLabel.js';
 const oakBark = (() => {
@@ -606,6 +607,13 @@ const LOWEST = { cards: 12, card: 2, sides: 0.5 }; // at detail -1, against the 
 // a few big blots (the user: "it looks too bulk on low poly"). Design choices. All of this only with
 // createTree `low` (scene/index.js lowTrees: on when the back group goes to the river's copy or
 // lower, Lightest and Low); at full detail none of it changes anything.
+const _tint = new THREE.Color();
+/** The colour `at` (0 .. length - 1) along `shades` ([r, g, b] factors on the tones), into `out`. */
+function shadeAt(shades, at, out) {
+  const f = THREE.MathUtils.clamp(at, 0, shades.length - 1);
+  const i = Math.min(shades.length - 2, Math.floor(f));
+  return out.setRGB(...shades[i].map((v, k) => THREE.MathUtils.lerp(v, shades[i + 1][k], f - i)));
+}
 const GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5));
 // The leaf shell at the most Leaf tightness (createTree `tight` 1), of the clump's radius: was 0.82-1. A design choice.
 const SHELL_TIGHT = { lo: 0.66, hi: 0.88 };
@@ -721,6 +729,8 @@ export function createTree({
     const r = F.radius * scale;
     const count = Math.max(minCards, Math.round((F.density * 4 * Math.PI * r * r) / (F.card * F.card)));
     const hue = range(rand, 0.92, 1.06);
+    // `shades` (a species may leave it out): colours the clumps take, each card a little off its clump's.
+    const shade = F.shades && range(rand, 0, F.shades.length - 1);
     // Crown position of this clump: deep clumps get AO; the side away from the sun is darker.
     cn.copy(c).sub(crownCentre).divide(half);
     const depth = Math.min(1, cn.length());
@@ -754,6 +764,8 @@ export function createTree({
       p.copy(c).addScaledVector(n, inset > 0 ? Math.max(r * LOW_CARDS.least, r * shell - size * inset) : r * shell);
       // Small per-leaf value jitter so neighbours differ (not in the guide; our addition).
       const tint = hue * range(rand, 0.93, 1.07);
+      if (F.shades) shadeAt(F.shades, shade + range(rand, -0.6, 0.6), _tint).multiplyScalar(tint);
+      else _tint.setRGB(tint, tint, tint);
       // AO: cards deep inside a clump are darker.
       const ao = clumpAo * (0.7 + 0.3 * shell);
       const base = positions.length / 3;
@@ -765,7 +777,7 @@ export function createTree({
         const q = p.clone().sub(crownCentre).divide(half).normalize();
         normals.push(q.x, q.y, q.z);
         uvs.push(u + 0.5, v + 0.5);
-        colors.push(tint, tint, tint);
+        colors.push(_tint.r, _tint.g, _tint.b);
         aos.push(ao);
         limbs.push(...limb);
         twigs.push(...twig);
@@ -797,7 +809,7 @@ export function createTree({
   leafGeometry.setIndex(indices);
   leafGeometry.computeBoundingSphere();
   leafGeometry.boundingSphere.radius += F.card * 1.7;
-  const leafMask = createLeafStrokeMask(F.mask);
+  const leafMask = F.bunch ? createTrumpetBunch() : createLeafStrokeMask(F.mask);
   const leafMaterial = createClumpMaterial(leafMask, F.tones);
   const leafMesh = new THREE.Mesh(leafGeometry, leafMaterial);
   leafMesh.name = 'leaves';

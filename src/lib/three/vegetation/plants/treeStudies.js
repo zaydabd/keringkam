@@ -327,6 +327,35 @@ export const TREE_STUDIES = {
 // trees' big dense clumps hold (the user, 2026-12-09: "emulate the green trees").
 TREE_STUDIES.tabebuiaDense = { ...TREE_STUDIES.tabebuia, foliage: { ...RAIN_LEAVES, tones: TABEBUIA_LEAVES.tones } };
 
+// The two pink trees by the window (scene/riverside/index.js LEFT_PINK), seen from a few metres: the
+// same limbs, clumps and fullness as the dense one, each card a round bunch of trumpet flowers
+// (trumpetBunch.js), the bunches from deep to pale pink, on warmer, rounder wood (the user's revamp,
+// 2026-12-23). A bunch fills more of its card than one petal did, so fewer, bigger cards cover as much.
+TREE_STUDIES.tabebuiaNear = {
+  ...TREE_STUDIES.tabebuia,
+  bark: barkOf('#a58d74', '#5a4636', 0.3),
+  levels: TREE_STUDIES.tabebuia.levels.map((l, i) =>
+    i === 0
+      ? { ...l, radial: 20, base: { flare: 0.55, height: 0.9, lobes: 5, lobe: 0.22 } }
+      : i === 1
+        ? { ...l, radial: 11, flare: 0.6 }
+        : l,
+  ),
+  foliage: {
+    ...RAIN_LEAVES,
+    card: 0.6,
+    density: 0.72,
+    bunch: true,
+    tones: ['#c4649a', '#e58fbc', '#fad0e3'],
+    shades: [
+      [0.72, 0.42, 0.66],
+      [0.92, 0.72, 0.84],
+      [1.05, 1.05, 1],
+      [1.15, 1.6, 1.25],
+    ],
+  },
+};
+
 export const plant = {
   id: 'treeStudy',
   label: 'Tree study (branches)',

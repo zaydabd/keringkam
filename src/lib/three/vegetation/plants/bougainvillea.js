@@ -76,7 +76,7 @@ function crownFrame(centres, pad) {
   return { centre: box.getCenter(new THREE.Vector3()), half: box.getSize(new THREE.Vector3()).multiplyScalar(0.5) };
 }
 
-function writeStems(stems, { radial, every = 1 }) {
+export function writeStems(stems, { radial, every = 1 }) {
   const w = createMeshWriter({ wind: true });
   let tris = 0;
   for (const s of stems) {
@@ -103,12 +103,28 @@ function writeStems(stems, { radial, every = 1 }) {
  * clump, in proportion to its bract share (guess). A clump's `wind` ({ limb, twig }, each
  * [x, y, z, length] or null) is the branch data its cards swing with (scene/wind/). A clump's
  * `far` draws one card in that many, each larger to cover the same: for a clump nobody sees. The
- * dice roll as for all of them, so the other clumps keep their look.
+ * dice roll as for all of them, so the other clumps keep their look. `variants`: how many pairs of
+ * cells in `atlas` (by default the plain one) the cards take in turn. A clump may set its own number
+ * of `cards` and their size (`scale`).
  */
 export function writeCards(
   rand,
   list,
-  { radius, count, leafCard, bractCard, cells, aoScale = 1, bractBias = 1, tuck = false, crown, wrap, keep },
+  {
+    radius,
+    count,
+    leafCard,
+    bractCard,
+    cells,
+    aoScale = 1,
+    bractBias = 1,
+    tuck = false,
+    crown,
+    wrap,
+    keep,
+    variants = 1,
+    atlas = createAtlas(),
+  },
 ) {
   const frame = crownFrame(
     list.map((c) => c.centre),
@@ -150,9 +166,10 @@ export function writeCards(
     const hue = range(rand, 0.94, 1.06);
     const limb = c.wind?.limb ?? NONE;
     const twig = c.wind?.twig ?? NONE;
-    const m = count(r);
+    const m = c.cards ?? count(r);
     const far = c.far ?? 1;
     const grow = Math.sqrt(far);
+    const scale = c.scale ?? 1;
     for (let k = 0; k < m; k++) {
       const zz = range(rand, -1, 1);
       const az = range(rand, 0, Math.PI * 2);
@@ -165,7 +182,7 @@ export function writeCards(
       const isBract = (tuck || shell > 0.8) && rand() < c.b * facing * 1.3 * bractBias;
       if (isBract && tuck) shell = range(rand, 0.55, 0.9);
       p.copy(c.centre).addScaledVector(n, r * shell);
-      let size = (isBract ? bractCard : leafCard) * range(rand, 0.8, 1.2);
+      let size = (isBract ? bractCard : leafCard) * scale * range(rand, 0.8, 1.2);
       if (keep && !keep(p, size)) continue; // e.g. a card that would reach into the house
       const roll = range(rand, 0, Math.PI * 2);
       const cr = Math.cos(roll);
@@ -176,7 +193,7 @@ export function writeCards(
         if (k % far || (keep && !keep(p, size))) continue;
       }
       const ao = clumpAo * (0.7 + 0.3 * shell) * (isBract ? 1.1 : 1);
-      const kind = cells[isBract ? 1 : 0];
+      const kind = cells[isBract ? 1 : 0] + 2 * (k % variants);
       if (c.normal) q.copy(c.normal);
       else q.copy(p).sub(frame.centre).divide(frame.half).normalize();
       const base = A.position.length / 3;
@@ -214,7 +231,6 @@ export function writeCards(
   geometry.setIndex(indices);
   geometry.computeBoundingSphere();
   geometry.boundingSphere.radius += bractCard * 1.7;
-  const atlas = createAtlas();
   const material = createCardMaterial(atlas, LEAF_TONES, BRACT_TONES, { crown, wrap });
   const mesh = new THREE.Mesh(geometry, material);
   mesh.name = 'leaves and bracts';

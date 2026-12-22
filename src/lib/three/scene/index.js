@@ -374,7 +374,7 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
           plants: house.outsidePlants,
           tree:
             flora && (!stage || stage.includes('waterfront'))
-              ? { ...LEFT_PINK, tones: TREE_STUDIES.tabebuia.foliage.tones.slice(1) }
+              ? { ...LEFT_PINK, tones: TREE_STUDIES.tabebuiaNear.foliage.tones.slice(1) }
               : null,
           amount: looks.wind ? looks.leafBits : 0,
         })

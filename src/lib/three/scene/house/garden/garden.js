@@ -7,12 +7,18 @@ import { HOUSE } from '../../world/house.js';
 import { LAYOUTS, LAYERS, WALLS } from './layouts.js';
 import { plant as bougainvillea, createBushFoliage } from '../../../vegetation/plants/bougainvillea.js';
 import { mulberry32 } from '../../../../utils/rng.js';
-import { HEDGE, hedgeLumps, createHedgeFoliage } from '../../../vegetation/plants/bougainvilleaHedge.js';
+import {
+  HEDGE,
+  hedgeLumps,
+  hedgeCanes,
+  createHedgeStems,
+  createHedgeFoliage,
+} from '../../../vegetation/plants/bougainvilleaHedge.js';
 import { NO_INK_LAYER, CARD_MASK_LAYER } from '../../shared/layers.js';
 // The garden's tree: main's new Kuching tree in its rain-tree design (treeStudies.js rainRoadside).
 import { createVineCurtain, VINE_CURTAIN } from '../../../vegetation/vineCurtain.js';
 import { createHangingVine, HANGING_VINE } from '../../../vegetation/hangingVine.js';
-import { LEAF_SHAPE } from '../../../vegetation/leaf.js';
+import { LEAF_SHAPE, HEART_LEAF_SHAPE } from '../../../vegetation/leaf.js';
 import { labelWind } from '../../../windLabel.js';
 import { labelShadow } from '../../../shadowLabel.js';
 
@@ -23,12 +29,33 @@ const GH = HOUSE.ground.y; // the terrace (-0.45)
 // strands, every stem at least ~2.5 mm thick. ESTIMATED from the lens, not measured.
 const MIN_R = 0.0025;
 const thick = (o) => ({ ...o, radius: Math.max(o.radius, MIN_R), tipRadius: Math.max(o.tipRadius, MIN_R * 0.6) });
+// The strands hang in soft curves from a woody runner with a second stem wound round it, their leaves
+// close enough to overlap and turned every way, small and light at the tips (the user's revamp, 2026-12-23).
 const GARDEN_CURTAIN = {
   ...VINE_CURTAIN,
-  strand: { ...thick(VINE_CURTAIN.strand), count: 6, tendril: 0 },
-  shoot: { ...thick(VINE_CURTAIN.shoot), tendril: 0 },
+  arch: { ...VINE_CURTAIN.arch, radius: 0.011, tipRadius: 0.004, step: 0.024 },
+  twin: { radius: 0.0055, turns: 9 },
+  strand: { ...thick(VINE_CURTAIN.strand), count: 8, tendril: 0, wander: 0.17, step: 0.034 },
+  shoot: { ...thick(VINE_CURTAIN.shoot), tendril: 0, step: 0.026 },
+  leaf: { ...VINE_CURTAIN.leaf, strandSpacing: 0.05, turn: 0.95, young: 0.75 },
+  leafShape: { ...LEAF_SHAPE, segments: 28, teeth: 14, fold: 0.24, cup: 0.22 },
+  proxyWeight: 0.38,
 };
-const GARDEN_HANGING = { ...HANGING_VINE, strand: { ...thick(HANGING_VINE.strand), count: 5, tendril: 0 } };
+const GARDEN_HANGING = {
+  ...HANGING_VINE,
+  branch: { ...HANGING_VINE.branch, length: 0.42, radius: 0.014, tipRadius: 0.006 },
+  twin: { radius: 0.0065, turns: 3.5 },
+  strand: { ...thick(HANGING_VINE.strand), count: 7, tendril: 0, wander: 0.17, step: 0.034 },
+  leaf: { ...HANGING_VINE.leaf, spacing: 0.056, turn: 0.95, young: 0.75 },
+  leafShape: { ...HEART_LEAF_SHAPE, segments: 18, fold: 0.24 },
+  proxyWeight: 0.38,
+};
+const GARDEN_VINE_PAINT = {
+  stem: new THREE.Color('#5b4434'),
+  strand: new THREE.Color('#5f6a35'),
+  tendril: new THREE.Color('#8a9a55'),
+  branch: new THREE.Color('#5b4434'),
+};
 // The vine outside the side window, whose curtain is always shut: the fewest sides and steps.
 const UNSEEN_CURTAIN = {
   ...GARDEN_CURTAIN,
@@ -40,9 +67,13 @@ const UNSEEN_CURTAIN = {
 // The vine generators made into plants: create({ seed }) -> { group, stats, dispose }.
 const vineCurtain = {
   id: 'vineCurtain',
-  create: ({ seed, unseen }) => createVineCurtain({ seed, species: unseen ? UNSEEN_CURTAIN : GARDEN_CURTAIN }),
+  create: ({ seed, unseen }) =>
+    createVineCurtain({ seed, species: unseen ? UNSEEN_CURTAIN : GARDEN_CURTAIN, paint: GARDEN_VINE_PAINT }),
 };
-const hangingVine = { id: 'hangingVine', create: ({ seed }) => createHangingVine({ seed, species: GARDEN_HANGING }) };
+const hangingVine = {
+  id: 'hangingVine',
+  create: ({ seed }) => createHangingVine({ seed, species: GARDEN_HANGING, paint: GARDEN_VINE_PAINT }),
+};
 const PLANTS = { bougainvillea, vineCurtain, hangingVine };
 
 export const GARDEN = {
@@ -70,7 +101,7 @@ export const GARDEN = {
   // scripts/measure/seen-outside.mjs: the slots marked `unseen` (layouts.js), and of the hedge under
   // the windows its ends past `x`, its foot under `foot` and its river side (from `out` m off the
   // middle) under `top`. World metres.
-  unseen: { cards: 9, x: [-5.1, 2.4], foot: -0.4, out: 0.2, top: 0.65 },
+  unseen: { cards: 5, atlas: 64, x: [-5.1, 2.4], foot: -0.4, out: 0.2, top: 0.65 },
 };
 
 /** Whether a hedge lump is out of sight of everyone in the room (GARDEN.unseen). */
@@ -388,12 +419,28 @@ export function buildGarden({ layout, noVines = false }) {
   return { group, stats, casters, dispose: () => disposables.forEach((d) => d.dispose()) };
 }
 
-/** A bougainvillea slot's leaves (cards on clumps over its outside) and its AO body. */
+/** A bougainvillea slot's leaves (cards on clumps over its outside), a seen hedge's arching stems, and its AO body. */
 function bushParts(sl, n, coreMaterial, disposables, stats) {
   const B = GARDEN.bush;
+  const canes =
+    sl.shape === 'box' && !sl.unseen
+      ? hedgeCanes(1 + n, {
+          x: [
+            Math.max(sl.at[0] - sl.w / 2, GARDEN.unseen.x[0]) + 0.2,
+            Math.min(sl.at[0] + sl.w / 2, GARDEN.unseen.x[1]) - 0.2,
+          ],
+          y: baseOf(sl) + sl.h,
+          z: sl.at[1],
+        })
+      : { stems: [], lumps: [] };
   const leaves =
     sl.shape === 'box'
-      ? createHedgeFoliage(1 + n, placedLumps(sl, 101 + n), HEDGE, (p, size) => !inHouse(p, size * 0.75))
+      ? createHedgeFoliage(
+          1 + n,
+          [...placedLumps(sl, 101 + n), ...canes.lumps],
+          sl.unseen ? { ...HEDGE, atlas: GARDEN.unseen.atlas } : HEDGE,
+          (p, size) => !inHouse(p, size * 0.75),
+        )
       : createBushFoliage(1 + n, bushClumps(sl, 101 + n), {
           radius: B.clump,
           card: B.card,
@@ -407,5 +454,14 @@ function bushParts(sl, n, coreMaterial, disposables, stats) {
   disposables.push(leaves);
   stats.pink ??= {};
   stats.pink[`${sl.layer} ${n}`] = +(leaves.bracts / (leaves.leaves + leaves.bracts)).toFixed(2);
-  return [leaves.mesh, bushCore(sl, coreMaterial)];
+  const parts = [leaves.mesh, bushCore(sl, coreMaterial)];
+  if (canes.stems.length) {
+    const wood = createHedgeStems(canes.stems);
+    wood.mesh.userData.windPlant = `garden ${n}`;
+    cardsMaskInk(wood.mesh); // no ink on them: a line each side turned them into black wire
+    wood.mesh.userData.noAO = true;
+    disposables.push(wood);
+    parts.push(wood.mesh);
+  }
+  return parts;
 }

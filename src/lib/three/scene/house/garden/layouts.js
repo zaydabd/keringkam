@@ -116,15 +116,16 @@ export const LAYOUTS = {
       },
       // vines hanging from the window heads, at the sides of each opening so its middle stays open
       // (the user, 2026-11-25: "make it on the sides a bit"); the wide curtains centred near the
-      // edge, half over the wall beside; top just under the head trim
-      { layer: 'curtain', shape: 'hang', at: [w1.x0 + 0.08, Z0 - 0.07], top: WIN_HEAD, w: 0.7, h: 1.1 },
-      { layer: 'hanging', shape: 'hang', at: [w1.x1 - 0.12, Z0 - 0.07], top: WIN_HEAD, w: 0.4, h: 0.95 },
+      // edge, half over the wall beside; top just under the head trim. They end above the hedge and its
+      // flowering stems, so none hangs into it (the user: nothing passes through anything else)
+      { layer: 'curtain', shape: 'hang', at: [w1.x0 + 0.08, Z0 - 0.07], top: WIN_HEAD, w: 0.7, h: 0.92 },
+      { layer: 'hanging', shape: 'hang', at: [w1.x1 - 0.12, Z0 - 0.07], top: WIN_HEAD, w: 0.4, h: 0.86 },
       // the middle window: its curtain on the left, a third narrower (the user, 2026-11-25: "a bit
       // less thick", and "don't make too many vines block the middle")
-      { layer: 'curtain', shape: 'hang', at: [w2.x0 - 0.04, Z0 - 0.07], top: WIN_HEAD, w: 0.47, sx: 0.67, h: 1.2 },
+      { layer: 'curtain', shape: 'hang', at: [w2.x0 - 0.04, Z0 - 0.07], top: WIN_HEAD, w: 0.47, sx: 0.67, h: 0.92 },
       { layer: 'hanging', shape: 'hang', at: [w2.x1 - 0.12, Z0 - 0.07], top: WIN_HEAD, w: 0.4, h: 0.9 },
       // the narrow right window: one each side, half on the wall beside it
-      { layer: 'hanging', shape: 'hang', at: [w3.x0 - 0.02, Z0 - 0.07], top: WIN_HEAD, w: 0.4, h: 1.0 },
+      { layer: 'hanging', shape: 'hang', at: [w3.x0 - 0.02, Z0 - 0.07], top: WIN_HEAD, w: 0.4, h: 0.9 },
       { layer: 'hanging', shape: 'hang', at: [w3.x1 + 0.02, Z0 - 0.07], top: WIN_HEAD, w: 0.4, h: 0.9 },
       // ...and a row from under the eaves, half a metre out, between the windows and at their sides (none over the middle of one)
       ...[X0 + 0.25, w1.x0 + 0.1, pierL, w2.x1 - 0.1, pierR, w3.x1 + 0.1, X1 - 0.1].map((x, k) => ({
@@ -133,7 +134,7 @@ export const LAYOUTS = {
         at: [x, Z0 - 0.45 - (k % 2) * 0.06],
         top: SOFFIT,
         w: 0.4,
-        h: [1.0, 0.85, 1.15, 0.9, 1.05, 0.8, 1.1][k],
+        h: [1.0, 0.85, 1.1, 0.9, 1.0, 0.8, 1.02][k],
       })),
       {
         layer: 'curtain',

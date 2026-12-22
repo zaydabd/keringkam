@@ -14,7 +14,7 @@ import { mulberry32, range, shuffled, stratified } from '../../utils/rng.js';
 import { addTube, createMeshWriter } from './tube.js';
 import { HEART_LEAF_PAINT, HEART_LEAF_SHAPE, createLeafGeometry } from './leaf.js';
 import { createCelLeafMaterial, setCelLeafAttributes, setLeafJoints } from './celFoliage.js';
-import { branchJoint, growHanging, growTendril, pointAt, taper } from './grow.js';
+import { branchJoint, growHanging, growTendril, pointAt, taper, twine } from './grow.js';
 
 import { labelWind } from '../windLabel.js';
 export const HANGING_VINE = {
@@ -77,7 +77,10 @@ export function createHangingVine({ seed = 1, species = HANGING_VINE, paint = HA
       ),
     );
   }
-  const queue = [{ kind: 'branch', points: branchPoints, radii: taper(branchPoints.length, B.radius, B.tipRadius) }];
+  const branchRadii = taper(branchPoints.length, B.radius, B.tipRadius);
+  const queue = [{ kind: 'branch', points: branchPoints, radii: branchRadii }];
+  // `twin` (a species may leave it out): a second woody stem wound round the branch.
+  const twin = species.twin && twine(branchPoints, branchRadii, species.twin.radius, species.twin.turns);
 
   while (queue.length) {
     const job = queue.shift();
@@ -135,6 +138,13 @@ export function createHangingVine({ seed = 1, species = HANGING_VINE, paint = HA
       wind: { limb: b.limb ?? null, twig: null },
     });
 
+  if (twin)
+    stats.triangles.stems += addTube(stems, twin, taper(twin.length, species.twin.radius, species.twin.radius * 0.6), {
+      ...style.branch,
+      radial: 5,
+      wind: { limb: null, twig: null },
+    });
+
   // ---- Leaves. Heart leaves hang: the petiole leaves the stem sideways, the blade points down.
   const L = species.leaf;
   const leaves = [];
@@ -148,17 +158,19 @@ export function createHangingVine({ seed = 1, species = HANGING_VINE, paint = HA
   const crownCentre = branch.points.reduce((c, q) => c.add(q), new THREE.Vector3()).divideScalar(branch.points.length);
   crownCentre.y -= L.crownSize[1] * 0.4;
   const crownRadius = B.length * 0.5 + L.crownSize[1];
-  const place = (root, blade, size, axis, limb = null) => {
+  const place = (root, blade, size, axis, limb = null, young = 0) => {
     const back = rand() < L.faceBack ? -1 : 1;
-    const facing = new THREE.Vector3(range(rand, -0.6, 0.6), range(rand, 0.1, 0.5), back);
+    const turn = L.turn ?? 0.6; // how far a leaf turns to the sides
+    const facing = new THREE.Vector3(range(rand, -turn, turn), range(rand, 0.1, 0.5 * (turn / 0.6)), back);
     y.copy(blade).normalize();
     z.copy(facing).addScaledVector(y, -facing.dot(y));
     if (z.lengthSq() < 1e-4) z.set(0, 0, 1);
     z.normalize();
     x.crossVectors(y, z);
     basis.makeBasis(x, y, z);
-    const bright = range(rand, 0.75, 1.1);
-    const yellow = range(rand, 0, 0.18);
+    // `young` (0..1): lighter and yellower, towards a strand's tip.
+    const bright = range(rand, 0.75, 1.1) * (1 + 0.35 * young);
+    const yellow = range(rand, 0, 0.18) + 0.3 * young;
     const mid = root.clone().addScaledVector(y, size * 0.5);
     let proxy;
     let depth;
@@ -205,7 +217,7 @@ export function createHangingVine({ seed = 1, species = HANGING_VINE, paint = HA
       const size = THREE.MathUtils.lerp(L.size[1], L.size[0], t ** 0.8) * range(rand, 0.85, 1.15);
       const blade = new THREE.Vector3(side * range(rand, 0.3, 0.9), range(rand, -1.2, -0.4), range(rand, -0.3, 0.5));
       const at = pointAt(pts, t);
-      place(at.point, blade, size, at.tangent, b.limb);
+      place(at.point, blade, size, at.tangent, b.limb, (L.young ?? 0) * t ** 2);
     }
   }
 
@@ -218,11 +230,12 @@ export function createHangingVine({ seed = 1, species = HANGING_VINE, paint = HA
   stemMesh.name = 'stems';
   group.add(stemMesh);
 
-  const leafGeometry = createLeafGeometry(HEART_LEAF_SHAPE, HEART_LEAF_PAINT);
+  const leafGeometry = createLeafGeometry(species.leafShape ?? HEART_LEAF_SHAPE, HEART_LEAF_PAINT);
   // Cel ramp tones from the heart-leaf paint (edge → blade → vein), so the vine keeps its colours.
   const leafMaterial = createCelLeafMaterial({
     tones: [HEART_LEAF_PAINT.edge, HEART_LEAF_PAINT.blade, HEART_LEAF_PAINT.vein],
     paintRef: HEART_LEAF_PAINT.blade,
+    proxyWeight: species.proxyWeight,
   });
   setCelLeafAttributes(leafGeometry, leaves);
   setLeafJoints(leafGeometry, leaves);
