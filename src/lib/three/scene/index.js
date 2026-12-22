@@ -75,7 +75,7 @@ import { createTimeOfDay } from './settings/timeOfDay.js';
 import { NO_INK_LAYER, MIRROR_LAYER } from './shared/layers.js';
 import { SHOTS } from './stage/shots.js';
 import { createFrameCounter } from './stage/frameRate.js';
-import { warmShaders } from './stage/warmShaders.js';
+import { settleScene, warmAndFree } from './stage/loadSteps.js';
 import { createViewCull } from './stage/viewCull.js';
 import { createPost } from './post/post.js';
 import { createFabricFloat } from './house/fabricFloat.js';
@@ -443,20 +443,18 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
   // Outline detail (quality.js inkDetail): the ink pass's trimmed plants, seen from the window.
   const inkTrim = own(createInkTrim([scene], WINDOW_EYE));
   post.outline.setTrim(inkTrim);
-  applyTrees(Q); // after the post: it sets the ink pass's skipped trees
-  // The settings stay as they are until the page loads again (except the live ones, setQuality; a change to any other reloads the page):
-  // what they leave undrawn goes, both trims score the plants now, and the plants' vertex data then
-  // leaves the page once it is on the graphics card (riverside/index.js prune, release).
-  // Skipped while debugging (quality.js LIVE_DEBUG): the data is kept so the settings change live.
-  if (!LIVE_DEBUG) landscape.prune?.();
-  // The room's plants too (the user, 2026-12-16: "okay for this create a new branch"): a mesh per material, not per plant.
-  if (!LIVE_DEBUG) house.prunePlants?.();
-  // The plants are joined into fewer meshes now (vegetation/joinMeshes.js): the lists of meshes made before are made again.
-  viewCull?.rescan();
-  setInkSkip(Q);
-  inkTrim.swap(true);
-  inkTrim.swap(false);
-  wind?.patchOverrides(post.outline.overrides); // the ink's lines move with what they outline
+  // The settings applied, the plants joined, the trims scored: the order is stage/loadSteps.js's.
+  settleScene({
+    live: LIVE_DEBUG,
+    applySettings: () => applyTrees(Q), // after the post: it sets the ink pass's skipped trees
+    landscape,
+    house,
+    viewCull,
+    skipInk: () => setInkSkip(Q),
+    inkTrim,
+    wind,
+    outline: post.outline,
+  });
   // The sun's effects (effects/index.js): dust in the beams, the curtains' glow, the floor's
   // bounce, the sun's disc and the clouds' shade.
   const effects = own(
@@ -636,19 +634,22 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
       },
     };
   }
-  // The shaders built first, side by side (stage/warmShaders.js), so the first frames do not stop
-  // the page while each is built in turn.
-  const built = performance.now();
-  const compiling = warmShaders(renderer, scene, camera, {
+  // The shaders built, then the plants' vertex data freed (stage/loadSteps.js); then the first frame.
+  warmAndFree({
+    live: LIVE_DEBUG,
+    landscape,
+    renderer,
+    scene,
+    camera,
     target: debug === 'nopost' ? null : post.composer.readBuffer,
     overrides: post.outline.overrides,
-  });
-  compiling.then(() => {
-    if (destroyed) return;
-    perfLoad.compileMs = Math.round(performance.now() - built);
-    if (inspecting)
-      console.info('[shaders] built in', perfLoad.compileMs, 'ms', renderer.info.programs.length, 'programs');
-    if (!LIVE_DEBUG) landscape.release?.({ renderer, scene, camera }); // kept while debugging (quality.js LIVE_DEBUG)
+    isDestroyed: () => destroyed,
+    onWarm(ms) {
+      perfLoad.compileMs = ms;
+      if (inspecting) console.info('[shaders] built in', ms, 'ms', renderer.info.programs.length, 'programs');
+    },
+  }).then((drawable) => {
+    if (!drawable) return;
     resolution.resize();
     frame = requestAnimationFrame(tick);
   });

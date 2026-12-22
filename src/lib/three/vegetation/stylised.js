@@ -176,7 +176,7 @@ function bake(geometry, matrix, rotation, scale) {
 }
 
 /** Turns layout entries into copies: [{ plant, at, yaw, height, index }]. */
-function copiesOf(entries, eye) {
+export function copiesOf(entries, eye) {
   const out = [];
   entries.forEach((e, index) => {
     const plant = PLANT_OF.find(([re]) => re.test(e.group))?.[1];
@@ -787,7 +787,7 @@ export function buildFloraStylised(
      * Once the settings are applied (at load: they are not changed while the page runs): the
      * meshes they leave undrawn are taken out (the reflection's copies the amount, Blob trees or
      * Reflected branches leave out), and every baked mesh's vertex data leaves the page once it is
-     * on the graphics card (dropArray). The trims must have scored the plants first.
+     * on the graphics card (dropArray, after release). The order: scene/stage/loadSteps.js.
      */
     prune() {
       for (let i = mirrorMeshes.length - 1; i >= 0; i--) {

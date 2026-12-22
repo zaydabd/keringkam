@@ -8,7 +8,8 @@ hour is one call.
 - **stage/**: what frames the scene. Lights (`lights.js`), the shadows (`shadows.js`: what casts,
   from its maker's label, `../shadowLabel.js`, and when each light's are drawn), the camera's
   shots and moves (`camera.js`, with `shots.js` and `controls.js`), the resolution and its pacing
-  (`resolution.js`) and the frame counter (`frameRate.js`).
+  (`resolution.js`) and the frame counter (`frameRate.js`). `loadSteps.js`: what is joined, trimmed and
+  freed before the first frame, in order.
 - **world/**: the shared layout. `PLAN` (the room), `HOUSE` (its shell), `SITE` and `WINDOW_EYE`
   (the riverside).
 - **Items.** Each one returns `{ group, update(t, dt), dispose() }`:

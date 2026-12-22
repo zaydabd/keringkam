@@ -38,16 +38,9 @@ import { buildFarBank, BANK_PAINT } from './banks.js';
 import { FAR_GRASS_GROUND } from './grass.js';
 import { buildFarFur, FAR_FUR } from './fur.js';
 import { createGrassBladeMaterial } from '../../vegetation/grassBlades.js';
-import {
-  bladePatches,
-  farBankProposal,
-  farBankShoreRow,
-  rainTreesAtStairs,
-  SHORE_ROW,
-  bareKapokToRainAndTrumpet,
-} from './plants.js';
+import { bladePatches, farBankShoreRow, rainTreesAtStairs, SHORE_ROW, bareKapokToRainAndTrumpet } from './plants.js';
 import { BRIDGE, bridgePoint, bridgeClash, underBridge } from './bridgePlace.js';
-import { bankRow } from './bankRow.js';
+import { farBankPlanting, proposal } from './planting.js';
 import { buildLayoutPlaceholders } from './landscapePlan.js';
 import { farBankPlanEntries, farBankPlanFlora, plannedOut } from './farBankPlan.js';
 import { buildFloraStylised } from '../../vegetation/stylised.js';
@@ -154,22 +147,12 @@ export function createRiverside({
   }
   // Proposed far-bank planting (house/garden/plants.js and riverside/plants.js): markers only, a composition to judge.
   if (flora && want('farbank')) {
-    const { place } = reports.farbank;
-    const forecourt = forecourtFrame().xRange;
-    floraEntries.push(
-      ...farBankProposal({ place, forecourt, rand: mulberry32(613 + seed), stepPlanting: flora === 'stylised' }),
-    );
     if (layout !== 'plan' && flora === 'stylised') {
-      // Keep the beds from the seeded proposal and the bridge planting from the site plan.
-      // Only the three existing grove/apron trees east of the bridge stay in place.
-      const fixed = farBankPlanFlora(reports.farbank.groundAt, { leaves: SHORE_ROW.leaves }).filter(
-        (e) => e.kind !== 'tree' || (e.at[0] > 0 && !isCut({ plant: { id: 'kuchingTree' }, at: e.at })),
-      );
-      for (let i = floraEntries.length - 1; i >= 0; i--) {
-        if (floraEntries[i].kind === 'tree') floraEntries.splice(i, 1);
-      }
-      floraEntries.push(...fixed, ...bankRow(reports.farbank));
+      floraEntries.push(...farBankPlanting(reports.farbank, { seed })); // planting.js
     } else {
+      const { place } = reports.farbank;
+      const forecourt = forecourtFrame().xRange;
+      floraEntries.push(...proposal(reports.farbank, { seed, stepPlanting: flora === 'stylised' }));
       // Each tree keeps the design its place in the list gave it (vegetation/stylised.js: seed 1 +
       // index mod 5), pinned here so trees moved or left out below do not change the others.
       floraEntries.forEach((e, i) => {
@@ -677,7 +660,8 @@ export function createRiverside({
     /**
      * After the Graphics settings are applied at load: the plants' undrawn meshes go, the
      * reflection's trim scores what is left, and the plants' vertex data leaves the page once it is
-     * on the graphics card (vegetation/stylised.js prune, release). The outline trim must have scored first.
+     * on the graphics card (vegetation/stylised.js prune, release). The outline trim must have scored
+     * before release; the order: scene/stage/loadSteps.js.
      */
     prune() {
       stylised?.prune();

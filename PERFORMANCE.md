@@ -1,33 +1,70 @@
 # Performance
 
-What a frame costs, what each graphics setting changes, and how to measure it. All numbers
-were measured on 2026-12-16 at the "Look out of the window" view, 1240×894, on an RX 9070
-(a UHD 620 is about 35× slower). Use them to compare one thing against another, not as
-absolute times.
+How we keep the scene fast: every optimisation and what it links to, what a frame costs, what each
+graphics setting changes, and how to measure it.
 
-Settings live in `src/lib/three/scene/settings/quality.js` (OPTIONS, SLIDERS, PRESETS, GROUPS).
-How a change applies is the **Debug** switch's (the last checkbox in the panel; `?live=1` for one load). **Off**, the default and what visitors get: changes wait for **Save and reload**, and every speed-up after load runs (the plants pruned, joined and their data freed; only the sun rays and glow the settings ask for are made). **On**: every change applies at once (resolution, anti-aliasing, AO, shadows, moving shadows, grass, outlines, trees, reflection, sun rays, glow and clouds while the page runs; Texture detail, Compact plant data, Branches up to and Baked clouds reload it straight away). Those speed-ups are skipped then, so memory and draw calls are higher than the site's: **measure with Debug off**.
-preset for that one load and wins over saved settings.
+The Graphics panel is a tool for us, not for visitors. Its settings live in
+`src/lib/three/scene/settings/quality.js` (OPTIONS, SLIDERS, PRESETS, GROUPS).
+
+## The optimisations and how they link
+
+They work in this order. Each step uses what the ones above it left.
+
+| Step | What it does | Where | Linked to |
+|---|---|---|---|
+| **1. Leave out** | Plants never seen from the house are not drawn | `riverside/unseenPlants.js` | Each plant's exact place (`riverside/planting.js`). Move a listed plant and its entry must change too: `tests/unseenPlants.test.mjs` fails if not. |
+| | Bridge triangles never seen from the house are not drawn in the view | `riverside/bridgeSeen.js` | The bridge's model and place. Measure again if either changes (`research/hidden-trees/bridge.mjs`). |
+| **2. Simplify** | Less tree detail deeper and to the side; blobs at the far end | `riverside/treeView.js` | Where each tree stands in the window view; the Front tree, Main group and Back group sliders. |
+| | Thin and far branches cut, leaves never | `vegetation/tree.js` BRANCH_PX, `vegetation/stylised.js` | Branch detail and Branches up to. |
+| | One leaf card stored once, each leaf an instance of it | `vegetation/leafInstances.js` | The outlines, the reflection and the wind read the same layout. |
+| | Far grass blades drawn simpler, or fewer | `riverside/fur.js` | Grass detail and Grass density. |
+| **3. Join** | Plants, room plants and vines merged into fewer meshes | `vegetation/joinMeshes.js`, `joinVines.js` | After steps 1 and 2: the tree settings cannot change once joined. Off with Debug on. |
+| **4. Trim the copies** | Hidden parts dropped from the outlines and the reflection | `style/inkTrim.js`, `style/mirrorTrim.js` | Scores the joined plants, so after 3; reads their data, so before 5. Both use the same rule (the back and inside of a clump first), written once in each file. |
+| **5. Free memory** | The page's copy of the plants goes once the graphics card has them | `vegetation/stylised.js` release | Last: nothing can read it after. Off with Debug on. |
+| **6. Every frame** | What the room's walls hide is skipped | `stage/viewCull.js` | The meshes' boxes, measured again after 3. |
+| | Still shadows kept, only moving ones drawn again | `stage/shadows.js` | The wind labels; Moving shadows. |
+| | Corner shading worked out only when the view moves | `post/ao.js` | The camera; Ambient occlusion. |
+| | Reflection kept while the view is still; clouds baked into the sky | `riverside/water.js`, `post/takramClouds.js` | Lightest only. Baked clouds allow 5 times of day (BAKED_HOURS). |
+| | Resolution capped, and stepped down on very sharp screens when frames are slow | `stage/resolution.js` | Resolution; PACE. |
+
+Steps 3 to 5 run once, before the first frame, in the order written in
+**`stage/loadSteps.js`** (`tests/loadSteps.test.mjs` checks it). Building the shaders side by side
+(`stage/warmShaders.js`) is part of it too.
+
+**Debug** (the last checkbox in the panel; `?live=1` or `?live=0` for one load) skips steps 3 and 5:
+- **Off**, the default and what visitors get: a change waits for **Save and reload**.
+- **On**: a change applies at once. Texture detail, Compact plant data, Branches up to and Baked clouds
+  reload the page for it. Memory and draw calls are higher than the site's, so **measure with Debug off**.
+
+`?quality=lightest|low|medium|high` picks a preset for one load and wins over the saved settings.
 
 ## Where a frame goes
 
-| Part | High | Lightest | What drives it |
-|---|---|---|---|
-| Scene (the picture) | ~2.0 ms | ~1.0 ms | Triangles, mostly the trees outside. Draw calls matter less now. |
-| Takram clouds | ~1.4 ms | ~0 (baked) | Fixed cost, the same at any resolution. Was 3.8 ms before the shadow map went to 256. |
-| Outlines (ink) | ~1 ms | off | A second draw of the plants into the edge buffer, then the line pass. |
-| River reflection | ~0.4 ms | ~0 while still | A second draw of the lite trees and grass. |
-| Post (rays, glow, AO, SMAA, finish) | ~1.5 ms | ~0.5 ms | Mostly the pixel count. |
-| **Total GPU** | **~5.9 ms** | **~1.25 ms** | Lightest aims for 24 fps on a UHD 620. |
+Measured on 2026-12-22 at the "Look out of the window" view, 1920×1080, on an RX 9070, one run each
+(the sum of the passes' medians). Use the numbers to compare one thing with another: a UHD 620 is
+about 35× slower (an estimate from 2026-12-16).
 
-Other facts:
-- Draw calls: High ~210 (from ~650 before joining meshes), Lightest ~96–110.
-- Triangles: High ~3.0 M, Lightest ~1.3 M.
-- The room and the near garden are ~0.6 M triangles but cost only ~0.25 ms. **The outside trees are the expensive part.**
-- CPU is ~5–6 ms a frame at High, mostly three.js walking the scene.
-- Page memory at High is ~0.37 GB: plant data is dropped from the CPU once it is on the GPU, and leaves are instances.
+| GPU time (ms) | High | Medium | Low | Lightest |
+|---|---|---|---|---|
+| Scene (the picture) | 1.57 | 1.41 | 1.26 | 0.99 |
+| Takram clouds | 1.36 | 1.36 | 1.22 | 0 (baked) |
+| Outlines (edge buffer and lines) | 0.59 | 0.58 | 0.09 | 0.05 |
+| River reflection | 0.41 | 0.41 | 0.15 | 0 while still |
+| The other passes | 1.38 | 1.37 | 0.94 | 0.22 |
+| **Total** | **5.3** | **5.1** | **3.7** | **1.3** |
+| Draw calls | 181–206 | 182 | 107 | 84 |
+| Triangles, all passes | 2.4–2.5 M | 2.2 M | 1.2 M | 1.1 M |
+| CPU a frame | 2.1 ms | 2.1 ms | 1.2 ms | 0.9 ms |
+
+What that says:
+- **Medium is hardly cheaper than High** (0.2 ms).
+- **The clouds are a third of Low.** They cost nearly the same at any resolution.
+- High with Low's trees: 5.0 ms (0.3 ms less). High with low, still shadows: no real change.
+- The page's memory read about 700 MB on Low and Lightest against 430–455 MB on High and Medium. Not looked into yet.
 
 ## What each setting does
+
+The costs in these tables are from 2026-12-16, before the trees and the bridge changed.
 
 ### Screen
 | Setting | Cost it saves | Look it changes |
@@ -55,7 +92,7 @@ Other facts:
 | Reflection detail (slider) | Triangles | The insides and backs of clumps go first, solid pieces stay. |
 | Reflected branches | Triangles | Leaves stay, branches go. |
 
-### Trees (the biggest lever)
+### Trees
 One rule decides how a tree is drawn, on every preset: **where it stands in the window view**
 (`riverside/treeView.js`, the user's graph of 2026-12-18: depth straight out against degrees to the
 side, `research/tree-view/graph-user.png`). Behind the user's line on that graph a Kuching tree is a
@@ -101,10 +138,10 @@ its far model past its `switchAt` distance (the pedada's thinner crown; the Kuch
 Medium and High are the design. Lightest and Low trade some of the look for speed.
 
 ## Load time
-About 20 s. Roughly 5 s goes to building the trees on the main thread, about 10 s to shaders
-compiling on the first frame (warmed in parallel by `stage/warmShaders.js`), and the rest to
-takram's sky tables. Settings marked *reload* rebuild things at load, so they cost nothing per
-frame afterwards.
+From opening the page to the first picture, on the dev server (2026-12-22): about 18 s on High and
+Medium, 15 s on Low, 12 s on Lightest. The goal is 6 s. On High about 4.6 s goes to building the scene on
+the main thread; most of the rest is shaders compiling and takram's sky tables. Settings marked *reload*
+rebuild things at load, so they cost nothing per frame afterwards.
 
 ## Rules learned the hard way
 - **A mesh joined after the wind is set up needs the ink's `windCode` attribute.** Without it, the outlines stand still while the leaves sway, which looks like a ghost. `wind/index.js patchOverrides` codes them.
