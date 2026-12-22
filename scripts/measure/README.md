@@ -9,6 +9,7 @@ The scripts we use again and again to check a change. Each drives this PC's own 
 | `window-shot.mjs` | The window shot with every pass, the clock stopped, for before/after pictures. Takes `--q=` (any query, such as `quality=high`), `--w --h --dpr --t --wait`. | `node scripts/measure/window-shot.mjs out.png --q=quality=high` |
 | `visitor-shot.mjs` | Opens the window through the menu with the clock running. Use it to check for outlines that stand still while leaves sway. | `node scripts/measure/visitor-shot.mjs out.png --q=quality=high` |
 | `diff.mjs` | The share of pixels that differ between two same-size PNGs, and a picture of where (red). About 1.5% is noise. | `node scripts/measure/diff.mjs a.png b.png diff.png` |
+| `crossings.mjs` | Where two shapes pass through each other, triangle by triangle. A module, not a command. | `node --test tests/roomClearance.test.mjs` uses it |
 | `triangles.mjs` | Triangles drawn in one frame at the window, by pass and by plant mesh. Writes JSON. | `node scripts/measure/triangles.mjs out.json --q=quality=medium` |
 | `gpu-times.cjs` | GPU time of each pass (seat shot, the move, window shot). Use `--gl=default` for the real GPU. | `node scripts/measure/gpu-times.cjs out.json --gl=default --url=http://localhost:5174 --q=quality=high` |
 | `memory.mjs` | What fills the page's memory: geometry by mesh kind, textures, JS heap. Takes `--q=` (default `quality=high`). | `node scripts/measure/memory.mjs out.json` |

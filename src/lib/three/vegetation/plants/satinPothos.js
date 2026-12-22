@@ -185,8 +185,14 @@ function createClumpMaterial(map) {
   );
 }
 
-/** Stem paths, shared by both levels so far keeps near's silhouette. */
-function growStems(seed) {
+/**
+ * Stem paths, shared by both levels so far keeps near's silhouette. `fit` (stylised.js fitOf): the
+ * pot it stands in, a round bowl ({ radius }) or this copy's `share` of a trough ({ half: [x, z] },
+ * one copy of several along it), with its rim `rim` m above the soil. The strands go over the rim (the
+ * trough's front) and hang `drop` m (from, to), never through the pot.
+ */
+function growStems(seed, fit = null) {
+  if (fit?.pot) return growPotted(seed, fit);
   const rand = mulberry32(seed);
   const S = SPEC.strand;
   const stems = [];
@@ -250,9 +256,102 @@ function growStems(seed) {
   return stems;
 }
 
-function build({ seed = 1, lod = 'near' } = {}) {
+/** growStems for a plant in a pot. */
+function growPotted(seed, { pot, share = 1 }) {
+  const rand = mulberry32(seed);
+  const S = SPEC.strand;
+  const M = SPEC.mound;
+  const stems = [];
+  const { half, radius, rim, drop } = pot;
+  // This copy's stretch of the trough, in its own space.
+  const from = half ? -half[0] * share + 0.045 : 0;
+  const to = half ? half[0] * share - 0.045 : 0;
+  const clear = 0.02; // m the strands hang in front of the pot
+  const mounds = shuffled(rand, stratified(rand, M.stems, 0, 1));
+  mounds.forEach((t, i) => {
+    const az = (i / M.stems) * Math.PI * 2 + range(rand, -0.3, 0.3);
+    const out = new THREE.Vector3(Math.cos(az), 0, Math.sin(az));
+    const base = half
+      ? new THREE.Vector3(THREE.MathUtils.lerp(from, to, t), 0, out.z * half[1] * 0.4)
+      : out.clone().multiplyScalar(range(rand, 0, 0.05));
+    const h = range(rand, ...M.height);
+    const lean = range(rand, 0.25, 0.8) * (half ? 0.55 : 0.8);
+    const curve = new THREE.QuadraticBezierCurve3(
+      base,
+      base.clone().addScaledVector(UP, h * 0.6),
+      base
+        .clone()
+        .addScaledVector(UP, h)
+        .addScaledVector(out, h * lean),
+    );
+    const points = curve.getSpacedPoints(Math.max(4, Math.ceil(curve.getLength() / S.step)));
+    stems.push({ kind: 'mound', points, out, radii: taper(points.length, S.radius * 1.2, S.tip) });
+  });
+  const slots = stratified(rand, S.count, 0, 1);
+  const turn = range(rand, 0, Math.PI * 2);
+  for (const slot of slots) {
+    const az = turn + slot * Math.PI * 2;
+    const x = THREE.MathUtils.lerp(from, to, slot);
+    const out = half ? new THREE.Vector3(0, 0, 1) : new THREE.Vector3(Math.cos(az), 0, Math.sin(az));
+    const base = half ? new THREE.Vector3(x, 0, 0) : out.clone().multiplyScalar(range(rand, 0.02, 0.06));
+    const edge = (half ? half[1] : radius) + clear;
+    const over = out
+      .clone()
+      .multiplyScalar(edge)
+      .setY(rim + range(rand, 0.008, 0.02));
+    if (half) over.x = x + range(rand, -0.02, 0.02);
+    const arch = new THREE.QuadraticBezierCurve3(
+      base,
+      base
+        .clone()
+        .lerp(over, 0.6)
+        .setY(rim + range(rand, 0.07, 0.1)),
+      over,
+    );
+    const head = arch.getSpacedPoints(Math.max(5, Math.ceil(arch.getLength() / S.step)));
+    const tail = growHanging(
+      rand,
+      over,
+      out
+        .clone()
+        .multiplyScalar(0.25)
+        .add(new THREE.Vector3(0, -1, 0)),
+      {
+        step: S.step,
+        gravity: S.gravity,
+        wander: S.wander,
+        length: range(rand, ...drop) + rim,
+      },
+    );
+    // Where it wandered back into the pot, it lies in front of it instead.
+    for (const p of tail)
+      if (half) p.set(THREE.MathUtils.clamp(p.x, x - 0.05, x + 0.05), p.y, Math.max(p.z, edge));
+      else {
+        const r = Math.hypot(p.x, p.z);
+        if (r < edge) p.set((p.x * edge) / r, p.y, (p.z * edge) / r);
+      }
+    const points = head.concat(tail.slice(1));
+    stems.push({ kind: 'strand', points, out, radii: taper(points.length, S.radius, S.tip) });
+  }
+  return stems;
+}
+
+const _at = new THREE.Vector3();
+/** Whether a leaf card at p, `size` across, reaches anywhere the plant may not be (it turns to face the eye, so: a ball about it). */
+const leafHits = (fit, p, size) =>
+  [
+    [0, 0, 0],
+    [0.42, 0, 0],
+    [-0.42, 0, 0],
+    [0, 0.42, 0],
+    [0, -0.42, 0],
+    [0, 0, 0.25],
+    [0, 0, -0.25],
+  ].some(([x, y, z]) => fit.hits(_at.set(p.x + x * size, p.y + y * size, p.z + z * size)));
+
+function build({ seed = 1, lod = 'near', fit = null } = {}) {
   const Q = SPEC[lod] ?? SPEC.near;
-  const stemPaths = growStems(seed);
+  const stemPaths = growStems(seed, fit);
   const rand = mulberry32(seed * 7919 + 13);
   const stats = { seed, lod, triangles: { stems: 0, leaves: 0 }, leaves: 0, clumps: 0 };
   const group = new THREE.Group();
@@ -283,7 +382,7 @@ function build({ seed = 1, lod = 'near' } = {}) {
     const r = M.radius * range(rand, 0.85, 1.15);
     if (clumps.some((o) => o.c.distanceTo(c) < (o.r + r) * 0.5 * M.merge)) continue;
     const count = Math.max(M.minCards, Math.round((M.density * 4 * Math.PI * r * r) / (M.card * M.card)));
-    clumps.push({ c, r, count, card: M.card, hang: false });
+    clumps.push({ c, r, count, card: M.card, hang: null });
   }
   for (const s of stemPaths) {
     if (s.kind !== 'strand') continue;
@@ -304,7 +403,7 @@ function build({ seed = 1, lod = 'near' } = {}) {
         .clone()
         .addScaledVector(across, side * card * 0.3)
         .addScaledVector(s.out, card * 0.15);
-      clumps.push({ c, r: N.radius, count, card, hang: true, side });
+      clumps.push({ c, r: N.radius, count, card, hang: s.out, side });
     }
   }
 
@@ -351,6 +450,13 @@ function build({ seed = 1, lod = 'near' } = {}) {
       const cr = Math.cos(roll);
       const sr = Math.sin(roll);
       const size = card * range(rand, 0.8, 1.2);
+      if (fit) {
+        // A leaf that would go through something moves: a strand's outward, a mound's about its clump. If it still would, it is left out.
+        for (let go = 0; go < 6 && leafHits(fit, p, size); go++)
+          if (hang) p.add(_at.copy(n).setY(0).multiplyScalar(0.004)).addScaledVector(hang, 0.012);
+          else p.copy(c).add(_at.set(range(rand, -1, 1), range(rand, -0.6, 1), range(rand, -1, 1)).multiplyScalar(r));
+        if (leafHits(fit, p, size)) continue;
+      }
       const tint = hue * range(rand, 0.93, 1.07);
       const ao = clumpAo * (0.7 + 0.3 * shell);
       const variant = Math.floor(rand() * 4);

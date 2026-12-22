@@ -16,6 +16,7 @@ export const CURTAIN = {
   rod: 2.31, // the back windows' curtain rod, hidden behind the valance
   valanceRod: 2.435,
   fullness: 1.4, // the print's width against the width it hangs at (real cloth: about 2, but the folds would hide the flowers)
+  beforeSettee: 0.13, // how far the cloth behind the settee may swing towards its back
 };
 
 /**
@@ -45,6 +46,24 @@ function cloth(nu, nv, at) {
   g.setIndex(index);
   g.computeVertexNormals();
   return g;
+}
+
+const PANEL = 0.37; // m: the widest a back window's curtain hangs, each side
+const WAIST = 0.082; // at its tie
+const panelOf = (w) => Math.min(PANEL, (w.x1 - w.x0) * 0.36);
+// Its width a share `above` or `below` the tie (the band itself holds a little of both).
+const past = (t) => Math.max(0, (t - 0.024) / 0.976);
+const spread = (width, above, below) =>
+  WAIST + (above > 0 ? (width - WAIST) * past(above) ** 0.56 : 0.115 * past(below) ** 0.62);
+
+/** How far a back window's tied curtain reaches in from its jamb at height y (m), at rest. */
+export function curtainEdge(w, y) {
+  const tie = PLAN.window.tie;
+  return spread(
+    panelOf(w),
+    Math.min(1, Math.max(0, (y - tie) / (CURTAIN.rod - tie))),
+    Math.min(1, Math.max(0, (tie - y) / tie)),
+  );
 }
 
 /** The fold a cloth makes at u (0..1): rounded crests, tighter hollows, no two folds quite alike. */
@@ -92,7 +111,6 @@ function valance(width, drop, reach, seed) {
  */
 function curtain({ width, top, bottom, tie = null, folds, depth, seed }) {
   const nv = tie == null ? 9 : 20;
-  const waist = 0.082;
   // Rows closer together round the tie.
   const row = (v) => {
     if (tie == null) return top + (bottom - top) * v;
@@ -109,7 +127,7 @@ function curtain({ width, top, bottom, tie = null, folds, depth, seed }) {
     if (tie != null) {
       const above = Math.max(0, (y - tie) / (top - tie));
       const below = Math.max(0, (tie - y) / (tie - bottom));
-      w = waist + (y > tie ? (width - waist) * Math.pow(above, 0.56) : 0.115 * Math.pow(below, 0.62));
+      w = spread(width, above, below);
       const bunch = Math.exp(-(((y - tie) / 0.1) ** 2));
       // over the tie the cloth blouses out a little
       const blouse = Math.exp(-(((y - tie - 0.13) / 0.09) ** 2));
@@ -159,7 +177,8 @@ function tieBack(b, m, mirrored) {
   const ring = (y, k) =>
     Array.from({ length: 18 }, (_, i) => {
       const a = (i / 18) * TAU;
-      return [cx + Math.cos(a) * 0.052 * k, y - 0.016 * Math.cos(a), cz + Math.sin(a) * 0.037 * k];
+      const [c, s] = [Math.cos(a), Math.sin(a)].map((v) => Math.sign(v) * Math.abs(v) ** 0.45); // a rounded box: the bunched cloth's corners stay in it
+      return [cx + c * 0.054 * k, y - 0.016 * c, cz + s * 0.046 * k];
     });
   const band = loft([ring(-0.021, 0.97), ring(-0.019, 1.04), ring(0, 1.08), ring(0.019, 1.04), ring(0.021, 0.97)]);
   const knob = boss(0.017, 0.012, 14);
@@ -168,7 +187,7 @@ function tieBack(b, m, mirrored) {
     b.place('ties', g, at.premultiply(m), 0.04, false, linear(colour));
   };
   place(band, C.tie, M(0, 0, 0));
-  place(knob, C.brass, M(cx + 0.012, -0.002, cz + 0.038));
+  place(knob, C.brass, M(cx + 0.012, -0.002, cz + 0.047));
 }
 
 export function buildCurtains(b) {
@@ -179,10 +198,10 @@ export function buildCurtains(b) {
     const ww = w.x1 - w.x0;
     const cx = (w.x0 + w.x1) / 2;
     const zv = z0 + 0.118; // in front of the curtains
-    b.place('valance', valance(ww + 0.22, drop, 0.09, i * 1.9), M(cx, CURTAIN.valanceRod, zv), 0.04, false);
+    b.place('valance', valance(ww + 0.22, drop, 0.074, i * 1.9), M(cx, CURTAIN.valanceRod, zv), 0.04, false);
     rod(b, ww + 0.25, 0.0105, M(cx, CURTAIN.valanceRod, zv + 0.012));
     rod(b, ww + 0.06, 0.009, M(cx, CURTAIN.rod, z0 + 0.075));
-    const panel = Math.min(0.37, ww * 0.36);
+    const panel = panelOf(w);
     for (const side of [1, -1]) {
       const g = curtain({
         width: panel,

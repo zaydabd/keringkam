@@ -260,6 +260,45 @@ function layout(rand, S) {
   return stems;
 }
 
+/**
+ * Keeps the leaves off what stands round the plant (`fit`: stylised.js fitOf). A leaf that would
+ * reach into something turns about its stem, by as little as it takes, or rises steeper; one with
+ * nowhere to go is left out.
+ */
+function fitLayout(stems, fit) {
+  const top = Math.max(...stems.flatMap((st) => st.leaves.flatMap((leaf) => reachOf(st, leaf).map((p) => p.y))));
+  const scale = fit.height / top;
+  for (const st of stems) {
+    // The stems stand within the pot's mouth.
+    const r = Math.hypot(st.base.x, st.base.z) * scale;
+    if (r > fit.mouth) {
+      const back = new THREE.Vector3(st.base.x, 0, st.base.z).multiplyScalar(fit.mouth / r - 1);
+      for (const p of new Set([st.base, ...st.points])) p.add(back);
+    }
+    st.leaves = st.leaves.filter((leaf) => {
+      const { az, rise } = leaf;
+      for (const steep of [1, 0.7, 0.45])
+        for (let k = 0; k < 16; k++) {
+          leaf.az = az + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 0.4;
+          leaf.rise = rise * steep;
+          if (!reachOf(st, leaf).some((p) => fit.hits(p, scale))) return true;
+        }
+      return false;
+    });
+  }
+}
+
+/** Points along a leaf, stalk and blade, its edges too. */
+function reachOf(stem, leaf) {
+  const path = petiolePath(stem, leaf, 4);
+  const f = bladeFrame(leaf, path.end, path.dir, path.out, 8);
+  const edges = f.spine.flatMap((p, i) => {
+    const w = f.L * leaf.width * 0.5 * widthAt(i / 8) + 0.01;
+    return [p, p.clone().addScaledVector(f.side, w), p.clone().addScaledVector(f.side, -w)];
+  });
+  return [...path.pts.slice(2), ...edges];
+}
+
 const _side = new THREE.Vector3();
 const _q = new THREE.Quaternion();
 
@@ -428,7 +467,7 @@ function emitFarLeaf(w, leaf, node, start, dir0, out, opts, centre, height) {
   return 9;
 }
 
-export function createAglaonema({ seed = 1, lod = 'near', size } = {}) {
+export function createAglaonema({ seed = 1, lod = 'near', size, fit = null } = {}) {
   const sizeName = size ?? (seed % 3 === 0 ? 'table' : 'floor');
   const S = SIZES[sizeName] ?? SIZES.floor;
   const rand = mulberry32(seed * 7919 + 13);
@@ -437,6 +476,7 @@ export function createAglaonema({ seed = 1, lod = 'near', size } = {}) {
   const pattern = { veins: Math.round(range(rand, 5, 8)), phase: range(rand, 0, 1), amount: range(rand, 0.2, 0.5) };
   const { map, normalMap } = createLeafTextures(seed, pal, pattern);
   const stems = layout(rand, S);
+  if (fit) fitLayout(stems, fit);
   const near = lod !== 'far';
 
   // Clump size for the proxy normals and AO.

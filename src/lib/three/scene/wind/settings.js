@@ -73,6 +73,9 @@ export const WIND_LOOK = {
     drift: 0.12,
     balloon: 0.12,
     lift: 0.06,
+    most: 0.3, // never further into the room than this, nor along the window than the next, however strong the wind
+    mostAlong: 0.12,
+    behindValance: [0.05, 0.6], // nor further than this behind the valance, and this much more for each m below its hem
     ripple: 0.03,
     period: 2.6,
     flutter: 0.02,
@@ -188,7 +191,7 @@ export const ROWS = 1 + NS;
 // Where the curtains hang, the flags' size and the room's walls, for the shader before anything
 // hands them over (and in a scene without them): nowhere.
 export const NOWHERE = {
-  curtain: { valance: [0, 0], tie: 0, rod: 0, top: 0, sideWall: 0, sideSill: 0 },
+  curtain: { valance: [0, 0], tie: 0, rod: 0, top: 0, sideWall: 0, sideSill: 0, near: [0, 0, 0, 0] },
   flag: { length: 0, height: 0, droop: 0 },
   room: { x0: 0, x1: 0, z0: 0, z1: 0 },
 };

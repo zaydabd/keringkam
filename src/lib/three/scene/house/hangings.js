@@ -1,4 +1,4 @@
-// The woven mats and flower studies hung as diamonds on the side wall, the plate and the small
+// The woven mats and flower pictures hung as diamonds on the side wall, the plate and the small
 // print on the back wall (PLAN.hangings, plate). Materials: weave (the mats' strips), decor (the
 // painted faces), frame.
 
@@ -25,11 +25,11 @@ const WEAVES = {
 const PIECES = [
   ['natural', 'diamonds'],
   ['green', 'steps'],
-  'hibiscus',
+  'red',
   ['violet', 'diamonds'],
-  'pea',
+  'blue',
   ['teal', 'steps'],
-  'orchid',
+  'orange',
   ['red', 'diamonds'],
   ['natural', 'checks'],
   ['green', 'diamonds'],
@@ -117,9 +117,7 @@ export function buildHangings(b) {
   const print = (off) => M(-1.45, 1.62, z0 + off);
   b.place('frame', frame(0.24, 0.3, 0.027, 0.022), print(0.001), 0.08);
   const g = new THREE.PlaneGeometry(0.19, 0.25);
-  const uv = g.attributes.uv;
-  for (let n = 0; n < uv.count; n++) uv.setX(n, 0.5 + (uv.getX(n) - 0.5) * 0.76); // the tile's upright middle
-  b.place('decor', decorUVs(g, 'pitcher'), print(0.007), 0.04, false);
+  b.place('decor', decorUVs(g, 'red'), print(0.007), 0.04, false);
 }
 
 /** The painted plate: a foot, a sunk well and a raised, gently waved rim. */

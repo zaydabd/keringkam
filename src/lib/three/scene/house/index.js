@@ -15,7 +15,7 @@ import { buildCurtains, CURTAIN } from './curtains.js';
 import { buildSeat, furnitureOverlaps, buildTable } from './furniture.js';
 import { buildHangings } from './hangings.js';
 import { buildPots } from './pots.js';
-import { windowHangingProposal, roomPlantsProposal } from './garden/plants.js';
+import { windowHangingProposal, roomPlantsProposal, floorPots } from './garden/plants.js';
 import { buildFloraStylised } from '../../vegetation/stylised.js';
 import { gardenChoice, buildGarden, buildBeds } from './garden/garden.js';
 import { joinVines } from '../../vegetation/joinVines.js';
@@ -140,6 +140,12 @@ export function createHouse({
     top: Wn.y1,
     sideWall: PLAN.room.x1,
     sideSill: PLAN.sideWindow.y0,
+    near: [
+      PLAN.settee.x - PLAN.settee.w / 2,
+      PLAN.settee.x + PLAN.settee.w / 2,
+      PLAN.settee.back,
+      CURTAIN.beforeSettee,
+    ],
   });
   labelWind(materials.valance, 'valance', { valance: [...Wn.valance] });
   for (const m of Object.values(materials)) own(m);
@@ -178,10 +184,15 @@ export function createHouse({
     labelShadow(mesh, { lights: ['decor', 'weave', 'ties'].includes(mesh.name) ? [] : lights });
     // The mats' strips are finer than an ink line: their frames are outlined, they are not.
     if (mesh.name === 'weave') mesh.layers.set(NO_INK_LAYER);
-    if (['lattice', 'sheer'].includes(mesh.name)) mesh.userData.noAO = true; // pierced work and sheer cloth (ao.js)
+    if (mesh.name === 'sheer') mesh.userData.noAO = true; // sheer cloth (ao.js)
   }
   group.add(room);
-  const contact = buildContactShadows(textures.blob, sky.target.position.clone().sub(sky.position), textures.footBlob); // they fall the way the sky's light travels
+  const contact = buildContactShadows(
+    textures.blob,
+    sky.target.position.clone().sub(sky.position),
+    textures.footBlob,
+    flora === 'stylised' ? floorPots(PLAN) : [],
+  ); // they fall the way the sky's light travels
   group.add(contact.group);
   (own(contact.mat), own(contact.core), own(contact.foot));
   room.visible = contact.group.visible = !stage;

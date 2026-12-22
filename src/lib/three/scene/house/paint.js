@@ -393,27 +393,26 @@ export function paintCurtain(seed = 12, { colours: C, pattern: P }) {
   return texture(c, [2, 2]);
 }
 
-/** Where each painted thing sits in paintDecor's atlas of 3 x 2 square tiles: [column, row from the top]. */
-export const DECOR = { hibiscus: [0, 0], pea: [1, 0], orchid: [2, 0], pitcher: [0, 1], plate: [1, 1] };
+/** Where each painted thing sits in paintDecor's atlas of 2 x 2 square tiles: [column, row from the top]. */
+export const DECOR = { red: [0, 0], blue: [1, 0], orange: [0, 1], plate: [1, 1] };
 
 /** Moves a flat piece's UVs (0..1) into its tile of the atlas. */
 export function decorUVs(g, tile) {
   const [tx, ty] = DECOR[tile];
   const uv = g.attributes.uv;
-  for (let i = 0; i < uv.count; i++) uv.setXY(i, (tx + uv.getX(i)) / 3, (1 - ty + uv.getY(i)) / 2);
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, (tx + uv.getX(i)) / 2, (1 - ty + uv.getY(i)) / 2);
   return g;
 }
 
 /**
- * The pictures and the plate: flower studies on cream paper (hibiscus, butterfly pea, orchid), a
- * pitcher plant, and a plate with a flowered rim, in the DECOR atlas.
+ * The pictures and the plate, in the DECOR atlas: the first room's three sprigs of round flowers
+ * on thin stems (red, blue, orange; the user kept them, so their dice are thrown in the same
+ * order), and a plate with a flowered rim.
  */
 export function paintDecor(seed = 14, { colours: C, pattern: P }) {
   const r = rng(seed);
   const T = 256;
-  const [c, g] = canvas(T * 3, T * 2);
-  g.lineCap = g.lineJoin = 'round';
-  const line = P.line;
+  const [c, g] = canvas(T * 2, T * 2);
   const tile = (name, draw) => {
     const [tx, ty] = DECOR[name];
     g.save();
@@ -424,132 +423,28 @@ export function paintDecor(seed = 14, { colours: C, pattern: P }) {
     draw();
     g.restore();
   };
-  const paper = () => {
-    g.fillStyle = C.paper;
-    g.fillRect(0, 0, T, T);
-    for (let i = 0; i < P.wash.count; i++)
-      blot(g, T * 4, r() * T, r() * T, vary(r, P.wash.size), vary(r, P.wash.size), css(C.wash), P.wash.opacity);
-  };
-  const stem = (pts, w = 4) => {
-    g.strokeStyle = C.leafDeep;
-    g.lineWidth = w;
-    g.beginPath();
-    g.moveTo(...pts[0]);
-    g.quadraticCurveTo(...pts[1], ...pts[2]);
-    g.stroke();
-  };
-  const leaves = { leaf: C.leaf, leafDeep: C.leafDeep, edge: C.ink };
-  const lf = (x, y, L, a, wide) => paintLeaf(g, x, y, L, a, leaves, { line: line * 0.8, wide });
-  // The studies hang as diamonds: their up is the tile's top right corner (hangings.js turns them).
-  const study = (name, F, draw) =>
+  // Drawn on a sheet of S units, whose outer `margin` lies under the frame.
+  const S = 192;
+  for (const { name, ground, flower } of C.pictures)
     tile(name, () => {
-      paper();
-      g.translate(T / 2, T / 2);
-      g.rotate(Math.PI / 4);
-      draw({ ...F, edge: C.ink });
+      g.fillStyle = ground;
+      g.fillRect(0, 0, T, T);
+      g.scale(T / (S - 2 * P.margin), T / (S - 2 * P.margin));
+      g.translate(-P.margin, -P.margin);
+      g.strokeStyle = C.stem;
+      g.lineWidth = P.stemWidth;
+      for (let k = 0; k < P.stems; k++) {
+        g.beginPath();
+        g.moveTo(S / 2, S - 30);
+        g.quadraticCurveTo(S / 2 + (r() - 0.5) * 60, S / 2, 40 + r() * (S - 80), 40 + r() * 50);
+        g.stroke();
+        g.fillStyle = flower;
+        g.beginPath();
+        g.arc(40 + r() * (S - 80), 40 + r() * 60, vary(r, P.flower), 0, Math.PI * 2);
+        g.fill();
+      }
     });
-  study('hibiscus', C.studies.hibiscus, (F) => {
-    stem([
-      [6, 128],
-      [-14, 60],
-      [0, 0],
-    ]);
-    lf(0, 74, 74, -2.55);
-    lf(2, 84, 78, -0.55);
-    lf(-4, 40, 58, -2.95);
-    paintFlower(g, r, 6, -18, 62, F, { line });
-    paintFlower(g, r, -52, 26, 22, F, { line, stamen: false });
-  });
-  study('pea', C.studies.pea, (F) => {
-    stem([
-      [-6, 128],
-      [18, 40],
-      [-8, -84],
-    ]);
-    for (const [x, y, L, a] of [
-      [6, 78, 50, -0.35],
-      [6, 66, 50, -2.7],
-      [6, 16, 44, -0.6],
-      [0, -30, 38, -2.6],
-    ])
-      lf(x, y, L, a, 0.62);
-    for (const [x, y, R] of [
-      [34, -26, 34],
-      [-38, 18, 32],
-      [-10, -78, 26],
-    ])
-      paintFlower(g, r, x, y, R, F, { line, petals: 4, stamen: false });
-  });
-  study('orchid', C.studies.orchid, (F) => {
-    stem([
-      [-20, 128],
-      [40, 20],
-      [-30, -92],
-    ]);
-    lf(-14, 112, 92, -2.5, 0.26);
-    lf(-10, 112, 92, -0.7, 0.26);
-    for (const [x, y, R] of [
-      [10, 34, 32],
-      [30, -18, 32],
-      [-2, -52, 27],
-      [-34, -86, 20],
-    ])
-      paintFlower(g, r, x, y, R, F, { line, petals: 5, stamen: false });
-  });
-  // The pitcher plant (periuk kera), an upright picture: only the tile's middle 3/4 is shown.
-  tile('pitcher', () => {
-    paper();
-    const F = C.studies.pitcher;
-    stem([
-      [96, 250],
-      [104, 120],
-      [128, 26],
-    ]);
-    lf(102, 176, 92, -2.35, 0.3);
-    lf(108, 120, 92, -0.75, 0.3);
-    lf(120, 60, 62, -2.6, 0.3);
-    stem(
-      [
-        [184, 66],
-        [214, 74],
-        [168, 124],
-      ],
-      2.6,
-    );
-    g.beginPath(); // the jug
-    g.moveTo(134, 132);
-    g.bezierCurveTo(134, 168, 122, 214, 150, 222);
-    g.bezierCurveTo(182, 226, 178, 168, 172, 128);
-    g.closePath();
-    const body = g.createLinearGradient(0, 126, 0, 226);
-    body.addColorStop(0, F.petal);
-    body.addColorStop(1, F.heart);
-    g.fillStyle = body;
-    g.fill();
-    g.strokeStyle = C.ink;
-    g.lineWidth = line;
-    g.stroke();
-    g.strokeStyle = `rgba(${css(F.deep)},0.6)`;
-    g.lineWidth = line * 0.8;
-    for (const k of [0.25, 0.5, 0.75]) {
-      g.beginPath();
-      g.moveTo(134 + 38 * k, 136);
-      g.quadraticCurveTo(132 + 42 * k, 180, 140 + 26 * k, 214);
-      g.stroke();
-    }
-    g.fillStyle = F.deep; // its mouth and lid
-    g.strokeStyle = C.ink;
-    g.lineWidth = line;
-    g.beginPath();
-    g.ellipse(153, 130, 21, 8, -0.1, 0, Math.PI * 2);
-    g.fill();
-    g.stroke();
-    g.fillStyle = F.petal;
-    g.beginPath();
-    g.ellipse(166, 112, 19, 8, -0.5, 0, Math.PI * 2);
-    g.fill();
-    g.stroke();
-  });
+  g.lineCap = g.lineJoin = 'round';
   tile('plate', () => {
     const Pl = C.plate;
     g.fillStyle = Pl.glaze;

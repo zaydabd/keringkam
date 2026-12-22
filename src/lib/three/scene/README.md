@@ -17,7 +17,8 @@ hour is one call.
     paint, and `garden/` (the garden and the house's plant placement). The room's pieces are built
     in metres from shared shapes: `shapes.js` (carved strokes, flowers, tendrils, mouldings, bent and
     lofted bars) and `turning.js` (lathe profiles). `furniture.js`, `curtains.js`, `lattice.js`,
-    `hangings.js`, `room.js` and `pots.js` (what the room's plants stand in) use them. One part has
+    `hangings.js`, `room.js` and `pots.js` (what the room's plants stand in) use them. Nothing in the
+    room may pass through anything else, at rest or in the wind: `tests/roomClearance.test.mjs`. One part has
     one vertex colour, which the ink reads as its id: join relief with `join` to keep lines out of it.
   - **riverside/** (`createRiverside`): from where the garden ends to the far bank. That covers
     the waterfront, forecourt, river, bridge, the Assembly building, the banks and the far

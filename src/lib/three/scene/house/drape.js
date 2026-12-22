@@ -6,7 +6,7 @@
 
 import { ClothSim } from './cloth.js';
 import { PLAN } from '../world/plan.js';
-import { SEAT } from './seat.js';
+import { SEAT, crestTop } from './seat.js';
 
 const SPACING = 0.04; // metres between particles
 // The mesh is drawn through a grid this many times finer, smoothed along Catmull-Rom curves, so
@@ -94,14 +94,15 @@ function seatSolids({ w, d, back, settee = false }) {
     capsules.push([[s * hx, seat - 0.06, pz(seat - 0.06)], [s * hx, back, pz(back)], SEAT.backPost[0] / 2]);
   }
   const yCrest = back - SEAT.crest.below;
-  leaning(0, seat + 0.08, yCrest, 2 * hx, 0.024); // rails, panel and spindles, as one board
-  // The crest rail's arch: 0.07 at the ends up to the peak in the middle. Its top is a chain of
+  // Rails, panel and spindles, as one board, a little thicker and lower than the rails: the cloth
+  // turns the lowest rail's edge on its way to the seat.
+  leaning(0, seat + 0.06, yCrest, 2 * hx, 0.03);
+  // The crest rail's arch (crestTop). Its top is a chain of
   // round bars of radius r; under them the board, in slices.
   const half = hx + SEAT.crest.overhang;
-  const peak = settee ? SEAT.crest.setteePeak : SEAT.crest.peak;
   const r = 0.025;
-  const n = 8;
-  const top = (x) => 0.07 + (peak - 0.07) * Math.sqrt(Math.max(0, 1 - (x / half) ** 2)) - r + CLEAR;
+  const n = 16;
+  const top = (x) => crestTop(x, half, settee) - r + CLEAR;
   const at = (x, h) => [x, yCrest + up[0] * h, pz(yCrest) + up[1] * h];
   for (let k = 0; k < n; k++) {
     const xa = -half + (k * 2 * half) / n;

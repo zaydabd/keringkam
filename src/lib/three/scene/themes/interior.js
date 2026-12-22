@@ -151,19 +151,14 @@ const FABRIC = {
 };
 
 const PAPER = {
-  // The pictures (paintDecor): flower studies in ink and wash.
-  paper: '#e9dcc0',
-  wash: '#d9b98a', // the paper's age
-  ink: '#4a2c1c',
-  leaf: '#6f8f4e',
-  leafDeep: '#40633a',
-  studies: {
-    hibiscus: { petal: '#cf4a34', deep: '#7e1f1c', heart: '#efc25a' },
-    pea: { petal: '#5a74b4', deep: '#2e3f7c', heart: '#f2e3a0' },
-    orchid: { petal: '#e3a93c', deep: '#a8501e', heart: '#8a2c20' },
-    pitcher: { petal: '#b4583a', deep: '#6e2020', heart: '#a9b060' },
-  },
-  marks: { line: 2.2, wash: { count: 5, size: [40, 50], opacity: 0.16 } },
+  // Framed pictures (paintDecor): the painted ground, the flowers on it and their stems.
+  pictures: [
+    { name: 'red', ground: '#efe6d0', flower: '#d8473a' },
+    { name: 'blue', ground: '#d9e4e8', flower: '#3a6aa8' },
+    { name: 'orange', ground: '#f2ead8', flower: '#e09a2a' },
+  ],
+  stem: '#4c7a3a',
+  marks: { margin: 18, stems: 5, stemWidth: 3, flower: [7, 6] }, // the edge under the frame, stems per picture, flower radius (of a sheet 192 wide)
 };
 
 const CERAMIC = {
@@ -238,7 +233,7 @@ export const INTERIOR_THEME = {
       valance: { colours: { ...FABRIC.valance, streaks: FABRIC.curtainStreaks }, pattern: FABRIC.batikMarks.valance },
       drape: { colours: { ...FABRIC.drape, streaks: FABRIC.curtainStreaks }, pattern: FABRIC.batikMarks.drape },
     },
-    decor: { colours: { ...PAPER, plate: CERAMIC.plate }, pattern: PAPER.marks },
+    decor: { colours: { pictures: PAPER.pictures, stem: PAPER.stem, plate: CERAMIC.plate }, pattern: PAPER.marks },
   },
 
   light: {

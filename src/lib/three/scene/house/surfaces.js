@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { INTERIOR_THEME as THEME } from '../themes/index.js';
 import { PLAN } from '../world/plan.js';
 import { seatFeet, tableFeet } from './furniture.js';
+import { floorPots } from './garden/plants.js';
 import { NO_INK_LAYER } from '../shared/layers.js';
 import { chainCompile } from '../shared/shaderPatch.js';
 
@@ -187,7 +188,15 @@ function furnitureBlockers() {
     [(x1 - x0) / 2, h, (z1 - z0) / 2],
     1,
   ]);
-  return [...seats, ...tables];
+  const pots = floorPots(PLAN).map(({ at, foot, top }) => [
+    at[0],
+    at[2],
+    0,
+    [-foot, top[0], -0.02],
+    [foot, top[1], 0.02],
+    1,
+  ]);
+  return [...seats, ...tables, ...pots];
 }
 
 /**
@@ -195,9 +204,10 @@ function furnitureBlockers() {
  * boards by the windows, so these are painted on: a dark, soft-edged patch on the floor under each
  * piece, pulled a little the way `light` travels (the sky's light from the windows behind), and a
  * small dark one right round every foot, where the leg shuts out the light from all round. Without
- * that, a leg meets bright floor and the piece seems to float.
+ * that, a leg meets bright floor and the piece seems to float. `pots`: what the floor plants stand
+ * in (garden/plants.js floorPots).
  */
-export function buildContactShadows(texture, light, footTexture = texture) {
+export function buildContactShadows(texture, light, footTexture = texture, pots = []) {
   const group = new THREE.Group();
   const shade = THEME.light.contactShadow;
   const mat = new THREE.MeshBasicMaterial({
@@ -228,6 +238,10 @@ export function buildContactShadows(texture, light, footTexture = texture) {
     const [x, z] = [(t.x0 + t.x1) / 2, (t.z0 + t.z1) / 2];
     patch(x + along.x * far, z + along.y * far, (t.x1 - t.x0) * 1.35, (t.z1 - t.z0) * 2.0);
     patch(x + along.x * near, z + along.y * near, (t.x1 - t.x0) * 1.12, (t.z1 - t.z0) * 1.35, 0, core);
+  }
+  for (const { at, foot: r, width } of pots) {
+    patch(at[0] + along.x * far * 0.6, at[2] + along.y * far * 0.6, width * 2, width * 2.2);
+    patch(at[0] + along.x * near, at[2] + along.y * near, r * 3, r * 3, 0, core);
   }
   // One small patch per foot, all in one draw call.
   const feet = [...[PLAN.settee, ...PLAN.chairs].flatMap(seatFeet), ...PLAN.tables.flatMap(tableFeet)];

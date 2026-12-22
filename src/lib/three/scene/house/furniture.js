@@ -8,6 +8,7 @@ import { V, Q, ONE, M, roundedBoxWithGrainUVs } from './builder.js';
 import {
   ss,
   join,
+  flip,
   loft,
   roundRect,
   smooth,
@@ -16,13 +17,12 @@ import {
   sawn,
   slabEdge,
   stroke,
-  leaf,
   boss,
   flower,
   tendril,
 } from './shapes.js';
 import { legProfile, postProfile, spindleProfile, finialProfile } from './turning.js';
-import { SEAT } from './seat.js';
+import { SEAT, crestTop } from './seat.js';
 
 export { SEAT };
 
@@ -76,12 +76,11 @@ function apron(width, depth, thick, carved) {
 /**
  * The crest rail: a board with a swelling top (the settee's is wider and flatter), standing on
  * y = 0 in the x-y plane, front face towards +z: a bead under its top edge and, carved in the
- * middle, a flower with a tendril running out either way.
+ * middle, a fan (a half sunburst of nine rays), the first room's own, which the user kept.
  */
-function crestRail(width, ends, peak, settee) {
+function crestRail(width, settee) {
   const h = width / 2;
-  const [from, to] = settee ? [0.5, 0.97] : [0.42, 0.97];
-  const top = (x) => ends + (peak - ends) * (1 - ss(Math.abs(x) / h, from, to));
+  const top = (x) => crestTop(x, h, settee);
   const thick = 0.02;
   const face = thick / 2;
   const board = sawn([[-h, 0], [h, 0], ...curveOf(top, h, -h, 40)], thick, SEAT.crest.bevel);
@@ -89,69 +88,73 @@ function crestRail(width, ends, peak, settee) {
     curveOf((x) => top(x) - 0.0125, -h + 0.012, h - 0.012, 36),
     { width: () => 0.0036, height: () => 0.0035 },
   );
-  const y = peak * 0.44;
-  const r = peak * 0.26;
-  const reach = h - 0.03;
-  const carving = join([
-    flower([0, y], r, 0.006, { petals: 8, segs: 3 }),
-    flower([0, y], r * 0.52, 0.0085, { petals: 6, segs: 3, turn: 0.3 }),
-    tendril({
-      x0: r * 1.02,
-      x1: reach,
-      waves: settee ? 7 : 3,
-      mid: (x) => 0.006 + (top(x) - 0.018) * 0.47,
-      amp: (x) => (top(x) - 0.024) * 0.42,
-      width: 0.0042,
-      height: 0.0055,
-      mirror: true,
-    }),
-  ]);
-  return [board, bead.translate(0, 0, face), carving.translate(0, 0, face)];
+  return [board, bead.translate(0, 0, face), fan(settee ? 0.078 : 0.062).translate(0, 0.02, face)];
+}
+
+/** The carved fan, r tall, spreading up from the origin: nine rays that widen to round ends, from a small boss. */
+function fan(r) {
+  const rays = 9;
+  const step = (Math.PI * 150) / 180 / rays;
+  const half = r * Math.tan(step / 2) * 0.8;
+  const parts = Array.from({ length: rays }, (_, k) => {
+    const a = Math.PI / 12 + (k + 0.5) * step;
+    const at = [0.24, 0.5, 0.86, 0.97, 1.02];
+    const wide = [0.2, 0.5, 0.86, 0.72, 0.3];
+    return stroke(
+      at.map((q) => [Math.cos(a) * r * q, Math.sin(a) * r * q]),
+      {
+        width: (t) => half * wide[Math.round(t * 4)],
+        height: (t) => 0.0055 * [0.6, 0.85, 1, 0.8, 0.1][Math.round(t * 4)],
+      },
+    );
+  });
+  parts.push(boss(r * 0.17, 0.0065, 12));
+  return join(parts);
 }
 
 /**
- * The pierced panel of the back, w x h about the origin in the x-y plane: two straps that cross
- * and make a row of pointed windows, each with a flower, and a three-leafed bud in every gap.
+ * The pierced panel of the back, w x h about the origin in the x-y plane, the first room's own
+ * pattern, which the user kept: straps crossing in a diamond grid, with an open ring at every
+ * other crossing and a small button at the rest. The crossings are about 5 cm apart, fitted so
+ * that the grid meets the rails and posts at its crossings (they hide the outer halves).
  */
 function piercedPanel(w, h) {
-  const n = Math.round(w / (h * 1.02));
-  const pitch = w / n;
+  const [nx, ny] = [Math.round(w / 0.05), Math.round(h / 0.05)];
+  const [sx, sy] = [w / nx, h / ny];
+  const at = (i, j) => [(i - nx / 2) * sx, (j - ny / 2) * sy];
+  const isRing = (i, j) => (i + j) % 4 === 0;
+  const back = 0.0045; // half the board's thickness: it is carved on both sides
+  const R = 0.0186; // the ring, to the middle of its band
   const parts = [];
-  const back = 0.009; // the carving's thickness behind its ground
-  const amp = h / 2 - 0.004;
-  for (const s of [1, -1]) {
-    const pts = curveOf((x) => s * amp * Math.sin((Math.PI * (x + w / 2)) / pitch), -w / 2, w / 2, n * 9);
-    parts.push(
-      stroke(pts, {
-        width: () => 0.0068,
-        height: () => 0.005,
-        section: 'strap',
-        // over and under by turns where they cross
-        lift: (t) => 0.0014 * s * Math.cos(Math.PI * t * n),
-        back,
-      }),
-    );
-  }
-  const r = Math.min(h, pitch) * 0.25;
-  for (let k = 0; k < n; k++) {
-    const x = -w / 2 + (k + 0.5) * pitch;
-    parts.push(flower([x, 0], r, 0.006));
-    for (const s of [1, -1]) {
-      parts.push(leaf([x, s * r * 0.9], (s * Math.PI) / 2, amp - r * 0.9, 0.0085, 0.005, { segs: 3, back }));
-      parts.push(
-        leaf([x + s * r * 0.9, 0], s > 0 ? 0 : Math.PI, pitch * 0.47 - r * 0.9, 0.0055, 0.005, { segs: 3, back }),
-      );
+  for (let i = 0; i <= nx; i++)
+    for (let j = i % 2; j <= ny; j += 2) {
+      const [x, y] = at(i, j);
+      if (isRing(i, j)) {
+        const round = Array.from({ length: 16 }, (_, k) => (k / 16) * Math.PI * 2);
+        parts.push(
+          stroke(
+            round.map((a) => [x + Math.cos(a) * R, y + Math.sin(a) * R]),
+            { width: () => 0.0054, height: () => 0.0066, back, closed: true },
+          ),
+        );
+      } else parts.push(boss(0.0118, 0.0085, 10).translate(x, y, 0));
+      // The straps to the next crossings on the right, let into the rings.
+      for (const s of [-1, 1]) {
+        if (i === nx || j + s < 0 || j + s > ny) continue;
+        const [x1, y1] = at(i + 1, j + s);
+        const length = Math.hypot(x1 - x, y1 - y);
+        const cut = (ring) => (ring ? R / length : 0);
+        const [a, b] = [cut(isRing(i, j)), 1 - cut(isRing(i + 1, j + s))];
+        parts.push(
+          stroke(
+            [a, b].map((t) => [x + (x1 - x) * t, y + (y1 - y) * t]),
+            { width: () => 0.0076, height: () => 0.0048, section: 'strap', back },
+          ),
+        );
+      }
     }
-  }
-  for (let k = 1; k < n; k++)
-    for (const s of [1, -1]) {
-      const at = [-w / 2 + k * pitch, (s * h) / 2];
-      const down = (-s * Math.PI) / 2;
-      parts.push(leaf(at, down, h * 0.33, 0.009, 0.005, { segs: 3, back }));
-      for (const t of [1, -1])
-        parts.push(leaf(at, down + t * 0.95, h * 0.24, 0.0065, 0.004, { segs: 3, bend: -t * 0.7, back }));
-    }
-  return join(parts);
+  const front = join(parts);
+  return join([front, flip(front.clone().scale(1, 1, -1)).translate(0, 0, -2 * back)]);
 }
 
 /**
@@ -280,8 +283,7 @@ export function buildSeat(b, { x, z, ry, w, d, back, settee = false }) {
   const hs = yCrest - ys + 0.002;
   for (let k = 1; k < count; k++)
     put(turned(spindleProfile(0.0098, hs), 7), M(-span / 2 + (span * k) / count, ys, pz(ys), -lean));
-  const peak = settee ? SEAT.crest.setteePeak : SEAT.crest.peak;
-  for (const g of crestRail(span + 0.006, 0.078, peak, settee)) put(g, M(0, yCrest, pz(yCrest), -lean));
+  for (const g of crestRail(span + 0.006, settee)) put(g, M(0, yCrest, pz(yCrest), -lean));
 }
 
 /**

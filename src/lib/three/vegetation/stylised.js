@@ -116,10 +116,11 @@ export function copiesOf(entries, eye) {
         out.push({
           plant,
           at: [e.at[0] + dx, e.at[1], e.at[2]],
-          yaw: (index + i) * 2.1,
+          yaw: e.fit ? 0 : (index + i) * 2.1,
           height: e.height,
           squash: 1,
           index: index + i,
+          fit: e.fit && { ...e.fit, share: 1 / n },
         });
       }
       return;
@@ -141,9 +142,24 @@ export function copiesOf(entries, eye) {
       leaves: e.leaves,
       seed: e.seed,
       group: e.group,
+      fit: e.fit,
     });
   });
   return out;
+}
+
+/**
+ * A copy's `fit` (house/garden/plants.js) as its plant takes it, in the plant's own space: the pot's
+ * rim, and `hits(p, scale)`, whether its point p, drawn `scale` times the model's size, is somewhere it may not be.
+ */
+function fitOf({ fit, at, yaw, height }) {
+  const [cos, sin] = [Math.cos(yaw), Math.sin(yaw)];
+  return {
+    ...fit,
+    height,
+    hits: (p, scale = 1) =>
+      fit.hits(at[0] + (p.x * cos + p.z * sin) * scale, at[1] + p.y * scale, at[2] + (p.z * cos - p.x * sin) * scale),
+  };
 }
 
 // The squares (FLORA_CHUNK) from this row of z away from the house get the palette join: past the
@@ -205,9 +221,19 @@ export function buildFloraStylised(
     const variant = forced?.variant;
     const lod =
       c.lod ?? (!forced && eyeV && eyeV.distanceTo(new THREE.Vector3(...c.at)) > c.plant.switchAt ? 'far' : 'near'); // an entry's own `lod` wins
-    const key = `${c.plant.id}|${seed}|${lod}|${c.leaves ?? 1}${variant ? `|${variant}` : ''}`;
+    const key = `${c.plant.id}|${seed}|${lod}|${c.leaves ?? 1}${variant ? `|${variant}` : ''}${c.fit ? `|fit ${c.index}` : ''}`;
+    const fit = c.fit && fitOf(c); // it keeps off what stands round it: a model of its own
     if (!models.has(key)) {
-      const result = c.plant.create({ seed, lod, leaves: c.leaves, variant, grow: leafGrow, low, tight: leafTight }); // `tight`: Leaf tightness (tree.js); // `low`: the lower details' leaf rules (kuchingTree.js); // `grow`: the untuned plants' leaf cards (pedada.js), the panel's lower details; `leaves`: a factor on the leaf clumps' size, where the plant takes one
+      const result = c.plant.create({
+        seed,
+        lod,
+        leaves: c.leaves,
+        variant,
+        grow: leafGrow,
+        low,
+        tight: leafTight,
+        fit,
+      }); // `tight`: Leaf tightness (tree.js); // `low`: the lower details' leaf rules (kuchingTree.js); // `grow`: the untuned plants' leaf cards (pedada.js), the panel's lower details; `leaves`: a factor on the leaf clumps' size, where the plant takes one
       result.group.updateMatrixWorld(true);
       const box = new THREE.Box3().setFromObject(result.group);
       // With a mirror layer, a plant that has a lite version (fewer triangles, kuchingTree.js) shows
