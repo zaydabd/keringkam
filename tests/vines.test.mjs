@@ -61,12 +61,16 @@ test('joined garden vines cast for the sun and each leaf sits on the stem it swi
     garden.dispose();
   });
   shadows.add(garden.group);
-  assert.equal(shadows.stats.moving.sun, slots.length * 2);
+  const seen = slots.filter((s) => !s.unseen);
+  assert.equal(slots.length - seen.length, 1); // the side window's, behind its shut curtain
+  assert.equal(shadows.stats.moving.sun, seen.length * 2);
   assert.equal(shadows.stats.moving.sky + shadows.stats.moving.side, 0);
   const { after } = joinVines(garden.group);
-  const meshes = garden.group.children.filter((o) => o.isMesh);
-  assert.equal(after, 3);
-  assert.equal(meshes.length, after);
+  const all = garden.group.children.filter((o) => o.isMesh);
+  assert.equal(after, 5); // the unseen vine's stems and leaves stay apart, so the view can skip them
+  assert.equal(all.length, after);
+  const meshes = all.filter((m) => m.castShadow);
+  assert.equal(meshes.length, 3);
   for (const m of meshes) {
     t.after(() => {
       m.geometry.dispose();

@@ -4,6 +4,9 @@
 // round the house is a terrace just below the floor; a grass bank drops from it to the waterfront
 // street's level (SITE.ground), below the window shot's frame. Built around the room, never inside it, so the interior
 // views stay as they were.
+// Nobody can walk out of the room, so only the wall round the back windows is built board by board; the
+// other walls, the roof, the frieze and the door are plain shapes (the user, 2026-12-23: "make those
+// models low detail"). scripts/measure/seen-outside.mjs shows what the room can see.
 //
 // References (supplied by the user, not in the repo; their licences are unknown):
 //   E1, a two-storey timber house: ochre-painted walls, white window frames and trim, a red zinc
@@ -101,15 +104,15 @@ export function buildExterior(b) {
   weatherboards(X0, X1, holes.back, 'house/clad/back', (a0, a1, y, h, r) =>
     b.box('clad', a1 - a0, h, t, (a0 + a1) / 2, y, Z0 + t / 2 - 0.012, -lap, 0, 0, 0.12 + r * 0.04),
   );
-  weatherboards(X0, X1, holes.front, 'house/clad/front', (a0, a1, y, h, r) =>
-    b.box('clad', a1 - a0, h, t, (a0 + a1) / 2, y, Z1 - t / 2 + 0.012, lap, 0, 0, 0.12 + r * 0.04),
+  // The other three walls are never seen from the room: flat panels round their openings.
+  const [w0, w1] = [C.bottom, HOUSE.frieze];
+  const alongSide = (x) => (a0, a1, y0, y1) =>
+    b.box('clad', t, y1 - y0, a1 - a0, x, (y0 + y1) / 2, (a0 + a1) / 2, 0, 0, 0, 0.04);
+  strips(X0, X1, holes.front, w0, w1, (a0, a1, y0, y1) =>
+    b.box('clad', a1 - a0, y1 - y0, t, (a0 + a1) / 2, (y0 + y1) / 2, Z1 - t / 2, 0, 0, 0, 0.04),
   );
-  weatherboards(Z0, Z1, holes.side, 'house/clad/right', (a0, a1, y, h, r) =>
-    b.box('clad', t, h, a1 - a0, X1 - t / 2 + 0.012, y, (a0 + a1) / 2, 0, 0, -lap, 0.12 + r * 0.04),
-  );
-  weatherboards(Z0, Z1, holes.left, 'house/clad/left', (a0, a1, y, h, r) =>
-    b.box('clad', t, h, a1 - a0, X0 + t / 2 - 0.012, y, (a0 + a1) / 2, 0, 0, lap, 0.12 + r * 0.04),
-  );
+  strips(Z0, Z1, holes.side, w0, w1, alongSide(X1 - t / 2));
+  strips(Z0, Z1, holes.left, w0, w1, alongSide(X0 + t / 2));
   // Behind the boards: a dark lining, in strips round the openings, so no gap shows daylight.
   liningStrips(b, holes, { X0, X1, Z0, Z1 });
 
@@ -163,14 +166,12 @@ export function buildExterior(b) {
     surround(a0, a1, y0, y1, (a, y, w, h, d) => b.box('trim', d, h, w, X1 + d / 2 - 0.01, y, a, 0, 0, 0, 0.03));
     reveal(b, 'z', a0, a1, y0, y1, x1 + 0.025, X1);
   }
-  // The door: a white surround, a planked leaf (closed), a step-sill.
+  // The door: a white surround, a plain leaf (closed), a step-sill.
   const D = HOUSE.door;
   const [da0, da1, , dy1] = holes.front[0];
   surround(da0, da1, 0, dy1, (a, y, w, h, d) => b.box('trim', w, h, d, a, y, Z1 + d / 2 - 0.01, 0, 0, 0, 0.03));
   reveal(b, 'x', da0, da1, -0.01, dy1, z1 + 0.025, Z1);
-  for (let k = 0, x = D.x - D.w / 2; k < 6; k++, x += D.w / 6)
-    b.box('frame', D.w / 6 - 0.004, D.h, 0.04, x + D.w / 12, D.h / 2, z1 + 0.06, 0, 0, 0, 0.2);
-  for (const y of [0.3, D.h / 2, D.h - 0.3]) b.box('frame', D.w - 0.06, 0.12, 0.025, D.x, y, z1 + 0.09, 0, 0, 0, 0.1); // ledges
+  b.box('frame', D.w, D.h, 0.04, D.x, D.h / 2, z1 + 0.06, 0, 0, 0, 0.2);
   b.box('trim', D.w + 0.2, 0.04, 0.12, D.x, -0.02, Z1 + 0.02, 0, 0, 0, 0.03);
 
   // --- The plinth: a concrete base wall from the ground up under the cladding -------------------
@@ -182,13 +183,8 @@ export function buildExterior(b) {
   b.box('concrete', X1 - X0 + 0.04, ph, pt, (X0 + X1) / 2, py, Z1 - pt / 2 + 0.02, 0, 0, 0, 0.04);
   b.box('concrete', pt, ph, Z1 - Z0 - 2 * pt + 0.04, X0 + pt / 2 - 0.02, py, (Z0 + Z1) / 2, 0, 0, 0, 0.04);
   b.box('concrete', pt, ph, Z1 - Z0 - 2 * pt + 0.04, X1 - pt / 2 + 0.02, py, (Z0 + Z1) / 2, 0, 0, 0, 0.04);
-  // Air vents in the plinth (small dark grilles), as houses on the ground keep the floor dry.
-  for (let x = X0 + 0.9; x < X1 - 0.5; x += 1.5)
-    for (const z of [Z0 - 0.025, Z1 + 0.025]) b.box('post', 0.24, 0.1, 0.02, x, py, z, 0, 0, 0, 0);
-  for (let z = Z0 + 0.9; z < Z1 - 0.5; z += 1.5)
-    for (const x of [X0 - 0.025, X1 + 0.025]) b.box('post', 0.02, 0.1, 0.24, x, py, z, 0, 0, 0, 0);
 
-  // --- The roof: a hipped roof of corrugated zinc sheets, with white fascia boards ---------------
+  // --- The roof: a hipped roof of plain zinc sheets, with white fascia boards ---------------
   roof(b, X0, X1, Z0, Z1);
 
   // --- Landing and stairs at the door --------------------------------------------------------------
@@ -244,20 +240,22 @@ export function buildExterior(b) {
     b.box('earth', w, 0.02, d, x, GH + 0.004, z, 0, 0, 0, 0);
 }
 
+/** Covers a wall from `from` to `to` and `y0` to `y1` with panels round its openings: place(a0, a1, y0, y1). */
+function strips(from, to, holes, y0, y1, place) {
+  let a = from;
+  for (const o of [...holes].sort((p, q) => p[0] - q[0])) {
+    if (o[0] > a) place(a, o[0], y0, y1);
+    if (o[2] > y0) place(o[0], o[1], y0, o[2]); // below the opening
+    if (o[3] < y1) place(o[0], o[1], o[3], y1); // above it
+    a = o[1];
+  }
+  if (to > a) place(a, to, y0, y1);
+}
+
 /** The dark lining behind the cladding, as strips around each wall's openings (no daylight through gaps). */
 function liningStrips(b, holes, { X0, X1, Z0, Z1 }) {
   const y0 = HOUSE.clad.bottom,
     y1 = HOUSE.plate;
-  const strips = (from, to, list, place) => {
-    let a = from;
-    for (const o of [...list].sort((p, q) => p[0] - q[0])) {
-      if (o[0] > a) place(a, o[0], y0, y1);
-      if (o[2] > y0) place(o[0], o[1], y0, o[2]); // below the opening
-      place(o[0], o[1], o[3], y1); // above it
-      a = o[1];
-    }
-    if (to > a) place(a, to, y0, y1);
-  };
   // Place the lining just inside the weatherboards. This leaves the inner board
   // edges farther from its shadow than the sun's depth bias, even in the seams.
   const inset = 0.03;
@@ -265,10 +263,10 @@ function liningStrips(b, holes, { X0, X1, Z0, Z1 }) {
     b.box('frame', a1 - a0, b1 - b0, 0.02, (a0 + a1) / 2, (b0 + b1) / 2, z, 0, 0, 0, 0);
   const alongZ = (x) => (a0, a1, b0, b1) =>
     b.box('frame', 0.02, b1 - b0, a1 - a0, x, (b0 + b1) / 2, (a0 + a1) / 2, 0, 0, 0, 0);
-  strips(X0, X1, holes.back, alongX(Z0 + inset));
-  strips(X0, X1, holes.front, alongX(Z1 - inset));
-  strips(Z0, Z1, holes.side, alongZ(X1 - inset));
-  strips(Z0, Z1, [], alongZ(X0 + inset));
+  strips(X0, X1, holes.back, y0, y1, alongX(Z0 + inset));
+  strips(X0, X1, holes.front, y0, y1, alongX(Z1 - inset));
+  strips(Z0, Z1, holes.side, y0, y1, alongZ(X1 - inset));
+  strips(Z0, Z1, [], y0, y1, alongZ(X0 + inset));
 }
 
 /** White boards lining an opening's sides and head, from the inner wall (`inner`) to the cladding (`outer`). */
@@ -282,26 +280,18 @@ function reveal(b, axis, a0, a1, y0, y1, inner, outer) {
   put((a0 + a1) / 2, y1 - 0.01, a1 - a0, 0.02);
 }
 
-/** The vented frieze between the wall top rail and the roof plate: white boards with slots. */
+/** The frieze between the wall top rail and the roof plate: a white board on each side. */
 function frieze(b, X0, X1, Z0, Z1) {
   const y0 = HOUSE.frieze + 0.035,
     y1 = HOUSE.plate;
   const h = y1 - y0;
-  const run = (from, to, place) => {
-    for (let a = from; a < to - 0.05; a += 0.16) place(a + 0.05, 0.1); // slats, with 6 cm vents between them
-  };
-  run(X0, X1, (a, w) => {
-    b.box('trim', w, h, 0.02, a, (y0 + y1) / 2, Z0 + 0.01, 0, 0, 0, 0.03);
-    b.box('trim', w, h, 0.02, a, (y0 + y1) / 2, Z1 - 0.01, 0, 0, 0, 0.03);
-  });
-  run(Z0, Z1, (a, w) => {
-    b.box('trim', 0.02, h, w, X0 + 0.01, (y0 + y1) / 2, a, 0, 0, 0, 0.03);
-    b.box('trim', 0.02, h, w, X1 - 0.01, (y0 + y1) / 2, a, 0, 0, 0, 0.03);
-  });
+  const y = (y0 + y1) / 2;
+  for (const z of [Z0 + 0.01, Z1 - 0.01]) b.box('trim', X1 - X0, h, 0.02, (X0 + X1) / 2, y, z, 0, 0, 0, 0.03);
+  for (const x of [X0 + 0.01, X1 - 0.01]) b.box('trim', 0.02, h, Z1 - Z0, x, y, (Z0 + Z1) / 2, 0, 0, 0, 0.03);
   b.box('trim', X1 - X0 + 0.06, 0.06, Z1 - Z0 + 0.06, (X0 + X1) / 2, y1 + 0.03, (Z0 + Z1) / 2, 0, 0, 0, 0.02); // the plate
 }
 
-/** The hipped roof: four sheets of zinc with ribs down the slope, hip and ridge cappings, fascia. */
+/** The hipped roof: four plain sheets of zinc and a fascia. */
 function roof(b, X0, X1, Z0, Z1) {
   const Rf = HOUSE.roof;
   const tan = Math.tan(THREE.MathUtils.degToRad(Rf.pitch));
@@ -323,32 +313,6 @@ function roof(b, X0, X1, Z0, Z1) {
   b.add('zinc', slab([c.b, c.c, r1, r0].reverse(), t), 0.06, false);
   b.add('zinc', slab([c.a, c.b, r0].reverse(), t), 0.06, false);
   b.add('zinc', slab([c.c, c.d, r1].reverse(), t), 0.06, false);
-  // Ribs: each runs from the eave up the slope until it meets the ridge or a hip.
-  const lift = t + 0.012;
-  const n = (dx, dz) => V(-dx * Math.sin(Math.atan(tan)), Math.cos(Math.atan(tan)), -dz * Math.sin(Math.atan(tan))); // the sheet's normal on a slope rising in (dx, dz)
-  const rib = (a, d, nrm) =>
-    b.beam('zinc', a.clone().addScaledVector(nrm, lift), d.clone().addScaledVector(nrm, lift), 0.035, 0.022, 0.02);
-  for (let z = ez0 + Rf.rib / 2; z < ez1; z += Rf.rib) {
-    const run = Math.min(A, z - ez0, ez1 - z);
-    rib(V(ex0, E, z), V(ex0 + run, E + run * tan, z), n(1, 0));
-    rib(V(ex1, E, z), V(ex1 - run, E + run * tan, z), n(-1, 0));
-  }
-  for (let x = ex0 + Rf.rib / 2; x < ex1; x += Rf.rib) {
-    const run = Math.min(x - ex0, ex1 - x);
-    rib(V(x, E, ez0), V(x, E + run * tan, ez0 + run), n(0, 1));
-    rib(V(x, E, ez1), V(x, E + run * tan, ez1 - run), n(0, -1));
-  }
-  // Cappings over the ridge and the four hips.
-  const cap = (p, q) =>
-    b.beam('zinc', p.clone().add(V(0, t + 0.03, 0)), q.clone().add(V(0, t + 0.03, 0)), 0.2, 0.05, 0.02);
-  cap(r0, r1);
-  for (const [p, q] of [
-    [c.a, r0],
-    [c.b, r0],
-    [c.c, r1],
-    [c.d, r1],
-  ])
-    cap(p, q);
   // Fascia boards under the eaves' edge, and a soffit lining from the fascia back to the wall.
   for (const [w, d, x, z] of [
     [ex1 - ex0, 0.025, cx, ez0],

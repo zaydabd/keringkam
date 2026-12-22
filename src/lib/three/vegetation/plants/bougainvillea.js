@@ -101,7 +101,9 @@ function writeStems(stems, { radial, every = 1 }) {
  * Camera-facing cards on round clumps (after tree.js): most on the shell, a sparse fill inside.
  * `cells` = [leaf cell, bract cell] in the atlas. Bracts go on the outward, upper side of a
  * clump, in proportion to its bract share (guess). A clump's `wind` ({ limb, twig }, each
- * [x, y, z, length] or null) is the branch data its cards swing with (scene/wind/).
+ * [x, y, z, length] or null) is the branch data its cards swing with (scene/wind/). A clump's
+ * `far` draws one card in that many, each larger to cover the same: for a clump nobody sees. The
+ * dice roll as for all of them, so the other clumps keep their look.
  */
 export function writeCards(
   rand,
@@ -149,6 +151,8 @@ export function writeCards(
     const limb = c.wind?.limb ?? NONE;
     const twig = c.wind?.twig ?? NONE;
     const m = count(r);
+    const far = c.far ?? 1;
+    const grow = Math.sqrt(far);
     for (let k = 0; k < m; k++) {
       const zz = range(rand, -1, 1);
       const az = range(rand, 0, Math.PI * 2);
@@ -161,12 +165,16 @@ export function writeCards(
       const isBract = (tuck || shell > 0.8) && rand() < c.b * facing * 1.3 * bractBias;
       if (isBract && tuck) shell = range(rand, 0.55, 0.9);
       p.copy(c.centre).addScaledVector(n, r * shell);
-      const size = (isBract ? bractCard : leafCard) * range(rand, 0.8, 1.2);
+      let size = (isBract ? bractCard : leafCard) * range(rand, 0.8, 1.2);
       if (keep && !keep(p, size)) continue; // e.g. a card that would reach into the house
       const roll = range(rand, 0, Math.PI * 2);
       const cr = Math.cos(roll);
       const sr = Math.sin(roll);
       const tint = hue * range(rand, 0.93, 1.07);
+      if (far > 1) {
+        size *= grow;
+        if (k % far || (keep && !keep(p, size))) continue;
+      }
       const ao = clumpAo * (0.7 + 0.3 * shell) * (isBract ? 1.1 : 1);
       const kind = cells[isBract ? 1 : 0];
       if (c.normal) q.copy(c.normal);

@@ -12,6 +12,7 @@ import { NO_INK_LAYER, CARD_MASK_LAYER } from '../../shared/layers.js';
 // The garden's tree: main's new Kuching tree in its rain-tree design (treeStudies.js rainRoadside).
 import { createVineCurtain, VINE_CURTAIN } from '../../../vegetation/vineCurtain.js';
 import { createHangingVine, HANGING_VINE } from '../../../vegetation/hangingVine.js';
+import { LEAF_SHAPE } from '../../../vegetation/leaf.js';
 import { labelWind } from '../../../windLabel.js';
 import { labelShadow } from '../../../shadowLabel.js';
 
@@ -28,8 +29,19 @@ const GARDEN_CURTAIN = {
   shoot: { ...thick(VINE_CURTAIN.shoot), tendril: 0 },
 };
 const GARDEN_HANGING = { ...HANGING_VINE, strand: { ...thick(HANGING_VINE.strand), count: 5, tendril: 0 } };
+// The vine outside the side window, whose curtain is always shut: the fewest sides and steps.
+const UNSEEN_CURTAIN = {
+  ...GARDEN_CURTAIN,
+  arch: { ...GARDEN_CURTAIN.arch, radial: 3, step: 0.06 },
+  strand: { ...GARDEN_CURTAIN.strand, radial: 3, step: 0.09 },
+  shoot: { ...GARDEN_CURTAIN.shoot, radial: 3, step: 0.05 },
+  leafShape: { ...LEAF_SHAPE, segments: 6 },
+};
 // The vine generators made into plants: create({ seed }) -> { group, stats, dispose }.
-const vineCurtain = { id: 'vineCurtain', create: ({ seed }) => createVineCurtain({ seed, species: GARDEN_CURTAIN }) };
+const vineCurtain = {
+  id: 'vineCurtain',
+  create: ({ seed, unseen }) => createVineCurtain({ seed, species: unseen ? UNSEEN_CURTAIN : GARDEN_CURTAIN }),
+};
 const hangingVine = { id: 'hangingVine', create: ({ seed }) => createHangingVine({ seed, species: GARDEN_HANGING }) };
 const PLANTS = { bougainvillea, vineCurtain, hangingVine };
 
@@ -53,7 +65,19 @@ export const GARDEN = {
   // a joint `sprigIn` m inside the bush); each of a hedge's lumps swings about a joint `lumpIn` m
   // inside it. Guesses, tuned by eye.
   wind: { canes: 8, sprig: 0.25, sprigIn: 0.3, lumpIn: 0.35 },
+  // What nobody in the room can see is drawn with one card in `cards`, each larger to cover the same
+  // (the user, 2026-12-23: "make those models low detail"). The places come from
+  // scripts/measure/seen-outside.mjs: the slots marked `unseen` (layouts.js), and of the hedge under
+  // the windows its ends past `x`, its foot under `foot` and its river side (from `out` m off the
+  // middle) under `top`. World metres.
+  unseen: { cards: 9, x: [-5.1, 2.4], foot: -0.4, out: 0.2, top: 0.65 },
 };
+
+/** Whether a hedge lump is out of sight of everyone in the room (GARDEN.unseen). */
+function lumpUnseen(sl, { x, y, z }) {
+  const U = GARDEN.unseen;
+  return sl.unseen || x < U.x[0] || x > U.x[1] || y < U.foot || (z < sl.at[1] - U.out && y < U.top);
+}
 
 const baseOf = (sl) => sl.base ?? GH; // where a slot stands
 
@@ -176,6 +200,7 @@ function placedLumps(sl, seed) {
     l.centre.z += sl.at[1];
     const j = l.centre.clone().addScaledVector(l.normal, -W.lumpIn);
     l.wind = { limb: null, twig: [j.x, j.y, j.z, W.lumpIn + l.r] };
+    if (lumpUnseen(sl, l.centre)) l.far = GARDEN.unseen.cards;
     if (!inHouse(l.centre)) out.push(l);
   }
   return out;
@@ -312,10 +337,10 @@ export function buildGarden({ layout, noVines = false }) {
       group.add(...bushParts(sl, n, coreMaterial, disposables, stats));
       continue;
     }
-    const made = kind.create({ seed: 1 + (n % 5), lod: 'near' });
+    const made = kind.create({ seed: 1 + (n % 5), lod: 'near', unseen: sl.unseen });
     if (sl.shape === 'hang') {
       // A vine hangs whole in its panel: scaled to its height, its top at the panel's top, uncut.
-      labelShadow(made.group, { lights: ['sun'] });
+      labelShadow(made.group, { lights: sl.unseen ? [] : ['sun'] }); // the unseen one's falls outside the room
       group.add(hang(made.group, sl));
       disposables.push(made);
       continue;

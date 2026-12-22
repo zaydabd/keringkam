@@ -332,7 +332,7 @@ export function createVineCurtain({ seed = 1, species = VINE_CURTAIN, paint = VI
   stemMesh.name = 'stems';
   group.add(stemMesh);
 
-  const leafGeometry = createLeafGeometry();
+  const leafGeometry = createLeafGeometry(species.leafShape);
   // Cel ramp tones from the leaf paint (edge → blade → half-way to vein; the full vein yellow read
   // as blotches), so the vine keeps its colours.
   const leafMaterial = createCelLeafMaterial({

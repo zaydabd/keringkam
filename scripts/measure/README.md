@@ -12,6 +12,7 @@ The scripts we use again and again to check a change. Each drives this PC's own 
 | `crossings.mjs` | Where two shapes pass through each other, triangle by triangle. A module, not a command. | `node --test tests/roomClearance.test.mjs` uses it |
 | `triangles.mjs` | Triangles drawn in one frame at the window, by pass and by plant mesh. Writes JSON. | `node scripts/measure/triangles.mjs out.json --q=quality=medium` |
 | `gpu-times.cjs` | GPU time of each pass (seat shot, the move, window shot). Use `--gl=default` for the real GPU. | `node scripts/measure/gpu-times.cjs out.json --gl=default --url=http://localhost:5174 --q=quality=high` |
+| `seen-outside.mjs` | What of the garden and the house's outside can be seen from inside the room, part by part. Run it before cutting or adding detail there (`garden.js` `GARDEN.unseen`, `exterior.js`). | `node scripts/measure/seen-outside.mjs out.json --q=quality=high` |
 | `memory.mjs` | What fills the page's memory: geometry by mesh kind, textures, JS heap. Takes `--q=` (default `quality=high`). | `node scripts/measure/memory.mjs out.json` |
 | `heap-snapshot.mjs` | A saved heap snapshot's buffers grouped by what holds them. | `node scripts/measure/heap-snapshot.mjs page.heapsnapshot` |
 | `settings.mjs` | A preset's graphics settings with changes, as JSON for `LS=...`. | `LS=$(PRESET=high node scripts/measure/settings.mjs ao=full) node scripts/measure/window-shot.mjs out.png` |

@@ -6,7 +6,7 @@ export const HOUSE = {
   clad: { bottom: -0.12, board: 0.18, lap: 0.07 }, // weatherboards: from below the floor frame, 18 cm boards, tilted 0.07 rad
   plate: 3.1, // the top of the walls: a white vented frieze above the ceiling (2.7) carries the roof
   frieze: 2.84, // where the frieze starts
-  roof: { pitch: 35, overhang: 0.6, sheet: 0.03, rib: 0.19 }, // degrees; eaves out from the walls; corrugation pitch
+  roof: { pitch: 35, overhang: 0.6, sheet: 0.03 }, // degrees; eaves out from the walls; sheet thickness
   plinth: 0.16, // the concrete base wall's thickness, under the cladding
   door: { x: -3.0, w: 0.9, h: 2.05 }, // in the front wall (z1), behind the seat view's camera
   landing: { depth: 1.15, width: 1.5 },

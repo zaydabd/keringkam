@@ -4,7 +4,8 @@
 // is the volume its plant is cut to: an upright ellipsoid (rx, rz across, h tall) or, for a
 // hedge, a box (shape 'box', w along x, d along z). A hanging slot (shape 'hang') is a flat
 // panel w wide and h tall, its top at y = top: vines hang in it, uncut. A slot stands on the
-// terrace unless it gives its own ground height, `base`. Every place and size is a design choice:
+// terrace unless it gives its own ground height, `base`. `unseen`: nobody in the room can see it, so it is
+// drawn in low detail (garden.js GARDEN.unseen). Every place and size is a design choice:
 // ESTIMATES.
 
 import { HOUSE } from '../../world/house.js';
@@ -91,8 +92,28 @@ export const LAYOUTS = {
         h: HOUSE_FLOOR_ABOVE_GROUND + 1.1,
       },
       // round the corners: short hedges along the side walls, a little lower
-      { layer: 'hedge', shape: 'box', at: [X0 - 0.5, Z0 + 0.8], w: 0.84, d: 1.6, rx: 0.42, rz: 0.8, h: 1.05 },
-      { layer: 'hedge', shape: 'box', at: [X1 + 0.5, Z0 + 0.8], w: 0.84, d: 1.6, rx: 0.42, rz: 0.8, h: 1.05 },
+      {
+        layer: 'hedge',
+        shape: 'box',
+        at: [X0 - 0.5, Z0 + 0.8],
+        w: 0.84,
+        d: 1.6,
+        rx: 0.42,
+        rz: 0.8,
+        h: 1.05,
+        unseen: true,
+      },
+      {
+        layer: 'hedge',
+        shape: 'box',
+        at: [X1 + 0.5, Z0 + 0.8],
+        w: 0.84,
+        d: 1.6,
+        rx: 0.42,
+        rz: 0.8,
+        h: 1.05,
+        unseen: true,
+      },
       // vines hanging from the window heads, at the sides of each opening so its middle stays open
       // (the user, 2026-11-25: "make it on the sides a bit"); the wide curtains centred near the
       // edge, half over the wall beside; top just under the head trim
@@ -122,6 +143,7 @@ export const LAYOUTS = {
         w: 0.7,
         h: 1.0,
         yaw: Math.PI / 2,
+        unseen: true, // the side window's curtain is always shut
       },
     ],
   },

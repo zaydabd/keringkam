@@ -10,7 +10,7 @@ import { LAYOUTS, LAYERS } from '../src/lib/three/scene/house/garden/layouts.js'
 import { furnitureOverlaps } from '../src/lib/three/scene/house/furniture.js';
 import { planAssembly, compileAssembly } from '../src/lib/three/scene/riverside/assembly.js';
 
-const GARDEN_SHA1 = 'efcd4e393a37123b129a0be150b4009aac9f8185'; // the bougainvillea layout's slots and beds (the hedge outside the windows, no wall climbers, vines at the window sides, no tree: the user, 2026-11-25)
+const GARDEN_SHA1 = '0636b6619c789b6369bd71afa18c4fceecb59974'; // the bougainvillea layout's slots and beds (three marked unseen, 2026-12-23; the hedge outside the windows, no wall climbers, vines at the window sides, no tree: the user, 2026-11-25)
 const sha1 = (value) => createHash('sha1').update(JSON.stringify(value)).digest('hex');
 
 test('seeded random numbers are unchanged', () => {
