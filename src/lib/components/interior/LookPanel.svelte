@@ -6,7 +6,8 @@
     LOOK,
     LEAN,
     CURTAINS,
-    BRIGHTNESS,
+    stopsOf,
+    percentOf,
     TIMES,
     timeNear,
     atTime,
@@ -17,8 +18,6 @@
 
   let { open, look, onchange, onexport, onimport } = $props();
   let file = $state(); // the hidden file input (bind:this), opened by the Import button
-  const stops = (v) =>
-    v === 0 ? 'As set.' : `${v > 0 ? '+' : ''}${v.toFixed(1)} stops ${v > 0 ? 'brighter' : 'darker'}.`;
   const GROUPS = [
     { id: 'light', title: 'Time & light', keys: ['mix', 'shadows', 'bounce', 'tones'] },
     { id: 'wind', title: 'Wind', keys: ['wind', 'sine'] },
@@ -74,11 +73,20 @@
               />
             </label>
             <!-- settings/exposure.js: stops on top of the scene's exposure. -->
-            {@render slider('brightness', 'Brightness', stops(look.brightness), {
-              min: BRIGHTNESS.min,
-              max: BRIGHTNESS.max,
-              step: 0.1,
-            })}
+            <label class="slider">
+              <span>
+                Brightness
+                <small>{percentOf(look.brightness)}%</small>
+              </span>
+              <input
+                type="range"
+                min="0"
+                max="100"
+                step="1"
+                value={percentOf(look.brightness)}
+                oninput={(e) => set('brightness', stopsOf(Number(e.currentTarget.value)))}
+              />
+            </label>
           {/if}
           {#each g.keys as key (key)}
             <label>

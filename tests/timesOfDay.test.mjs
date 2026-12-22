@@ -1,11 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  BRIGHTNESS,
   TIMES,
   atTime,
   changedLight,
   mergeLook,
   normaliseLook,
+  percentOf,
+  stopsOf,
   timeNear,
   upgradeLook,
   withSetting,
@@ -40,7 +43,7 @@ test('a look from before the times keeps its sliders at every time', () => {
 test('a saved look comes back the same, and bad values are put right', () => {
   const look = withSetting(atTime(normaliseLook(), 'late'), 'clouds', 0.3);
   assert.deepEqual(normaliseLook(JSON.parse(JSON.stringify({ ...look }))), look);
-  assert.equal(normaliseLook({ times: { late: { brightness: 9 } } }).times.late.brightness, 2);
+  assert.equal(normaliseLook({ times: { late: { brightness: 9 } } }).times.late.brightness, BRIGHTNESS.max);
 });
 
 test('an import changes only the times it names; an old file changes them all', () => {
@@ -87,4 +90,13 @@ test('only changed light is saved', () => {
   assert.deepEqual(saved.noon, { bloom: 0.1 });
   assert.deepEqual(saved.late, {});
   assert.deepEqual(normaliseLook({ hour: look.hour, times: saved }), look);
+});
+
+test('brightness is 0 to 100% in the panel, and 5 pm is 20%', () => {
+  for (let p = 0; p <= 100; p++) assert.equal(percentOf(stopsOf(p)), p);
+  assert.equal(stopsOf(75), 0); // the exposure as set
+  assert.deepEqual(
+    Object.values(TIMES).map((t) => percentOf(t.light.brightness)),
+    [75, 80, 80, 50, 20],
+  );
 });

@@ -46,9 +46,14 @@ export const GLOW_START = 0.5;
 export const CLOUD_SHADE_START = 0.5;
 /**
  * The Brightness slider: stops on top of the scene's exposure (settings/exposure.js), in every
- * view; 0 is the exposure as set there (the user, 2026-12-06: "make this a slider").
+ * view; 0 is the exposure as set there (the user, 2026-12-06: "make this a slider"). The panel shows it
+ * as 0 to 100% of this range (the user, 2026-12-22: "low brightness means 20%"); 75% is the exposure as set.
  */
-export const BRIGHTNESS = { min: -2, max: 2, start: 0 };
+export const BRIGHTNESS = { min: -1.2, max: 0.4, start: 0 };
+/** Brightness in percent (the panel) to stops (the look), and back. */
+export const stopsOf = (percent) =>
+  Number((BRIGHTNESS.min + (percent / 100) * (BRIGHTNESS.max - BRIGHTNESS.min)).toFixed(3));
+export const percentOf = (stops) => Math.round(((stops - BRIGHTNESS.min) / (BRIGHTNESS.max - BRIGHTNESS.min)) * 100);
 /** The Clouds slider: takram's cloud cover (post/takramClouds.js), 0 clear .. 1; a bright day to start. */
 export const CLOUDS_START = 0.6;
 // The saved Look's version. Noon came in at 2: older saves lose their hour. At 3 each time of day got
@@ -70,12 +75,12 @@ export const TIMES = {
   morning: {
     label: 'Morning',
     hour: 8,
-    light: { brightness: 0, clouds: 0.3, windStrength: 0.2, rays: 0.3, bloom: 0.35 },
+    light: { brightness: stopsOf(75), clouds: 0.3, windStrength: 0.2, rays: 0.3, bloom: 0.35 },
   },
-  lateMorning: { label: 'Late morning', hour: 10, light: { brightness: 0.1, clouds: 0.3, windStrength: 0.3 } },
-  noon: { label: 'Noon', hour: 12, light: { brightness: 0.1, clouds: 0.4, windStrength: 0.5 } },
-  afternoon: { label: 'Afternoon', hour: 14.5, light: { brightness: -0.3, clouds: 0.7, windStrength: 0.7 } },
-  late: { label: 'Late afternoon', hour: 17, light: { brightness: -0.6, clouds: 0.85, windStrength: 0.85 } },
+  lateMorning: { label: 'Late morning', hour: 10, light: { brightness: stopsOf(80), clouds: 0.3, windStrength: 0.3 } },
+  noon: { label: 'Noon', hour: 12, light: { brightness: stopsOf(80), clouds: 0.4, windStrength: 0.5 } },
+  afternoon: { label: 'Afternoon', hour: 14.5, light: { brightness: stopsOf(50), clouds: 0.7, windStrength: 0.7 } },
+  late: { label: 'Late afternoon', hour: 17, light: { brightness: stopsOf(20), clouds: 0.85, windStrength: 0.85 } },
 };
 /** The sliders each time of day keeps for itself: [start, min, max]. The rest of the Look is the same all day. */
 const TIME_RANGES = {
@@ -183,7 +188,7 @@ export function normaliseLook(saved = {}) {
 /**
  * The switches: all on but the sine (the wind slider sets the wind), as saved in this browser, and
  * the slider's `windStrength`. For captures,
- * ?mix=off, ?sway=off (the wind), ?breeze=sine | slider, ?gust=0..1 (the slider), ?lean=1..4, ?pickup=0..1, ?curtains=0..2, ?bits=0..1, ?rays=0..1, ?glow=0..1, ?sunbounce=0..1, ?bloom=0..1, ?brightness=-2..2, ?clouds=0..1, ?hour=7..18, ?shade=0..1 and ?blend=none | on | shadows,bounce (the blend switches named are
+ * ?mix=off, ?sway=off (the wind), ?breeze=sine | slider, ?gust=0..1 (the slider), ?lean=1..4, ?pickup=0..1, ?curtains=0..2, ?bits=0..1, ?rays=0..1, ?glow=0..1, ?sunbounce=0..1, ?bloom=0..1, ?brightness=-1.2..0.4, ?clouds=0..1, ?hour=7..18, ?shade=0..1 and ?blend=none | on | shadows,bounce (the blend switches named are
  * on, the rest off)
  * win over the saved ones without saving.
  */
@@ -213,7 +218,7 @@ export function loadLook() {
   if (p.has('sunbounce')) look.sunBounce = Math.min(1, Math.max(0, Number(p.get('sunbounce')) || 0)); // ?sunbounce=0..1 (?off=sunbounce: not made)
   if (p.has('bloom')) look.bloom = Math.min(1, Math.max(0, Number(p.get('bloom')) || 0)); // ?bloom=0..1 (?off=bloom: not made)
   if (p.has('brightness'))
-    look.brightness = Math.min(BRIGHTNESS.max, Math.max(BRIGHTNESS.min, Number(p.get('brightness')) || 0)); // ?brightness=-2..2 (stops)
+    look.brightness = Math.min(BRIGHTNESS.max, Math.max(BRIGHTNESS.min, Number(p.get('brightness')) || 0)); // ?brightness=-1.2..0.4 (stops)
   if (p.has('clouds')) look.clouds = Math.min(1, Math.max(0, Number(p.get('clouds')) || 0)); // ?clouds=0..1 (?off=clouds: not made)
   if (p.has('shade')) look.cloudShade = Math.min(1, Math.max(0, Number(p.get('shade')) || 0)); // ?shade=0..1
   if (p.has('gust')) look.windStrength = Math.min(1, Math.max(0, Number(p.get('gust')) || 0)); // ?gust=0..1: the slider
