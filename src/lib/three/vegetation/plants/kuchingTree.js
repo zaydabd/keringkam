@@ -15,9 +15,9 @@ export const plant = {
   // `leaves`: a factor on the near crown's leaf clumps (radius and card size). `variant`: force a design.
   // `lite`: the near tree with fewer triangles, for the river's reflection (tree.js LITE);
   // `detail` (0..1): the steps between (tree.js createTree, the Graphics panel's tree groups).
-  // `branchPx`: the branches by their size on screen (tree.js BRANCH_PX, the panel's Branch detail).
+  // `byPixels`, `pxPerM`: the branches by their size on screen (tree.js BRANCH_PX).
   lite: true,
-  branchPx: true,
+  byPixels: true,
   // `low`: the lower details' leaf rules (tree.js createTree `low` and the card sizes below).
   create: ({
     seed = 1,
@@ -25,7 +25,7 @@ export const plant = {
     variant,
     lite = false,
     detail,
-    branchPx,
+    pxPerM,
     front = false,
     low = false,
     tight = 0,
@@ -44,12 +44,12 @@ export const plant = {
     const cardLeaves = !lite && detail !== undefined && (front || (low && detail < 1 && leaves < 1)) ? 1 : leaves;
     const species =
       leaves === 1 ? base : { ...base, foliage: { ...F, radius: F.radius * leaves, card: F.card * cardLeaves } };
-    const tree = createTree({ seed, kind: name, species, lite, detail, branchPx, low, tight });
+    const tree = createTree({ seed, kind: name, species, lite, detail, pxPerM, low, tight });
     tree.group.name = name;
     tree.stats.kind = name;
     return tree;
   },
-  switchAt: Infinity, // one level of detail: the tree groups and Branch detail set how much
+  switchAt: Infinity, // one level of detail: the tree groups and its branches' size on screen set how much
   target: [0, 7, 0],
   distance: 40,
   background: '#1d2a33',

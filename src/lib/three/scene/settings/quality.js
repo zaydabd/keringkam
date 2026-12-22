@@ -173,23 +173,6 @@ export const SLIDERS = {
   keptTrees: { label: 'Front tree', min: 0, max: 100, step: 10, debugLive: true, note: (v) => detailNote(v) },
   bushDetail: { label: 'Main group', min: 0, max: 100, step: 5, debugLive: true, note: (v) => detailNote(v) },
   treeFurthest: { label: 'Back group', min: 0, max: 100, step: 10, debugLive: true, note: (v) => detailNote(v) },
-  // The Kuching trees' branches by their size on screen (tree.js BRANCH_PX, vegetation/stylised.js setTrees), the
-  // user's ask (2026-12-15: "make slider for branches then set it to zero"): 100 every branch as
-  // modelled; lower leaves out the limbs and twigs under a pixel or two wide and gives the rest
-  // fewer sides and rings, by their width on screen; 0 the most. The leaves are not touched.
-  branchDetail: {
-    label: 'Branch detail',
-    min: 0,
-    max: 100,
-    step: 10,
-    debugLive: true,
-    note: (v) =>
-      v === 100
-        ? 'Every branch as modelled.'
-        : v > 0
-          ? `${v}%: the thinnest branches on screen go.`
-          : 'Only the branches you can see.',
-  },
 };
 
 /**
@@ -224,8 +207,8 @@ export const GROUPS = [
   },
   {
     label: 'Trees',
-    keys: ['keptTrees', 'bushDetail', 'treeFurthest', 'branchDetail'],
-    note: 'The trees are in bands by where they stand in the window view: the middle of the view nearest first, less detail deeper and to the side. Front tree: the big tree at the left stair and the trees by the stairs. Main group: the middle band. Back group: the outer band; the bands between step down to it.  Below full detail the leaves are fewer, bigger cards. Trees past 100 m from the window have a trunk and leaves, no branches. The plants never seen from the house are always left out.',
+    keys: ['keptTrees', 'bushDetail', 'treeFurthest'],
+    note: 'The trees are in bands by where they stand in the window view: the middle of the view nearest first, less detail deeper and to the side. Front tree: the big tree at the left stair and the trees by the stairs. Main group: the middle band. Back group: the outer band; the bands between step down to it. Below full detail the leaves are fewer, bigger cards. Branches too thin to see are left out; trees past 100 m from the window have a trunk and leaves only. The plants never seen from the house are always left out.',
   },
   {
     label: 'Grass',
@@ -260,7 +243,6 @@ export const PRESETS = {
     treeFurthest: 0,
     keptTrees: 70,
     bushDetail: 35,
-    branchDetail: 0,
     clouds: 'baked',
     reflection: 'kept',
     sunRays: 'off',
@@ -283,7 +265,6 @@ export const PRESETS = {
     treeFurthest: 0,
     keptTrees: 70,
     bushDetail: 50,
-    branchDetail: 0,
     clouds: 'baked',
     reflection: 'kept',
     sunRays: 'on',
@@ -306,7 +287,6 @@ export const PRESETS = {
     treeFurthest: 75,
     keptTrees: 100,
     bushDetail: 75,
-    branchDetail: 50,
     clouds: 'baked',
     reflection: 'kept',
     sunRays: 'on',
@@ -329,7 +309,6 @@ export const PRESETS = {
     treeFurthest: 100,
     keptTrees: 100,
     bushDetail: 100,
-    branchDetail: 100,
     clouds: 'live',
     reflection: 'live',
     sunRays: 'on',
