@@ -25,6 +25,20 @@ function alongBank(place) {
   };
 }
 
+// Trees behind the bridge's landing, [x, z, design seed]: they close the gap between the shore row and
+// the left stair, where the ramps leave room for bushes only (the user's OK, 2026-12-22). Placed clear
+// of the ramps and judged in the window shot. The first carries the front row on by one tree.
+const BEHIND_RAMPS = [
+  [-26.4, -187.6, 1],
+  [-24, -206, 4],
+  [-16, -203, 1],
+  [-8, -205, 2],
+  [0, -203, 4],
+  [8, -205, 1],
+  [16, -203, 4],
+  [23, -200, 1],
+];
+
 // Kuching design seeds 1 and 4 are rain trees, 2 and 5 kapoks, 3 the pink trumpet.
 const designs = [1, 4, 2, 1, 4, 3, 1, 5];
 export function bankRow({ place, groundAt }) {
@@ -41,7 +55,9 @@ export function bankRow({ place, groundAt }) {
       ? 'proposed: pedada (shore row)'
       : stair
         ? 'proposed: rain tree (by the stairs)'
-        : 'proposed: rain tree (shore row)';
+        : row === 'ramps'
+          ? 'proposed: rain tree (behind the ramps)'
+          : 'proposed: rain tree (shore row)';
     const leaves = pedada ? undefined : seed === 2 ? 2.4 : seed === 5 ? 2.5 : 1.6;
     trees.push({
       at,
@@ -88,5 +104,7 @@ export function bankRow({ place, groundAt }) {
   }
   stairs([14, -125], [31, -150], 5, 2);
   stairs([37, -77], [49, -85], 3, 1);
+  // Last, so the trees above keep their random places and sizes.
+  for (const [x, z, seed] of BEHIND_RAMPS) add([x, groundAt(x, z) - 0.05, z], 'ramps', seed);
   return trees;
 }

@@ -85,9 +85,14 @@ export function isCut(c) {
   return ((v.side - CUT.side) / CUT.rSide) ** 2 + ((v.depth - CUT.depth) / CUT.rDepth) ** 2 <= 1;
 }
 
-/** Whether a Kuching tree is a blob: behind the user's line. null behind the house (its own rule). */
+/**
+ * Whether a Kuching tree is a blob: behind the user's line. null behind the house (its own rule).
+ * Never the trees behind the bridge's ramps (bankRow.js): they fill the middle of the view and stand
+ * among full trees (the user's OK, 2026-12-22).
+ */
 export function isBlob(c) {
   if (!ahead(c)) return null;
+  if (/behind the ramps/.test(c.group)) return false;
   const v = viewOf(c.at);
   return v.depth > lineDepth(v.side);
 }
