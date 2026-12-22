@@ -1,5 +1,5 @@
 // Trees, bushes, palms and the room's plants: the bend from the base, the limbs and twigs, the
-// leaf cards, the far crowns and the fronds (windMove's branch), and a card's corner turned on its
+// leaf cards and the fronds (windMove's branch), and a card's corner turned on its
 // stalk (windCornerOf).
 
 import { W, f, TAU, springOf, SP } from '../settings.js';
@@ -40,7 +40,7 @@ export const plantGlsl = /* glsl */ `  #if WIND_PLANT
   float stir = windStir(lean, sp.y * gain);
   float own = windNoise(${f(TAU)} * t / period, ph);
   o = (wd3 * lean * windLean + (wd3 * 0.3 + side * 0.6) * windKind.y * own * (0.3 + 0.7 * lean)) * bend * h * h;
-  // Its branches, each on its own; a plant without (the far crowns): its parts out of step by
+  // Its branches, each on its own; a plant without: its parts out of step by
   // where they sit round its axis.
   if (windLimb.w > 0.0) o += windBranch(local, w, windLimb, vec4(vec3(${f(LIMB.press)}, ${f(LIMB.flap)}, ${f(LIMB.swing)}) * windParts.x * far, ${f(LIMB.rate)}), lean, stir, wd3, t);
   if (windTwig.w > 0.0) o += windBranch(local, w, windTwig, vec4(vec3(${f(TWIG.press)}, ${f(TWIG.flap)}, ${f(TWIG.swing)}) * windParts.y * far, ${f(TWIG.rate)}), lean, stir, wd3, t);
@@ -54,7 +54,7 @@ export const plantGlsl = /* glsl */ `  #if WIND_PLANT
   vec3 rel = w - R;
   float len = length(rel);
   if (len > 1e-3) o = normalize(rel + o) * len - rel;
-  // The leaves (cards, the nipah's leaflets, the far crowns' edges): only where the wind is strong
+  // The leaves (cards, the nipah's leaflets): only where the wind is strong
   // now, most on the outside facing the wind.
   if (windMode > 1.5) {
     float here = windAt(w.xz, 0.0) * gain;
@@ -68,11 +68,8 @@ export const plantGlsl = /* glsl */ `  #if WIND_PLANT
       windTurn = ${f(L.turn)} * s * sin(t * ${f(L.rate * TAU)} * (0.75 + 0.5 * hs) + hs * ${f(TAU)});
       windFlip = ${f(L.flip)} * s * (0.5 + 0.5 * sin(t * ${f(L.rate * TAU * 0.8)} * (0.7 + 0.6 * fract(hs * 13.7)) + hs * 31.0));
     } else {
-      bool palm = windMode > 6.5;
-      float amp = palm ? ${f(W.ripple.palm)} : ${f(W.ripple.crown)} * far;
-      float across = palm ? ${f(W.ripple.palmAcross)} : ${f(W.ripple.crownAcross)};
-      vec3 dir = palm ? vec3(0.0, 0.7, 0.0) + wd3 * 0.3 : normalize(outward + vec3(0.0, 1e-4, 0.0));
-      o += dir * amp * s * sin(t * ${f(L.rate * TAU)} + dot(w, vec3(1.3, 1.7, 1.1)) * across);
+      vec3 dir = vec3(0.0, 0.7, 0.0) + wd3 * 0.3;
+      o += dir * ${f(W.ripple.palm)} * s * sin(t * ${f(L.rate * TAU)} + dot(w, vec3(1.3, 1.7, 1.1)) * ${f(W.ripple.palmAcross)});
     }
   }
   return windToLocal(m, o);

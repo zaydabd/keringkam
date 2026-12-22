@@ -6,15 +6,14 @@
 
 /**
  * The kinds. tree, shrub, palm: whole plants that bend from their base (their wood); treeLeaf,
- * shrubLeaf: leaf cards on them that also turn; palmLeaf: palm fronds that shiver; crown: far
- * crown blobs; vine, vineLeaf: hanging vines and their leaves; grass: the far bank's blades;
+ * shrubLeaf: leaf cards on them that also turn; palmLeaf: palm fronds that shiver;
+ * vine, vineLeaf: hanging vines and their leaves; grass: the far bank's blades;
  * curtain, valance, cloth, flag, banner: cloth; still: left still on purpose (pots, planters).
  * A plant's parts in the room move as the room's plants (WIND_LOOK.room), whatever their kind.
  */
 export const WIND_KINDS = [
   'tree',
   'treeLeaf',
-  'crown',
   'shrub',
   'shrubLeaf',
   'palmLeaf',

@@ -56,21 +56,17 @@ test('grass settings: High draws all the built grass, Low half, values are clamp
   assert.equal(low.grassDensity, 50);
 });
 
-test('tree settings: High draws every group full, with the blob trees; values are clamped', () => {
+test('tree settings: High draws every group, branch and reflection full; values are clamped', () => {
   const high = normalise({});
   assert.equal(high.treeFurthest, 100);
-  assert.equal(high.blobTrees, 'on');
   assert.equal(high.keptTrees, 100);
   assert.equal(high.bushDetail, 100);
-  assert.equal(high.branchDetail, 0); // the Kuching trees' branches by their size on screen (the user, 2026-12-15)
-  assert.equal(high.mirrorBranches, 'off'); // no tree branches in the river (the user, 2026-12-15)
-  assert.equal(high.reflectDetail, 5); // about 50k triangles in the river (the user, 2026-12-15)
+  assert.equal(high.branchDetail, 100);
+  assert.equal(high.reflectDetail, 100);
   assert.equal(normalise({ branchDetail: 47 }).branchDetail, 50);
-  assert.equal(high.inkDetail, 100);
   assert.equal(normalise({ treeFurthest: -5 }).treeFurthest, 0);
   assert.equal(normalise({ keptTrees: 9999 }).keptTrees, 100);
   assert.equal(normalise({ bushDetail: 47 }).bushDetail, 45);
-  assert.equal(normalise({ blobTrees: 'maybe' }).blobTrees, 'on');
   assert.equal(presetOf(normalise({ ...high, treeFurthest: 60 })), 'custom');
 });
 
@@ -90,4 +86,30 @@ test('the map groups are the only tree rule: no distance falloff, tree-groups sw
     const q = presetSettings(p);
     assert.ok(q.keptTrees >= q.bushDetail && q.bushDetail >= q.treeFurthest, p);
   }
+});
+
+test('the redundant settings are gone, and settings saved with them still load (the user, 2026-12-22)', () => {
+  const gone = { compactPlants: 'on', mirrorBranches: 'on', blobTrees: 'on', inkDetail: 40, branchReach: 50 };
+  for (const k of Object.keys(gone)) assert.ok(!(k in OPTIONS) && !(k in SLIDERS), k);
+  const old = normalise({ ...presetSettings('low'), ...gone });
+  assert.equal(presetOf(old), 'low');
+  for (const k of Object.keys(gone)) assert.ok(!(k in old), k);
+});
+
+test('each preset is no finer than the one above it (the user, 2026-12-22)', () => {
+  const order = ['high', 'medium', 'low', 'lightest'].map(presetSettings);
+  for (const k of Object.keys(SLIDERS))
+    for (let i = 1; i < order.length; i++) assert.ok(order[i][k] <= order[i - 1][k], k);
+  assert.deepEqual(
+    order.map((q) => q.reflectDetail),
+    [100, 50, 25, 5],
+  );
+  assert.deepEqual(
+    order.map((q) => q.branchDetail),
+    [100, 50, 0, 0],
+  );
+  assert.deepEqual(
+    order.map((q) => q.clouds),
+    ['live', 'baked', 'baked', 'baked'],
+  );
 });

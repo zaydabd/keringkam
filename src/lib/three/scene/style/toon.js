@@ -292,7 +292,7 @@ const OUTLINE_SHADER = {
       farEdge *= farInk * mix(1.0, 0.5, smoothstep(80.0, 800.0, nearest)); // fainter in the haze
       edge = max(edge, farEdge * outside);
       // The colour pass includes the actual swaying, alpha-tested leaves, even
-      // when outline detail skips them. Test the output pixel before wobble.
+      // when the outlines' distance rule skips them. Test the output pixel before wobble.
       // Allow for sloping surfaces and keep edges from the nearest ink sample.
       float front = -perspectiveDepthToViewZ(texture2D(tSceneDepth, vUv).x, cameraNear, cameraFar);
       float visibleInk = 1.0 - smoothstep(0.002, 0.01, (nearest - front) / max(front, 0.001));
@@ -441,7 +441,7 @@ export function createOutline(
       skip = meshes;
     },
     /**
-     * The Outline detail's trim (style/inkTrim.js), or null: its twins stand in for their meshes
+     * The outlines' trim (style/inkTrim.js), or null: its twins stand in for their meshes
      * while the edges are drawn (not the masks after them, so what a mask hides stays hidden).
      */
     setTrim(t) {

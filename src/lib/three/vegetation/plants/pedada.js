@@ -139,13 +139,18 @@ function addRoots(writer, seed, { count, radial, sections, branched }) {
   return tris;
 }
 
-/** Replace a tree's branch geometry with branches + roots in one mesh. */
-function mergeRootsInto(mesh, rootWriter) {
+/**
+ * Replace a tree's branch geometry with branches + roots in one mesh. `lite`: the river's copy, which
+ * keeps the trunk's end in the index, so the river can show the trunk only (vegetation/stylised.js trunkOf).
+ */
+function mergeRootsInto(mesh, rootWriter, lite) {
+  const { trunkEnd } = mesh.geometry.userData;
   const roots = rootWriter.toGeometry();
   const merged = mergeGeometries([mesh.geometry, roots]);
   mesh.geometry.dispose();
   roots.dispose();
   merged.computeBoundingSphere();
+  if (lite) merged.userData.trunkEnd = trunkEnd;
   mesh.geometry = merged;
 }
 
@@ -176,7 +181,7 @@ function createNear(seed, lite = false, grow = 1) {
       ? { count: 35, radial: 3, sections: 2, branched: false }
       : { count: 70, radial: 6, sections: 4, branched: true },
   );
-  mergeRootsInto(stems, writer);
+  mergeRootsInto(stems, writer, lite);
   tree.group.name = 'pedada near';
   const s = tree.stats;
   s.kind = 'pedada';
@@ -220,7 +225,7 @@ function thinCards(geometry, keep, grow) {
 const FAR_KEEP = 6;
 const FAR_GROW = 2.2;
 
-function createFar(seed, grow = 1) {
+function createFar(seed, lite = false, grow = 1) {
   // Trunk and main limbs: the first two levels grow identically to near's (same seed, same
   // sections), so only the radial detail drops.
   const L = PEDADA_SPECIES.levels;
@@ -235,7 +240,7 @@ function createFar(seed, grow = 1) {
   const stemMesh = low.group.getObjectByName('branches');
   const writer = createMeshWriter({ wind: true });
   addRoots(writer, seed, { count: 30, radial: 4, sections: 1, branched: false });
-  mergeRootsInto(stemMesh, writer);
+  mergeRootsInto(stemMesh, writer, lite);
   const lowLeaves = low.group.getObjectByName('leaves');
   lowLeaves.geometry.dispose();
   lowLeaves.material.uniforms.map.value.dispose();
@@ -287,7 +292,7 @@ export const plant = {
   // `lite`: the near tree with fewer triangles (tree.js LITE, half the roots), for the river's reflection.
   lite: true,
   create: ({ seed = 1, lod = 'near', lite = false, grow = 1 } = {}) =>
-    lod === 'far' ? createFar(seed, grow) : createNear(seed, lite, grow),
+    lod === 'far' ? createFar(seed, lite, grow) : createNear(seed, lite, grow),
   switchAt: 60, // guess; tune
   target: [0, 6, 0],
   distance: 35,

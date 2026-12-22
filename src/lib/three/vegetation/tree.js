@@ -421,7 +421,7 @@ const radiiFor = (n, r0, r1) => Array.from({ length: n }, (_, i) => r0 + (r1 - r
  * `rand` is a mulberry32 stream for the seed; it is left where the growth stopped.
  * The radii are the plain taper; `shapeBranches` adds the flares.
  */
-export function growBranches(rand, species) {
+function growBranches(rand, species) {
   const L = species.levels;
   // ---- Level 0: the trunk, leaning a little in a seeded direction.
   const T = L[0];
@@ -606,7 +606,7 @@ function distances(points) {
  * { flare, height, lobes, lobe, sharp }. All the amounts are design choices.
  * `detail` (default 1): 0 skips the extra rings (the far levels).
  */
-export function shapeBranches(branches, species, { detail = 1 } = {}) {
+function shapeBranches(branches, species, { detail = 1 } = {}) {
   const L = species.levels;
   const orig = branches.map((b) => ({ points: b.points, radii: b.radii.slice() }));
   // Collars on the parent, from the children's plain base radii (before any flare).
@@ -695,16 +695,11 @@ function clumpsOf(branches, species) {
   return clumps;
 }
 
-/** Leaf-clump centres at the outer twig ends (close ones merge), as createTree places them. */
-export function clumpCentres(branches, species) {
-  return clumpsOf(branches, species).map((c) => c.centre);
-}
-
 /**
  * Writes the branches as tubes into `writer` with the species' bark colours; UVs scaled for its
  * bark pattern. `radial(level, branch)` overrides the sides per level (or per branch). Returns the triangle count.
  */
-export function writeBranches(writer, branches, species, { radial } = {}) {
+function writeBranches(writer, branches, species, { radial } = {}) {
   const pattern = species.barkPattern ?? 'plates';
   let tris = 0;
   let trunkOnly = true; // the trunk (level 0) is grown first: its tubes lead the index (writer.trunkEnd)

@@ -4,7 +4,7 @@
 // (its index or vertex count, clipped by the draw range and group, times its instances) are added
 // to the pass running at the time (the river's mirror, or a composer pass) and, in the scene pass,
 // to its mesh's name. Kuching trees: meshes named kuchingTree|seed|lod|...; pink: seed 3 (tabebuia,
-// kuchingTree.js DESIGN_BY_SEED) or a tabebuia variant; blobs: lod far.
+// kuchingTree.js DESIGN_BY_SEED) or a tabebuia variant.
 import { chromium } from 'playwright-core';
 import fs from 'node:fs';
 
@@ -121,7 +121,7 @@ for (const [k, tris] of Object.entries(result.meshes)) {
   let kind = 'other';
   if (m) {
     const pink = m[1] % 5 === 3 || /tabebuia/.test(m[4] ?? '');
-    kind = m[2] === 'far' ? 'kuching blobs' : pink ? 'pink' : 'kuching detailed';
+    kind = pink ? 'pink' : 'kuching detailed';
     kind += ` ${m[5]}`;
   }
   const key = `${pass}: ${kind}`;

@@ -42,16 +42,7 @@ import { createRiverside, LEFT_PINK, OBJECTS } from './riverside/index.js';
 import { createHouse } from './house/index.js';
 import { createMeter } from './post/meter.js';
 import { createExposure } from './settings/exposure.js';
-import {
-  LIVE_DEBUG,
-  OUTLINES,
-  SHADOWS,
-  TEXTURES,
-  TREE_REACH,
-  isLive,
-  normalise,
-  treeDetailOf,
-} from './settings/quality.js';
+import { LIVE_DEBUG, OUTLINES, SHADOWS, TEXTURES, isLive, normalise, treeDetailOf } from './settings/quality.js';
 import { cardGrowth } from '../vegetation/tree.js';
 import { TREE_STUDIES } from '../vegetation/plants/treeStudies.js';
 import { createPerfRun } from './shared/perf.js';
@@ -101,25 +92,23 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
     const drawn = landscape.setGrass?.({ detail: q.grassDetail, density: q.grassDensity / 100 });
     if (inspecting && drawn) console.info('[grass]', JSON.stringify(drawn));
   }
-  // Graphics: the Kuching trees (quality.js keptTrees, bushDetail, treeFurthest, blobTrees;
-  // riverside/index.js setTrees, setBlobs), baked again only when a group's detail changed. With no ink on the view outside
+  // Graphics: the Kuching trees (quality.js keptTrees, bushDetail, treeFurthest;
+  // riverside/index.js setTrees), baked again only when a group's detail changed. With no ink on the view outside
   // (Outlines Light), the trees past the ink's fade are left out of the edge buffer: their lines
   // were 0 there anyway.
   let treeKey = null;
   const setInkSkip = (q) =>
     post.outline.setSkip(OUTLINES[q.outlines]?.farInk === 0 ? (landscape.farInkMeshes?.() ?? []) : []);
   const INK_FAR = 34; // m from the window: the ink's lines fade out by 26 m (toon.js fade), with room for the eye moving round the room
-  // The ink on the plants: Outlines and Outline detail.
+  // The ink on the plants, by the Outlines setting.
   function applyInk(q) {
     setInkSkip(q);
-    // Outline detail (style/inkTrim.js): the plants' least seen parts first; with no ink on the view
-    // outside (Light), every part past INK_FAR m, where the lines have faded out, is left out too.
-    inkTrim.set({ amount: q.inkDetail / 100, farCut: OUTLINES[q.outlines]?.farInk === 0 ? INK_FAR : Infinity });
+    // With no ink on the view outside (Light), every part past INK_FAR m, where the lines have faded
+    // out, is left out (style/inkTrim.js).
+    inkTrim.set({ farCut: OUTLINES[q.outlines]?.farInk === 0 ? INK_FAR : Infinity });
   }
   function applyTrees(q) {
     applyInk(q);
-    if (landscape.setBlobs?.(q.blobTrees === 'on')) outside.repaint(); // their painted shadows go with them
-    landscape.setMirrorBranches?.(q.mirrorBranches === 'on'); // Reflected branches: the river only
     if (landscape.setHidden?.(true)) shadows.redraw(); // the plants and bridge parts no one sees from the house, always left out (riverside/unseenPlants.js; the user, 2026-12-18: "remove hidden trees indefinitely")
     const key = [q.treeFurthest, q.keptTrees, q.bushDetail, q.branchDetail].join();
     if (key === treeKey) return;
@@ -297,8 +286,6 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
       low: lowTrees,
       leafGrow: lowTrees ? cardGrowth(treeDetailOf(Q.treeFurthest)) ** 2 : 1,
       keepMirror: Q.reflection === 'kept',
-      compactPlants: Q.compactPlants === 'on',
-      branchReach: Q.branchReach >= TREE_REACH ? Infinity : Q.branchReach,
       gradientMap,
       seed,
       fog: scene.fog,
@@ -440,7 +427,7 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
       sky: landscape.group.getObjectByName('sky'),
     }),
   );
-  // Outline detail (quality.js inkDetail): the ink pass's trimmed plants, seen from the window.
+  // The outlines' distance rule (style/inkTrim.js), measured from the window.
   const inkTrim = own(createInkTrim([scene], WINDOW_EYE));
   post.outline.setTrim(inkTrim);
   // The settings applied, the plants joined, the trims scored: the order is stage/loadSteps.js's.
@@ -721,12 +708,7 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
       if (changed.includes('reflection')) landscape.setMirrorKept?.(Q.reflection === 'kept');
       if (changed.includes('grassDetail') || changed.includes('grassDensity')) applyGrass(Q);
       // With LIVE_DEBUG: the trees, the ink on them and the reflection (quality.js debugLive).
-      if (
-        changed.some((k) =>
-          /^(outlines|inkDetail|keptTrees|bushDetail|treeFurthest|branchDetail|blobTrees|mirrorBranches)$/.test(k),
-        )
-      )
-        applyTrees(Q);
+      if (changed.some((k) => /^(outlines|keptTrees|bushDetail|treeFurthest|branchDetail)$/.test(k))) applyTrees(Q);
       if (['reflectTrees', 'reflectGrass', 'reflectDetail'].some((k) => changed.includes(k))) {
         landscape.setReflection?.({
           trees: Q.reflectTrees / 100,

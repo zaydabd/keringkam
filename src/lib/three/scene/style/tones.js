@@ -7,7 +7,7 @@
 // step rather than a gradient.
 //
 // Every outside plant whose cel ramp (vegetation/celFoliage.js celRamp, nipah.js toonRamp) runs on
-// a view-space `vNormal` takes it: tree and bush crowns, their far blobs, the nipah. Not the far
+// a view-space `vNormal` takes it: tree and bush crowns, the nipah. Not the far
 // bank's grass blades (their normal is the bank's: the whole bank would lift), nor the
 // bougainvillea (under the window nearly all its leaves face up, so it only went paler). Nothing
 // in the room is touched. The values are design choices.

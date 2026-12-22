@@ -45,7 +45,7 @@ import { buildLayoutPlaceholders } from './landscapePlan.js';
 import { farBankPlanEntries, farBankPlanFlora, plannedOut } from './farBankPlan.js';
 import { buildFloraStylised } from '../../vegetation/stylised.js';
 import { isGone, HIDDEN_FROM_VIEW } from './unseenPlants.js';
-import { groupOf, isBlob, isCut } from './treeView.js';
+import { groupOf, isCut } from './treeView.js';
 import { DESIGN_BY_SEED } from '../../vegetation/plants/kuchingTree.js';
 import { buildNearWaterfront } from './waterfront.js';
 import { planAssembly, compileAssembly } from './assembly.js';
@@ -94,6 +94,9 @@ const FAR_LEAVES = { from: 170, step: 0.25, max: 2 };
 // m from the window beyond which the view's meshes may skip the ink pass (farInkMeshes): the
 // ink's lines fade out by 26 m (style/toon.js fade), with room for the eye moving round the room.
 const INK_CLEAR = 40;
+// m from the window past which a tree has its trunk and leaves only (the user, 2026-12-16: "priotize the
+// brnaches only nearby.. and any far trees get cut"; one distance for every preset, 2026-12-22).
+const BRANCH_REACH = 100;
 
 // `low`: the lower details' leaf cards (tree.js LOW_CARDS; scene/index.js lowTrees). The plants never seen
 // from the house are always left out (unseenPlants.js).
@@ -102,8 +105,6 @@ export function createRiverside({
   low = false,
   leafGrow = 1,
   keepMirror = false,
-  branchReach = Infinity,
-  compactPlants = false,
   gradientMap,
   seed = 0,
   fog,
@@ -538,16 +539,12 @@ export function createRiverside({
           leafTight,
           low,
           removed: (c) => isGone(c) || isCut(c),
-          compact: compactPlants,
-          branchReach,
-          // The pink trumpet trees are the full detailed tree at any distance, not the far blob crown (the
+          branchReach: BRANCH_REACH,
+          // The pink trumpet trees are the full detailed tree at any distance (the
           // user, 2026-12-09: "putting the pink tree as normal trees ... dont reduce the detail"); the
           // river shows their lite copy, as for every near tree. Not the belt behind the house (never seen).
           // Their crowns like the rain trees' (treeStudies.js tabebuiaDense), so the pink holds far off.
-          // Blob or full by the user's line in the window view (treeView.js isBlob; the user, 2026-12-18:
-          // "everything ahead of the red line are blobs ... get rid of every other blobs"); the trees
-          // inside their circle left out (isCut).
-          far: (c) => (c.plant.id === 'kuchingTree' ? isBlob(c) : null),
+          // The trees inside the user's circle are left out (treeView.js isCut).
           nearAlways: (c, seed) =>
             c.plant.id === 'kuchingTree' &&
             DESIGN_BY_SEED[(seed - 1) % DESIGN_BY_SEED.length] === 'tabebuia' &&
@@ -686,18 +683,6 @@ export function createRiverside({
       const bridge = setBridgeHidden?.(on) ?? false;
       if (plants || bridge) mirrorTrim.dirty();
       return plants || bridge;
-    },
-    /** The far Kuching trees (blob crowns) shown or not (the Graphics panel's Blob trees). Returns whether that changed. */
-    setBlobs(on) {
-      const changed = stylised?.setBlobs(on) ?? false;
-      if (changed) mirrorTrim.dirty();
-      return changed;
-    },
-    /** The trees' and bushes' branches in the river or not (the Graphics panel's Reflected branches). Returns whether that changed. */
-    setMirrorBranches(on) {
-      const changed = stylised?.setMirrorBranches(on) ?? false;
-      if (changed) mirrorTrim.dirty();
-      return changed;
     },
     /**
      * The view's meshes the ink pass draws (layer 0) that lie wholly further than INK_CLEAR m from

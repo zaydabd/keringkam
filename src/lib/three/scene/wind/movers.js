@@ -153,7 +153,7 @@ export function gatherMovers({ roots, room, curtains, valances, shared, at }) {
     if (
       !o.parent?.name ||
       !o.parent.children.some(
-        (c) => c !== o && /^(tree|crown|shrub|palm|vine|grass)/.test(windLabelOf([c.material].flat()[0])?.kind),
+        (c) => c !== o && /^(tree|shrub|palm|vine|grass)/.test(windLabelOf([c.material].flat()[0])?.kind),
       )
     )
       continue; // beside a plant's parts

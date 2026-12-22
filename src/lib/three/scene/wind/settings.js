@@ -51,8 +51,8 @@ export const WIND_LOOK = {
   // The leaf cards: each turns on its stalk by up to `turn` rad and edge-on by up to `flip` (share
   // of its width), at about `rate` Hz (each leaf a little faster or slower).
   leaf: { turn: 0.12, flip: 0.25, rate: 2.4 },
-  // The nipah's leaflets and the far crowns' edges shiver by up to these (m), `across` rad per m.
-  ripple: { palm: 0.015, crown: 0.06, palmAcross: 25, crownAcross: 4 },
+  // The nipah's leaflets shiver by up to `palm` m, `palmAcross` rad per m.
+  ripple: { palm: 0.015, palmAcross: 25 },
   // The vines hang from their top (vegetation/hangingVine.js, vineCurtain.js: about 1.1 m tall,
   // y up from the planter in their own space): held at `top`, free over `length` below it; their
   // leaves flip by up to `flip` rad on the petiole and twist by up to `twist`.
@@ -121,7 +121,7 @@ export function windRise(p) {
 }
 export const f = (v) => v.toFixed(4);
 // How a material moves (the shader's windMode): wood bends; leaf cards bend and turn; grass blades;
-// hanging vines; curtains (and valances); far crown blobs bend and shiver; the nipah's fronds bend
+// hanging vines; curtains (and valances); the nipah's fronds bend
 // and shiver; the room's fabrics; the forecourt's flags; the bridge's banners.
 export const MODE = {
   wood: 1,
@@ -129,7 +129,6 @@ export const MODE = {
   grass: 3,
   vine: 4,
   curtain: 5,
-  crown: 6,
   palm: 7,
   cloth: 8,
   flag: 9,
@@ -138,7 +137,6 @@ export const MODE = {
 export const PLANT = {
   tree: 'tree',
   treeLeaf: 'tree',
-  crown: 'tree',
   shrub: 'shrub',
   shrubLeaf: 'shrub',
   palm: 'palm',
@@ -149,7 +147,6 @@ export const PLANT = {
 export const MODE_OF = {
   tree: 'wood',
   treeLeaf: 'cards',
-  crown: 'crown',
   shrub: 'wood',
   shrubLeaf: 'cards',
   palm: 'wood',

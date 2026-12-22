@@ -8,16 +8,18 @@
 // the mesh itself leaves the mirror layer. The view is unchanged.
 //
 // Every triangle gets a score; one threshold over all of them keeps the slider's share:
-// - a plant's (a leaf card, a blob crown's face): how far out from its clump's or copy's centre it
+// - a plant's (a leaf card): how far out from its clump's or copy's centre it
 //   sits, towards the mirror's eye (the window's eye under the water): the inside and the back of
-//   each clump go first, the front of its shell, which makes its shape, last: 0..1 (as inkTrim.js);
+//   each clump go first, the front of its shell, which makes its shape, last: 0..1;
 // - anything else, by how thick the piece it is part of is (its triangles joined by shared
 //   corners): the middle of its triangles' widths (a triangle's height over its longest side; round a
 //   pole that is its sides' width, so a thin pole or a frame of them scores low, a wall or a deck
 //   high): thin poles, rails and ticks go first, the thicker poles after; a piece made of triangles
 //   SOLID_FROM m wide or more, or a closed piece that thick (4 V / A: the bridge's column and its legs,
 //   made of small triangles), is never cut (the deck, the banks, the buildings).
-// Instanced meshes (the far grass, which has its own amount) are left as they are.
+// Instanced meshes (the far grass, which has its own amount) are left as they are, and so are the trees'
+// trunks: every preset keeps them, on top of the slider's share (the user, 2026-12-22: "make the
+// refelections have trunks").
 
 import * as THREE from 'three';
 import { disposeTwinGeometry } from '../shared/twinGeometry.js';
@@ -28,6 +30,10 @@ const SOLID = 10; // its score: over any other
 const THIN = 0.5; // the score of a piece just under SOLID_FROM: thinner ones less, below the plants' fronts
 const SNAP = 1e3; // corners within 1 mm are one corner (flat-shaded meshes repeat them)
 const PLANT = (g) => !!(g.attributes.centre || g.attributes.windRoot);
+
+/** The reflection's own tree trunks (vegetation/stylised.js): on the mirror's layer only, and not leaves. */
+const isTrunks = (mesh, layer) =>
+  mesh.layers.mask === 1 << layer && !!mesh.geometry.attributes.windRoot && !mesh.geometry.isInstancedBufferGeometry;
 
 const v = new THREE.Vector3(),
   c = new THREE.Vector3(),
@@ -155,6 +161,7 @@ export function createMirrorTrim(root, { layer, eye }) {
       if (!o.isMesh || o.isInstancedMesh || o.userData.mirrorTwin || recs.has(o) || !o.layers.isEnabled(layer)) return;
       const g = o.geometry;
       if (!g?.attributes.position || Array.isArray(o.material) || g.groups.length > 0) return;
+      if (isTrunks(o, layer)) return;
       recs.set(o, { mesh: o, source: null, score: null, range: '', twin: null, had: true });
     });
   };

@@ -1,12 +1,10 @@
 // The far bank's trees, after the user's photos of Kuching trees (see treeStudies.js for the
 // designs and sources): each copy is one of four designs, picked by its seed, so a row of trees
-// mixes them. near: createTree (2 draw calls). far: the same limbs and a low-poly blob crown
-// (farTree.js createFar, 2 draw calls).
+// mixes them (tree.js createTree, 2 draw calls), at any distance.
 // The seed → design order is a design choice: rain trees most often (they line Malaysian
 // roads), then the kapoks and the trumpet tree.
 
 import { createTree } from '../tree.js';
-import { createFar } from '../farTree.js';
 import { TREE_STUDIES } from './treeStudies.js';
 
 export const DESIGN_BY_SEED = ['rainRoadside', 'kapokOld', 'tabebuia', 'rainRoadside', 'kapokTall'];
@@ -20,10 +18,9 @@ export const plant = {
   // `branchPx`: the branches by their size on screen (tree.js BRANCH_PX, the panel's Branch detail).
   lite: true,
   branchPx: true,
-  // `low`: the lower details' leaf rules (tree.js createTree `low`, the card sizes below and the far flecks).
+  // `low`: the lower details' leaf rules (tree.js createTree `low` and the card sizes below).
   create: ({
     seed = 1,
-    lod = 'near',
     leaves = 1,
     variant,
     lite = false,
@@ -47,16 +44,12 @@ export const plant = {
     const cardLeaves = !lite && detail !== undefined && (front || (low && detail < 1 && leaves < 1)) ? 1 : leaves;
     const species =
       leaves === 1 ? base : { ...base, foliage: { ...F, radius: F.radius * leaves, card: F.card * cardLeaves } };
-    const tree =
-      lod === 'far'
-        ? createFar(seed, base, low ? leaves : 1)
-        : createTree({ seed, kind: name, species, lite, detail, branchPx, low, tight });
-    tree.group.name = `${name} (${lod})`;
+    const tree = createTree({ seed, kind: name, species, lite, detail, branchPx, low, tight });
+    tree.group.name = name;
     tree.stats.kind = name;
-    tree.stats.lod = lod;
     return tree;
   },
-  switchAt: 60, // guess
+  switchAt: Infinity, // one level of detail: the tree groups and Branch detail set how much
   target: [0, 7, 0],
   distance: 40,
   background: '#1d2a33',

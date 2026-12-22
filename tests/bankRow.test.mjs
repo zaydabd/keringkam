@@ -4,7 +4,7 @@ import { bankRow } from '../src/lib/three/scene/riverside/bankRow.js';
 import { buildFarBank } from '../src/lib/three/scene/riverside/banks.js';
 import { SlotWriter } from '../src/lib/three/scene/riverside/contract.js';
 import { underBridge, inRiver } from '../src/lib/three/scene/riverside/bridgePlace.js';
-import { isBlob, isCut } from '../src/lib/three/scene/riverside/treeView.js';
+import { isCut } from '../src/lib/three/scene/riverside/treeView.js';
 import { isGone, HIDDEN_FROM_VIEW } from '../src/lib/three/scene/riverside/unseenPlants.js';
 
 test('shore and stair rows stay clear of water, ramps and excluded locations', () => {
@@ -14,10 +14,9 @@ test('shore and stair rows stay clear of water, ramps and excluded locations', (
   const counts = Object.groupBy(trees, (e) => e.row);
   assert.deepEqual(
     ['front', 'back', 'stair', 'stair-back', 'ramps'].map((key) => counts[key].length),
-    [32, 21, 8, 3, 8],
+    [31, 20, 7, 3, 8],
   );
   assert.equal(counts.front.filter((e) => e.group.includes('pedada')).length, 8);
-  assert.ok(counts.ramps.every((e) => isBlob(e) === false));
   for (const [i, tree] of trees.entries()) {
     const [x, y, z] = tree.at;
     const id = tree.group.includes('pedada') ? 'pedada' : 'kuchingTree';

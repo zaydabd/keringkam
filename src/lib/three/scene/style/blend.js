@@ -153,7 +153,6 @@ export function shadowShapes(casters, toSun) {
       continue;
     }
     if (c.kind !== 'plant' && c.kind !== 'box') continue; // traced in the ground's shader (tracedShadows)
-    if (c.hidden) continue; // not drawn now (the Graphics panel's Blob trees: vegetation/stylised.js setBlobs)
     const [x, , z] = c.at;
     if (c.kind === 'box') {
       shapes.push(

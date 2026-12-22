@@ -106,5 +106,13 @@ export function bankRow({ place, groundAt }) {
   stairs([37, -77], [49, -85], 3, 1);
   // Last, so the trees above keep their random places and sizes.
   for (const [x, z, seed] of BEHIND_RAMPS) add([x, groundAt(x, z) - 0.05, z], 'ramps', seed);
-  return trees;
+  // Left out, once every tree has its random place and size, so the rest keep theirs: the shore rows' far
+  // left ends and the last tree of the right stair row, which were simple blob trees far behind the rest
+  // (the user, 2026-12-22: "blob trees and their models? delte those").
+  const out = new Set([
+    trees.find((t) => t.row === 'front'),
+    trees.find((t) => t.row === 'back'),
+    trees.findLast((t) => t.row === 'stair'),
+  ]);
+  return trees.filter((t) => !out.has(t));
 }

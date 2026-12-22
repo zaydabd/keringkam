@@ -99,18 +99,6 @@ export const OPTIONS = {
   // The far bank's grass: Low draws the far blades with 2 triangles, not 6 (riverside/fur.js
   // FAR_FUR_LOD).
   grassDetail: { label: 'Grass detail', values: { low: 'Low', high: 'High' }, live: true },
-  // The far Kuching trees with blob crowns (vegetation/farTree.js), behind the shore row: off
-  // hides them in the view and the river (the user, 2026-12-09; on by default).
-  blobTrees: { label: 'Blob trees', values: { off: 'Off', on: 'On' }, debugLive: true },
-  // The branches of the trees and bushes in the river's reflection (vegetation/stylised.js
-  // setMirrorBranches): off leaves them out, the leaves stay (the user, 2026-12-15: "cut like
-  // branches from the tree cut completely").
-  mirrorBranches: { label: 'Reflected branches', values: { off: 'Off', on: 'On' }, debugLive: true },
-  // The outside plants' vertex data in fewer bytes (vegetation/stylised.js packAttributes): colour
-  // and shade in 1 byte a number, facing in 1, the texture spot and card corner in 2, instead of 4;
-  // the points and the wind's joints stay as they are. Less memory, very slightly less exact (the
-  // user, 2026-12-15: "make it a on off to see the difference").
-  compactPlants: { label: 'Compact plant data', values: { off: 'Off', on: 'On' } },
   // For weak integrated GPUs (the Lightest preset, Intel UHD 620; the user, 2026-12-16). Takram's
   // clouds (post/takramClouds.js) cost the same at any resolution: kept, they are worked out only
   // after the view stops, then held and faded in; the painted sky shows while the view moves.
@@ -134,7 +122,6 @@ export const OPTIONS = {
  * setReflection). 100 is the reflection as designed (about 0.64 M triangles of lite trees and
  * bushes, 0.025 M of grass, 2026-12-08); lower drops whole copies or blades at random, 0 none.
  */
-export const TREE_REACH = 400; // m: past the furthest detailed Kuching tree from the window (the scene's [flora] log, treeReach)
 /** treeFurthest (0..100) as a tree's detail (tree.js createTree: 1 full, 0 the lite tree, -1 the lowest). */
 export const treeDetailOf = (v) => v / 50 - 1;
 const detailNote = (v) =>
@@ -176,21 +163,6 @@ export const SLIDERS = {
     live: true,
     note: (v) => (v > 0 ? `${v}% of the blades.` : 'No blades.'),
   },
-  // The ink pass's plants (style/inkTrim.js), the user's ask (2026-12-10): the share of their parts
-  // outlined, the ones hidden from the window first (the back and inside of each clump), the front last.
-  inkDetail: {
-    label: 'Outline detail',
-    min: 0,
-    max: 100,
-    step: 10,
-    debugLive: true,
-    note: (v) =>
-      v === 100
-        ? 'Every part outlined.'
-        : v > 0
-          ? `${v}% of the plants' parts, the hidden ones go first.`
-          : 'No plant outlines.',
-  },
   // The tree detail: bands by each tree's place in the window view (riverside/treeView.js; the user, 2026-12-18), the
   // one rule on every preset (the tidy-up, 2026-12-18: "check on our approach on everything"). Each
   // group's detail on the same scale (treeDetailOf: 100 full, 50 the river's lite copy, 0 the lowest).
@@ -205,14 +177,6 @@ export const SLIDERS = {
   // user's ask (2026-12-15: "make slider for branches then set it to zero"): 100 every branch as
   // modelled; lower leaves out the limbs and twigs under a pixel or two wide and gives the rest
   // fewer sides and rings, by their width on screen; 0 the most. The leaves are not touched.
-  // Branches only on the trees near the window (the user, 2026-12-16: "priotize the brnaches only nearby.. and any far trees get cut"): the trees further have their leaves only.
-  branchReach: {
-    label: 'Branches up to',
-    min: 0,
-    max: TREE_REACH,
-    step: 10,
-    note: (v) => (v >= TREE_REACH ? 'Every tree has its branches.' : `Trees past ${v} m from the window: leaves only.`),
-  },
   branchDetail: {
     label: 'Branch detail',
     min: 0,
@@ -229,8 +193,10 @@ export const SLIDERS = {
 };
 
 /**
- * The presets. High is the picture as designed, at up to 1080p, with the lighter outlines and the
- * AO at auto (full when the view holds still, half while it moves). Low has
+ * The presets (the user, 2026-12-22). High is the picture as designed, at up to 1080p, with the lighter
+ * outlines and the AO at auto (full when the view holds still, half while it moves). Medium keeps its
+ * sharpness and outlines; its clouds are baked (a few times of day), its reflection kept while the view
+ * holds still, its shadows still. Low is Medium's way at 720p with half the reflection and
  * no outlines (the edge buffer is skipped). anti-aliasing auto: SMAA below 2
  * device pixels a CSS pixel, off at 2 or more (the lines are 2 pixels wide there, and SMAA took 8%
  * of the sharpness at 2x, measured).
@@ -243,8 +209,8 @@ export const SLIDERS = {
 export const GROUPS = [
   {
     label: 'Screen',
-    keys: ['resolution', 'aa', 'ao', 'outlines', 'inkDetail'],
-    note: 'Resolution: the most pixels drawn; a bigger screen is stretched. Anti-aliasing Auto: off at 2× and above. Ambient occlusion Auto: half while the view moves, full when it stops. Outlines Light: no lines on the view outside, lighter creases. Outline detail: fewer outlined plant parts, the hidden ones first.',
+    keys: ['resolution', 'aa', 'ao', 'outlines'],
+    note: 'Resolution: the most pixels drawn; a bigger screen is stretched. Anti-aliasing Auto: off at 2× and above. Ambient occlusion Auto: half while the view moves, full when it stops. Outlines Light: no lines on the view outside, lighter creases.',
   },
   {
     label: 'Light and sky',
@@ -253,13 +219,13 @@ export const GROUPS = [
   },
   {
     label: 'River',
-    keys: ['reflection', 'reflectTrees', 'reflectGrass', 'reflectDetail', 'mirrorBranches'],
-    note: 'How much of the trees and grass the river mirrors. Kept: drawn again only when the view moves.',
+    keys: ['reflection', 'reflectTrees', 'reflectGrass', 'reflectDetail'],
+    note: 'How much of the trees and grass the river mirrors: the leaves and trunks, never the branches. Kept: drawn again only when the view moves.',
   },
   {
     label: 'Trees',
-    keys: ['keptTrees', 'bushDetail', 'treeFurthest', 'branchReach', 'branchDetail', 'blobTrees'],
-    note: 'The trees are in bands by where they stand in the window view: the middle of the view nearest first, less detail deeper and to the side. Front tree: the big tree at the left stair and the trees by the stairs. Main group: the middle band. Back group: the outer band; the bands between step down to it. Trees behind the line drawn on the view are blobs. Below full detail the leaves are fewer, bigger cards. Blob trees: the simple trees far behind the shore row. The plants never seen from the house are always left out.',
+    keys: ['keptTrees', 'bushDetail', 'treeFurthest', 'branchDetail'],
+    note: 'The trees are in bands by where they stand in the window view: the middle of the view nearest first, less detail deeper and to the side. Front tree: the big tree at the left stair and the trees by the stairs. Main group: the middle band. Back group: the outer band; the bands between step down to it.  Below full detail the leaves are fewer, bigger cards. Trees past 100 m from the window have a trunk and leaves, no branches. The plants never seen from the house are always left out.',
   },
   {
     label: 'Grass',
@@ -268,8 +234,8 @@ export const GROUPS = [
   },
   {
     label: 'Memory',
-    keys: ['textures', 'compactPlants'],
-    note: 'Texture detail and compact plant data: less memory on the graphics card.',
+    keys: ['textures'],
+    note: 'Texture detail Low: less memory on the graphics card.',
   },
 ];
 
@@ -291,15 +257,10 @@ export const PRESETS = {
     reflectDetail: 5,
     grassDetail: 'low',
     grassDensity: 50,
-    inkDetail: 100,
     treeFurthest: 0,
     keptTrees: 70,
     bushDetail: 35,
     branchDetail: 0,
-    branchReach: 100,
-    blobTrees: 'on',
-    mirrorBranches: 'off',
-    compactPlants: 'off',
     clouds: 'baked',
     reflection: 'kept',
     sunRays: 'off',
@@ -316,20 +277,15 @@ export const PRESETS = {
     textures: 'low',
     reflectTrees: 50,
     reflectGrass: 50,
-    reflectDetail: 5,
+    reflectDetail: 25,
     grassDetail: 'low',
     grassDensity: 50,
-    inkDetail: 100,
     treeFurthest: 0,
     keptTrees: 70,
     bushDetail: 50,
     branchDetail: 0,
-    branchReach: 100,
-    blobTrees: 'on',
-    mirrorBranches: 'off',
-    compactPlants: 'off',
-    clouds: 'live',
-    reflection: 'live',
+    clouds: 'baked',
+    reflection: 'kept',
     sunRays: 'on',
     glowSteps: 'quarters',
   },
@@ -338,28 +294,23 @@ export const PRESETS = {
     resolution: '1080p',
     ao: 'half',
     shadows: 'high',
-    movingShadows: 'on',
+    movingShadows: 'off',
     outlines: 'light',
     aa: 'auto',
     textures: 'high',
     reflectTrees: 100,
     reflectGrass: 100,
-    reflectDetail: 5,
+    reflectDetail: 50,
     grassDetail: 'low',
     grassDensity: 100,
-    inkDetail: 100,
     treeFurthest: 75,
     keptTrees: 100,
-    bushDetail: 100,
-    branchDetail: 0,
-    branchReach: 100,
-    blobTrees: 'on',
-    mirrorBranches: 'off',
-    compactPlants: 'off',
-    clouds: 'live',
-    reflection: 'live',
+    bushDetail: 75,
+    branchDetail: 50,
+    clouds: 'baked',
+    reflection: 'kept',
     sunRays: 'on',
-    glowSteps: 'halves',
+    glowSteps: 'quarters',
   },
   high: {
     label: 'High',
@@ -372,18 +323,13 @@ export const PRESETS = {
     textures: 'high',
     reflectTrees: 100,
     reflectGrass: 100,
-    reflectDetail: 5,
+    reflectDetail: 100,
     grassDetail: 'high',
     grassDensity: 100,
-    inkDetail: 100,
     treeFurthest: 100,
     keptTrees: 100,
     bushDetail: 100,
-    branchDetail: 0,
-    branchReach: 100,
-    blobTrees: 'on',
-    mirrorBranches: 'off',
-    compactPlants: 'off',
+    branchDetail: 100,
     clouds: 'live',
     reflection: 'live',
     sunRays: 'on',

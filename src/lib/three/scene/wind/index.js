@@ -23,7 +23,7 @@
 //     rest; the wind presses back the ones that face it, the ones on the lee side flap, the ones
 //     side-on swing sideways, and all stir most while the push builds. A bush's leaves, which have
 //     no branches, swing with made-up canes and sprigs (house/garden/garden.js); a vine's strands
-//     each swing on their own, later further down. A plant without them (the far crowns): its
+//     each swing on their own, later further down. A plant without them: its
 //     parts out of step by where they sit round its axis.
 //   - Each leaf turns on its stalk (the cards: about the card's stalk end; the vines' leaves: about
 //     their petiole) and turns edge-on a little, each at its own rate, but only where the wind is
