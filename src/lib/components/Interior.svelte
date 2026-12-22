@@ -13,10 +13,11 @@
   } from '../three/scene/settings/quality.js';
   import GraphicsPanel from './interior/GraphicsPanel.svelte';
   import ViewMenus from './interior/ViewMenus.svelte';
+  import TimePicker from './interior/TimePicker.svelte';
   import FabricPanel from './interior/FabricPanel.svelte';
   import { FABRIC_SHOWCASE } from '../showcase/index.js';
   import LookPanel from './interior/LookPanel.svelte';
-  import { LOOK, loadLook } from '../three/scene/settings/look.js';
+  import { LOOK, atTime, loadLook } from '../three/scene/settings/look.js';
   import { applySettings, settingsFromFile, SETTINGS_FILE } from '../three/scene/settings/profile.js';
   import { reloadWithOption } from '../utils/urlOptions.js';
 
@@ -186,6 +187,10 @@
     <FabricPanel {fabric} onshot={(name) => scene?.setShot(name)} onbox={(rect) => scene?.setFloatBox(rect)} />
   {:else}
     <ViewMenus {shot} onshot={(name) => scene?.setShot(name)} />
+    <!-- Out of the window: the time of day. On phones the open About card takes its place. -->
+    {#if shot === 'window' && !aboutOpen}
+      <TimePicker hour={look.hour} onpick={(name) => applyLook(atTime(look, name), 'hour')} />
+    {/if}
 
     <button
       class="settings-toggle about"
