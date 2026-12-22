@@ -92,7 +92,7 @@ The costs in these tables are from 2026-12-16, before the trees and the bridge c
 |---|---|---|
 | River reflection (Every frame / Kept) | ~0.4 ms while still | Kept: redrawn only when the view moves. |
 | Reflected trees, grass (sliders) | Triangles in the mirror draw | Fewer things in the river. |
-| Reflection detail (slider) | Triangles | The insides and backs of clumps go first, solid pieces and tree trunks stay. |
+| Reflection detail (slider) | Triangles | The insides and backs of clumps go first, solid pieces and tree trunks stay. 15% at the least. |
 
 ### Trees
 One rule decides how a tree is drawn, on every preset: **where it stands in the window view**
@@ -135,7 +135,7 @@ its far model past its `switchAt` distance (the pedada's thinner crown; the Kuch
 | Sun rays | Off | On | On | On |
 | Shadows / Moving shadows | Low / Off | Low / Off | High / Off | High / On |
 | Reflection | Kept | Kept | Kept | Every frame |
-| Reflected trees and grass / detail | 50 / 5 | 50 / 25 | 100 / 50 | 100 / 100 |
+| Reflected trees and grass / detail | 50 / 15 | 50 / 25 | 100 / 50 | 100 / 100 |
 | Front / Main / Back group | 70 / 35 / 0 | 70 / 50 / 0 | 100 / 75 / 75 | 100 / 100 / 100 |
 | Grass detail / density | Low / 50 | Low / 50 | Low / 100 | High / 100 |
 | Textures | Low | Low | High | High |
