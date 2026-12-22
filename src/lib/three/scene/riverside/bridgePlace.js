@@ -18,6 +18,7 @@ export const BRIDGE = {
       [24, -3.15],
       [73.8, -15.45],
     ],
+    pierHalf: [5, 5.15], // half a tower pier's block, along the model's x and z (measured 2026-12-22)
     ends: [
       [0.7, 0],
       [97.1, -18.8],
@@ -106,6 +107,19 @@ export const BRIDGE = {
 };
 
 /**
+ * Only the half of the bridge by the Assembly is built (the user, 2026-12-18: "delete that half of
+ * the bridge fully.. why is it half like that"): the half on our side was mostly behind the room's
+ * left wall and curtain, so the cut to what is seen (bridgeSeen.js) left only scraps of it. Every
+ * part (the deck, the tower and its pier, the cables, the flags, the splashes, the mirror's copy)
+ * is cut where the model's x passes KEEP_TO: KEEP_MORE metres past midway between the two tower piers,
+ * towards ours (the user, 2026-12-18: "you took out too much bridge.. add a few meters more", then
+ * "more", "moree"). That added stretch is drawn whole, also where the house never sees it.
+ */
+const KEEP_MORE = 25;
+export const KEEP_FROM = (BRIDGE.model.piers[0][0] + BRIDGE.model.piers[1][0]) / 2; // model x, midway between the tower piers
+export const KEEP_TO = KEEP_FROM + KEEP_MORE / BRIDGE.scale; // model x; the far end is at 0.7, ours at 97.1
+
+/**
  * World position [x, z] of a model plan point [x, z] for a placement { x, z, yaw (degrees),
  * mirror (1 or -1) }: scaled, mirrored across the model's x axis if asked, turned, moved.
  */
@@ -120,6 +134,29 @@ export function bridgePoint([mx, mz], place, scale = BRIDGE.scale) {
 
 /** The two tower piers' centres [x, z] in the world, for the banks and the boats to keep clear of. */
 export const bridgePiers = (place = SITE.bridge) => BRIDGE.model.piers.map((p) => bridgePoint(p, place));
+
+/** The centres [x, z] of the tower piers that are built (the kept half's, KEEP_TO). */
+export const builtPiers = (place = SITE.bridge) =>
+  BRIDGE.model.piers.filter(([x]) => x < KEEP_TO).map((p) => bridgePoint(p, place));
+
+/**
+ * Points [x, z] round the edge of each built tower pier's block (BRIDGE.model.pierHalf), about a
+ * metre apart: what must stand clear of the far bank, not only the pier's centre.
+ */
+export function pierEdges(place = SITE.bridge) {
+  const [hx, hz] = BRIDGE.model.pierHalf,
+    out = [];
+  for (const [x, z] of BRIDGE.model.piers.filter(([px]) => px < KEEP_TO))
+    for (let t = -1; t <= 1; t += 0.1)
+      for (const [dx, dz] of [
+        [t * hx, -hz],
+        [t * hx, hz],
+        [-hx, t * hz],
+        [hx, t * hz],
+      ])
+        out.push(bridgePoint([x + dx, z + dz], place));
+  return out;
+}
 
 /**
  * True where a tree standing at [x, z] (world), with a crown `radius` m round and `height` m

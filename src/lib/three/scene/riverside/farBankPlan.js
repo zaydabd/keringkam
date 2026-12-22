@@ -3,7 +3,8 @@
 // was checked against the window shot (see the plan). Worked out on the scene's ground, bridge and
 // building as they stand after the bridge moved (2026-12-03), with rain trees and old kapoks only
 // (the user found the trumpet and the tall kapok bare). A snapshot: if the bridge or the bank moves,
-// the plan is worked out again and this list replaced.
+// the plan is worked out again and this list replaced. 2026-12-22: the bridge moved 10 m into the
+// river; the 9 bushes at its landing that its ramps then reached stepped to the nearest clear ground.
 //
 // [role, x, z, height m, crown m, zone]. Roles: rain (rain tree), kapok (old kapok), pedada, bush
 // (oak bush), bed (bougainvillea). Zones as the plan numbers them: 2 stairs, 4 groves, 5 apron,
@@ -45,14 +46,14 @@ export const FAR_BANK_PLAN = [
   ['bush', -17.6, -195.9, 1.9, 2.4, '6'], // 71 bridge landing
   ['bush', -17.6, -190.9, 1.8, 2.4, '6'], // 72 bridge landing
   ['bush', -17.6, -185.9, 1.6, 2.4, '6'], // 73 bridge landing
-  ['bush', -17.6, -180.9, 1.9, 2.4, '6'], // 74 bridge landing
-  ['bush', -17.6, -175.9, 1.4, 2.4, '6'], // 75 bridge landing
+  ['bush', -21.5, -181.7, 1.9, 2.4, '6'], // 74 bridge landing
+  ['bush', -23.5, -177.1, 1.4, 2.4, '6'], // 75 bridge landing
   ['bush', -12.6, -195.9, 1.6, 2.4, '6'], // 76 bridge landing
   ['bush', -12.6, -190.9, 1.8, 2.4, '6'], // 77 bridge landing
   ['bush', -12.6, -185.9, 1.9, 2.4, '6'], // 78 bridge landing
   ['bush', -7.6, -195.9, 1.5, 2.4, '6'], // 79 bridge landing
   ['bush', -7.6, -190.9, 1.7, 2.4, '6'], // 80 bridge landing
-  ['bush', -7.6, -165.9, 1.8, 2.4, '6'], // 81 bridge landing
+  ['bush', -12.2, -161.3, 1.8, 2.4, '6'], // 81 bridge landing
   ['bush', -7.6, -160.9, 1.7, 2.4, '6'], // 82 bridge landing
   ['bush', -2.6, -195.9, 1.5, 2.4, '6'], // 83 bridge landing
   ['bush', -2.6, -190.9, 1.8, 2.4, '6'], // 84 bridge landing
@@ -67,22 +68,22 @@ export const FAR_BANK_PLAN = [
   ['bush', 2.4, -160.9, 1.4, 2.4, '6'], // 93 bridge landing
   ['bush', 2.4, -155.9, 1.8, 2.4, '6'], // 94 bridge landing
   ['bush', 2.4, -150.9, 1.6, 2.4, '6'], // 95 bridge landing
-  ['bush', 2.4, -145.9, 1.8, 2.4, '6'], // 96 bridge landing
+  ['bush', 1.4, -146.1, 1.8, 2.4, '6'], // 96 bridge landing
   ['bush', 7.4, -185.9, 1.4, 2.4, '6'], // 97 bridge landing
   ['bush', 7.4, -180.9, 1.8, 2.4, '6'], // 98 bridge landing
   ['bush', 7.4, -175.9, 1.9, 2.4, '6'], // 99 bridge landing
   ['bush', 7.4, -170.9, 1.9, 2.4, '6'], // 100 bridge landing
   ['bush', 7.4, -165.9, 1.8, 2.4, '6'], // 101 bridge landing
   ['bush', 7.4, -160.9, 1.7, 2.4, '6'], // 102 bridge landing
-  ['bush', 7.4, -155.9, 1.4, 2.4, '6'], // 103 bridge landing
-  ['bush', 7.4, -150.9, 1.9, 2.4, '6'], // 104 bridge landing
-  ['bush', 7.4, -145.9, 1.7, 2.4, '6'], // 105 bridge landing
-  ['bush', 7.4, -140.9, 1.9, 2.4, '6'], // 106 bridge landing
+  ['bush', 17.1, -159.9, 1.4, 2.4, '6'], // 103 bridge landing
+  ['bush', 16.2, -147.3, 1.9, 2.4, '6'], // 104 bridge landing
+  ['bush', 12.3, -141.0, 1.7, 2.4, '6'], // 105 bridge landing
+  ['bush', 10.7, -135.9, 1.9, 2.4, '6'], // 106 bridge landing
   ['bush', 12.4, -175.9, 1.9, 2.4, '6'], // 107 bridge landing
   ['bush', 12.4, -170.9, 1.9, 2.4, '6'], // 108 bridge landing
   ['bush', 12.4, -165.9, 2.0, 2.4, '6'], // 109 bridge landing
   ['bush', 12.4, -160.9, 1.5, 2.4, '6'], // 110 bridge landing
-  ['bush', 12.4, -155.9, 1.4, 2.4, '6'], // 111 bridge landing
+  ['bush', 19.4, -155.9, 1.4, 2.4, '6'], // 111 bridge landing
   ['bush', 22.4, -165.9, 1.7, 2.4, '6'], // 112 bridge landing
   ['bush', 22.4, -145.9, 1.7, 2.4, '6'], // 113 bridge landing
   ['kapok', 69.9, -281.7, 12.5, 8.0, '7'], // 114 backdrop

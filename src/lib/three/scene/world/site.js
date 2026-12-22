@@ -79,7 +79,10 @@ export const SITE = {
   // the tower in the window about 112 m from the eye, was 74; bearing -4, was -9; both piers at
   // least 12 m from either bank; the far ramp lands on the far terrace, 136 m from the Assembly).
   // Was { x: 26, z: -102, yaw: 140, mirror: -1 }.
-  bridge: { x: 18, z: -152, yaw: 120, mirror: -1, piersInRiver: 2 },
+  // 2026-12-22: the user saw the railing and the waterfront go inside the bridge: the tower pier's block
+  // reached 5.9 m into the far bank (the search measured from its centre). Moved 10 m straight out from
+  // that bank, which leaves about 4 m of water between them (banks.js checks it). Was x 18, z -152.
+  bridge: { x: 9.3, z: -147.1, yaw: 120, mirror: -1, piersInRiver: 2 },
   assembly: { x: 127, z: -225 }, // bearing +31, 254 m: where R3 has it, at the right edge of the window and about as big; the right curtain may cover part of it (agreed with the user)
   boats: [
     // Both bows head left and away, towards the bridge, seen three-quarter from the window (pass

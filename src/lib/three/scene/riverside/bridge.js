@@ -27,7 +27,7 @@ import { NO_INK_LAYER, SOFT_INK_LAYER, MIRROR_LAYER, coverInk } from '../shared/
 import { OUTSIDE_THEME } from '../themes/index.js';
 import { rgb } from '../world/site.js';
 import { sub, cross } from '../../../utils/vec3.js';
-import { BRIDGE, bridgePoint, bridgePiers, inRiver } from './bridgePlace.js';
+import { BRIDGE, KEEP_FROM, KEEP_TO, bridgePoint, bridgePiers, inRiver } from './bridgePlace.js';
 import { labelWind } from '../../windLabel.js';
 import { BRIDGE_SEEN } from './bridgeSeen.js';
 
@@ -49,19 +49,6 @@ const SOFT = ['body', 'cable'];
 // A tower pier's foot lies within this of its centre (model units; measured 5.1 to 5.5). The pier
 // part also holds the ramps' feet on the banks, at the same height, 29 and more away.
 const PIER_REACH = 8;
-
-/**
- * Only the half of the bridge by the Assembly is built (the user, 2026-12-18: "delete that half of
- * the bridge fully.. why is it half like that"): the half on our side was mostly behind the room's
- * left wall and curtain, so the cut to what is seen (bridgeSeen.js) left only scraps of it. Every
- * part (the deck, the tower and its pier, the cables, the flags, the splashes, the mirror's copy)
- * is cut where the model's x passes KEEP_TO: KEEP_MORE metres past midway between the two tower piers,
- * towards ours (the user, 2026-12-18: "you took out too much bridge.. add a few meters more", then
- * "more", "moree"). That added stretch is drawn whole, also where the house never sees it.
- */
-const KEEP_MORE = 25;
-const KEEP_FROM = (BRIDGE.model.piers[0][0] + BRIDGE.model.piers[1][0]) / 2; // model x, midway between the tower piers
-export const KEEP_TO = KEEP_FROM + KEEP_MORE / BRIDGE.scale; // model x; the far end is at 0.7, ours at 97.1
 
 /** The model's plan x of a world point [x, z] (bridgePoint undone, for the x only). */
 export function modelX([wx, wz], place) {
