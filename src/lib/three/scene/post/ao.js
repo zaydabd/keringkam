@@ -125,13 +125,54 @@ class StillAOPass extends GTAOPass {
     super._restoreVisibility();
   }
 
+  /**
+   * The scene's distance from the eye, copied out of its depth texture: that one is bound to the
+   * buffer the AO writes to, so the blend cannot read it. Half floats: 0.1%, the test is 1-3%.
+   */
+  _copyDistance(renderer, depth) {
+    const { width, height } = depth.image;
+    this.distance ??= new THREE.WebGLRenderTarget(width, height, {
+      format: THREE.RedFormat,
+      type: THREE.HalfFloatType,
+      minFilter: THREE.NearestFilter,
+      magFilter: THREE.NearestFilter,
+      depthBuffer: false,
+    });
+    this.distance.setSize(width, height); // nothing when it is that size
+    this.distanceMaterial ??= new THREE.ShaderMaterial({
+      uniforms: { tDepth: { value: null }, nearFar: { value: new THREE.Vector2() } },
+      vertexShader: this.blendMaterial.vertexShader,
+      fragmentShader: /* glsl */ `
+        #include <packing>
+        uniform sampler2D tDepth;
+        uniform vec2 nearFar;
+        varying vec2 vUv;
+        void main() {
+          gl_FragColor = vec4(-perspectiveDepthToViewZ(texture2D(tDepth, vUv).x, nearFar.x, nearFar.y), 0.0, 0.0, 1.0);
+        }`,
+      blending: THREE.NoBlending,
+      depthTest: false,
+      depthWrite: false,
+    });
+    this.distanceMaterial.uniforms.tDepth.value = depth;
+    this.distanceMaterial.uniforms.nearFar.value.set(this.camera.near, this.camera.far);
+    this._renderPass(renderer, this.distanceMaterial, this.distance);
+  }
+
+  dispose() {
+    this.distance?.dispose();
+    this.distanceMaterial?.dispose();
+    super.dispose();
+  }
+
   render(renderer, writeBuffer, readBuffer, deltaTime, maskActive) {
     const { seen, camera } = this;
     camera.updateMatrixWorld();
     // Only on what the AO saw (createAO keepToSeen): the scene's depth against the AO's own.
     const keep = this.blendMaterial.uniforms;
     const sceneDepth = this.sceneDepth?.() ?? null;
-    keep.tSceneDepth.value = sceneDepth;
+    if (sceneDepth) this._copyDistance(renderer, sceneDepth);
+    keep.tSceneDistance.value = sceneDepth ? this.distance.texture : null;
     keep.tAODepth.value = this.depthTexture;
     keep.nearFar.value.set(camera.near, sceneDepth ? camera.far : 0);
     const moved = !seen.view.equals(camera.matrixWorld) || !seen.projection.equals(camera.projectionMatrix);
@@ -171,21 +212,21 @@ class StillAOPass extends GTAOPass {
  */
 function keepToSeen(material) {
   Object.assign(material.uniforms, {
-    tSceneDepth: { value: null },
+    tSceneDistance: { value: null },
     tAODepth: { value: null },
     nearFar: { value: new THREE.Vector2(0.05, 0) }, // far 0: no scene depth, the AO everywhere
   });
   material.fragmentShader = /* glsl */ `
     #include <packing>
     uniform float intensity;
-    uniform sampler2D tDiffuse, tSceneDepth, tAODepth;
+    uniform sampler2D tDiffuse, tSceneDistance, tAODepth;
     uniform vec2 nearFar;
     varying vec2 vUv;
     void main() {
       vec4 texel = texture2D(tDiffuse, vUv);
       float seen = 1.0;
       if (nearFar.y > 0.0) {
-        float s = -perspectiveDepthToViewZ(texture2D(tSceneDepth, vUv).x, nearFar.x, nearFar.y);
+        float s = texture2D(tSceneDistance, vUv).x;
         float a = -perspectiveDepthToViewZ(texture2D(tAODepth, vUv).x, nearFar.x, nearFar.y);
         seen = 1.0 - smoothstep(0.01, 0.03, (a - s) / max(s, 1e-3));
       }

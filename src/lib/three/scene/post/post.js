@@ -116,9 +116,8 @@ export function createPost(
         });
   if (ao) {
     composer.addPass(ao);
-    // ao.js keepToSeen: the ink's edge buffer depth (the sheers, and the lattice by its mask), its own
-    // target; the composer's depth would be bound to the buffer the AO writes to.
-    ao.sceneDepth = () => (inkPass && outline.drawn?.() !== false ? outline.material.uniforms.tDepth.value : null);
+    // ao.js keepToSeen: the scene's own depth, so it is the same with the Outlines setting off.
+    ao.sceneDepth = () => (inkPass ? outline.material.uniforms.tSceneDepth.value : null);
   }
   // Watercolour (watercolour.js): pigment in linear light, then the finish pass.
   const pigment = new ShaderPass(PIGMENT_SHADER);
