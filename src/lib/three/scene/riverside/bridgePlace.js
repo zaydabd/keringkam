@@ -1,5 +1,5 @@
 // Where the Darul Hana Bridge stands (bridge.js builds and paints it): its size and the model's
-// measured points, kept apart from the model file so the far bank and the boat checks (and Node)
+// measured points, kept apart from the model file so the far bank (and Node)
 // can use them without loading it.
 
 import * as THREE from 'three';
@@ -132,7 +132,7 @@ export function bridgePoint([mx, mz], place, scale = BRIDGE.scale) {
   return [x * c - z * s + place.x, x * s + z * c + place.z];
 }
 
-/** The two tower piers' centres [x, z] in the world, for the banks and the boats to keep clear of. */
+/** The two tower piers' centres [x, z] in the world, for the banks to keep clear of. */
 export const bridgePiers = (place = SITE.bridge) => BRIDGE.model.piers.map((p) => bridgePoint(p, place));
 
 /** The centres [x, z] of the tower piers that are built (the kept half's, KEEP_TO). */

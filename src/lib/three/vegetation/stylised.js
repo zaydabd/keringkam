@@ -10,7 +10,6 @@
 import * as THREE from 'three';
 import { plant as kuchingTree } from './plants/kuchingTree.js';
 import { plant as pedada } from './plants/pedada.js';
-import { plant as nipah } from './plants/nipah.js';
 import { plant as satinPothos } from './plants/satinPothos.js';
 import { plant as aglaonema } from './plants/aglaonema.js';
 import { plant as bougainvillea } from './plants/bougainvillea.js';
@@ -54,7 +53,6 @@ const oakBush = {
 const PLANT_OF = [
   [/^proposed: rain tree/, kuchingTree], // the user's Kuching trees: rain tree, kapok, trumpet tree
   [/^proposed: pedada/, pedada],
-  [/^proposed: nipah/, nipah],
   [/^proposed: Chinese evergreen \(floor\)$/, aglaonema],
   [/^proposed: Chinese evergreen \(table\)$/, schismatoglottis], // the user's choice: the Schismatoglottis on the table
   [/^proposed: satin pothos \((stand|ledge)\)$/, satinPothos],

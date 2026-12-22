@@ -21,27 +21,6 @@ const added = Object.values(import.meta.glob('./plants/*.js', { eager: true }))
 export const PLANTS = {
   vine: { label: 'Vine curtain', create: createVineCurtain, target: [0, 0.62, 0], distance: 2.6 },
   vineBranch: { label: 'Hanging vine', create: createHangingVine, target: [0, 0.6, 0], distance: 2.4 },
-  birch: {
-    label: 'Birch tree',
-    create: (o) => createTree({ ...o, kind: 'birch' }),
-    target: [0, 3.4, 0],
-    distance: 17,
-    background: '#1d2a33',
-  },
-  oak: {
-    label: 'Oak tree',
-    create: (o) => createTree({ ...o, kind: 'oak' }),
-    target: [0, 2.6, 0],
-    distance: 12,
-    background: '#1d2a33',
-  },
-  birchBush: {
-    label: 'Birch bush',
-    create: (o) => createTree({ ...o, kind: 'birchBush' }),
-    target: [0, 0.7, 0],
-    distance: 5,
-    background: '#1d2a33',
-  },
   oakBush: {
     label: 'Oak bush',
     create: (o) => createTree({ ...o, kind: 'oakBush' }),

@@ -1,8 +1,7 @@
-// Stylised trees and bushes, original procedural designs in the style of references V3 (birch
-// pack) and V4 (oak pack); see research/CREDITS.md. Those models have no licence for reuse, so
+// Stylised trees and bushes (the oak bush here; the trees' own species in plants/), original procedural
+// designs in the style of reference V4 (oak pack); see research/CREDITS.md. That model has no licence for reuse, so
 // nothing is copied: no geometry, no texture, no measurement. Only the general style is followed:
-//   birch: a slim white trunk with dark marks, light upward branches, small toothed yellow-green leaves;
-//   oak:   a thick, curved brown trunk that forks low, long twisting limbs, lobed blue-green leaves.
+//   brown ridged bark, long twisting limbs, lobed blue-green leaves.
 //
 // After .claude/skills/threejs-procedural-vegetation:
 //   - a species table per level (TREE_SPECIES, below): length, radius, taper, child count,
@@ -22,27 +21,9 @@ import { addTube, createMeshWriter } from './tube.js';
 import { UP } from './grow.js';
 import { CEL_RAMP_GLSL, FOLIAGE_SUN, toneUniforms } from './celFoliage.js';
 import { barkRepeat, createBarkMaterial } from './bark.js';
-import { sinHash } from '../../utils/noise.js';
 import { cutoutMips } from './cutoutMips.js';
 
 import { labelWind } from '../windLabel.js';
-const birchBark = (() => {
-  const white = new THREE.Color('#e9e6dd');
-  const dark = new THREE.Color('#2b2925');
-  const grey = new THREE.Color('#b9b5aa');
-  const out = new THREE.Color();
-  // Dark horizontal marks (lenticels) in bands, a darker base. Hash, so it is stable per vertex.
-  const hash = sinHash;
-  return (v, u, t, level) => {
-    const band = Math.floor(v * 9);
-    const mark = hash(band, Math.floor(u * 5)) > 0.72 && level < 2;
-    out.copy(white).lerp(grey, hash(band, 1.3) * 0.35);
-    if (mark) out.lerp(dark, 0.85);
-    if (level === 0 && v < 0.5) out.lerp(dark, (1 - v / 0.5) * 0.55);
-    return out;
-  };
-})();
-
 const oakBark = (() => {
   const light = new THREE.Color('#7a5537');
   const dark = new THREE.Color('#3c2616');
@@ -61,152 +42,6 @@ const oakBark = (() => {
 //   mask: bend of the leaf-stroke cut-out; tones: cel ramp colours, shadow → mid → light.
 // The numbers are design choices.
 export const TREE_SPECIES = {
-  birch: {
-    bark: birchBark,
-    levels: [
-      { length: [5.2, 6.2], radius: 0.12, tip: 0.025, sections: 22, radial: 10, gnarl: 0.02, up: 0.08, lean: 0.03 },
-      {
-        count: 10,
-        emerge: [0.35, 0.9],
-        angle: [0.85, 1.15],
-        length: [0.4, 0.52],
-        radius: 0.38,
-        tip: 0.012,
-        sections: 9,
-        radial: 6,
-        gnarl: 0.16,
-        up: 0.07,
-        shorten: 0.6,
-      },
-      {
-        count: 5,
-        emerge: [0.3, 0.95],
-        angle: [0.5, 0.85],
-        length: [0.4, 0.55],
-        radius: 0.5,
-        tip: 0.006,
-        sections: 5,
-        radial: 4,
-        gnarl: 0.2,
-        up: 0.08,
-        shorten: 0.3,
-      },
-      {
-        count: 5,
-        emerge: [0.2, 1],
-        angle: [0.6, 1.0],
-        length: [0.45, 0.65],
-        radius: 0.6,
-        tip: 0.003,
-        sections: 4,
-        radial: 3,
-        gnarl: 0.25,
-        up: 0.02,
-        shorten: 0.3,
-      },
-    ],
-    foliage: {
-      radius: 0.75,
-      merge: 1.1,
-      density: 1.5,
-      card: 0.16,
-      mask: { curve: 0.06 },
-      tones: ['#3d6418', '#7fa72a', '#d2e35e'],
-    },
-  },
-  oak: {
-    bark: oakBark,
-    levels: [
-      { length: [2.2, 2.8], radius: 0.3, tip: 0.17, sections: 16, radial: 12, gnarl: 0.05, up: 0.15, lean: 0.05 },
-      {
-        count: 4,
-        emerge: [0.65, 1],
-        angle: [0.8, 1.1],
-        length: [1.1, 1.4],
-        radius: 0.62,
-        tip: 0.04,
-        sections: 14,
-        radial: 8,
-        gnarl: 0.12,
-        up: 0.05,
-        shorten: 0.2,
-      },
-      {
-        count: 6,
-        emerge: [0.3, 0.95],
-        angle: [0.7, 1.0],
-        length: [0.45, 0.6],
-        radius: 0.5,
-        tip: 0.012,
-        sections: 7,
-        radial: 5,
-        gnarl: 0.22,
-        up: 0.1,
-        shorten: 0.3,
-      },
-      {
-        count: 6,
-        emerge: [0.15, 1],
-        angle: [0.6, 1.0],
-        length: [0.4, 0.6],
-        radius: 0.6,
-        tip: 0.004,
-        sections: 4,
-        radial: 3,
-        gnarl: 0.25,
-        up: 0.05,
-        shorten: 0.3,
-      },
-    ],
-    foliage: {
-      radius: 0.95,
-      merge: 1.1,
-      density: 1.5,
-      card: 0.18,
-      mask: { curve: 0.04 },
-      tones: ['#1c4a3c', '#3f8656', '#a3dca0'],
-    },
-  },
-  birchBush: {
-    bark: birchBark,
-    levels: [
-      { length: [0.25, 0.3], radius: 0.05, tip: 0.035, sections: 3, radial: 8, gnarl: 0.05, up: 0.05, lean: 0.05 },
-      {
-        count: 6,
-        emerge: [0.2, 1],
-        angle: [0.4, 0.9],
-        length: [3.0, 4.0],
-        radius: 0.6,
-        tip: 0.008,
-        sections: 7,
-        radial: 5,
-        gnarl: 0.18,
-        up: 0.12,
-        shorten: 0.2,
-      },
-      {
-        count: 5,
-        emerge: [0.3, 0.95],
-        angle: [0.5, 0.9],
-        length: [0.35, 0.5],
-        radius: 0.6,
-        tip: 0.003,
-        sections: 4,
-        radial: 3,
-        gnarl: 0.22,
-        up: 0.06,
-        shorten: 0.2,
-      },
-    ],
-    foliage: {
-      radius: 0.4,
-      merge: 1.0,
-      density: 1.0,
-      card: 0.09,
-      mask: { curve: 0.06 },
-      tones: ['#3d6418', '#7fa72a', '#d2e35e'],
-    },
-  },
   oakBush: {
     bark: oakBark,
     levels: [
@@ -782,7 +617,7 @@ export const cardGrowth = (detail) => {
 };
 export function createTree({
   seed = 1,
-  kind = 'birch',
+  kind = 'oakBush',
   species: given = TREE_SPECIES[kind],
   lite = false,
   detail = lite ? 0 : 1,

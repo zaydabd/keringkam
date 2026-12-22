@@ -14,7 +14,7 @@
 //   waterfront         waterfront.js procedural-geometry (pass e11: our side's street and railing)
 //   river              water.js     water-optics
 //   assembly: rebuilt from the user's Sketchfab model (pass w5, research/INTERIOR-NOTES.md).
-//   boats: Kuching river taxis (penambang) in boats.js, gated against photos (pass w6).
+//   boats: Kuching river taxis, switched off on 2026-12-03 and deleted on 2026-12-23 (see git history).
 //   bridge: the user's own model (bridge.js; scripts/build-bridge.mjs), loaded from its file.
 //   skyline: removed in pass e7 (the user's far-bank renders and the river-front photo show trees there).
 //   trees: the far bank's trees, palms and bushes (trees.js), removed in pass e14 (the user found them
@@ -49,8 +49,6 @@ import { groupOf, isCut } from './treeView.js';
 import { DESIGN_BY_SEED } from '../../vegetation/plants/kuchingTree.js';
 import { buildNearWaterfront } from './waterfront.js';
 import { planAssembly, compileAssembly } from './assembly.js';
-import { PENAMBANG, planBoat, compileBoat } from './boats.js';
-import { checkBoats } from './placement.js';
 import { createBridge } from './bridge.js';
 import { createWater, fresnelF0, WAVES, FLOW, WIND } from './water.js';
 import { createHyacinth } from './hyacinth.js';
@@ -77,7 +75,7 @@ export const LEFT_PINK = { at: [-7, SITE.ground, -11], height: 8, width: 9, yaw:
  * leaves sky (the user, 2026-12-22: 'okay two trees then'). One tree cannot do both. */
 export const LEFT_PINK_SIDE = { ...LEFT_PINK, at: [-11.3, SITE.ground, -8.6], yaw: 2.4 };
 
-export const OBJECTS = ['farbank', 'forecourt', 'waterfront', 'river', 'assembly', 'bridge', 'boats', 'sky'];
+export const OBJECTS = ['farbank', 'forecourt', 'waterfront', 'river', 'assembly', 'bridge', 'sky'];
 
 // The sky is keyed down like the rest of the outdoors, so its blue survives an exposure set for
 // the shaded room (themes/outside.js air.skyKey).
@@ -270,13 +268,6 @@ export function createRiverside({
       }
       copy(s, slotOf[name], S.assembly.x, S.lawn, S.assembly.z);
     }
-  }
-
-  // --- Boats: Kuching river taxis (boats.js; planned, compiled, checked against photos) ---------
-  // Off by default since 2026-12-03 (the user: they look bad); ?stage=boats still builds them.
-  if (stage?.includes('boats')) {
-    reports.boats = S.boats.map((b) => compileBoat(planBoat(PENAMBANG, b.scheme), w, b, S.water));
-    reports.boatPlacement = checkBoats(S.boats); // where they sit in the window shot (placement.js)
   }
 
   // --- Geometry per material -------------------------------------------------------------------

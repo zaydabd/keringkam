@@ -6,8 +6,8 @@
 // lift (never darker), in the crown's own greens (no new hue, nothing washed out), with a cel
 // step rather than a gradient.
 //
-// Every outside plant whose cel ramp (vegetation/celFoliage.js celRamp, nipah.js toonRamp) runs on
-// a view-space `vNormal` takes it: tree and bush crowns, the nipah. Not the far
+// Every outside plant whose cel ramp (vegetation/celFoliage.js celRamp) runs on
+// a view-space `vNormal` takes it: tree and bush crowns. Not the far
 // bank's grass blades (their normal is the bank's: the whole bank would lift), nor the
 // bougainvillea (under the window nearly all its leaves face up, so it only went paler). Nothing
 // in the room is touched. The values are design choices.
@@ -19,14 +19,13 @@ const TONES = {
   up: [0.5, 0.6], // leaves facing up this much (normal·up) take it: a cel step, soft over this range
 };
 
-const RAMP = /vec3 (celRamp|toonRamp)\(float shade\) \{/;
+const RAMP = /vec3 celRamp\(float shade\) \{/;
 
 /** Patches one material's ramp; false when it has none, or is grass. */
 function lift(m, uniforms) {
   if (!m?.isShaderMaterial || m.userData.tones || m.uniforms?.paintMix || !m.uniforms?.tone2) return false;
-  const name = m.fragmentShader.match(RAMP)?.[1];
   if (
-    !name ||
+    !RAMP.test(m.fragmentShader) ||
     !/varying vec3 vNormal;/.test(m.fragmentShader) ||
     !m.fragmentShader.includes('void main() {') ||
     m.fragmentShader.includes('bractRamp')
@@ -35,12 +34,12 @@ function lift(m, uniforms) {
   m.userData.tones = true;
   chainCompile(m, 'tones', (shader) => {
     Object.assign(shader.uniforms, uniforms);
-    shader.fragmentShader = shader.fragmentShader.replace(RAMP, `vec3 ${name}Base(float shade) {`).replace(
+    shader.fragmentShader = shader.fragmentShader.replace(RAMP, `vec3 celRampBase(float shade) {`).replace(
       'void main() {',
       /* glsl */ `uniform float tonesOn;
 float tonesTop = 0.0;
-vec3 ${name}(float shade) {
-  vec3 col = ${name}Base(shade);
+vec3 celRamp(float shade) {
+  vec3 col = celRampBase(shade);
   return mix(col, max(col, mix(tone1, tone2, ${TONES.top.toFixed(3)})), tonesOn * tonesTop);
 }
 void main() {

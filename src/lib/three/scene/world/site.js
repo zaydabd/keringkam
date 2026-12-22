@@ -84,20 +84,6 @@ export const SITE = {
   // that bank, which leaves about 4 m of water between them (banks.js checks it). Was x 18, z -152.
   bridge: { x: 9.3, z: -147.1, yaw: 120, mirror: -1, piersInRiver: 2 },
   assembly: { x: 127, z: -225 }, // bearing +31, 254 m: where R3 has it, at the right edge of the window and about as big; the right curtain may cover part of it (agreed with the user)
-  boats: [
-    // Both bows head left and away, towards the bridge, seen three-quarter from the window (pass
-    // e9, the user's choice): about 40° off the line of sight, so the side and the roof still
-    // show (pointing straight at the bridge would be nearly stern-on). Was ry 0.3 and 0.15.
-    // Placed by the contract in placement.js (pass e12), solved from its targets, not by eye. The
-    // near boat comes in just beyond the railing (about 26 m from the eye, its hull seen through
-    // the lattice), so the railing gives it a scale; the far boat
-    // sits about mid-river (about 55 m), clear of the bridge pier, turned 10° from the near one so
-    // they do not read as a queue. Was (-6.5, -40) and (-19, -72, 2.55). Pass e13 lowered the
-    // river 1 m: the near boat moved 1 m out (from z -30) so its waterline still shows past the street's
-    // edge, and its roof now sits about at the top rail's line.
-    { x: -0.5, z: -31, ry: 2.45, scheme: 'red' }, // the near boat; colours of photo B1
-    { x: -14.5, z: -57.5, ry: 2.63, scheme: 'orange' }, // the far boat, left of it; colours of photo B3
-  ],
 };
 
 /**

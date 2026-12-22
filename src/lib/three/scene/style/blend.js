@@ -49,7 +49,6 @@ export const BLEND = {
     crown: {
       kuchingTree: [0.38, 1],
       pedada: [0.3, 1],
-      nipah: [0.05, 0.95],
       oakBush: [0, 1],
       bougainvillea: [0, 1],
       mound: [0, 1],

@@ -17,6 +17,6 @@ export function windBranches(perObject, mode) {
     `#define WIND_BANNER ${has(M.banner)}`,
     `#define WIND_VINE ${has(M.vine)}`,
     `#define WIND_GRASS ${has(M.grass)}`,
-    `#define WIND_PLANT ${has(M.wood, M.cards, M.palm)}`,
+    `#define WIND_PLANT ${has(M.wood, M.cards)}`,
   ].join('\n');
 }

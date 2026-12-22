@@ -29,7 +29,6 @@ export const WIND_LOOK = {
   // `parts`: how much its limbs and twigs move, times `limb` and `twig` (below).
   tree: { bend: 0.05, natural: 0.25, branch: 0.3, lag: 0.35, parts: [1, 1] },
   shrub: { bend: 0.0125, natural: 0.3, branch: 0.35, lag: 0.2, parts: [0.8, 1] }, // the bougainvillea and the garden's bushes
-  palm: { bend: 0.035, natural: 0.3, branch: 0.5, lag: 0.3, parts: [1, 0.5] }, // the nipah (its fronds are limbs)
   // Plants answer the wind as springs: the lean builds up, swings a little past and settles. A
   // plant h m tall sways at `plant` / sqrt(h) Hz (kept between `hz`: stiff, supple; the window's
   // bougainvillea about 0.7 Hz, a 10 m tree about 0.3), with `damping` (0.4: about 25% past after
@@ -38,8 +37,8 @@ export const WIND_LOOK = {
   // `up` of the plant's lag, the top at all of it, so the push runs up the plant. The vines swing at
   // `vine` Hz (a pendulum about their length).
   spring: { hz: [1.6, 0.2], classes: 6, damping: 0.4, plant: 1.0, up: 0.35, vine: 0.67 },
-  // Branches, after GPU Gems 3 ch. 6: each limb (a tree's main branches, a bush's canes, the
-  // nipah's fronds) and twig (the branches off a limb, which carry the leaves; a bush's sprigs)
+  // Branches, after GPU Gems 3 ch. 6: each limb (a tree's main branches, a bush's canes)
+  // and twig (the branches off a limb, which carry the leaves; a bush's sprigs)
   // turns about its own joint, out of step with the rest: `press` rad back in a full push (most
   // where it faces the wind), `flap` rad up and down (most on the lee side), `swing` rad sideways
   // (most side-on), at about `rate` Hz for a branch 1 m long (longer ones slower: rate / sqrt(length)).
@@ -51,8 +50,6 @@ export const WIND_LOOK = {
   // The leaf cards: each turns on its stalk by up to `turn` rad and edge-on by up to `flip` (share
   // of its width), at about `rate` Hz (each leaf a little faster or slower).
   leaf: { turn: 0.12, flip: 0.25, rate: 2.4 },
-  // The nipah's leaflets shiver by up to `palm` m, `palmAcross` rad per m.
-  ripple: { palm: 0.015, palmAcross: 25 },
   // The vines hang from their top (vegetation/hangingVine.js, vineCurtain.js: about 1.1 m tall,
   // y up from the planter in their own space): held at `top`, free over `length` below it; their
   // leaves flip by up to `flip` rad on the petiole and twist by up to `twist`.
@@ -121,15 +118,13 @@ export function windRise(p) {
 }
 export const f = (v) => v.toFixed(4);
 // How a material moves (the shader's windMode): wood bends; leaf cards bend and turn; grass blades;
-// hanging vines; curtains (and valances); the nipah's fronds bend
-// and shiver; the room's fabrics; the forecourt's flags; the bridge's banners.
+// hanging vines; curtains (and valances); the room's fabrics; the forecourt's flags; the bridge's banners.
 export const MODE = {
   wood: 1,
   cards: 2,
   grass: 3,
   vine: 4,
   curtain: 5,
-  palm: 7,
   cloth: 8,
   flag: 9,
   banner: 10,
@@ -139,8 +134,6 @@ export const PLANT = {
   treeLeaf: 'tree',
   shrub: 'shrub',
   shrubLeaf: 'shrub',
-  palm: 'palm',
-  palmLeaf: 'palm',
   room: 'room',
   roomLeaf: 'room',
 };
@@ -149,8 +142,6 @@ export const MODE_OF = {
   treeLeaf: 'cards',
   shrub: 'wood',
   shrubLeaf: 'cards',
-  palm: 'wood',
-  palmLeaf: 'palm',
   vine: 'vine',
   vineLeaf: 'vine',
   grass: 'grass',

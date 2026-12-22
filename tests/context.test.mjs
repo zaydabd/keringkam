@@ -11,7 +11,7 @@ test('context graph follows the scene, plant glob and fabric worker in both dire
   for (const [source, target] of [
     ['src/App.svelte', 'src/lib/components/Interior.svelte'],
     ['src/lib/three/scene/riverside/index.js', 'src/lib/three/scene/riverside/treeView.js'],
-    ['src/lib/three/vegetation/preview.js', 'src/lib/three/vegetation/plants/rubberPlant.js'],
+    ['src/lib/three/vegetation/preview.js', 'src/lib/three/vegetation/plants/pedada.js'],
     ['src/lib/three/scene/house/fabrics.js', 'src/lib/three/scene/house/drapeWorker.js'],
   ]) {
     assert.ok(graph.get(source).imports.includes(target), target);

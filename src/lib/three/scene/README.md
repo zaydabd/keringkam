@@ -16,7 +16,7 @@ hour is one call.
   - **house/** (`createHouse`): the room, furniture, curtains, fabrics, the house's shell, its
     paint, and `garden/` (the garden and the house's plant placement).
   - **riverside/** (`createRiverside`): from where the garden ends to the far bank. That covers
-    the waterfront, forecourt, river, boats, bridge, the Assembly building, the banks and the far
+    the waterfront, forecourt, river, bridge, the Assembly building, the banks and the far
     bank's grass and plants, plus its own paint and sky. Its `dispose()` owns the riverside geometry
     and delegates cleanup to its bridge, vegetation, and other builders with their own resources.
 - **post/**: the passes on the finished image (`post.js`, in order): the sun rays' march
