@@ -110,7 +110,7 @@
             {@render slider(
               'leafBits',
               'Leaf bits',
-              look.leafBits > 0 ? `${Math.round(look.leafBits * 100)}%, in strong pushes.` : 'None.',
+              look.leafBits > 0 ? `${Math.round(look.leafBits * 100)}%, most in strong wind.` : 'None.',
               { off: !look.wind },
             )}
           {/if}

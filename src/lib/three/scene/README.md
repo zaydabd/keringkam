@@ -49,7 +49,7 @@ hour is one call.
     every mover with its kind's default numbers (CODES), so a plant with its own numbers needs its
     own code there too. `?windcensus=s` logs every moving part after s seconds (the check for
     refactors).
-  - `effects/leafBits.js`: small leaf bits blown off the plants in a strong push.
+  - `effects/leafBits.js`: small leaf bits blown off the plants in a strong push, and petals off the pink tree by the house.
   - `effects/index.js` (`createSunEffects`): the sun's effects below, the sun's disc and the
     clouds' shade, with their Look sliders.
   - `effects/sunDust.js`: dust specks that show only in the sun's beams.

@@ -38,7 +38,7 @@
 import * as THREE from 'three';
 import './shared/stableShadows.js'; // soft shadow edges dithered on the world, not the screen
 import { toonGradient } from '../../utils/three.js';
-import { createRiverside, OBJECTS } from './riverside/index.js';
+import { createRiverside, LEFT_PINK, OBJECTS } from './riverside/index.js';
 import { createHouse } from './house/index.js';
 import { createMeter } from './post/meter.js';
 import { createExposure } from './settings/exposure.js';
@@ -53,6 +53,7 @@ import {
   treeDetailOf,
 } from './settings/quality.js';
 import { cardGrowth } from '../vegetation/tree.js';
+import { TREE_STUDIES } from '../vegetation/plants/treeStudies.js';
 import { createPerfRun } from './shared/perf.js';
 import { createMetrics } from './shared/metrics.js';
 import { INTERIOR_THEME, OUTSIDE_THEME, CLAY_LOOK } from './themes/index.js';
@@ -378,10 +379,18 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
       () => !destroyed && console.info('[windcensus]', JSON.stringify(wind.census())),
       1000 * (Number(params.get('windcensus')) || 6),
     ); // ?windcensus=s
-  // A few leaf bits off the plants in a strong push (leafBits.js). ?bits=off for captures.
+  // A few leaf bits off the plants in a strong push, and petals off the pink tree (leafBits.js). ?bits=off for captures.
   const leafBits =
     wind && params.get('bits') !== 'off'
-      ? createLeafBits({ wind, plants: house.outsidePlants, amount: looks.wind ? looks.leafBits : 0 })
+      ? createLeafBits({
+          wind,
+          plants: house.outsidePlants,
+          tree:
+            flora && (!stage || stage.includes('waterfront'))
+              ? { ...LEFT_PINK, tones: TREE_STUDIES.tabebuia.foliage.tones.slice(1) }
+              : null,
+          amount: looks.wind ? looks.leafBits : 0,
+        })
       : null;
   if (leafBits) {
     own(leafBits);
