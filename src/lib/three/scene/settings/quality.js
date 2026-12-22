@@ -102,8 +102,7 @@ export const OPTIONS = {
   // For weak integrated GPUs (the Lightest preset, Intel UHD 620; the user, 2026-12-16). Takram's
   // clouds (post/takramClouds.js) cost the same at any resolution: kept, they are worked out only
   // after the view stops, then held and faded in; the painted sky shows while the view moves.
-  // Baked, they are drawn into the sky once (and again for a new time of day or cloud cover), and
-  // the time of day is one of BAKED_HOURS (the user, 2026-12-16: "for time of day only allow a few options").
+  // Baked, they are drawn into the sky once, and again for a new time of day (look.js TIMES) or cloud cover.
   clouds: {
     label: 'Clouds',
     values: { live: 'Every frame', kept: 'Kept while still', baked: 'Baked into the sky' },
@@ -178,7 +177,7 @@ export const SLIDERS = {
 /**
  * The presets (the user, 2026-12-22). High is the picture as designed, at up to 1080p, with the lighter
  * outlines and the AO at auto (full when the view holds still, half while it moves). Medium keeps its
- * sharpness and outlines; its clouds are baked (a few times of day), its reflection kept while the view
+ * sharpness and outlines; its clouds are baked, its reflection kept while the view
  * holds still, its shadows still. Low is Medium's way at 720p with half the reflection and
  * no outlines (the edge buffer is skipped). anti-aliasing auto: SMAA below 2
  * device pixels a CSS pixel, off at 2 or more (the lines are 2 pixels wide there, and SMAA took 8%
@@ -198,7 +197,7 @@ export const GROUPS = [
   {
     label: 'Light and sky',
     keys: ['shadows', 'movingShadows', 'clouds', 'sunRays', 'glowSteps'],
-    note: 'Kept clouds are worked out once the view stops; baked ones are drawn into the sky, with a few times of day (switching to or from Baked reloads). Glow Fewer passes: a little coarser, half the draws.',
+    note: 'Kept clouds are worked out once the view stops; baked ones are drawn into the sky (switching to or from Baked reloads). Glow Fewer passes: a little coarser, half the draws.',
   },
   {
     label: 'River',
@@ -224,7 +223,7 @@ export const GROUPS = [
 
 export const PRESETS = {
   // Lightest: Low for weak integrated GPUs (Intel UHD 620, 24 fps the aim): 540p, no anti-aliasing,
-  // the clouds baked into the sky (a few times of day), the river's mirror kept while the view holds
+  // the clouds baked into the sky, the river's mirror kept while the view holds
   // still, no sun rays.
   lightest: {
     label: 'Lightest',
@@ -316,11 +315,6 @@ export const PRESETS = {
   },
 };
 export const DEFAULT_PRESET = 'high';
-
-/** The times of day (h) the Look panel offers when the clouds are baked: each one is a new bake. A design choice. */
-export const BAKED_HOURS = [8, 10, 12, 14.5, 17];
-/** The baked time of day nearest `hour`. */
-export const bakedHour = (hour) => BAKED_HOURS.reduce((a, b) => (Math.abs(b - hour) < Math.abs(a - hour) ? b : a));
 
 const KEYS = [...Object.keys(OPTIONS), ...Object.keys(SLIDERS)];
 /** A setting's value, checked: a choice from OPTIONS, or a number in a slider's range (rounded to its step); else undefined. */

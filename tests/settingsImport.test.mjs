@@ -57,7 +57,7 @@ test('a mixed import applies both Look and live Graphics settings in Debug', (t)
     ['graphics', 45],
     ['look', 2],
   ]);
-  assert.equal(stored.get('keringkam.look').brightness, 2);
+  assert.equal(stored.get('keringkam.look').times.noon.brightness, 2);
   assert.equal(stored.get('keringkam.graphics').reflectTrees, 45);
 });
 

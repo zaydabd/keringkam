@@ -10,8 +10,6 @@
     saveWalk,
     saveDebug,
     LIVE_DEBUG,
-    BAKED_HOURS,
-    bakedHour,
   } from '../three/scene/settings/quality.js';
   import GraphicsPanel from './interior/GraphicsPanel.svelte';
   import ViewMenus from './interior/ViewMenus.svelte';
@@ -51,11 +49,7 @@
   }
   // The Look panel (scene/settings/look.js): the outside's colour mix, shadows, bounce and tones, kept in this
   // browser. The mix changes colours once, at load, so it reloads (dropping any ?mix= in the address).
-  // Baked clouds (quality.js clouds): the time of day is one of a few, each baked into the sky.
-  const hours = initialQuality.clouds === 'baked' ? BAKED_HOURS : null;
-  const loaded = loadLook();
-  if (hours) loaded.hour = bakedHour(loaded.hour);
-  let look = $state(loaded);
+  let look = $state(loadLook());
   let lookOpen = $state(false);
   // Phones: Walk, Look and Graphics fold into one Menu button, so the top keeps clear.
   let menuOpen = $state(false);
@@ -175,7 +169,7 @@
     </div>
   </header>
 
-  <LookPanel open={lookOpen} {look} {hours} onchange={applyLook} onexport={exportSettings} onimport={importSettings} />
+  <LookPanel open={lookOpen} {look} onchange={applyLook} onexport={exportSettings} onimport={importSettings} />
 
   <GraphicsPanel
     open={settingsOpen}

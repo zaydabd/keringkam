@@ -7,7 +7,7 @@ Use the diagram to choose a starting point. Use the commands below to follow the
 ```sh
 npm run context                         # count files and check local links
 npm run context -- treeView             # who imports it, its dependencies and symbols
-npm run context -- BAKED_HOURS          # find a top-level declaration
+npm run context -- DEFAULT_PRESET       # find a top-level declaration
 npm run context -- main.js treeView     # shortest import path from startup
 npm run context -- main.js drapeWorker  # includes the fabric worker
 node scripts/context.mjs --json          # full graph for tools
