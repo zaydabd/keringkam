@@ -15,7 +15,7 @@ They work in this order. Each step uses what the ones above it left.
 | **1. Leave out** | Plants never seen from the house are not drawn | `riverside/unseenPlants.js` | Each plant's exact place (`riverside/planting.js`). Move a listed plant and its entry must change too: `tests/unseenPlants.test.mjs` fails if not. |
 | | Bridge triangles never seen from the house are not drawn in the view | `riverside/bridgeSeen.js` | The bridge's model and place. Measure again if either changes (`research/hidden-trees/bridge.mjs`). |
 | **2. Simplify** | Less tree detail deeper and to the side | `riverside/treeView.js` | Where each tree stands in the window view; the Front tree, Main group and Back group sliders. |
-| | Thin and far branches cut, leaves never | `vegetation/tree.js` BRANCH_PX, `vegetation/stylised.js` | Branch detail; no branches past 100 m (`riverside/index.js` BRANCH_REACH). |
+| | Thin and far branches cut, leaves never | `vegetation/tree.js` BRANCH_PX, `vegetation/stylised.js` | Each tree's distance, the same on every preset, no slider; no branches past 100 m (`riverside/index.js` BRANCH_REACH). |
 | | One leaf card stored once, each leaf an instance of it | `vegetation/leafInstances.js` | The outlines, the reflection and the wind read the same layout. |
 | | Far grass blades drawn simpler, or fewer | `riverside/fur.js` | Grass detail and Grass density. |
 | | Plants stored small from the start, each copy written straight into its packed form | `vegetation/bakeCopies.js` | One full-size model per design stays; positions and wind values are full size. The joining, the outlines and the reflection read the packed data. |
@@ -108,7 +108,8 @@ Below full detail the leaves become fewer, bigger cards, spread evenly and pulle
 | Front tree | The hero's triangles | The big tree at the left stair, and the stair and verge trees. |
 | Main group | The middle of the view | The best band. |
 | Back group | Deep or to the side | The worst band; the two between step evenly from the main group. |
-| Branch detail | Branch triangles | Thin branches on screen go first. Leaves are never cut. Trees past 100 m have leaves only. |
+
+On every preset, branches too thin to see are left out, and trees past 100 m have a trunk and leaves only.
 
 The plants never seen from the house (`riverside/unseenPlants.js`) are always left out, on every preset, and most of them from the river too (on High a crown behind the pink tree leaves a small gap of sky).
 
@@ -136,7 +137,6 @@ its far model past its `switchAt` distance (the pedada's thinner crown; the Kuch
 | Reflection | Kept | Kept | Kept | Every frame |
 | Reflected trees and grass / detail | 50 / 5 | 50 / 25 | 100 / 50 | 100 / 100 |
 | Front / Main / Back group | 70 / 35 / 0 | 70 / 50 / 0 | 100 / 75 / 75 | 100 / 100 / 100 |
-| Branch detail | 0 | 0 | 50 | 100 |
 | Grass detail / density | Low / 50 | Low / 50 | Low / 100 | High / 100 |
 | Textures | Low | Low | High | High |
 

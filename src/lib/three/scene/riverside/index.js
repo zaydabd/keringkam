@@ -652,7 +652,7 @@ export function createRiverside({
     },
     /**
      * The trees' detail by group (the Graphics panel, quality.js): `zones` ({ hero, best, second,
-     * third, worst }, -1..1; treeView.js), `branches` the Branch detail (vegetation/stylised.js setTrees). Returns { triangles, rebuilt, models, ms }, or null without the plants.
+     * third, worst }, -1..1; treeView.js; vegetation/stylised.js setTrees). Returns { triangles, rebuilt, models, ms }, or null without the plants.
      */
     /**
      * After the Graphics settings are applied at load: the plants' undrawn meshes go, the

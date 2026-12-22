@@ -110,7 +110,7 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
   function applyTrees(q) {
     applyInk(q);
     if (landscape.setHidden?.(true)) shadows.redraw(); // the plants and bridge parts no one sees from the house, always left out (riverside/unseenPlants.js; the user, 2026-12-18: "remove hidden trees indefinitely")
-    const key = [q.treeFurthest, q.keptTrees, q.bushDetail, q.branchDetail].join();
+    const key = [q.treeFurthest, q.keptTrees, q.bushDetail].join();
     if (key === treeKey) return;
     treeKey = key;
     // The bands of the window view (riverside/treeView.js): the one tree in front (hero) at the stair trees'
@@ -120,7 +120,7 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
       best = Math.min(hero, treeDetailOf(q.bushDetail)),
       worst = Math.min(best, treeDetailOf(q.treeFurthest));
     const zones = { hero, best, second: best - (best - worst) / 3, third: best - (2 * (best - worst)) / 3, worst };
-    const drawn = landscape.setTrees?.({ zones, branches: q.branchDetail / 100 });
+    const drawn = landscape.setTrees?.({ zones });
     if (!drawn) return;
     shadows.redraw(); // the trees' shadows from their new shapes
     if (inspecting) console.info('[trees]', JSON.stringify(drawn));
@@ -708,7 +708,7 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
       if (changed.includes('reflection')) landscape.setMirrorKept?.(Q.reflection === 'kept');
       if (changed.includes('grassDetail') || changed.includes('grassDensity')) applyGrass(Q);
       // With LIVE_DEBUG: the trees, the ink on them and the reflection (quality.js debugLive).
-      if (changed.some((k) => /^(outlines|keptTrees|bushDetail|treeFurthest|branchDetail)$/.test(k))) applyTrees(Q);
+      if (changed.some((k) => /^(outlines|keptTrees|bushDetail|treeFurthest)$/.test(k))) applyTrees(Q);
       if (['reflectTrees', 'reflectGrass', 'reflectDetail'].some((k) => changed.includes(k))) {
         landscape.setReflection?.({
           trees: Q.reflectTrees / 100,

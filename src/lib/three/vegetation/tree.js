@@ -752,13 +752,12 @@ function writeBranches(writer, branches, species, { radial } = {}) {
  */
 export const LITE = { sides: 0.25, minSides: 3, card: 2.2 };
 /**
- * `branchPx` ({ perM, amount }, or null): the branches by their size on screen, for the Graphics
- * panel's Branch detail (vegetation/stylised.js setTrees); the leaves are not touched. `perM`: the
- * pixels a metre covers where the copy stands (BRANCH_PX.perMAt1m / distance), `amount` (0..1): 0
- * changes nothing, 1 the most. At `amount` 1 a limb thinner than BRANCH_PX.cut px is left out (with
- * what grows on it: the twigs, inside the leaf clumps), one thinner than BRANCH_PX.rings px keeps
- * every other ring, and each limb gets about one side per BRANCH_PX.side px round it (at least
- * LITE.minSides, at most its own); lower amounts scale the three. Design choices (2026-12-15).
+ * `pxPerM` (or null: every branch as modelled): the pixels a metre covers where the copy stands
+ * (BRANCH_PX.perMAt1m / distance; vegetation/stylised.js setTrees); the leaves are not touched. A
+ * limb thinner than BRANCH_PX.cut px is left out (with what grows on it: the twigs, inside the leaf
+ * clumps), one thinner than BRANCH_PX.rings px keeps every other ring, and each limb gets about one
+ * side per BRANCH_PX.side px round it (at least LITE.minSides, at most its own). Design choices
+ * (2026-12-15); on every preset, with no slider (the user, 2026-12-22: "i really cant tell the difference").
  */
 export const BRANCH_PX = { perMAt1m: 1060, cut: 2, rings: 6, side: 3 }; // perMAt1m: 1080 px over the window shot's 54° (stage/shots.js)
 export const DETAIL_STEPS = { rings: 0.7, halfRings: 0.3, twigs: 0.4, thinner: -0.5 };
@@ -787,7 +786,7 @@ export function createTree({
   species: given = TREE_SPECIES[kind],
   lite = false,
   detail = lite ? 0 : 1,
-  branchPx = null,
+  pxPerM = null,
   low = false,
   tight = 0,
 } = {}) {
@@ -830,23 +829,22 @@ export function createTree({
     t < DETAIL_STEPS.thinner && finest >= 3 ? finest - 1 : t < DETAIL_STEPS.twigs && finest >= 2 ? finest : Infinity;
   let kept = branches.filter((br) => br.level < cut);
   let radial = t < 1 ? byLevel : undefined;
-  if (branchPx?.amount > 0) {
-    // Branch detail: each limb by its width on screen (BRANCH_PX); the trunk is always drawn.
-    const { perM, amount } = branchPx;
-    const px = new Map(branches.map((br) => [br, 2 * Math.max(...br.radii) * perM]));
+  if (pxPerM) {
+    // Each limb by its width on screen (BRANCH_PX); the trunk is always drawn.
+    const px = new Map(branches.map((br) => [br, 2 * Math.max(...br.radii) * pxPerM]));
     const gone = new Set();
     branches.forEach((br, i) => {
-      if (br.level > 0 && (gone.has(br.parent) || px.get(br) < BRANCH_PX.cut * amount)) gone.add(i);
+      if (br.level > 0 && (gone.has(br.parent) || px.get(br) < BRANCH_PX.cut)) gone.add(i);
     });
     kept = kept.filter((br) => !gone.has(branches.indexOf(br)));
     for (const br of kept) {
-      if (br.level === 0 || br.points.length <= 3 || px.get(br) >= BRANCH_PX.rings * amount) continue;
+      if (br.level === 0 || br.points.length <= 3 || px.get(br) >= BRANCH_PX.rings) continue;
       const keep = (_, i, all) => i % 2 === 0 || i === all.length - 1;
       br.points = br.points.filter(keep);
       br.radii = br.radii.filter(keep);
     }
     radial = (level, br) =>
-      Math.min(byLevel(level), Math.max(LITE.minSides, Math.round((Math.PI * px.get(br)) / (BRANCH_PX.side * amount))));
+      Math.min(byLevel(level), Math.max(LITE.minSides, Math.round((Math.PI * px.get(br)) / BRANCH_PX.side)));
   }
   stats.triangles.stems += writeBranches(stems, kept, species, { radial });
 

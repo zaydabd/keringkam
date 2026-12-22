@@ -81,7 +81,7 @@ const WIND_REACH = 1.5; // m: more than any plant's tip sways in the strongest w
 // The Graphics panel's tree detail (setTrees): detail goes in steps of this much, so copies at the
 // same step share one model.
 const DETAIL_STEP = 0.2; // a tenth of the detail's range (-1..1), the slider's 10% steps
-// Branch detail (setTrees): copies are grouped by distance in steps of this factor (20%), each step
+// Branches by their size on screen (setTrees): copies are grouped by distance in steps of this factor (20%), each step
 // one model per design. A design choice: finer steps cost more models for a hardly seen change.
 const BRANCH_BAND = 1.2;
 // Memory (the user, 2026-12-15: "settings should only be on save then you apply then reload the
@@ -173,7 +173,7 @@ const cellOfMesh = (o) =>
  * panel's tree detail for the near copies of the plants in `ids` and `bushes` that take a `detail`
  * (setTrees, below): `group` names each copy's detail group (riverside/treeView.js groupOf); `keep`
  * the trees in front (by the stairs, our verge), which keep the design's leaf cards; `from` is where
- * the Branch detail measures their distance.
+ * the branches' size on screen is worked out.
  * `hidden` ([[plant id, x, z]], or null): the copies standing there (within 5 cm) that setHidden
  * leaves out of the view; their mirror copies stay.
  * `palette` (joinMeshes' option, or null): which meshes prune joins with a palette material; by
@@ -226,15 +226,15 @@ export function buildFloraStylised(
       const tuned =
         !!trees && [...trees.ids, ...(trees.bushes ?? [])].includes(c.plant.id) && !!c.plant.lite && lod === 'near';
       const make = tuned
-        ? (detail, branchPx, front) =>
-            c.plant.create({ seed, lod, leaves: c.leaves, variant, detail, branchPx, front, low, tight: leafTight })
+        ? (detail, pxPerM, front) =>
+            c.plant.create({ seed, lod, leaves: c.leaves, variant, detail, pxPerM, front, low, tight: leafTight })
         : null;
-      // `px`: its branches can also go by their size on screen (setTrees `branches`; kuchingTree.js).
+      // `px`: its branches go by their size on screen (setTrees; kuchingTree.js).
       models.set(key, {
         result,
         lite,
         make,
-        px: tuned && !!c.plant.branchPx,
+        px: tuned && !!c.plant.byPixels,
         top: box.max.y,
         spread: Math.max(box.max.x - box.min.x, box.max.z - box.min.z) / 2,
         list: [],
@@ -562,12 +562,12 @@ export function buildFloraStylised(
     for (const rec of viewRecs) applyHidden(rec);
     return true;
   };
-  // Where the Branch detail measures the tuned copies' distances from.
+  // Where the tuned copies' distances are measured from.
   const from = trees && new THREE.Vector2(...trees.from);
   for (const t of treeMeshes) {
     t.groups = t.copies.map((c) => c.detailGroup);
     t.inFront = t.copies.map((c) => c.inFront);
-    // Branch detail (setTrees `branches`): each copy's branches by their size on screen, from its
+    // Each copy's branches by their size on screen, from its
     // real distance, in BRANCH_BAND steps (the nearer end, so a step never draws less than it should);
     // the copies in one step share a model. Only a plant's branches: its leaves stay as they are.
     t.bands =
@@ -589,13 +589,11 @@ export function buildFloraStylised(
    * (scene/index.js applyTrees; the user, 2026-12-16: "i see the triangles at the back more detailed
    * than at the front switch it"). The trees in front keep the design's leaf cards
    * (kuchingTree.js `front`). The meshes whose copies changed step are baked again (their geometry
-   * swapped; the materials stay). `branches` (0..1): the Branch detail, 1 every branch as modelled,
-   * lower the branches of the plants that take it (the Kuching trees) by their size on screen
-   * (tree.js BRANCH_PX), 0 the most. Returns { triangles, rebuilt, models, ms }.
+   * swapped; the materials stay). The Kuching trees' branches go by their size on screen (tree.js
+   * BRANCH_PX). Returns { triangles, rebuilt, models, ms }.
    */
-  const setTrees = ({ zones, branches = 1 }) => {
+  const setTrees = ({ zones }) => {
     if (joined) return null;
-    const amount = Math.round((1 - branches) * 100) / 100;
     const step = (v) => Math.round(v / DETAIL_STEP) * DETAIL_STEP;
     const t0 = performance.now();
     const levelOf = (g) => step(zones[g] ?? 1);
@@ -611,8 +609,7 @@ export function buildFloraStylised(
       const front = (i) =>
         low ? t.groups[i] === 'hero' || t.groups[i] === 'best' : t.groups[i] === 'hero' || t.inFront[i];
       const levels = t.groups.map(
-        (g, i) =>
-          `${levelOf(g).toFixed(1)}|${amount > 0 && t.bands ? `${t.bands[i]}~${amount}` : ''}${front(i) ? '|front' : ''}`,
+        (g, i) => `${levelOf(g).toFixed(1)}|${t.bands ? t.bands[i] : ''}${front(i) ? '|front' : ''}`,
       );
       // A level other than the full model's needs a model of its own; so does the full model's, emptied after the first bake.
       const own = (s) => s !== '1.0|' || t.model.dropped;
@@ -625,12 +622,7 @@ export function buildFloraStylised(
             const k = `${key}@${s}`;
             if (!levelModels.has(k)) {
               const [l, b, f] = s.split('|');
-              const band = b && Number(b.split('~')[0]);
-              const made = t.model.make(
-                Number(l),
-                band ? { perM: BRANCH_PX.perMAt1m / Number(band), amount } : null,
-                f === 'front',
-              );
+              const made = t.model.make(Number(l), b ? BRANCH_PX.perMAt1m / Number(b) : null, f === 'front');
               made.group.updateMatrixWorld(true);
               levelModels.set(k, made);
             }
