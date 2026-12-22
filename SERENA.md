@@ -8,7 +8,7 @@ First load Serena's tools and call `initial_instructions`. It gives the session 
 |---|---|
 | A function, constant or component | `s.lsp.find_symbol("createScene")` |
 | Every use of it | `s.lsp.find_referencing_symbols("createScene", "src/lib/three/scene/index.js")` |
-| Any other text | `s.fs.search_for_pattern("BAKED_HOURS", relative_path="src")` |
+| Any other text | `s.fs.search_for_pattern("DEFAULT_PRESET", relative_path="src")` |
 | A file by name | `s.fs.find_file("quality*", "src", skip_ignored_files=True)` |
 | Text in `research/` or `.claude/` | `s.fs.search_for_pattern("text", relative_path="research", skip_ignored_files=False)` |
 

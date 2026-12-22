@@ -2,15 +2,22 @@
   // The Look panel (scene/settings/look.js LOOK): the switches and sliders, in groups that fold (the user,
   // 2026-12-05: "make the settings grouped, right now everything is in one line").
   import { fade } from 'svelte/transition';
-  import { LOOK, LEAN, CURTAINS, BRIGHTNESS } from '../../three/scene/settings/look.js';
+  import {
+    LOOK,
+    LEAN,
+    CURTAINS,
+    stopsOf,
+    percentOf,
+    TIMES,
+    timeNear,
+    atTime,
+    withSetting,
+  } from '../../three/scene/settings/look.js';
   import { windRise } from '../../three/scene/wind/index.js';
-  import { TIME_OF_DAY, clock } from '../../three/scene/settings/timeOfDay.js';
+  import { clock } from '../../three/scene/settings/timeOfDay.js';
 
-  // `hours`: the only times of day offered (baked clouds, quality.js BAKED_HOURS), or null for any.
-  let { open, look, hours = null, onchange, onexport, onimport } = $props();
+  let { open, look, onchange, onexport, onimport } = $props();
   let file = $state(); // the hidden file input (bind:this), opened by the Import button
-  const stops = (v) =>
-    v === 0 ? 'As set.' : `${v > 0 ? '+' : ''}${v.toFixed(1)} stops ${v > 0 ? 'brighter' : 'darker'}.`;
   const GROUPS = [
     { id: 'light', title: 'Time & light', keys: ['mix', 'shadows', 'bounce', 'tones'] },
     { id: 'wind', title: 'Wind', keys: ['wind', 'sine'] },
@@ -18,7 +25,10 @@
   ];
   let shown = $state({ light: true, wind: false, sun: false });
   const pct = (v, what) => (v > 0 ? `${Math.round(v * 100)}%, ${what}` : 'None.');
-  const set = (key, value) => onchange({ ...look, [key]: value }, key);
+  const set = (key, value) => onchange(withSetting(look, key, value), key);
+  // The time of day: one of look.js TIMES, each with its own light sliders.
+  const names = Object.keys(TIMES);
+  const time = $derived(timeNear(look.hour));
 </script>
 
 {#snippet slider(key, label, note, { min = 0, max = 1, step = 0.05, off = false } = {})}
@@ -47,35 +57,36 @@
         <div class="rows">
           {#if g.id === 'light'}
             <!-- The time of day (timeOfDay.js): the sun's colour, orange early and late, white at midday. -->
-            {#if hours}
-              <!-- Baked clouds: a few times of day, each one baked into the sky when picked. -->
-              <label class="slider">
-                <span>
-                  Time of day
-                  <small>{clock(look.hour)}: one of {hours.length}, the clouds baked for each.</small>
-                </span>
-                <input
-                  type="range"
-                  min="0"
-                  max={hours.length - 1}
-                  step="1"
-                  value={Math.max(0, hours.indexOf(look.hour))}
-                  onchange={(e) => set('hour', hours[Number(e.currentTarget.value)])}
-                />
-              </label>
-            {:else}
-              {@render slider('hour', 'Time of day', `${clock(look.hour)}: the sun's colour.`, {
-                min: TIME_OF_DAY.from,
-                max: TIME_OF_DAY.to,
-                step: 0.25,
-              })}
-            {/if}
+            <label class="slider">
+              <span>
+                Time of day
+                <small>{TIMES[time].label}, {clock(look.hour)}</small>
+              </span>
+              <input
+                type="range"
+                min="0"
+                max={names.length - 1}
+                step="1"
+                value={names.indexOf(time)}
+                aria-valuetext={TIMES[time].label}
+                onchange={(e) => onchange(atTime(look, names[Number(e.currentTarget.value)]), 'hour')}
+              />
+            </label>
             <!-- settings/exposure.js: stops on top of the scene's exposure. -->
-            {@render slider('brightness', 'Brightness', stops(look.brightness), {
-              min: BRIGHTNESS.min,
-              max: BRIGHTNESS.max,
-              step: 0.1,
-            })}
+            <label class="slider">
+              <span>
+                Brightness
+                <small>{percentOf(look.brightness)}%</small>
+              </span>
+              <input
+                type="range"
+                min="0"
+                max="100"
+                step="1"
+                value={percentOf(look.brightness)}
+                oninput={(e) => set('brightness', stopsOf(Number(e.currentTarget.value)))}
+              />
+            </label>
           {/if}
           {#each g.keys as key (key)}
             <label>
@@ -142,8 +153,8 @@
       />
     </div>
     <p class="note">
-      Colour mix reloads the page; the rest change at once. Export saves the Look and Graphics settings to a file;
-      Import loads one.
+      Brightness, Wind strength and the Sun &amp; god rays sliders are kept for each time of day. Colour mix reloads the
+      page; the rest change at once. Export saves the Look and Graphics settings to a file; Import loads one.
     </p>
   </section>
 {/if}

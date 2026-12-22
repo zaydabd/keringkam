@@ -10,15 +10,14 @@
     saveWalk,
     saveDebug,
     LIVE_DEBUG,
-    BAKED_HOURS,
-    bakedHour,
   } from '../three/scene/settings/quality.js';
   import GraphicsPanel from './interior/GraphicsPanel.svelte';
   import ViewMenus from './interior/ViewMenus.svelte';
+  import TimePicker from './interior/TimePicker.svelte';
   import FabricPanel from './interior/FabricPanel.svelte';
   import { FABRIC_SHOWCASE } from '../showcase/index.js';
   import LookPanel from './interior/LookPanel.svelte';
-  import { LOOK, loadLook } from '../three/scene/settings/look.js';
+  import { LOOK, atTime, loadLook } from '../three/scene/settings/look.js';
   import { applySettings, settingsFromFile, SETTINGS_FILE } from '../three/scene/settings/profile.js';
   import { reloadWithOption } from '../utils/urlOptions.js';
 
@@ -51,11 +50,7 @@
   }
   // The Look panel (scene/settings/look.js): the outside's colour mix, shadows, bounce and tones, kept in this
   // browser. The mix changes colours once, at load, so it reloads (dropping any ?mix= in the address).
-  // Baked clouds (quality.js clouds): the time of day is one of a few, each baked into the sky.
-  const hours = initialQuality.clouds === 'baked' ? BAKED_HOURS : null;
-  const loaded = loadLook();
-  if (hours) loaded.hour = bakedHour(loaded.hour);
-  let look = $state(loaded);
+  let look = $state(loadLook());
   let lookOpen = $state(false);
   // Phones: Walk, Look and Graphics fold into one Menu button, so the top keeps clear.
   let menuOpen = $state(false);
@@ -175,7 +170,7 @@
     </div>
   </header>
 
-  <LookPanel open={lookOpen} {look} {hours} onchange={applyLook} onexport={exportSettings} onimport={importSettings} />
+  <LookPanel open={lookOpen} {look} onchange={applyLook} onexport={exportSettings} onimport={importSettings} />
 
   <GraphicsPanel
     open={settingsOpen}
@@ -192,6 +187,10 @@
     <FabricPanel {fabric} onshot={(name) => scene?.setShot(name)} onbox={(rect) => scene?.setFloatBox(rect)} />
   {:else}
     <ViewMenus {shot} onshot={(name) => scene?.setShot(name)} />
+    <!-- Out of the window: the time of day. On phones the open About card takes its place. -->
+    {#if shot === 'window' && !aboutOpen}
+      <TimePicker hour={look.hour} onpick={(name) => applyLook(atTime(look, name), 'hour')} />
+    {/if}
 
     <button
       class="settings-toggle about"

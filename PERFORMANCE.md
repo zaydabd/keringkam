@@ -25,7 +25,7 @@ They work in this order. Each step uses what the ones above it left.
 | **6. Every frame** | What the room's walls hide is skipped | `stage/viewCull.js` | The meshes' boxes, measured again after 3. |
 | | Still shadows kept, only moving ones drawn again | `stage/shadows.js` | The wind labels; Moving shadows. |
 | | Corner shading worked out only when the view moves | `post/ao.js` | The camera; Ambient occlusion. |
-| | Reflection kept while the view is still; clouds baked into the sky | `riverside/water.js`, `post/takramClouds.js` | All but High. Baked clouds allow 5 times of day (BAKED_HOURS). |
+| | Reflection kept while the view is still; clouds baked into the sky | `riverside/water.js`, `post/takramClouds.js` | All but High. |
 | | Resolution capped, and stepped down on very sharp screens when frames are slow | `stage/resolution.js` | Resolution; PACE. |
 
 Steps 3 to 5 run once, before the first frame, in the order written in

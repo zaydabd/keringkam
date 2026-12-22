@@ -1,5 +1,5 @@
 import { reloadWithOptions } from '../../../utils/urlOptions.js';
-import { normaliseLook, saveLook } from './look.js';
+import { mergeLook, saveLook } from './look.js';
 import { normalise, saveQuality } from './quality.js';
 
 export const SETTINGS_FILE = { app: 'keringkam-settings', version: 1 };
@@ -7,7 +7,7 @@ export const SETTINGS_FILE = { app: 'keringkam-settings', version: 1 };
 /** Merges a settings file's optional sections with the current panel values. */
 export function settingsFromFile(data, current) {
   if (data?.app !== SETTINGS_FILE.app) return null;
-  const look = data.look && typeof data.look === 'object' ? normaliseLook({ ...current.look, ...data.look }) : null;
+  const look = data.look && typeof data.look === 'object' ? mergeLook(current.look, data.look) : null;
   const quality =
     data.graphics && typeof data.graphics === 'object' ? normalise({ ...current.quality, ...data.graphics }) : null;
   return { look, quality, reloadMix: !!look && look.mix !== current.look.mix };

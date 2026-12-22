@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { normaliseLook } from '../src/lib/three/scene/settings/look.js';
+import { BRIGHTNESS, normaliseLook } from '../src/lib/three/scene/settings/look.js';
 import { presetSettings } from '../src/lib/three/scene/settings/quality.js';
 import { applySettings, settingsFromFile, SETTINGS_FILE } from '../src/lib/three/scene/settings/profile.js';
 
@@ -55,9 +55,9 @@ test('a mixed import applies both Look and live Graphics settings in Debug', (t)
   });
   assert.deepEqual(calls, [
     ['graphics', 45],
-    ['look', 2],
+    ['look', BRIGHTNESS.max],
   ]);
-  assert.equal(stored.get('keringkam.look').brightness, 2);
+  assert.equal(stored.get('keringkam.look').times.noon.brightness, BRIGHTNESS.max);
   assert.equal(stored.get('keringkam.graphics').reflectTrees, 45);
 });
 
