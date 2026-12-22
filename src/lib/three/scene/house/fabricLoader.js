@@ -132,6 +132,7 @@ export function loadFabrics({
     return store.get(fabricIndex(place.fabric), 'full').then((t) => {
       if (!t || destroyed) return;
       mesh.material.map = t;
+      if (mesh.material.bumpMap) mesh.material.bumpMap = t; // its weave's relief (effects/roomLight.js)
       mesh.material.needsUpdate = true;
     });
   }

@@ -112,6 +112,13 @@ export const OPTIONS = {
   reflection: { label: 'River reflection', values: { live: 'Every frame', kept: 'Kept while still' }, debugLive: true },
   // The glow's blur (post/bloom.js): levels halved (12 draws, the design) or quartered (6, a little coarser).
   glowSteps: { label: 'Glow', values: { halves: 'Fine', quarters: 'Fewer passes' }, debugLive: true },
+  // How light behaves in the room (effects/roomLight.js; the user, 2026-12-23: "better graphics and more
+  // advanced shader"): Full, daylight bounces round it from the windows and what they light, and the
+  // varnish, glaze and cloth shine; Simple, one even light from all round.
+  roomLight: { label: 'Room light', values: { off: 'Simple', on: 'Full' } },
+  // The room mirrored in the polished boards (house/floorMirror.js), drawn once more a frame; off,
+  // only a painted gleam from the windows.
+  floorMirror: { label: 'Floor reflection', values: { off: 'Off', on: 'On' } },
   // The beams of sunlight in the room's air (post/sunRays.js): two passes.
   sunRays: { label: 'Sun rays', values: { off: 'Off', on: 'On' }, debugLive: true },
 };
@@ -196,8 +203,8 @@ export const GROUPS = [
   },
   {
     label: 'Light and sky',
-    keys: ['shadows', 'movingShadows', 'clouds', 'sunRays', 'glowSteps'],
-    note: 'Kept clouds are worked out once the view stops; baked ones are drawn into the sky (switching to or from Baked reloads). Glow Fewer passes: a little coarser, half the draws.',
+    keys: ['shadows', 'movingShadows', 'roomLight', 'floorMirror', 'clouds', 'sunRays', 'glowSteps'],
+    note: 'Room light Full: daylight bounces round the room, and polished wood and cloth shine. Floor reflection: the room mirrored in the boards. Kept clouds are worked out once the view stops; baked ones are drawn into the sky (switching to or from Baked reloads). Glow Fewer passes: a little coarser, half the draws.',
   },
   {
     label: 'River',
@@ -231,6 +238,8 @@ export const PRESETS = {
     ao: 'off',
     shadows: 'low',
     movingShadows: 'off',
+    roomLight: 'off',
+    floorMirror: 'off',
     outlines: 'off',
     aa: 'off',
     textures: 'low',
@@ -253,6 +262,8 @@ export const PRESETS = {
     ao: 'off',
     shadows: 'low',
     movingShadows: 'off',
+    roomLight: 'off',
+    floorMirror: 'off',
     outlines: 'off',
     aa: 'auto',
     textures: 'low',
@@ -275,6 +286,8 @@ export const PRESETS = {
     ao: 'half',
     shadows: 'high',
     movingShadows: 'off',
+    roomLight: 'on',
+    floorMirror: 'off',
     outlines: 'light',
     aa: 'auto',
     textures: 'high',
@@ -297,6 +310,8 @@ export const PRESETS = {
     ao: 'auto',
     shadows: 'high',
     movingShadows: 'on',
+    roomLight: 'on',
+    floorMirror: 'on',
     outlines: 'light',
     aa: 'auto',
     textures: 'high',

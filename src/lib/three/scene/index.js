@@ -69,6 +69,7 @@ import { createFrameCounter } from './stage/frameRate.js';
 import { settleScene, warmAndFree } from './stage/loadSteps.js';
 import { createViewCull } from './stage/viewCull.js';
 import { createPost } from './post/post.js';
+import { createRoomLight } from './effects/roomLight.js';
 import { createFabricFloat } from './house/fabricFloat.js';
 export { SHOTS, FABRIC_VIEWS } from './stage/shots.js';
 export { PLAN } from './world/plan.js';
@@ -233,16 +234,22 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
       gradientMap,
       light: LIGHT,
       sky,
+      mirrorFloor: Q.floorMirror === 'on',
       // The wind stirs the fabrics where they hang free (wind/cloth.js). They are draped in
       // Workers, so this comes after the scene is made and the wind is set up below.
       onFabricsMade(meshes) {
-        for (const m of meshes ?? []) effects.addFabric(m); // lit by the sun patches too (sunBounce.js)
+        for (const m of meshes ?? []) {
+          effects.addFabric(m); // lit by the sun patches too (sunBounce.js)
+          roomLight?.add(m, 'cloth');
+          house.floorMirror?.add(m);
+        }
         const most = wind?.addCloth(meshes);
         if (most) console.info('[cloth]', JSON.stringify(most)); // m each moves at most
         for (const m of meshes ?? []) shadows.add(m); // after the wind: their shadows stir with them
         console.info('[shadows] with the fabrics', JSON.stringify(shadows.stats));
       },
       onFabricsPlaced(stats) {
+        roomLight?.redraw(); // the light in the room, now that everything is in it
         if (!stats) return;
         metrics.values.fabrics = stats;
         shadows.redraw(); // with the fabrics in the room
@@ -266,7 +273,14 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
     return { eye: new THREE.Vector3(...eye), at: new THREE.Vector3(...at), fov: rig.fovOf(`fabric-${name}`), hang };
   };
   const float = own(
-    createFabricFloat({ scene, canvas, fabrics, wood: house.group.getObjectByName('wood')?.material, frameOf }),
+    createFabricFloat({
+      scene,
+      canvas,
+      fabrics,
+      wood: house.group.getObjectByName('wood')?.material,
+      frameOf,
+      onMake: (m) => roomLight?.add(m, 'cloth'),
+    }),
   );
   const room = house.group.getObjectByName('room');
   // Outside: the Sarawak River at Kuching (riverside/index.js). ?off=outside hides it (the windows
@@ -465,6 +479,23 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
       off,
     }),
   );
+  // How light behaves in the room (effects/roomLight.js): it bounces, and shines on what is polished.
+  const roomLight =
+    Q.roomLight === 'on' && !clay && !debug && !stage
+      ? own(
+          createRoomLight({
+            renderer,
+            scene,
+            sun,
+            sky,
+            outside: [landscape.group, house.outsideShell, house.outsidePlants, house.roomPlants, leafBits?.group],
+            furniture: () => ['wood', 'top'].map((n) => room?.getObjectByName(n)).concat(fabrics.group),
+          }),
+        )
+      : null;
+  for (const mesh of room?.children ?? []) roomLight?.add(mesh);
+  roomLight?.addPlants(house.roomPlants);
+  scene.traverse((o) => o.isLight && house.floorMirror?.add(o)); // lit in the floor's mirror as in the view
   const items = [house, landscape, ...(wind ? [wind] : []), ...(leafBits ? [leafBits] : []), ...effects.items]; // each update(t, dt)
   const meter = debug === 'meter' ? own(createMeter(renderer)) : null; // a check only: post/meter.js
   let meterDue = !!meter;
@@ -539,16 +570,21 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
     post.setView();
     perf?.section('mirror');
     landscape.renderMirror(renderer, scene, camera);
+    house.floorMirror?.render(renderer, scene, camera);
     perf?.section(debug === 'nopost' ? 'scene' : 'ink-prep');
     if (debug === 'nopost') renderer.render(scene, camera);
     else post.render(dt);
+    roomLight?.update(); // the light in the room, a few probes a frame while it is worked out
     perf?.end(now, performance.now() - t0);
     if (perf && perfLoad.firstFrameMs == null)
       Object.assign(perfLoad, {
         firstFrameMs: +(performance.now() - t0).toFixed(1),
         firstFrameAtMs: Math.round(performance.now()),
       });
-    if (!readyCalled && ((!fabrics.pending && !landscape.pending) || performance.now() - startedAt > 12000)) {
+    if (
+      !readyCalled &&
+      ((!fabrics.pending && !landscape.pending && !roomLight?.pending) || performance.now() - startedAt > 12000)
+    ) {
       // Ready once a frame has been drawn with the fabrics and the bridge's model in place (or
       // after 12 s without them).
       readyCalled = true;
@@ -609,6 +645,7 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
       setShot: rig.setShot,
       takram: post.takram,
       shadows,
+      roomLight,
       get aoComputes() {
         return post.ao?.computes ?? null;
       }, // frames the AO was worked out (ao.js)
@@ -620,6 +657,7 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
         viewCull?.update(camera);
         post.setView();
         landscape.renderMirror(renderer, scene, camera);
+        house.floorMirror?.render(renderer, scene, camera);
         post.render(0);
       },
     };

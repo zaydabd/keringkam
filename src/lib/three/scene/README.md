@@ -60,6 +60,8 @@ hour is one call.
     clouds' shade, with their Look sliders.
   - `effects/sunDust.js`: dust specks that show only in the sun's beams.
   - `effects/sunBounce.js`: the sun patches on the floor lighting the room around them.
+  - `effects/roomLight.js`: how light behaves in the room: it bounces (light probes), and shines on varnish, glaze and metal thread. The Room light setting.
+  - `house/floorMirror.js`: the room mirrored in the polished floor. The Floor reflection setting.
   - `effects/curtainGlow.js`: curtains glowing with the sun behind them.
 - **settings/**: what the panels control, kept in the browser. `look.js` (the Look panel's
   switches and sliders), `quality.js` (the Graphics panel: every number that trades picture for

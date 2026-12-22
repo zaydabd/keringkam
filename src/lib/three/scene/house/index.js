@@ -21,6 +21,7 @@ import { gardenChoice, buildGarden, buildBeds } from './garden/garden.js';
 import { joinVines } from '../../vegetation/joinVines.js';
 import { joinMeshes, shareColours } from '../../vegetation/joinMeshes.js';
 import { shadeWalls, shadePleats, glossBoards, blockBacklight, buildContactShadows } from './surfaces.js';
+import { createFloorMirror } from './floorMirror.js';
 import { loadFabrics } from './fabricLoader.js';
 import { NO_INK_LAYER, INK_COVER_LAYER, coverInk } from '../shared/layers.js';
 import { clayMaterial, FLAT_GREY } from '../shared/debugMaterials.js';
@@ -29,7 +30,8 @@ import { labelShadow } from '../../shadowLabel.js';
 
 /**
  * Builds the house. `theme` is the room's theme, `light` its overall level, `sky` the sky light
- * (the contact shadows fall its way), `TX` the texture detail setting (quality.js TEXTURES).
+ * (the contact shadows fall its way), `TX` the texture detail setting (quality.js TEXTURES),
+ * `mirrorFloor` whether the floor mirrors the room.
  * Returns { group, update, dispose, fabrics, stats }: `fabrics` is the fabric loader
  * (house/fabricLoader.js, which adds its own group to `scene`).
  */
@@ -49,6 +51,7 @@ export function createHouse({
   gradientMap,
   light: LIGHT,
   sky,
+  mirrorFloor = false,
   onFabricsMade,
   onFabricsPlaced,
   onFabricsFull,
@@ -151,9 +154,17 @@ export function createHouse({
   for (const m of Object.values(materials)) own(m);
   if (!clay) shadeWalls(materials.wall, PLAN.room.top, L.windowWallShade);
   if (!clay) for (const m of [materials.sheer, materials.valance]) shadePleats(m, L.pleatShade);
+  // The room mirrored in the floor (house/floorMirror.js).
+  const floorMirror = mirrorFloor && !clay && !debug && !off.has('gloss') ? own(createFloorMirror()) : null;
   if (!clay && !off.has('gloss')) {
     const { window: windowGloss } = L.gloss;
-    glossBoards(materials.floor, { window: windowGloss, ...L.gloss.floor, light: LIGHT, view: debug === 'gloss' });
+    glossBoards(materials.floor, {
+      window: windowGloss,
+      ...L.gloss.floor,
+      light: LIGHT,
+      view: debug === 'gloss',
+      mirror: floorMirror?.uniforms,
+    });
     glossBoards(materials.top, { window: windowGloss, ...L.gloss.top, light: LIGHT, view: debug === 'gloss' });
   }
   const b = new Builder();
@@ -172,6 +183,14 @@ export function createHouse({
   const room = new THREE.Group();
   room.name = 'room';
   room.add(...b.build(materials));
+  // The skirting stands in the boards, and beams run under them: the floor's mirror cuts them off at
+  // its top (floorMirror.js cut). Its own material: the house outside shares the other.
+  const skirting = floorMirror && room.getObjectByName('frame');
+  if (skirting) {
+    skirting.material = own(materials.frame.clone());
+    skirting.material.clippingPlanes = [floorMirror.cut];
+    renderer.localClippingEnabled = true;
+  }
   // The room's shadows (shadowLabel.js): everything casts the sun's but what hangs flat on the
   // walls and the curtains' ties (their dark patches on the table looked like stains); the furniture and pots the sky's too; the furniture, walls and frames the side window's.
   for (const mesh of room.children) {
@@ -257,9 +276,14 @@ export function createHouse({
     group.add(garden.group);
     stats.garden = garden.stats;
   }
+  if (floorMirror) group.add(floorMirror.edge);
+  floorMirror?.add(room);
+  floorMirror?.add(vineBlockout?.group);
   return {
     group,
     fabrics,
+    /** The room mirrored in its floor (house/floorMirror.js), or null: drawn before each frame (scene/index.js). */
+    floorMirror,
     /** The planting round the house (garden.js), or null: lit by the scene's sun (scene/index.js). */
     outsidePlants: garden?.group ?? null,
     /** The house's outside (house/exterior.js: cladding, roof, posts, ground, the garden's beds): the view's culling (stage/viewCull.js). */

@@ -166,11 +166,12 @@ function poleGeometry(width) {
 /**
  * The floating cloths. `fabrics`: the fabric loader (its settled meshes); `wood`: the furniture's
  * material, for the pole; `canvas`: for the screen's size in CSS pixels; `frameOf(name)`: the view
- * of a cloth, { eye, at, fov, hang } (stage/shots.js), where it is laid out from. Returns { show(name | null),
+ * of a cloth, { eye, at, fov, hang } (stage/shots.js), where it is laid out from. `onMake(mesh)`: each floating cloth
+ * as it is made. Returns { show(name | null),
  * retry(), setBox(rect), update(dt), moving(), dispose() }: update() goes after the camera's
  * matrices are set for the frame.
  */
-export function createFabricFloat({ scene, canvas, fabrics, wood, frameOf }) {
+export function createFabricFloat({ scene, canvas, fabrics, wood, frameOf, onMake }) {
   const floats = new Map(); // name -> one cloth's flight
   let wanted = null;
   let box = null; // { x, y, width, height } in CSS pixels, from the page
@@ -205,6 +206,7 @@ export function createFabricFloat({ scene, canvas, fabrics, wood, frameOf }) {
     const material = source.material.clone();
     material.userData = {}; // no wind label (windLabel.js): the wind and the ink's moving lines leave it alone
     const mesh = new THREE.Mesh(g, material);
+    onMake?.(mesh);
     const pole = new THREE.Mesh(poleGeometry(spot.size[0]), poleMaterial);
     for (const [m, label] of [
       [mesh, 'cloth'],
@@ -425,6 +427,7 @@ export function createFabricFloat({ scene, canvas, fabrics, wood, frameOf }) {
         continue;
       }
       if (f.mesh.material.map !== f.source.material.map) {
+        if (f.mesh.material.bumpMap) f.mesh.material.bumpMap = f.source.material.map;
         f.mesh.material.map = f.source.material.map; // the full photo, once loaded (fabricLoader.js showFull)
         f.mesh.material.needsUpdate = true;
       }

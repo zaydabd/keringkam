@@ -8,6 +8,7 @@ import { seatFeet, tableFeet } from './furniture.js';
 import { floorPots } from './garden/plants.js';
 import { NO_INK_LAYER } from '../shared/layers.js';
 import { chainCompile } from '../shared/shaderPatch.js';
+import { FLOOR_MIRROR_GLSL } from './floorMirror.js';
 
 const vec3 = (a) => `vec3(${a.map((n) => n.toFixed(2)).join(', ')})`; // a linear colour, written into GLSL
 
@@ -78,12 +79,13 @@ export function shadePleats(material, tone) {
  * window wall; where it lands in an opening
  * the board is painted lighter. The mirror image is blurred more the further the ray travels, and
  * stretched along the boards, as a real polished floor does. `falloff` darkens the boards away
- * from the windows (R2's foreground floor is in shade). `plankVariation` is how much one board's
+ * from the windows (R2's foreground floor is in shade). `mirror` (house/floorMirror.js uniforms): the
+ * room itself is mirrored, on the same uneven polish, in place of the windows alone. `plankVariation` is how much one board's
  * polish differs from the next (0: all alike). `view` shows the mask alone.
  */
 export function glossBoards(
   material,
-  { window, strength = 0.6, falloff = 0, plankVariation = 6, light = 1, view = false },
+  { window, strength = 0.6, falloff = 0, plankVariation = 6, light = 1, view = false, mirror = null },
 ) {
   const { z0 } = PLAN.room;
   const W = PLAN.window;
@@ -97,6 +99,7 @@ export function glossBoards(
     )
     .join('\n        ');
   material.onBeforeCompile = (shader) => {
+    if (mirror) Object.assign(shader.uniforms, mirror);
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vGlossP;')
       .replace(
@@ -108,6 +111,7 @@ export function glossBoards(
         '#include <common>',
         /* glsl */ `#include <common>
     varying vec3 vGlossP;
+    ${mirror ? FLOOR_MIRROR_GLSL : ''}
     float box(float v, float a, float b, float w) { return smoothstep(a - w, a + w, v) * (1.0 - smoothstep(b - w, b + w, v)); }
     float gHash(float n) { return fract(sin(n * 127.1) * 43758.5453); }
     float gNoise(float x) { float i = floor(x); float f = fract(x); f = f * f * (3.0 - 2.0 * f); return mix(gHash(i), gHash(i + 1.0), f); }
@@ -163,7 +167,16 @@ export function glossBoards(
       float plank = clamp(0.8 + (vColor.r - 1.0) * ${plankVariation.toFixed(1)}, 0.45, 1.15); // each board's own polish, from its tint
       float fres = 0.3 + 0.7 * pow(1.0 - abs(Vd.y), 2.0); // stronger at a glancing angle
       float gloss = min(0.85, clamp(refl, 0.0, 1.0) * streak * plank * fres * ${strength.toFixed(2)} * (1.0 - ${falloff > 0 ? '0.85' : '0.0'} * towards));
-      ${view ? 'outgoingLight = vec3(gloss);' : `outgoingLight = mix(outgoingLight, ${vec3(window)} * ${light.toFixed(2)}, gloss);`}
+      ${
+        mirror
+          ? `// Varnish: a little of the room straight down, most of it at a glancing angle.
+      float varnish = (0.1 + 0.9 * pow(1.0 - abs(Vd.y), 2.5)) * plank * mix(0.55, 1.0, clamp(streak, 0.0, 1.0)) * (1.0 - 0.35 * towards);
+      varnish = min(0.8, varnish * ${(strength * 0.72).toFixed(2)});
+      vec2 lean = vec2((vColor.g - 1.0) * 0.1, 0.0); // no two boards lie quite level
+      outgoingLight = outgoingLight * (1.0 - 0.45 * varnish) + floorSeen(vGlossP, lean) * varnish;`
+          : ''
+      }
+      ${mirror ? '' : view ? 'outgoingLight = vec3(gloss);' : `outgoingLight = mix(outgoingLight, ${vec3(window)} * ${light.toFixed(2)}, gloss);`}
     }
     #include <opaque_fragment>`,
       );
