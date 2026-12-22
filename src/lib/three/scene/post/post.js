@@ -15,6 +15,7 @@ import * as THREE from 'three';
 import { CARD_MASK_LAYER, SOFT_INK_LAYER } from '../shared/layers.js';
 import { createAtlas, CELLS } from '../../vegetation/plants/bougainvillea/materials.js';
 import { OUTSIDE_ALPHA } from '../style/mix.js';
+import { RestylePass } from './restyle.js';
 import { createSunRays } from './sunRays.js';
 import { createBloom } from './bloom.js';
 import { createTakramClouds } from './takramClouds.js';
@@ -36,7 +37,20 @@ export function createPost(
   renderer,
   scene,
   camera,
-  { theme, outsideGrade = null, quality: Q, params, off, debug, clay, stage, seed, sun = null, sky = null },
+  {
+    theme,
+    style = null,
+    outsideGrade = null,
+    quality: Q,
+    params,
+    off,
+    debug,
+    clay,
+    stage,
+    seed,
+    sun = null,
+    sky = null,
+  },
 ) {
   const num = (k) => (params.has(k) ? Number(params.get(k)) || 0 : null);
 
@@ -176,6 +190,12 @@ export function createPost(
       theme.fabric.keep;
   outline.material.uniforms.fabricInk.value = theme.fabric.ink;
   composer.addPass(finish);
+  // A style that repaints the finished picture (themes/styles.js).
+  const restyle = style && !debug && !off.has('restyle') ? new RestylePass(style) : null;
+  if (restyle) {
+    finish.uniforms.keepMask.value = 1;
+    composer.addPass(restyle);
+  }
   // ?set=pass.uniform:value,... (debug): overrides a post uniform, e.g. set=pigment.bleed:0 or set=ink.wobble:0.
   const overrides = [];
   for (const kv of (params.get('set') ?? '').split(',').filter(Boolean)) {
@@ -231,6 +251,7 @@ export function createPost(
     setSize(w, h) {
       const px = renderer.getPixelRatio();
       if (smaa) smaa.enabled = params.get('aa') === '1' || Q.aa === 'on' || (Q.aa === 'auto' && px < 2);
+      restyle?.setPixelRatio(px);
       composer.setSize(w, h);
       outline.setSize(w, h, px);
       pigment.uniforms.resolution.value.set(w * px, h * px);
@@ -250,6 +271,7 @@ export function createPost(
     setView() {
       outline.setView();
       pigmentField.setView(camera);
+      restyle?.setView(camera);
     },
     render(dt) {
       if (inkPass) {
@@ -266,19 +288,21 @@ export function createPost(
           ? 'finish'
           : pass === smaa
             ? 'aa'
-            : pass === ao
-              ? 'ao'
-              : pass === rays?.march
-                ? 'rays'
-                : pass === rays?.add
-                  ? 'rays-add'
-                  : pass === bloom?.pass
-                    ? 'glow'
-                    : pass === takram?.pass
-                      ? 'takram'
-                      : pass instanceof RenderPass
-                        ? 'scene'
-                        : 'ink',
+            : pass === restyle
+              ? 'restyle'
+              : pass === ao
+                ? 'ao'
+                : pass === rays?.march
+                  ? 'rays'
+                  : pass === rays?.add
+                    ? 'rays-add'
+                    : pass === bloom?.pass
+                      ? 'glow'
+                      : pass === takram?.pass
+                        ? 'takram'
+                        : pass instanceof RenderPass
+                          ? 'scene'
+                          : 'ink',
     dispose() {
       ao?.dispose(); // GTAOPass's own targets and materials
       rays?.dispose();
@@ -291,6 +315,7 @@ export function createPost(
       pigment.dispose();
       pigmentField.dispose();
       finish.dispose();
+      restyle?.dispose();
       smaa?.dispose();
       composer.dispose();
     },

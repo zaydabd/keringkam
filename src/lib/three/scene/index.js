@@ -47,7 +47,7 @@ import { cardGrowth } from '../vegetation/tree.js';
 import { TREE_STUDIES } from '../vegetation/plants/treeStudies.js';
 import { createPerfRun } from './shared/perf.js';
 import { createMetrics } from './shared/metrics.js';
-import { INTERIOR_THEME, OUTSIDE_THEME, CLAY_LOOK } from './themes/index.js';
+import { INTERIOR_THEME, OUTSIDE_THEME, CLAY_LOOK, STYLE } from './themes/index.js';
 import { PLAN } from './world/plan.js';
 import { floraMode } from '../vegetation/stylised.js';
 import { applyOutsideLook } from './style/outside.js';
@@ -432,6 +432,7 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
   const post = own(
     createPost(renderer, scene, camera, {
       theme: THEME,
+      style: STYLE,
       outsideGrade: looks.mix ? OUTSIDE_THEME.grade : null,
       quality: Q,
       params,

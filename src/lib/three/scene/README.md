@@ -69,7 +69,8 @@ hour is one call.
   camera's exposure, fixed by hand, and how bright the outside is against the room).
 
 Shared by all of them:
-- `themes/`: colours and looks
+- `themes/`: colours and looks. `styles.js`: the same room as an oil painting, anime, block print or
+  pencil sketch, repainted by the shader in `post/restyle.js`
 - `shared/`: `layers.js` (render layers), `shaderPatch.js` (patching a built material's shader),
   `metrics.js` (the inspection metrics, `window.__interiorMetrics`),
   `stableShadows.js` (the sun's soft shadows, steady when the view turns), `perf.js` (the

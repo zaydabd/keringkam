@@ -175,6 +175,7 @@ export const FINISH_SHADER = {
     oContrast: { value: 1 },
     oMidLift: { value: 1 },
     oBlueKeep: { value: 0 },
+    keepMask: { value: 0 }, // 1: alpha 0 on the fabrics goes on to the restyle pass (restyle.js)
     view: { value: 0 },
   },
   vertexShader: VERTEX,
@@ -182,7 +183,7 @@ export const FINISH_SHADER = {
     #include <tonemapping_pars_fragment>
     uniform sampler2D tDiffuse;
     uniform vec3 blackLift, paper;
-    uniform float saturation, contrast, midLift, view, clarity, clarityRadius, fabricKeep, blueKeep;
+    uniform float saturation, contrast, midLift, view, clarity, clarityRadius, fabricKeep, blueKeep, keepMask;
     uniform float outsideOn, outsideAlpha, oSaturation, oContrast, oMidLift, oBlueKeep;
     uniform vec3 oBlackLift, oPaper;
     uniform vec2 texel;
@@ -227,7 +228,7 @@ export const FINISH_SHADER = {
         c = mix(c, plain, blue * mix(blueKeep, oBlueKeep, outside) * (1.0 - fabric * fabricKeep));
       }
       if (view > 1.5) c = vec3(fabric); // ?debug=fabric-mask
-      gl_FragColor = vec4(c, 1.0);
+      gl_FragColor = vec4(c, 1.0 - fabric * keepMask);
     }
   `,
 };

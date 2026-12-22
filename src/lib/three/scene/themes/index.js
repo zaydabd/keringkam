@@ -7,6 +7,7 @@
 import { INTERIOR_THEME as ORIGINAL_INTERIOR } from './interior.js';
 import { INTERIOR_THEME as DETAILED_INTERIOR } from './interiorDetailed.js';
 import { OUTSIDE_THEME as ORIGINAL_OUTSIDE } from './outside.js';
+import { OIL, ANIME, PRINT, PENCIL } from './styles.js';
 import { CLAY } from './clay.js';
 import { sceneOptions } from '../../../utils/urlOptions.js';
 
@@ -17,6 +18,11 @@ import { sceneOptions } from '../../../utils/urlOptions.js';
 export const THEMES = {
   original: { label: 'Original', interior: ORIGINAL_INTERIOR, outside: ORIGINAL_OUTSIDE, clay: null },
   detailed: { label: 'Watercolour detail', interior: DETAILED_INTERIOR, outside: ORIGINAL_OUTSIDE, clay: null },
+  // The same room in another medium (styles.js); `style` names its shader (post/restyle.js).
+  oil: { label: 'Oil painting', interior: OIL, outside: ORIGINAL_OUTSIDE, clay: null, style: 'oil' },
+  anime: { label: 'Anime', interior: ANIME, outside: ORIGINAL_OUTSIDE, clay: null, style: 'anime' },
+  print: { label: 'Block print', interior: PRINT, outside: ORIGINAL_OUTSIDE, clay: null, style: 'print' },
+  pencil: { label: 'Pencil sketch', interior: PENCIL, outside: ORIGINAL_OUTSIDE, clay: null, style: 'pencil' },
   clay: { label: 'Clay (blank)', interior: ORIGINAL_INTERIOR, outside: ORIGINAL_OUTSIDE, clay: CLAY },
 };
 
@@ -39,3 +45,5 @@ const active = THEMES[THEME_NAME];
 export const INTERIOR_THEME = active.interior;
 export const OUTSIDE_THEME = active.outside;
 export const CLAY_LOOK = active.clay;
+/** The shader that repaints the finished picture (post/restyle.js), or null. */
+export const STYLE = active.style ?? null;
