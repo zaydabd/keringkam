@@ -6,5 +6,8 @@
   "enabledPlugins": {
     "figma@inline": false,
     "outsystems@inline": false
-  }
+  },
+  "disabledMcpjsonServers": [
+    "basic-memory"
+  ]
 }
