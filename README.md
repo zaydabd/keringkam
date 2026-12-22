@@ -4,6 +4,9 @@ A painted 3D room in a Sarawak kampung house, looking out over the Sarawak River
 with three.js, Svelte and Vite. The room shows the keringkam fabrics; the window shows the river,
 the bridge and the far bank's trees.
 
+Start with the [context graph](CONTEXT.md) to find the files behind a feature.
+Run `npm run context -- treeView` to trace its connections in the current checkout.
+
 ## Run it
 Use the Node.js version in `.nvmrc` (run `nvm use` with nvm, or install that version directly).
 The pull-request checks and Pages build read the same file. Keep the versions aligned

@@ -2,5 +2,9 @@
   "env": {
     "MCP_TIMEOUT": "120000"
   },
-  "enableAllProjectMcpServers": true
+  "enableAllProjectMcpServers": true,
+  "enabledPlugins": {
+    "figma@inline": false,
+    "outsystems@inline": false
+  }
 }
