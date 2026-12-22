@@ -7,7 +7,7 @@
 import { INTERIOR_THEME as ORIGINAL_INTERIOR } from './interior.js';
 import { INTERIOR_THEME as DETAILED_INTERIOR } from './interiorDetailed.js';
 import { OUTSIDE_THEME as ORIGINAL_OUTSIDE } from './outside.js';
-import { OIL, ANIME, PRINT, PENCIL } from './styles.js';
+import { OIL, ANIME, PRINT, PENCIL, CRAFT } from './styles.js';
 import { CLAY } from './clay.js';
 import { sceneOptions } from '../../../utils/urlOptions.js';
 
@@ -23,6 +23,17 @@ export const THEMES = {
   anime: { label: 'Anime', interior: ANIME, outside: ORIGINAL_OUTSIDE, clay: null, style: 'anime' },
   print: { label: 'Block print', interior: PRINT, outside: ORIGINAL_OUTSIDE, clay: null, style: 'print' },
   pencil: { label: 'Pencil sketch', interior: PENCIL, outside: ORIGINAL_OUTSIDE, clay: null, style: 'pencil' },
+  songket: { label: 'Songket (woven gold)', interior: CRAFT, outside: ORIGINAL_OUTSIDE, clay: null, style: 'songket' },
+  beads: { label: 'Beadwork', interior: CRAFT, outside: ORIGINAL_OUTSIDE, clay: null, style: 'beads' },
+  wayang: {
+    label: 'Wayang kulit (shadow play)',
+    interior: CRAFT,
+    outside: ORIGINAL_OUTSIDE,
+    clay: null,
+    style: 'wayang',
+  },
+  glass: { label: 'Stained glass', interior: CRAFT, outside: ORIGINAL_OUTSIDE, clay: null, style: 'glass' },
+  paper: { label: 'Cut paper', interior: CRAFT, outside: ORIGINAL_OUTSIDE, clay: null, style: 'paper' },
   clay: { label: 'Clay (blank)', interior: ORIGINAL_INTERIOR, outside: ORIGINAL_OUTSIDE, clay: CLAY },
 };
 

@@ -32,3 +32,5 @@ export const OIL = like({ ink: { strength: 0.35, seams: 0.6 } }); // paint has e
 export const ANIME = like({ textures, ink: { strength: 1, split: 0, wobble: 0.3, pressure: 0.15, inkShade: 0.12 } }); // clean, even lines
 export const PRINT = like({ textures, ink: { strength: 1, split: 0, wobble: 1.4, inkShade: 0.1, lineWidth: 1.5 } }); // cut lines
 export const PENCIL = like({ ink: { strength: 1, split: 0, inkShade: 0.15 } });
+/** For the looks that make the room of something else (post/craftLooks.js): no lines of ink, plain boards. */
+export const CRAFT = like({ textures, ink: { strength: 0.3, split: 0 } });

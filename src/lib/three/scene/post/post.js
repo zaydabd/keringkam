@@ -225,7 +225,7 @@ export function createPost(
    */
   function applyQuality() {
     const f = OUTLINES[Q.outlines];
-    outline.setLines(inkPass && !!f);
+    outline.setLines(inkPass && (!!f || restyle?.guides)); // some styles read its buffers (craftLooks.js)
     if (f) for (const k in f) outline.material.uniforms[k].value = inkBase[k] * f[k];
     for (const [u, v] of overrides) u.value = v;
     if (ao) ao.enabled = Q.ao !== 'off' || aoRes !== null;
@@ -277,6 +277,8 @@ export function createPost(
       if (inkPass) {
         outline.material.uniforms.tSceneDepth.value = composer.readBuffer.depthTexture;
         outline.render();
+        const u = outline.material.uniforms;
+        if (restyle?.guides) restyle.setGuides(u.tEdge.value, u.tDepth.value);
       }
       composer.render(dt);
     },

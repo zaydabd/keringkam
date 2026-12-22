@@ -12,6 +12,7 @@
 
 import * as THREE from 'three';
 import { FullScreenQuad, Pass } from 'three/addons/postprocessing/Pass.js';
+import { CRAFT, CRAFT_LOOKS } from './craftLooks.js';
 import { FIELD_NOISE, VIEW_FIELD, fieldNoiseTexture, setViewField } from '../style/toon.js';
 
 const VERTEX = /* glsl */ `
@@ -310,6 +311,9 @@ const LOOKS = {
   },
 };
 
+for (const [name, look] of Object.entries(CRAFT_LOOKS))
+  LOOKS[name] = { ...look, main: CRAFT + look.main, guides: true };
+
 export const STYLES = Object.keys(LOOKS);
 
 const shader = (fragmentShader, uniforms) =>
@@ -328,6 +332,7 @@ export class RestylePass extends Pass {
     super();
     const look = LOOKS[name];
     this.radius = look.radius;
+    this.guides = !!look.guides; // it reads the outline's buffers (setGuides)
     const target = (type) => new THREE.WebGLRenderTarget(1, 1, { type, depthBuffer: false });
     this.flow = [target(THREE.HalfFloatType), target(THREE.HalfFloatType)];
     this.strokes = target(THREE.UnsignedByteType);
@@ -350,6 +355,7 @@ export class RestylePass extends Pass {
         focal: 1000,
         scale: 1,
         fabric: look.fabric,
+        ...(look.guides ? { tEdge: null, tDepth: null, nearFar: V(), eye: new THREE.Vector3(), time: 0 } : {}),
       }),
     };
     if (this.hairs) {
@@ -363,6 +369,7 @@ export class RestylePass extends Pass {
     }
     this.quad = new FullScreenQuad();
     this.ratio = 1;
+    this.still = !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   }
 
   setPixelRatio(ratio) {
@@ -383,12 +390,23 @@ export class RestylePass extends Pass {
     look.uniforms.scale.value = this.ratio;
   }
 
+  /** The outline's edge buffer (alpha: the part) and its depth. */
+  setGuides(edge, depth) {
+    const u = this.materials.look.uniforms;
+    u.tEdge.value = edge;
+    u.tDepth.value = depth;
+  }
+
   setView(camera) {
     const u = this.materials.look.uniforms;
+    u.eye?.value.setFromMatrixPosition(camera.matrixWorld);
+    u.nearFar?.value.set(camera.near, camera.far);
     setViewField(u, camera, u.resolution.value.y);
   }
 
-  render(renderer, writeBuffer, readBuffer) {
+  render(renderer, writeBuffer, readBuffer, dt = 0) {
+    const { time } = this.materials.look.uniforms;
+    if (time && !this.still) time.value = (time.value + dt) % 4096;
     const { flow, blur, strokes, look } = this.materials;
     const draw = (material, target) => {
       this.quad.material = material;
