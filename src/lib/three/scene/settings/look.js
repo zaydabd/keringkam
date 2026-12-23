@@ -69,7 +69,9 @@ export const CLOUDS_START = 0.6;
 // still at their old starts, so the designed light shows.
 // At 4 one set of sliders from before the times no longer covers all five: it hid their looks.
 // At 5 the sine breeze is on unless turned off since.
-const VERSION = 5;
+// At 6 the saved brightness is dropped: one from the slider's old, wider range came out as 0% (the user,
+// 2026-12-23: "on noon brightness was set to 0").
+const VERSION = 6;
 const STORE = 'keringkam.look';
 const KEYS = Object.keys(LOOK);
 const hourIn = (h) => Math.min(TIME_OF_DAY.to, Math.max(TIME_OF_DAY.from, h));
@@ -210,6 +212,13 @@ const without = (from, unset) =>
 /** A look as saved, brought up to VERSION. */
 export function upgradeLook(saved) {
   if (saved.v >= VERSION) return saved;
+  const { brightness: _, ...rest } = upgradeLights(saved);
+  const times = Object.entries(rest.times ?? {}).map(([name, l]) => [name, without(l, (k) => k === 'brightness')]);
+  return { ...rest, times: Object.fromEntries(times) };
+}
+
+function upgradeLights(saved) {
+  if (saved.v >= 5) return saved;
   const sine = saved.sine || undefined; // off was the start
   if (saved.v === 4) return { ...saved, sine };
   // Before 3: a slider still at its start was not changed. At 3: one value at four times or more is
@@ -228,6 +237,17 @@ export function upgradeLook(saved) {
 /** What is saved of each time's light: only what differs from the designed. */
 export const changedLight = (times) =>
   Object.fromEntries(Object.entries(times).map(([name, l]) => [name, without(l, (k, v) => v === DESIGNED[name][k])]));
+
+/** Whether the time of day showing has light sliders moved from its design. */
+export const timeChanged = ({ hour, times }) => {
+  const name = timeNear(hour);
+  return TIME_KEYS.some((k) => times[name][k] !== DESIGNED[name][k]);
+};
+/** `look` with the time of day showing back at its designed light. */
+export const resetTime = (look) => {
+  const name = timeNear(look.hour);
+  return atTime({ ...look, times: { ...look.times, [name]: { ...DESIGNED[name] } } }, name);
+};
 
 /** `look` at another time of day, with that time's own light. */
 export const atTime = (look, name) => ({ ...look, ...look.times[name], hour: TIMES[name].hour });

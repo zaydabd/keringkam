@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  resetTime,
+  timeChanged,
   BRIGHTNESS,
   TIMES,
   atTime,
@@ -115,4 +117,25 @@ test('the sine breeze is on, also for older saves, until it is turned off', () =
   assert.equal(normaliseLook().sine, true);
   assert.equal(normaliseLook(upgradeLook({ v: 4, sine: false, times: {} })).sine, true);
   assert.equal(normaliseLook(upgradeLook({ v: 5, sine: false, times: {} })).sine, false);
+});
+
+test('a brightness saved on the old slider does not turn a time to 0%, and the other sliders stay', () => {
+  for (const v of [2, 3, 4, 5]) {
+    const look = normaliseLook(upgradeLook({ v, hour: 12, times: { noon: { brightness: -1.5, rays: 0.2 } } }));
+    assert.equal(percentOf(look.brightness), 90);
+    assert.equal(look.rays, 0.2);
+  }
+  const now = { v: 6, hour: 12, times: { noon: { brightness: -1 } } };
+  assert.equal(normaliseLook(upgradeLook(now)).brightness, -1); // moved since: kept
+});
+
+test('reset puts back the light of the time showing only', () => {
+  const start = atTime(normaliseLook(), 'noon');
+  assert.equal(timeChanged(start), false);
+  let look = withSetting(atTime(withSetting(start, 'brightness', -1), 'late'), 'clouds', 0);
+  assert.equal(timeChanged(look), true);
+  look = resetTime(look);
+  assert.equal(look.clouds, TIMES.late.light.clouds);
+  assert.equal(timeChanged(look), false);
+  assert.equal(atTime(look, 'noon').brightness, -1);
 });

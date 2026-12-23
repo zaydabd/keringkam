@@ -14,6 +14,8 @@
     timeNear,
     atTime,
     withSetting,
+    timeChanged,
+    resetTime,
   } from '../../three/scene/settings/look.js';
   import { windRise, windGaps } from '../../three/scene/wind/index.js';
   import { clock } from '../../three/scene/settings/timeOfDay.js';
@@ -175,6 +177,10 @@
       </details>
     {/each}
     <div class="file">
+      <!-- This time's own sliders, back to look.js TIMES. -->
+      <button type="button" disabled={!timeChanged(look)} onclick={() => onchange(resetTime(look), 'hour')}>
+        Reset {TIMES[time].label.toLowerCase()}
+      </button>
       <button type="button" onclick={onexport}>Export settings</button>
       <button type="button" onclick={() => file.click()}>Import settings</button>
       <input
@@ -186,9 +192,9 @@
       />
     </div>
     <p class="note">
-      Brightness, the wind's strength and pushes, and the Sun &amp; god rays sliders are kept for each time of day.
-      Colour mix reloads the page; the rest change at once. Export saves the Look and Graphics settings to a file;
-      Import loads one.
+      Brightness, the wind's strength and pushes, and the Sun &amp; god rays sliders are kept for each time of day;
+      Reset puts back the ones for the time showing. Colour mix reloads the page; the rest change at once. Export saves
+      the Look and Graphics settings to a file; Import loads one.
     </p>
   </section>
 {/if}
@@ -224,7 +230,11 @@
     font: inherit;
     cursor: pointer;
   }
-  .file button:hover {
+  .file button:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+  .file button:hover:enabled {
     background: rgba(var(--cream-rgb), 0.15);
   }
   .file button:focus-visible {
