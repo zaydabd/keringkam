@@ -218,7 +218,7 @@ function cableRibbons(lines) {
 /**
  * The cable ribbons' paint: `color` [r, g, b], unlit. A ribbon is BRIDGE.cable.width metres wide and
  * never under BRIDGE.cable.pixels of the picture being drawn (`height`, set before each draw), so a
- * far cable stays one unbroken line at every preset; it stands `lift` m towards the eye, in front of
+ * far cable stays one unbroken line at every preset, its edges softened over a pixel; it stands `lift` m towards the eye, in front of
  * the model's own thin prism, which would show through it in dashes.
  */
 function cableMaterial(color) {
@@ -227,15 +227,21 @@ function cableMaterial(color) {
     uniforms: { uColor: { value: new THREE.Color(...color) }, uHeight: { value: 1080 }, uLow: { value: 0 } },
     fog: false,
     side: THREE.DoubleSide,
+    transparent: true,
+    depthWrite: false,
     vertexShader: /* glsl */ `
       attribute vec3 along;
       attribute float side;
       uniform float uHeight;
+      varying float vAcross; // pixels from the cable's middle
+      varying float vHalf; // half its width, in pixels
       void main() {
         vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
         float pixel = 2.0 * max(-mvPosition.z, 0.0) / (projectionMatrix[1][1] * uHeight);
         vec3 across = normalize(cross(mvPosition.xyz, (modelViewMatrix * vec4(along, 0.0)).xyz) + vec3(0.0, 1e-5, 0.0));
-        mvPosition.xyz += across * side * 0.5 * max(${C.width.toFixed(3)}, ${C.pixels.toFixed(3)} * pixel);
+        vHalf = 0.5 * max(${C.width.toFixed(3)} / max(pixel, 1e-5), ${C.pixels.toFixed(3)});
+        vAcross = side * (vHalf + 0.5);
+        mvPosition.xyz += across * vAcross * pixel;
         mvPosition.xyz -= normalize(mvPosition.xyz) * ${C.lift.toFixed(3)};
         gl_Position = projectionMatrix * mvPosition;
       }
@@ -243,8 +249,10 @@ function cableMaterial(color) {
     fragmentShader: /* glsl */ `
       uniform vec3 uColor;
       uniform float uLow;
+      varying float vAcross;
+      varying float vHalf;
       void main() {
-        gl_FragColor = vec4(uColor * mix(1.0, ${C.late.toFixed(3)}, uLow), 1.0);
+        gl_FragColor = vec4(uColor * mix(1.0, ${C.late.toFixed(3)}, uLow), clamp(vHalf + 0.5 - abs(vAcross), 0.0, 1.0));
       }
     `,
   });

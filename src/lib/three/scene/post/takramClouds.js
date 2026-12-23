@@ -309,8 +309,9 @@ export function createTakramClouds(renderer, composer, camera, sun, view = null,
       drawClouds(renderer, readBuffer, deltaTime, true);
     }
   }
-  /** The thin things the clouds were laid across (layers.js OVER_CLOUDS), again, against the scene's depth. */
+  /** The thin things the clouds were laid across (layers.js OVER_CLOUDS), again, against the scene's depth. Never into the baked sky. */
   function drawOver(renderer) {
+    if (baked) return;
     for (const mesh of OVER_CLOUDS) renderer.render(mesh, camera);
   }
   /** Takram's clouds for `camera`, worked out over the scene in `target` (its depth too); `lay`: laid over it. */
