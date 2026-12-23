@@ -214,6 +214,7 @@ export function createHouse({
   group.add(contact.group);
   (own(contact.mat), own(contact.core), own(contact.foot));
   room.visible = contact.group.visible = !stage;
+  const contactAt = [contact.mat, contact.core, contact.foot].map((m) => [m, m.opacity]);
 
   // The house outside the room (house/exterior.js): its own builder, so it can be shown or
   // hidden as one (?off=house). Seen only from outside: the room's views do not change.
@@ -288,6 +289,10 @@ export function createHouse({
     outsidePlants: garden?.group ?? null,
     /** The house's outside (house/exterior.js: cladding, roof, posts, ground, the garden's beds): the view's culling (stage/viewCull.js). */
     outsideShell: shell,
+    /** The painted shadows under the furniture, at `share` of their strength (the flood lifts it off the floor). */
+    setContactShadows(share) {
+      for (const [m, full] of contactAt) m.opacity = full * share;
+    },
     /** The room's plants (vegetation/stylised.js), or null: the wind sways them (scene/wind/). */
     roomPlants: vineBlockout?.group ?? null,
     /** The room's plants joined into fewer meshes (vegetation/joinMeshes.js), once their settings are applied (scene/index.js). */

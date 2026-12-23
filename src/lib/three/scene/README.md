@@ -63,6 +63,12 @@ hour is one call.
   - `effects/roomLight.js`: how light behaves in the room: it bounces (light probes), and shines on varnish, glaze and metal thread. The Room light setting.
   - `house/floorMirror.js`: the room mirrored in the polished floor. The Floor reflection setting.
   - `effects/curtainGlow.js`: curtains glowing with the sun behind them.
+- **flood/** (`createFlood`): the river comes in, by the "Let the river in" button (`setFlood`); nothing of it is
+  made before then. `settings.js` (its numbers and the water's height over time), `waves.js` (the small
+  waves and the light they throw, traced through them), `waterPass.js` (the water itself, a pass before the
+  glow: surface, murk, shafts, ripples of light), `pieces.js` (the chairs and low table, cut out of the room's
+  merged meshes and floated), `fish.js` (empurau, tiger barbs, a crocodile outside), `motes.js` (specks and
+  bubbles). The curtains and fabrics drift through the wind's shaders (`windFlood`, `wind/shader/`).
 - **settings/**: what the panels control, kept in the browser. `look.js` (the Look panel's
   switches and sliders), `quality.js` (the Graphics panel: every number that trades picture for
   speed), `timeOfDay.js` (the sun's colour and place by the time of day), `exposure.js` (the

@@ -171,7 +171,7 @@ export function glossBoards(
         mirror
           ? `// Varnish: a little of the room straight down, most of it at a glancing angle.
       float varnish = (0.1 + 0.9 * pow(1.0 - abs(Vd.y), 2.5)) * plank * mix(0.55, 1.0, clamp(streak, 0.0, 1.0)) * (1.0 - 0.35 * towards);
-      varnish = min(0.8, varnish * ${(strength * 0.72).toFixed(2)});
+      varnish = min(0.8, varnish * ${(strength * 0.72).toFixed(2)}) * floorShine;
       vec2 lean = vec2((vColor.g - 1.0) * 0.1, 0.0); // no two boards lie quite level
       outgoingLight = outgoingLight * (1.0 - 0.45 * varnish) + floorSeen(vGlossP, lean) * varnish;`
           : ''

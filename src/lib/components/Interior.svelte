@@ -48,6 +48,12 @@
     saveWalk(walking);
     scene?.setWalk(walking);
   }
+  // The river comes in (scene/flood/): always starts off.
+  let flooded = $state(false);
+  function toggleFlood() {
+    flooded = !flooded;
+    scene?.setFlood(flooded);
+  }
   // The Look panel (scene/settings/look.js): the outside's colour mix, shadows, bounce and tones, kept in this
   // browser. The mix changes colours once, at load, so it reloads (dropping any ?mix= in the address).
   let look = $state(loadLook());
@@ -110,6 +116,7 @@
       quality: $state.snapshot(quality),
       lookSwitches: $state.snapshot(look),
       onReady: () => (ready = true),
+      onFlood: (on) => (flooded = on),
       onShot: (name) => (shot = name),
       onResolution: (r) => (drawn = r),
       onFrameRate: (r) => showFps && (frameRate = r),
@@ -140,6 +147,15 @@
       {#if showFps && frameRate}
         <span class="fps" aria-hidden="true">{frameRate.fps} fps · {frameRate.ms} ms</span>
       {/if}
+      <button
+        class="settings-toggle walk"
+        type="button"
+        aria-pressed={flooded}
+        title="The Sarawak River rises through the windows and fills the room"
+        onclick={toggleFlood}
+      >
+        {flooded ? 'Let the river out' : 'Let the river in'}
+      </button>
       <button
         class="settings-toggle walk"
         type="button"
@@ -283,7 +299,10 @@
     text-shadow: none;
     cursor: pointer;
   }
-  .settings-toggle:hover,
+  .walk[aria-pressed='true']:hover {
+    background: var(--cream);
+  }
+  .settings-toggle:not([aria-pressed='true']):hover,
   .settings-toggle[aria-expanded='true'] {
     background: var(--panel-hover);
   }

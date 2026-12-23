@@ -27,6 +27,9 @@ uniform float windCurtains; // the Look panel's Curtains slider: how much the cu
 // (r); rows 1 to ${NS} the springs, stiff to supple (r: lean, g: how fast it moves, a second). The
 // slider's: now, then kept ${f(1 / W.slider.rate)} s apart; the sine's: one round.
 uniform sampler2D windTex;
+uniform vec2 windFlood; // the flood's height (m, world) and its own time
+// How far a point at height y is in the flood, 0 .. 1.
+float windWet(float y) { return smoothstep(0.02, 0.35, windFlood.x - y); }
 attribute vec4 windRoot; // the plant's base (object space) and height (object units)
 attribute vec4 windLimb; // the limb this point swings with: its joint (object space) and length (object units); length 0: none
 attribute vec4 windTwig; // and its twig

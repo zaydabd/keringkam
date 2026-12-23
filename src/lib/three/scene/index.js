@@ -69,6 +69,7 @@ import { createFrameCounter } from './stage/frameRate.js';
 import { settleScene, warmAndFree } from './stage/loadSteps.js';
 import { createViewCull } from './stage/viewCull.js';
 import { createPost } from './post/post.js';
+import { createFlood } from './flood/index.js';
 import { createRoomLight } from './effects/roomLight.js';
 import { createFabricFloat } from './house/fabricFloat.js';
 export { SHOTS, FABRIC_VIEWS } from './stage/shots.js';
@@ -84,7 +85,10 @@ const NEAR_CULL_MARGIN = 0.5;
 // off the crown (the user, 2026-12-16). Was the Leaf tightness slider, 100 on every preset.
 const LEAF_TIGHT = 1;
 
-export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate, quality, lookSwitches } = {}) {
+export function createScene(
+  canvas,
+  { onReady, onFlood, onShot, onResolution, onFrameRate, quality, lookSwitches } = {},
+) {
   // The graphics settings (quality.js): the resolution, AO, shadows, anti-aliasing and texture
   // detail. setQuality changes them while the page runs.
   const Q = normalise(quality);
@@ -497,6 +501,22 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
   for (const mesh of room?.children ?? []) roomLight?.add(mesh);
   roomLight?.addPlants(house.roomPlants);
   scene.traverse((o) => o.isLight && house.floorMirror?.add(o)); // lit in the floor's mirror as in the view
+  // The river comes in (flood/), when asked.
+  const flood = own(
+    createFlood({
+      renderer,
+      scene,
+      camera,
+      post,
+      house,
+      sun,
+      wind,
+      day: new THREE.Color(AIR.daylight).multiplyScalar(LIGHT * AIR.skyKey),
+      gradientMap,
+      held: num('flood') || null,
+    }),
+  );
+  let windLate = 0; // s the wind's own clock is behind: it runs slower as the room fills
   const items = [house, landscape, ...(wind ? [wind] : []), ...(leafBits ? [leafBits] : []), ...effects.items]; // each update(t, dt)
   const meter = debug === 'meter' ? own(createMeter(renderer)) : null; // a check only: post/meter.js
   let meterDue = !!meter;
@@ -552,7 +572,10 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
     const t0 = perf || metrics.frame ? performance.now() : 0;
     perf?.begin();
     const dt = Math.min(timer.getDelta(), 0.1);
-    for (const item of items) item.update(clockParam ?? timer.getElapsed(), dt); // the scene's items (house/, riverside/)
+    const t = clockParam ?? timer.getElapsed();
+    if (clockParam === null) windLate += dt * 0.6 * flood.wet;
+    for (const item of items) item.update(item === wind ? t - windLate : t, dt); // the scene's items (house/, riverside/)
+    flood.update(t, dt);
     shadows.update(); // the lights whose shadows move this frame (only their moving parts drawn)
     rig.step(dt, resolution.height);
     if (meterDue && resolution.width) {
@@ -570,8 +593,8 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
     frames.count(now);
     post.setView();
     perf?.section('mirror');
-    landscape.renderMirror(renderer, scene, camera);
-    house.floorMirror?.render(renderer, scene, camera);
+    if (flood.level < -2) landscape.renderMirror(renderer, scene, camera); // the flood hides the river and,
+    if (flood.level < 0.5) house.floorMirror?.render(renderer, scene, camera); // deeper, the floor's shine
     perf?.section(debug === 'nopost' ? 'scene' : 'ink-prep');
     if (debug === 'nopost') renderer.render(scene, camera);
     else post.render(dt);
@@ -589,6 +612,10 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
       // Ready once a frame has been drawn with the fabrics and the bridge's model in place (or
       // after 12 s without them).
       readyCalled = true;
+      if (params.has('flood') && params.get('flood') !== 'off') {
+        flood.set(true);
+        onFlood?.(true);
+      }
       if (perf) perfLoad.readyAtMs = Math.round(performance.now());
       if (inspecting)
         console.info(
@@ -647,6 +674,7 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
       takram: post.takram,
       shadows,
       roomLight,
+      flood,
       get aoComputes() {
         return post.ao?.computes ?? null;
       }, // frames the AO was worked out (ao.js)
@@ -690,6 +718,8 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
     setFloatBox: (rect) => float.setBox(rect),
     /** Turns walking with WASD and the arrow keys on or off; off stops any held key. */
     setWalk: (on) => rig.setWalk(on),
+    /** The river comes in (true) or goes out again (flood/). */
+    setFlood: (on) => flood.set(on),
     /** The Look panel's switches (look.js LOOK): the shadows, bounce and tones change at once; the mix needs a reload. */
     setLook: (next) => {
       current = next;

@@ -31,6 +31,7 @@ export function createFloorMirror() {
     floorPicture: { value: target.texture },
     floorDepth: { value: target.depthTexture },
     floorMatrix: { value: new THREE.Matrix4() },
+    floorShine: { value: 1 }, // its share: the flood takes it away (scene/flood/)
     floorLens: { value: new THREE.Vector4() }, // near, far, the picture's height in px, its shape (w / h)
   };
   const { x0, x1, z0, z1 } = PLAN.room;
@@ -110,6 +111,7 @@ export const FLOOR_MIRROR_GLSL = /* glsl */ `
     uniform sampler2D floorDepth;
     uniform mat4 floorMatrix;
     uniform vec4 floorLens;
+    uniform float floorShine;
     float floorFar(vec2 uv) {
       float z = texture2D(floorDepth, uv).x * 2.0 - 1.0;
       return 2.0 * floorLens.x * floorLens.y / (floorLens.y + floorLens.x - z * (floorLens.y - floorLens.x));

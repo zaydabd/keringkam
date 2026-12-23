@@ -235,7 +235,24 @@ export function createPost(
   }
   applyQuality();
 
+  // The flood (flood/): joined only once it is switched on, before the glow so its light glows too.
+  let water = null;
+  const waterDepths = [];
+  function addWater(pass) {
+    water = pass;
+    for (const target of [composer.renderTarget1, composer.renderTarget2]) {
+      if (target.depthTexture) continue;
+      target.depthTexture = new THREE.DepthTexture(target.width, target.height);
+      waterDepths.push(target.depthTexture);
+      target.dispose(); // made again, with it
+    }
+    const next = [...Object.values(blooms ?? {}).map((b) => b.pass), finish].map((q) => composer.passes.indexOf(q));
+    composer.insertPass(pass, Math.min(...next.filter((i) => i >= 0)));
+    composer.insertPass(pass.depth, 1); // right after the scene: later passes clear the buffer it is in
+  }
+
   return {
+    addWater,
     composer,
     outline,
     ao,
@@ -292,26 +309,28 @@ export function createPost(
             ? 'aa'
             : pass === restyle
               ? 'restyle'
-              : pass === ao
-                ? 'ao'
-                : pass === rays?.march
-                  ? 'rays'
-                  : pass === rays?.add
-                    ? 'rays-add'
-                    : pass === bloom?.pass
-                      ? 'glow'
-                      : pass === takram?.pass
-                        ? 'takram'
-                        : pass instanceof RenderPass
-                          ? 'scene'
-                          : 'ink',
+              : pass === water || pass === water?.depth
+                ? 'flood'
+                : pass === ao
+                  ? 'ao'
+                  : pass === rays?.march
+                    ? 'rays'
+                    : pass === rays?.add
+                      ? 'rays-add'
+                      : pass === bloom?.pass
+                        ? 'glow'
+                        : pass === takram?.pass
+                          ? 'takram'
+                          : pass instanceof RenderPass
+                            ? 'scene'
+                            : 'ink',
     dispose() {
       ao?.dispose(); // GTAOPass's own targets and materials
       rays?.dispose();
       for (const b of Object.values(blooms ?? {})) b.pass.dispose();
       takram?.dispose();
       outline.dispose();
-      for (const depth of inkDepths) depth.dispose();
+      for (const depth of [...inkDepths, ...waterDepths]) depth.dispose();
       cardAtlas.dispose();
       solid.dispose();
       pigment.dispose();
