@@ -12,10 +12,9 @@
     percentOf,
     TIMES,
     timeNear,
-    atTime,
     withSetting,
     timeChanged,
-    resetTime,
+    pickTime,
   } from '../../three/scene/settings/look.js';
   import { windRise, windGaps } from '../../three/scene/wind/index.js';
   import { clock } from '../../three/scene/settings/timeOfDay.js';
@@ -77,7 +76,7 @@
                 step="1"
                 value={names.indexOf(time)}
                 aria-valuetext={TIMES[time].label}
-                onchange={(e) => onchange(atTime(look, names[Number(e.currentTarget.value)]), 'hour')}
+                onchange={(e) => onchange(pickTime(look, names[Number(e.currentTarget.value)]), 'hour')}
               />
             </label>
             <!-- settings/exposure.js: stops on top of the scene's exposure. -->
@@ -178,7 +177,7 @@
     {/each}
     <div class="file">
       <!-- This time's own sliders, back to look.js TIMES. -->
-      <button type="button" disabled={!timeChanged(look)} onclick={() => onchange(resetTime(look), 'hour')}>
+      <button type="button" disabled={!timeChanged(look)} onclick={() => onchange(pickTime(look, time), 'hour')}>
         Reset {TIMES[time].label.toLowerCase()}
       </button>
       <button type="button" onclick={onexport}>Export settings</button>
@@ -192,9 +191,9 @@
       />
     </div>
     <p class="note">
-      Brightness, the wind's strength and pushes, and the Sun &amp; god rays sliders are kept for each time of day;
-      Reset puts back the ones for the time showing. Colour mix reloads the page; the rest change at once. Export saves
-      the Look and Graphics settings to a file; Import loads one.
+      Picking a time of day sets Brightness, the wind's strength and pushes, and the Sun &amp; god rays sliders to its
+      preset; Reset does the same for the time showing. Colour mix reloads the page; the rest change at once. Export
+      saves the Look and Graphics settings to a file; Import loads one.
     </p>
   </section>
 {/if}

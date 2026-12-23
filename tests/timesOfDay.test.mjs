@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  resetTime,
+  pickTime,
   timeChanged,
   BRIGHTNESS,
   TIMES,
@@ -129,13 +129,16 @@ test('a brightness saved on the old slider does not turn a time to 0%, and the o
   assert.equal(normaliseLook(upgradeLook(now)).brightness, -1); // moved since: kept
 });
 
-test('reset puts back the light of the time showing only', () => {
-  const start = atTime(normaliseLook(), 'noon');
-  assert.equal(timeChanged(start), false);
-  let look = withSetting(atTime(withSetting(start, 'brightness', -1), 'late'), 'clouds', 0);
-  assert.equal(timeChanged(look), true);
-  look = resetTime(look);
-  assert.equal(look.clouds, TIMES.late.light.clouds);
-  assert.equal(timeChanged(look), false);
-  assert.equal(atTime(look, 'noon').brightness, -1);
+test('picking a time always gives its preset, over sliders moved before', () => {
+  for (const [name, { light, hour }] of Object.entries(TIMES)) {
+    let look = pickTime(normaliseLook(), name);
+    assert.equal(timeChanged(look), false);
+    for (const key of Object.keys(light)) look = withSetting(look, key, key === 'pushEvery' ? 20 : 0);
+    assert.equal(timeChanged(look), true);
+    for (const back of [pickTime(look, name), pickTime(pickTime(look, 'noon'), name)]) {
+      assert.equal(back.hour, hour);
+      assert.equal(timeChanged(back), false);
+      for (const [key, value] of Object.entries(light)) assert.equal(back[key], value);
+    }
+  }
 });

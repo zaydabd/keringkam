@@ -1,7 +1,7 @@
 <script>
   // The time of day, picked while looking out of the window (the user, 2026-12-22): look.js TIMES in a
   // row, each with a small sun as high and as warm as it is then (timeOfDay.js). Same change as the
-  // Look panel's slider.
+  // Look panel's slider. A click, not a change: the time already picked puts its preset back too.
   import { fade } from 'svelte/transition';
   import { TIMES, timeNear } from '../../three/scene/settings/look.js';
   import { clock, kelvinColour, sunHeight, sunKelvin } from '../../three/scene/settings/timeOfDay.js';
@@ -30,7 +30,7 @@
         value={t.name}
         checked={t.name === picked}
         aria-label={t.label}
-        onchange={() => onpick(t.name)}
+        onclick={() => onpick(t.name)}
       />
       <i style:--lift="{t.lift}px" style:background={t.colour}></i>
       {t.short}

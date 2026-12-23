@@ -78,7 +78,7 @@ const hourIn = (h) => Math.min(TIME_OF_DAY.to, Math.max(TIME_OF_DAY.from, h));
 
 /**
  * The times of day the Look panel's slider stops at, on every Graphics preset (the user, 2026-12-22:
- * "make the slider follow the presets of time"). Each keeps its own light: the sliders in TIME_KEYS,
+ * "make the slider follow the presets of time"). Each has its own light: the sliders in TIME_KEYS,
  * starting at `light` where it is given and the sliders' own starts where not. The user, 2026-12-22:
  * bright and less cloudy with less wind from 8 to 12, noon's wind in the middle, then more cloud,
  * less bright and more wind from 2:30 to 5.
@@ -243,11 +243,12 @@ export const timeChanged = ({ hour, times }) => {
   const name = timeNear(hour);
   return TIME_KEYS.some((k) => times[name][k] !== DESIGNED[name][k]);
 };
-/** `look` with the time of day showing back at its designed light. */
-export const resetTime = (look) => {
-  const name = timeNear(look.hour);
-  return atTime({ ...look, times: { ...look.times, [name]: { ...DESIGNED[name] } } }, name);
-};
+/**
+ * `look` with a time of day picked: always its designed light, over any slider moved before (the user,
+ * 2026-12-23: "always ensure that the buttons for time presets override others").
+ */
+export const pickTime = (look, name) =>
+  atTime({ ...look, times: { ...look.times, [name]: { ...DESIGNED[name] } } }, name);
 
 /** `look` at another time of day, with that time's own light. */
 export const atTime = (look, name) => ({ ...look, ...look.times[name], hour: TIMES[name].hour });
