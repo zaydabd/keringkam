@@ -100,10 +100,24 @@ export const BRIDGE = {
   // The painted albedo (a stylisation, judged in test renders): brush-stroke lightening, warm and
   // cool dabs, painted light, worn edges, world-scale colour drift.
   // The banners on the railings (bridge.js flagGeometry), metres: one every `spacing` along the deck's
-  // edges, `width` wide, from `from` to `to` above the walk (just under the rail's top, about 1.35 m).
-  // Design choices: the user's photo shows them about this size and close together.
-  flags: { spacing: 2.6, width: 1.1, from: 0.45, to: 1.15, deck: 3.0 }, // deck: model y above which the walk counts as the deck (not the ramps' lower turns)
-  paint: { stroke: 0.9, hue: 0.45, bake: 0.85, edge: 0.5, vary: 0.6, rim: 0.06, shine: 0.35, wet: 1.3 }, // rim: brighter where the sun is square on; shine: the gold roofs' glint; wet: metres of dark wet pier above the water
+  // edges, `width` wide, from `from` to `to` above the walk (the rail's top is about 1.35 m).
+  // Design choices: slim and hung down to the deck (the user, 2026-12-23: at 1.1 m wide and 0.45 m up
+  // they read as floating blocks, the railing being too thin to see from the window).
+  flags: { spacing: 2.6, width: 0.7, from: 0, to: 1, deck: 3.0 }, // deck: model y above which the walk counts as the deck (not the ramps' lower turns)
+  // The stay cables' ribbons (bridge.js cableMaterial): metres wide, the least width in pixels, and
+  // metres towards the eye.
+  cable: { width: 0.24, pixels: 1.5, lift: 0.4, late: 2 }, // late: brighter by this under a low sun
+  paint: {
+    stroke: 0.9,
+    hue: 0.45,
+    bake: 0.85,
+    edge: 0.5,
+    vary: 0.6,
+    rim: 0.06,
+    shine: 0.35,
+    wet: 1.3,
+    tower: { low: [0.25, 0.6], shade: [0.74, 0.8, 0.9], lateShade: [2.15, 2.05, 2.05], lateSun: [2.7, 2.15, 1.5] },
+  }, // rim: brighter where the sun is square on; shine: the gold roofs' glint; wet: metres of dark wet pier above the water
 };
 
 /**

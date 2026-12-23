@@ -23,6 +23,10 @@ export const SUN_SHADOW_LAYER = 8;
 // 2026-12-21: "what hides meshes hides the outline"). Blended ones (the bridge's splashes, the
 // falling leaf bits) hide it by their alpha; additive ones (the sun's dust) add their light over it.
 export const INK_COVER_LAYER = 9;
+// Thin things far out (the bridge's cables), drawn once more after the live clouds are laid over the
+// scene (post/takramClouds.js): the clouds find what stands before them at half size, which misses
+// a line a pixel or two wide and paints cloud over it in dashes.
+export const OVER_CLOUDS = new Set();
 export const INK_COVERS = new Set();
 /** Puts `mesh` in the ink's cover buffer (INK_COVER_LAYER). */
 export function coverInk(mesh) {

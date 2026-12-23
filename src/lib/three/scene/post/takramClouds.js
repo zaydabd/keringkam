@@ -17,6 +17,7 @@ import { CloudsEffect, CLOUD_SHAPE_TEXTURE_SIZE, CLOUD_SHAPE_DETAIL_TEXTURE_SIZE
 import { PrecomputedTexturesGenerator } from '@takram/three-atmosphere';
 import { createTakramWeather } from './takramWeather.js';
 import { onSun } from '../settings/timeOfDay.js';
+import { OVER_CLOUDS } from '../shared/layers.js';
 import { Ellipsoid, Geodetic, DataTextureLoader, parseUint8Array, STBNLoader, radians } from '@takram/three-geospatial';
 
 export const TAKRAM_CLOUDS = {
@@ -294,6 +295,7 @@ export function createTakramClouds(renderer, composer, camera, sun, view = null,
           renderer.autoClear = false;
           renderer.setRenderTarget(readBuffer);
           over.render(renderer);
+          drawOver(renderer);
           inkCover.fade.value = u.fade.value;
           renderer.autoClear = autoClear;
           return;
@@ -306,6 +308,10 @@ export function createTakramClouds(renderer, composer, camera, sun, view = null,
       }
       drawClouds(renderer, readBuffer, deltaTime, true);
     }
+  }
+  /** The thin things the clouds were laid across (layers.js OVER_CLOUDS), again, against the scene's depth. */
+  function drawOver(renderer) {
+    for (const mesh of OVER_CLOUDS) renderer.render(mesh, camera);
   }
   /** Takram's clouds for `camera`, worked out over the scene in `target` (its depth too); `lay`: laid over it. */
   function drawClouds(renderer, target, deltaTime, lay) {
@@ -334,6 +340,7 @@ export function createTakramClouds(renderer, composer, camera, sun, view = null,
       if (u.tClouds.value && u.fade.value > 0) {
         renderer.setRenderTarget(target);
         over.render(renderer);
+        drawOver(renderer);
         inkCover.fade.value = u.fade.value;
       }
     }

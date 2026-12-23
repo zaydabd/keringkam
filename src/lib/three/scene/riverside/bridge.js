@@ -23,7 +23,7 @@ import * as THREE from 'three';
 import { toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
 import modelUrl from '../../../../assets/models/darul-hana-bridge.bin?url';
 import { createContract } from './contract.js';
-import { NO_INK_LAYER, SOFT_INK_LAYER, MIRROR_LAYER, coverInk } from '../shared/layers.js';
+import { NO_INK_LAYER, SOFT_INK_LAYER, MIRROR_LAYER, OVER_CLOUDS, coverInk } from '../shared/layers.js';
 import { OUTSIDE_THEME } from '../themes/index.js';
 import { rgb } from '../world/site.js';
 import { sub, cross } from '../../../utils/vec3.js';
@@ -180,6 +180,74 @@ export function cableLines(parts, at, color) {
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   return { geometry: g, color };
+}
+
+/**
+ * The cables' lines (cableLines, kept) as flat ribbons that turn to face the eye: each end of a
+ * cable twice, with the cable's direction (`along`) and which edge it is (`side`), for cableMaterial.
+ */
+function cableRibbons(lines) {
+  const P = lines.attributes.position.array,
+    pos = [],
+    along = [],
+    side = [],
+    index = [];
+  for (let i = 0; i < P.length; i += 6) {
+    const a = [...P.subarray(i, i + 3)],
+      b = [...P.subarray(i + 3, i + 6)],
+      d = sub(b, a),
+      l = Math.hypot(...d) || 1,
+      base = pos.length / 3;
+    for (const end of [a, b])
+      for (const s of [-1, 1]) {
+        pos.push(...end);
+        along.push(d[0] / l, d[1] / l, d[2] / l);
+        side.push(s);
+      }
+    index.push(base, base + 1, base + 2, base + 1, base + 3, base + 2);
+  }
+  lines.dispose();
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('along', new THREE.Float32BufferAttribute(along, 3));
+  g.setAttribute('side', new THREE.Float32BufferAttribute(side, 1));
+  g.setIndex(index);
+  return g;
+}
+
+/**
+ * The cable ribbons' paint: `color` [r, g, b], unlit. A ribbon is BRIDGE.cable.width metres wide and
+ * never under BRIDGE.cable.pixels of the picture being drawn (`height`, set before each draw), so a
+ * far cable stays one unbroken line at every preset; it stands `lift` m towards the eye, in front of
+ * the model's own thin prism, which would show through it in dashes.
+ */
+function cableMaterial(color) {
+  const C = BRIDGE.cable;
+  return new THREE.ShaderMaterial({
+    uniforms: { uColor: { value: new THREE.Color(...color) }, uHeight: { value: 1080 }, uLow: { value: 0 } },
+    fog: false,
+    side: THREE.DoubleSide,
+    vertexShader: /* glsl */ `
+      attribute vec3 along;
+      attribute float side;
+      uniform float uHeight;
+      void main() {
+        vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+        float pixel = 2.0 * max(-mvPosition.z, 0.0) / (projectionMatrix[1][1] * uHeight);
+        vec3 across = normalize(cross(mvPosition.xyz, (modelViewMatrix * vec4(along, 0.0)).xyz) + vec3(0.0, 1e-5, 0.0));
+        mvPosition.xyz += across * side * 0.5 * max(${C.width.toFixed(3)}, ${C.pixels.toFixed(3)} * pixel);
+        mvPosition.xyz -= normalize(mvPosition.xyz) * ${C.lift.toFixed(3)};
+        gl_Position = projectionMatrix * mvPosition;
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      uniform vec3 uColor;
+      uniform float uLow;
+      void main() {
+        gl_FragColor = vec4(uColor * mix(1.0, ${C.late.toFixed(3)}, uLow), 1.0);
+      }
+    `,
+  });
 }
 
 /**
@@ -560,13 +628,22 @@ export function createBridge({
     painted && flagMaterial
       ? make('bridge-flags', labelWind(flagMaterial, 'banner'), [NO_INK_LAYER, MIRROR_LAYER])
       : null;
-  const lineMaterial = new THREE.LineBasicMaterial({ color: new THREE.Color(...colors.cable) });
-  const lines = new THREE.LineSegments(new THREE.BufferGeometry(), lineMaterial);
+  const lineMaterial = cableMaterial(colors.cableLine);
+  const lines = new THREE.Mesh(new THREE.BufferGeometry(), lineMaterial);
+  const size = new THREE.Vector2();
+  lines.onBeforeRender = (renderer) => {
+    lineMaterial.uniforms.uHeight.value = renderer.getRenderTarget()?.height ?? renderer.getDrawingBufferSize(size).y;
+    lineMaterial.uniforms.uLow.value = 1 - THREE.MathUtils.smoothstep(sun.y, ...BRIDGE.paint.tower.low);
+    lineMaterial.uniformsNeedUpdate = true;
+  };
   lines.name = 'bridge-cables';
   lines.layers.set(NO_INK_LAYER);
   lines.layers.enable(MIRROR_LAYER);
   lines.frustumCulled = false;
-  if (painted) group.add(lines);
+  if (painted) {
+    group.add(lines);
+    OVER_CLOUDS.add(lines);
+  }
   // Disposed before the model arrived (the page closed while it loaded): the download stops and
   // nothing is built, so no geometry is made after dispose() has freed the rest.
   const abort = new AbortController();
@@ -652,7 +729,7 @@ export function createBridge({
         set(splashes, sp.geometry);
         splashCount = sp.count;
       }
-      set(lines, keptLines(cableLines(parts, at, colors.cable).geometry, place));
+      set(lines, cableRibbons(keptLines(cableLines(parts, at, colors.cable).geometry, place)));
       let flagCount = 0;
       if (flags) {
         const f = flagGeometry(
@@ -708,6 +785,7 @@ export function createBridge({
         c.cut.dispose();
       }
       splashMat?.dispose();
+      OVER_CLOUDS.delete(lines);
       lineMaterial.dispose();
       const geometries = new Set([lines.geometry, ...group.children.map((m) => m.geometry)]);
       for (const geometry of geometries) geometry.dispose();
@@ -728,10 +806,10 @@ float bSlope(vec3 p){vec3 q=p;for(int i=0;i<2;i++){float e=.15,c=bF(q*.7);
 
 /** The hand-painted albedo on the bridge's toon paint (BRIDGE.paint). */
 function paintBridge(material, { water, sun }) {
-  const L = sun.clone().normalize();
   const P = BRIDGE.paint;
   const f = (v) => v.toFixed(3);
   material.onBeforeCompile = (shader) => {
+    shader.uniforms.uBridgeSun = { value: sun }; // the sun's own vector, changed in place as it moves (timeOfDay.js)
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vBridgeP;\nvarying vec3 vBridgeN;')
       .replace(
@@ -739,7 +817,10 @@ function paintBridge(material, { water, sun }) {
         '#include <worldpos_vertex>\nvBridgeP = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvBridgeN = normalize(mat3(modelMatrix) * objectNormal);',
       );
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vBridgeP;\nvarying vec3 vBridgeN;\n' + NOISE)
+      .replace(
+        '#include <common>',
+        '#include <common>\nuniform vec3 uBridgeSun;\nvarying vec3 vBridgeP;\nvarying vec3 vBridgeN;\n' + NOISE,
+      )
       .replace(
         '#include <color_fragment>',
         /* glsl */ `#include <color_fragment>
@@ -758,9 +839,17 @@ function paintBridge(material, { water, sun }) {
     vec3 dn = fwidth(Nw); float wear = smoothstep(.2, .55, clamp((dn.x + dn.y + dn.z)*6., 0., 1.)*(.6 + .8*bF(P*3.)));
     paint = mix(paint, min(paint*1.4 + .08, vec3(1.)), wear*${f(P.edge)});
     // the sun's side a little warm, the other a little cool (the towers' shape in the white)
-    vec3 Ls = vec3(${f(L.x)}, ${f(L.y)}, ${f(L.z)});
+    vec3 Ls = normalize(uBridgeSun);
     float lit = dot(Nw, Ls);
     paint *= mix(vec3(.94, .97, 1.05), vec3(1.07, 1.02, .93), smoothstep(-.35, .45, lit)) * mix(1., 1. + ${f(P.rim)}, smoothstep(.55, .9, lit));
+    // the tower again, more (the user, 2026-12-23: it faded into the white clouds at noon and went
+    // flat brown at 5 pm): a cool shaded side under a high sun, lifted and warm where a low one lands
+    float tower = step(.95, vColor.r) * step(.9, vColor.b); // the tower's own vertex colour (themes/outside.js bridge)
+    float low = 1. - smoothstep(${f(P.tower.low[0])}, ${f(P.tower.low[1])}, Ls.y);
+    float face = smoothstep(-.1, .5, lit);
+    vec3 noon = mix(vec3(${P.tower.shade.map(f)}), vec3(1.), face);
+    vec3 late = mix(vec3(${P.tower.lateShade.map(f)}), vec3(${P.tower.lateSun.map(f)}), face);
+    paint *= mix(vec3(1.), mix(noon, late, low), tower);
     // the platform roofs' gold catches a shine where the sun's reflection meets the eye
     float gold = step(base.b * 2.5, base.r) * step(.4, base.r);
     vec3 V = normalize(cameraPosition - vBridgeP);

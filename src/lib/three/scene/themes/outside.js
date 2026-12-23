@@ -178,13 +178,13 @@ const BUILT = {
     // faces stop running up to near white in the tone map, and the shaded parts darker so they
     // stay dark through the haze. Tuned in the window shot against the photo (Fabio Achilli,
     // Flickr, CC BY 2.0; research/CREDITS.md).
-    white: [0.7, 0.54, 0.28], // warm cream, after the photo's columns (pass e15; the user wanted only the roof gold in e15b; was 0.93, 0.94, 0.96)
-    brim: [0.68, 0.53, 0.29], // the same cream as the columns (pass e15; was 0.85, 0.86, 0.88)
+    white: [0.98, 0.86, 0.62], // the columns: pale cream, so the arches stand out from the slabs (the user, 2026-12-23; was 0.7, 0.54, 0.28 since pass e15; the user wanted only the roof gold in e15b; was 0.93, 0.94, 0.96)
+    brim: [0.68, 0.53, 0.29], // a darker cream than the columns (pass e15; was 0.85, 0.86, 0.88)
     brimEdge: [0.42, 0.31, 0.18], // darker than the columns, so they read against it (pass e15; was 0.72, 0.73, 0.76)
     soffit: [0.13, 0.085, 0.045], // the brim's shaded underside (pass e15; was 0.52, 0.48, 0.43)
     glassTint: [1, 1, 1], // the glazing's colour is its painted map (textures.assembly); white here
     floor: [0.62, 0.27, 0.13], // the salmon floor bands across the façade behind the arcade (photo; was 0.24, 0.17, 0.13)
-    stone: [0.68, 0.54, 0.31], // the podium, cream like the columns (pass e15; was 0.86, 0.87, 0.89)
+    stone: [0.68, 0.54, 0.31], // the podium, cream like the slabs (pass e15; was 0.86, 0.87, 0.89)
   },
   kioskGold: [1.0, 0.72, 0.05], // the small kiosks' roofs: the main roof's gold (pass e15c, the user; was a paler 1.0, 0.8, 0.42) (linear)
   kioskGoldShade: [0.8, 0.53, 0.02], // (pass e15c; was 0.88, 0.66, 0.3)
@@ -196,6 +196,7 @@ const BUILT = {
     tower: [0.97, 0.96, 0.93],
     pier: [0.69, 0.65, 0.58],
     cable: [0.62, 0.61, 0.58],
+    cableLine: [0.09, 0.12, 0.18], // the ribbon drawn over each cable: blue-grey, so it shows against white cloud
   }, // cable: lighter, no ink of its own (look pass)
 };
 

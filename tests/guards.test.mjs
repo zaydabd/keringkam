@@ -54,5 +54,5 @@ test('the Assembly building compiles to the same triangles and passes its checks
   );
   const report = compileAssembly(planAssembly(), writer); // throws if a contract check fails
   assert.deepEqual(report.triangles, { rib: 3618, gold: 2480, stone: 1547, glass: 270 });
-  assert.equal(h.digest('hex'), '669387783f786722a2f356af7049b93a4a48d9a0');
+  assert.equal(h.digest('hex'), 'd7665aa6d71cec8166ef4ada9c0366ea122bb14a'); // colours included: the columns paler, 2026-12-23
 });
