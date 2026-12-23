@@ -106,7 +106,7 @@ export const BRIDGE = {
   flags: { spacing: 2.6, width: 0.7, from: 0, to: 1, deck: 3.0 }, // deck: model y above which the walk counts as the deck (not the ramps' lower turns)
   // The stay cables' ribbons (bridge.js cableMaterial): metres wide, the least width in pixels, and
   // metres towards the eye.
-  cable: { width: 0.1, pixels: 1, lift: 0.4, late: 2 }, // late: brighter by this under a low sun
+  cable: { width: 0.1, pixels: 1, lift: 0.4, late: 1.3 }, // late: brighter by this under a low sun
   paint: {
     stroke: 0.9,
     hue: 0.45,

@@ -196,7 +196,7 @@ const BUILT = {
     tower: [0.97, 0.96, 0.93],
     pier: [0.69, 0.65, 0.58],
     cable: [0.62, 0.61, 0.58],
-    cableLine: [0.09, 0.12, 0.18], // the ribbon drawn over each cable: blue-grey, so it shows against white cloud
+    cableLine: [0.6, 0.62, 0.66], // the ribbon drawn over each cable: white (the user, 2026-12-23: "whiter"; was a blue-grey 0.09, 0.12, 0.18)
   }, // cable: lighter, no ink of its own (look pass)
 };
 
