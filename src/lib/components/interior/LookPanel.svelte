@@ -6,14 +6,17 @@
     LOOK,
     LEAN,
     CURTAINS,
+    PUSH_EVERY,
+    LULL,
     stopsOf,
     percentOf,
     TIMES,
     timeNear,
-    atTime,
     withSetting,
+    timeChanged,
+    pickTime,
   } from '../../three/scene/settings/look.js';
-  import { windRise } from '../../three/scene/wind/index.js';
+  import { windRise, windGaps } from '../../three/scene/wind/index.js';
   import { clock } from '../../three/scene/settings/timeOfDay.js';
 
   let { open, look, onchange, onexport, onimport } = $props();
@@ -25,6 +28,10 @@
   ];
   let shown = $state({ light: true, wind: false, sun: false });
   const pct = (v, what) => (v > 0 ? `${Math.round(v * 100)}%, ${what}` : 'None.');
+  const gaps = (l) => {
+    const [least, most] = windGaps(l.pushEvery, l.varyGap).map((s) => s.toFixed(0));
+    return least === most ? `Every ${least} s.` : `From ${least} to ${most} s apart.`;
+  };
   const set = (key, value) => onchange(withSetting(look, key, value), key);
   // The time of day: one of look.js TIMES, each with its own light sliders.
   const names = Object.keys(TIMES);
@@ -69,7 +76,7 @@
                 step="1"
                 value={names.indexOf(time)}
                 aria-valuetext={TIMES[time].label}
-                onchange={(e) => onchange(atTime(look, names[Number(e.currentTarget.value)]), 'hour')}
+                onchange={(e) => onchange(pickTime(look, names[Number(e.currentTarget.value)]), 'hour')}
               />
             </label>
             <!-- settings/exposure.js: stops on top of the scene's exposure. -->
@@ -98,10 +105,10 @@
             </label>
           {/each}
           {#if g.id === 'wind'}
-            <!-- wind/: the strength (unless the sine sets it), the lean, the pick-up, the curtains, the leaf bits. -->
-            {@render slider('windStrength', 'Wind strength', 'Up pushes, down eases back.', {
+            <!-- wind/: the strength (steady, or of the sine's pushes), the lean, the pick-up, the curtains, the leaf bits. -->
+            {@render slider('windStrength', 'Wind strength', `${Math.round(look.windStrength * 100)}%`, {
               step: 0.01,
-              off: !look.wind || look.sine,
+              off: !look.wind,
             })}
             {@render slider('lean', 'Lean', `${look.lean.toFixed(1)} times the first lean.`, {
               min: LEAN.min,
@@ -112,6 +119,33 @@
             {@render slider('pickup', 'Pick-up', `The push builds in ${windRise(look.pickup).toFixed(1)} s.`, {
               off: !look.wind,
             })}
+            {@render slider('pushEvery', 'Wind interval', gaps(look), {
+              min: PUSH_EVERY.min,
+              max: PUSH_EVERY.max,
+              step: 0.5,
+              off: !look.wind || !look.sine,
+            })}
+            {@render slider('lull', 'Between pushes', `${Math.round(look.lull * 100)}% of the push stays.`, {
+              min: LULL.min,
+              max: LULL.max,
+              off: !look.wind || !look.sine,
+            })}
+            {@render slider(
+              'vary',
+              'Strength variation',
+              `${Math.round(look.vary * 100)}%: some pushes softer than others.`,
+              {
+                off: !look.wind || !look.sine,
+              },
+            )}
+            {@render slider(
+              'varyGap',
+              'Interval variation',
+              `${Math.round(look.varyGap * 100)}%: some waits longer than others.`,
+              {
+                off: !look.wind || !look.sine,
+              },
+            )}
             {@render slider('curtains', 'Curtains', `${look.curtains.toFixed(1)} times; the fabrics follow.`, {
               min: CURTAINS.min,
               max: CURTAINS.max,
@@ -142,6 +176,10 @@
       </details>
     {/each}
     <div class="file">
+      <!-- This time's own sliders, back to look.js TIMES. -->
+      <button type="button" disabled={!timeChanged(look)} onclick={() => onchange(pickTime(look, time), 'hour')}>
+        Reset {TIMES[time].label.toLowerCase()}
+      </button>
       <button type="button" onclick={onexport}>Export settings</button>
       <button type="button" onclick={() => file.click()}>Import settings</button>
       <input
@@ -153,8 +191,9 @@
       />
     </div>
     <p class="note">
-      Brightness, Wind strength and the Sun &amp; god rays sliders are kept for each time of day. Colour mix reloads the
-      page; the rest change at once. Export saves the Look and Graphics settings to a file; Import loads one.
+      Picking a time of day sets Brightness, the wind's strength and pushes, and the Sun &amp; god rays sliders to its
+      preset; Reset does the same for the time showing. Colour mix reloads the page; the rest change at once. Export
+      saves the Look and Graphics settings to a file; Import loads one.
     </p>
   </section>
 {/if}
@@ -190,7 +229,11 @@
     font: inherit;
     cursor: pointer;
   }
-  .file button:hover {
+  .file button:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+  .file button:hover:enabled {
     background: rgba(var(--cream-rgb), 0.15);
   }
   .file button:focus-visible {

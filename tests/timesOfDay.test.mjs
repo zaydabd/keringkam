@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  pickTime,
+  timeChanged,
   BRIGHTNESS,
   TIMES,
   atTime,
@@ -81,7 +83,17 @@ test('an older save takes the designed light but keeps what was changed', () => 
   assert.equal(old.hour, 17);
   assert.equal(old.rays, 0.2);
   assert.equal(old.clouds, TIMES.late.light.clouds);
-  assert.equal(normaliseLook(upgradeLook({ v: 2, windStrength: 0.5 })).windStrength, TIMES.noon.light.windStrength);
+});
+
+test('one wind from before the times does not hide how it changes over the day', () => {
+  const winds = (saved) => Object.values(normaliseLook(upgradeLook(saved)).times).map((t) => t.windStrength);
+  const designed = Object.values(TIMES).map((t) => t.light.windStrength);
+  assert.deepEqual(winds({ v: 2, windStrength: 0.8 }), designed);
+  const copied = { morning: {}, lateMorning: {}, noon: {}, late: {} };
+  for (const l of Object.values(copied)) l.windStrength = 0.7; // the afternoon is designed with 0.7: not saved
+  assert.deepEqual(winds({ v: 3, times: { ...copied, afternoon: {} } }), designed);
+  const own = upgradeLook({ v: 3, hour: 17, times: { late: { windStrength: 0.5 } } });
+  assert.equal(normaliseLook(own).windStrength, 0.5); // changed for one time: kept
 });
 
 test('only changed light is saved', () => {
@@ -97,6 +109,36 @@ test('brightness is 0 to 100% in the panel, and 5 pm is 20%', () => {
   assert.equal(stopsOf(75), 0); // the exposure as set
   assert.deepEqual(
     Object.values(TIMES).map((t) => percentOf(t.light.brightness)),
-    [75, 80, 80, 50, 20],
+    [75, 80, 90, 50, 20],
   );
+});
+
+test('the sine breeze is on, also for older saves, until it is turned off', () => {
+  assert.equal(normaliseLook().sine, true);
+  assert.equal(normaliseLook(upgradeLook({ v: 4, sine: false, times: {} })).sine, true);
+  assert.equal(normaliseLook(upgradeLook({ v: 5, sine: false, times: {} })).sine, false);
+});
+
+test('a brightness saved on the old slider does not turn a time to 0%, and the other sliders stay', () => {
+  for (const v of [2, 3, 4, 5]) {
+    const look = normaliseLook(upgradeLook({ v, hour: 12, times: { noon: { brightness: -1.5, rays: 0.2 } } }));
+    assert.equal(percentOf(look.brightness), 90);
+    assert.equal(look.rays, 0.2);
+  }
+  const now = { v: 6, hour: 12, times: { noon: { brightness: -1 } } };
+  assert.equal(normaliseLook(upgradeLook(now)).brightness, -1); // moved since: kept
+});
+
+test('picking a time always gives its preset, over sliders moved before', () => {
+  for (const [name, { light, hour }] of Object.entries(TIMES)) {
+    let look = pickTime(normaliseLook(), name);
+    assert.equal(timeChanged(look), false);
+    for (const key of Object.keys(light)) look = withSetting(look, key, key === 'pushEvery' ? 20 : 0);
+    assert.equal(timeChanged(look), true);
+    for (const back of [pickTime(look, name), pickTime(pickTime(look, 'noon'), name)]) {
+      assert.equal(back.hour, hour);
+      assert.equal(timeChanged(back), false);
+      for (const [key, value] of Object.entries(light)) assert.equal(back[key], value);
+    }
+  }
 });

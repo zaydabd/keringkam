@@ -6,21 +6,33 @@ import * as THREE from 'three';
 import { WIND_KINDS } from '../../windLabel.js';
 
 export const WIND_LOOK = {
-  // The control: the wind's strength over time, between `base` and 1, a sine every `period` s.
-  breeze: { period: 6, base: 0.1 },
+  // The control: the wind's strength over time, between `base` and 1, a push about every `period` s:
+  // it builds up, eases back over `fall` times as long, then rests at `base` until the next. The
+  // pushes differ (the user, 2026-12-23: "quick pushes but slow timing", "more variation"): a round of
+  // them, each with its share of a full push and of the usual time to the next (these add up to one
+  // each), their strengths told apart as much as `vary` says and the
+  // times between them as much as `varyGap` (0 all the same .. 1 as here).
+  breeze: {
+    period: 6,
+    base: 0.1,
+    fall: 2.5,
+    vary: 0.6,
+    varyGap: 0.6,
+    round: { strength: [1, 0.55, 0.85, 0.4, 0.7], gap: [1, 0.45, 1.9, 0.6, 1.05] },
+  },
   // Or the Look panel's slider (the user, 2026-12-04: "give me a slider for the wind"): it sets the
   // strength (0..1, 1 a full push) and the plants follow it, quickly as it rises (pickup.follow s)
   // and slowly as it falls (`fall` s). The strength is kept `rate` times a second for `keep` s, so the push still
   // travels downwind: it reaches the window `near` m downwind of it at once, places upwind at the
   // same moment, and places further downwind up to `upTo` s later.
-  slider: { fall: 2.5, rate: 16, keep: 12, near: 3, upTo: 8 },
+  slider: { fall: 2.5, rate: 16, keep: 24, near: 3, upTo: 8 },
   // The Look panel's Pick-up slider (the user, 2026-12-04: "the wind picks up slowly"), p 0 (slow:
   // the plain sine) .. 1 (fast): the sine's push builds up in `rise` s (and eases back over the
   // rest of its period), the Wind strength slider's in `follow` s (a time constant), and each
   // plant answers `lag` times as late. Between the ends: windRise(p) and mix(a, b, p).
   pickup: { rise: [3, 0.5], curve: 1.32, follow: [0.5, 0.05], lag: [1, 0.35] },
   speed: 6, // m/s the push travels downwind (bands about speed × period apart)
-  gain: [0.2, 1.6], // at the river's wind strength s (0..1, ?wind=): gain[0] + gain[1] * s, so 1 at the starting 0.5
+  gain: [0.2, 1.6], // the sine's pushes, at the river's wind strength s (0..1, ?wind=): gain[0] + gain[1] * s, so 1 at the starting 0.5
   shake: [0.55, 1], // the leaves start to shake at this wind strength, and shake fully at this one
   far: { boost: 1, from: 30, to: 150 }, // m: plants this far from the eye lean up to (1 + boost) times more, so it shows from the window
   // Whole plants: the top moves `bend` × the plant's height (m) in a full push; `natural` its own
@@ -119,6 +131,11 @@ export function windRise(p) {
   const [slow, fast] = W.pickup.rise;
   return fast + (slow - fast) * Math.pow(1 - THREE.MathUtils.clamp(p, 0, 1), W.pickup.curve);
 }
+/** The sine's shortest and longest time from one push to the next (s). */
+export function windGaps(period, varyGap) {
+  const { gap } = W.breeze.round;
+  return [Math.min(...gap), Math.max(...gap)].map((g) => period * (1 + varyGap * (g - 1)));
+}
 export const f = (v) => v.toFixed(4);
 // How a material moves (the shader's windMode): wood bends; leaf cards bend and turn; grass blades;
 // hanging vines; curtains (and valances); the room's fabrics; the forecourt's flags; the bridge's banners.
@@ -180,7 +197,7 @@ export const KEEP_AO = new Set(['room', 'roomLeaf', 'valance']);
 export const CODES = [...WIND_KINDS.filter((k) => k !== 'still'), 'room', 'roomLeaf'];
 
 export const TAU = 6.2832;
-export const HIST = Math.ceil((W.slider.keep * W.slider.rate) / 4) * 4; // the slider's kept samples (and the sine's per period): windTex's width
+export const HIST = Math.ceil((W.slider.keep * W.slider.rate) / 4) * 4; // the slider's kept samples (and the sine's per round): windTex's width
 // The springs (WIND_LOOK.spring): their rates, stiff to supple, evenly apart on a log scale; which
 // one (fractional, 0 .. classes - 1) sways at `hz`; and the rows of windTex (the strength, then each spring).
 export const SP = W.spring;
