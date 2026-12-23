@@ -1,0 +1,117 @@
+// The scene's shaders started before anything is built, side by side on the graphics card's own
+// threads, while the page builds the room (measured 2026-12-23: a first visit 17 s to 10 s). Their
+// text comes from a list made ahead (assets/readymade/shaders-<preset>.bin, `npm run ready-made`).
+// three then makes its programs as always: one whose text is in the list gets the started one, any
+// other is built as before. So an old list costs time, never the picture.
+
+// The calls that take a program first: they get the started one in its place.
+const TAKES_PROGRAM = [
+  'useProgram',
+  'getProgramParameter',
+  'getProgramInfoLog',
+  'getActiveUniform',
+  'getActiveUniforms',
+  'getUniformLocation',
+  'getUniformIndices',
+  'getUniform',
+  'getActiveAttrib',
+  'getAttribLocation',
+  'getUniformBlockIndex',
+  'getActiveUniformBlockName',
+  'getActiveUniformBlockParameter',
+  'uniformBlockBinding',
+  'validateProgram',
+  'deleteProgram',
+  'isProgram',
+];
+
+/**
+ * Starts every program of `list` ({ lines, texts, programs: [vertex, fragment, places] }: a text is its
+ * lines by their number in `lines`, a program's shaders their number in `texts`) in `gl`, and hands them
+ * to three as it asks for the same ones. Returns
+ * { stats: { started, used, missed }, dropUnused() }.
+ */
+export function startShaders(gl, list) {
+  const own = Object.fromEntries(
+    [
+      'createShader',
+      'shaderSource',
+      'compileShader',
+      'attachShader',
+      'bindAttribLocation',
+      'linkProgram',
+      ...TAKES_PROGRAM,
+    ].map((name) => [name, gl[name].bind(gl)]),
+  );
+  const texts = list.texts.map((numbers) => numbers.map((n) => list.lines[n]).join('\n'));
+  const stats = { started: list.programs.length, used: 0, missed: 0 };
+  const waiting = new Map(); // key -> the started programs with it
+  const numberOf = new Map(texts.map((text, n) => [text, n]));
+  // a program's identity: its shaders' numbers in the list, then the places given to its attributes
+  const keyOf = (vertex, fragment, places) => `${vertex} ${fragment} ${places}`;
+  for (const [vertex, fragment, places] of list.programs) {
+    const program = gl.createProgram();
+    for (const [type, n] of [
+      [gl.VERTEX_SHADER, vertex],
+      [gl.FRAGMENT_SHADER, fragment],
+    ]) {
+      const shader = own.createShader(type);
+      own.shaderSource(shader, texts[n]);
+      own.compileShader(shader);
+      own.attachShader(program, shader);
+      gl.deleteShader(shader); // goes with its program
+    }
+    for (const [place, name] of places) own.bindAttribLocation(program, place, name);
+    own.linkProgram(program);
+    const key = keyOf(vertex, fragment, places);
+    waiting.set(key, [...(waiting.get(key) ?? []), program]);
+  }
+
+  const shaders = new WeakMap(); // three's shader -> its type and text
+  const asked = new WeakMap(); // three's program -> its shaders and places
+  const inPlace = new WeakMap(); // three's program -> the started one
+  gl.createShader = (type) => {
+    const shader = own.createShader(type);
+    shaders.set(shader, { type, text: '' });
+    return shader;
+  };
+  gl.shaderSource = (shader, text) => {
+    shaders.get(shader).text = text;
+    own.shaderSource(shader, text);
+  };
+  gl.compileShader = () => {}; // at the link, and only when the program was not started
+  gl.attachShader = (program, shader) => {
+    if (!asked.has(program)) asked.set(program, { attached: [], places: [] });
+    asked.get(program).attached.push(shader);
+    own.attachShader(program, shader);
+  };
+  gl.bindAttribLocation = (program, place, name) => {
+    asked.get(program)?.places.push([place, name]);
+    own.bindAttribLocation(program, place, name);
+  };
+  gl.linkProgram = (program) => {
+    const { attached, places } = asked.get(program);
+    asked.delete(program);
+    const number = (type) => numberOf.get(shaders.get(attached.find((s) => shaders.get(s).type === type)).text);
+    const started = waiting.get(keyOf(number(gl.VERTEX_SHADER), number(gl.FRAGMENT_SHADER), places))?.pop();
+    if (started) {
+      stats.used++;
+      inPlace.set(program, started);
+      return;
+    }
+    stats.missed++;
+    for (const shader of attached) own.compileShader(shader);
+    own.linkProgram(program);
+  };
+  for (const name of TAKES_PROGRAM)
+    gl[name] = (program, ...rest) => own[name](inPlace.get(program) ?? program, ...rest);
+
+  return {
+    stats,
+    /** Frees the started programs nothing asked for. */
+    dropUnused() {
+      for (const programs of waiting.values()) programs.forEach((p) => own.deleteProgram(p));
+      waiting.clear();
+    },
+  };
+}

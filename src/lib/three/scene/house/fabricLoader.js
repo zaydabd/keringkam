@@ -1,6 +1,7 @@
 // The fabrics in the room (scene/index.js, after house/fabrics.js): settled in Workers while the
 // rest loads, then placed with their 512 px photos. A fabric's 2048 px photo loads when its view
-// is chosen (showFull), then every other one after it unless only previews are wanted.
+// is chosen (showFull), and every one after the first picture (firstPictureShown) unless only
+// previews are wanted: before it, unpacking them held that picture up.
 
 import * as THREE from 'three';
 import { toonGradient } from '../../../utils/three.js';
@@ -17,7 +18,7 @@ import { clothHang } from './clothHang.js';
  * are made, before their shaders are compiled (the wind patches them then: scene/wind/);
  * `onPlaced(stats)` once they are in the room (or with null if that failed); `onFull()` once
  * every full photo is shown.
- * Returns { group, pending, showFull(name), mesh(name), dispose() }: mesh() is a fabric's settled
+ * Returns { group, pending, showFull(name), firstPictureShown(), mesh(name), dispose() }: mesh() is a fabric's settled
  * mesh once it is in the room (house/fabricFloat.js lifts a copy of it).
  */
 export function loadFabrics({
@@ -44,6 +45,8 @@ export function loadFabrics({
   let pending = true;
   let destroyed = false;
   const at = performance.now();
+  let firstPictureShown;
+  const firstPicture = new Promise((resolve) => (firstPictureShown = resolve));
 
   drapeAll()
     .then(async (results) => {
@@ -114,6 +117,7 @@ export function loadFabrics({
       // (the 512 px previews blur at a laptop's 2x).
       if (!previewsOnly)
         (async () => {
+          await firstPicture;
           for (const name of meshes.keys()) if (!destroyed) await showFull(name);
           onFull?.();
         })();
@@ -139,6 +143,7 @@ export function loadFabrics({
   return {
     group,
     showFull,
+    firstPictureShown,
     mesh: (name) => (pending ? null : (meshes.get(name) ?? null)),
     get pending() {
       return pending;

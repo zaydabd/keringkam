@@ -73,6 +73,19 @@ function spray(count, scale, seed) {
  */
 export const CELLS = 4;
 export function createAtlas(size = 128) {
+  if (!painted.has(size)) painted.set(size, paintAtlas(size));
+  const tex = new THREE.DataTexture(painted.get(size), size * CELLS, size, THREE.RGBAFormat);
+  tex.magFilter = THREE.LinearFilter;
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.generateMipmaps = true;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+// The atlas's pixels by size, painted once: every bush and the ink ask for the same ones (0.5 s of the load).
+const painted = new Map();
+
+function paintAtlas(size) {
   const W = size * CELLS;
   const data = new Uint8Array(W * size * 4);
   const put = (x, y, tone, flower) => {
@@ -110,12 +123,7 @@ export function createAtlas(size = 128) {
       put(x + size * 3, y, bs.tone, bs.flower);
     }
   }
-  const tex = new THREE.DataTexture(data, W, size, THREE.RGBAFormat);
-  tex.magFilter = THREE.LinearFilter;
-  tex.minFilter = THREE.LinearMipmapLinearFilter;
-  tex.generateMipmaps = true;
-  tex.needsUpdate = true;
-  return tex;
+  return data;
 }
 
 /**

@@ -12,6 +12,7 @@
     "build": "npm run copy:basis && vite build",
     "preview": "vite preview",
     "copy:basis": "node scripts/copy-basis.mjs",
+    "ready-made": "node scripts/ready-made.mjs",
     "textures": "node scripts/build-textures.mjs",
     "check": "svelte-check",
     "lint": "eslint . --max-warnings=0",

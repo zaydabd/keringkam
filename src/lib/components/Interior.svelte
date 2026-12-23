@@ -19,6 +19,7 @@
   import { LOOK, pickTime, loadLook } from '../three/scene/settings/look.js';
   import { applySettings, settingsFromFile, SETTINGS_FILE } from '../three/scene/settings/profile.js';
   import { reloadWithOption } from '../utils/urlOptions.js';
+  import { loadReadyMade, rememberShaders } from '../three/loadReadyMade.js';
   import { splashStep, painted, finishSplash } from '../utils/splash.js';
 
   let canvas;
@@ -108,7 +109,7 @@
     let left = false;
     splashStep('Building the room…', 0.5, 6);
     // Building holds the page up, so the loading screen is drawn first.
-    painted().then(() => {
+    Promise.all([painted(), loadReadyMade()]).then(() => {
       if (left) return;
       scene = createScene(canvas, {
         quality: $state.snapshot(quality),
@@ -118,7 +119,10 @@
           splashStep('Drawing the first view…', 0.9, 0.2);
           return painted(200);
         },
-        onReady: finishSplash,
+        onReady() {
+          finishSplash();
+          rememberShaders();
+        },
         onShot: (name) => (shot = name),
         onResolution: (r) => (drawn = r),
         onFrameRate: (r) => showFps && (frameRate = r),

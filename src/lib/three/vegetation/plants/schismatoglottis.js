@@ -44,6 +44,7 @@ import {
   sstep,
   mix3,
   hex,
+  paintColour,
   paintTextures,
   arcShares,
   toRegion,
@@ -487,6 +488,12 @@ function withOutline(g) {
   return out;
 }
 
+/** The near plant's two pictures: over a second to paint, so the site reads them from files made ahead (scripts/ready-made.mjs). */
+export const READY_PAINT = {
+  atlas: { name: 'pot-plant', size: [1024, 1024], paint: atlasPaint },
+  leaves: { name: 'pot-plant-leaves', size: [1280, 512], paint: leafPaint },
+};
+
 // ---------------------------------------------------------------- plant
 
 function createSchismatoglottis({ seed = 1, lod = 'near' } = {}) {
@@ -519,8 +526,10 @@ function createSchismatoglottis({ seed = 1, lod = 'near' } = {}) {
   const leafGeometry = withOutline(leafBase);
   const leafTris = leafGeometry.index.count / 3;
 
-  const atlas = paintTextures(near ? 1024 : 256, near ? 1024 : 256, atlasPaint).map;
-  const leafTex = near ? paintTextures(1280, 512, leafPaint).map : paintTextures(320, 128, leafPaint).map;
+  const painted = ({ name, size, paint }) =>
+    near ? paintColour(...size, paint, name) : paintTextures(...size.map((px) => px / 4), paint).map;
+  const atlas = painted(READY_PAINT.atlas);
+  const leafTex = painted(READY_PAINT.leaves);
 
   const group = new THREE.Group();
   group.name = `schismatoglottis (${near ? 'near' : 'far'})`;

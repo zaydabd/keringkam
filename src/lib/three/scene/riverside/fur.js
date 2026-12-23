@@ -13,6 +13,7 @@ import { mulberry32 } from '../../../utils/rng.js';
 import { underForecourt } from './forecourt.js';
 import { OUTSIDE_THEME } from '../themes/index.js';
 import { GRASS_BLADE, bladeGeometry, grassProxy, noise01 } from '../../vegetation/grassBlades.js';
+import { takeReady } from '../../readyMade.js';
 
 export const FAR_FUR = {
   bands: [SITE.far.rough, 11, SITE.far.foot, 20, SITE.far.crest, 40, 60, 85, SITE.far.back, 135, 160], // offsets inland (m); spacing is set per band
@@ -26,13 +27,31 @@ export const FAR_FUR = {
   stroke: GRASS_BLADE.stroke, // the blades' look (vegetation/grassBlades.js)
   cel: GRASS_BLADE.cel, // their cel shading (vegetation/grassBlades.js)
 };
+/** The bank's grass as the site shows it: what the ready-made file holds (assets/readymade/grass.bin). */
+export const READY_GRASS = { seed: 0, density: 1, cel: FAR_FUR.cel.default };
+
 /**
  * Places the blades. `bank` is buildFarBank's report; `material` the outdoor toon material
  * (vertex colours on; the tuft's green comes in as instanceColor), or createGrassBladeMaterial's (vegetation/grassBlades.js), with
- * `cel` its strength: then each blade also gets its light normal (grassProxy). Returns { meshes,
- * setGrass, stats, mirror }: the view's two meshes and their Graphics settings (farFurGrass).
+ * `cel` its strength: then each blade also gets its light normal (grassProxy). The blades come from
+ * the ready-made file when it is there and was made for these options. Returns { meshes, setGrass,
+ * stats, mirror }: the view's two meshes and their Graphics settings (farFurGrass).
  */
 export function buildFarFur(bank, { seed = 0, material, density = 1, cel = null }) {
+  const asReady = seed === READY_GRASS.seed && density === READY_GRASS.density && cel === READY_GRASS.cel;
+  const { view, mirror, stats } = (asReady && takeReady('grass')) || placeFarFur(bank, { seed, density, cel });
+  const grass = farFurGrass(view, material);
+  stats.blades = grass.built;
+  stats.triangles = stats.blades * FAR_FUR.stroke.seg * 2;
+  return { meshes: grass.meshes, setGrass: grass.setGrass, stats, mirror: mirrorFur(mirror, material) };
+}
+
+/**
+ * Works out every blade: about a second of the load, so the site reads it from a file made ahead
+ * (scripts/ready-made.mjs). Returns { view, mirror, stats }: the blades kept for the view and for
+ * the river's copy, as Float32Arrays (builtBlades, mirrorBlades).
+ */
+export function placeFarFur(bank, { seed = 0, density = 1, cel = null } = READY_GRASS) {
   const F = FAR_FUR;
   const rand = mulberry32(1531 + seed);
   const { stations, place } = bank;
@@ -140,20 +159,15 @@ export function buildFarFur(bank, { seed = 0, material, density = 1, cel = null 
       }
     }
   }
-  const S = F.stroke;
-  const grass = farFurGrass(blades, colours, cel ? proxies : null, material);
   stats.placed = blades.dist.length;
-  stats.blades = grass.built;
-  stats.triangles = stats.blades * S.seg * 2;
   const sorted = Float32Array.from(blades.dist).sort();
   stats.distance = [0, 0.1, 0.5, 0.9, 1].map((f) =>
     Math.round(sorted[Math.min(sorted.length - 1, Math.floor(f * sorted.length))]),
   ); // m from the eye: nearest, 10%, half, 90%, furthest
   return {
-    meshes: grass.meshes,
-    setGrass: grass.setGrass,
+    view: builtBlades(blades, colours, cel ? proxies : null),
+    mirror: mirrorBlades(matrices, colours, cel ? proxies : null),
     stats,
-    mirror: mirrorFur(matrices, colours, cel ? proxies : null, material),
   };
 }
 
@@ -170,28 +184,41 @@ export const FAR_FUR_LOD = {
   maxWiden: 2.5,
 };
 
+/** The built blades (FAR_FUR_LOD.keep) out of all the placed ones, each with its `share` of them. */
+function builtBlades(blades, colours, proxies, K = FAR_FUR_LOD.keep) {
+  const built = [],
+    share = [];
+  blades.dist.forEach((dist, j) => {
+    const kept = K.density * (dist <= K.full ? 1 : Math.pow(K.full / dist, K.thin));
+    if (blades.pick[j] < kept) {
+      built.push(j);
+      share.push(kept);
+    }
+  });
+  const take = (list) => Float32Array.from(built, (j) => list[j]);
+  return {
+    ...Object.fromEntries(Object.entries(blades).map(([k, list]) => [k, take(list)])),
+    share: Float32Array.from(share),
+    colours: threes(colours, built),
+    ...(proxies && { proxies: threes(proxies, built) }),
+  };
+}
+
+/** The x, y, z of each of `picked` out of a flat list. */
+const threes = (list, picked) =>
+  Float32Array.from({ length: picked.length * 3 }, (_, i) => list[picked[Math.floor(i / 3)] * 3 + (i % 3)]);
+
 /**
  * Two InstancedMeshes of the far grass, the full blades (`fine`) and the one-segment ones
  * (`coarse`), filled by setGrass({ density, detail }): density 0..1 of the built blades drawn;
  * detail 'high' | 'low'. A blade is kept while its own fixed random number is below its share,
  * so the same blades come and go as the slider moves.
  */
-function farFurGrass(blades, colours, proxies, material, L = FAR_FUR_LOD) {
+function farFurGrass(blades, material, L = FAR_FUR_LOD) {
   const S = FAR_FUR.stroke;
-  const { x, y, z, angle, h, foot, dist, pick } = blades;
-  // The built blades (FAR_FUR_LOD.keep) and each one's share of the placed ones.
-  const K = L.keep;
-  const built = [],
-    baseShare = [];
-  for (let j = 0; j < dist.length; j++) {
-    const share = K.density * (dist[j] <= K.full ? 1 : Math.pow(K.full / dist[j], K.thin));
-    if (pick[j] < share) {
-      built.push(j);
-      baseShare.push(share);
-    }
-  }
-  const n = built.length;
-  const far = built.reduce((c, j) => c + (dist[j] > L.detailFrom ? 1 : 0), 0);
+  const { x, y, z, angle, h, foot, dist, pick, share: baseShare, colours, proxies } = blades;
+  const n = dist.length;
+  const far = dist.reduce((c, d) => c + (d > L.detailFrom ? 1 : 0), 0);
   const make = (seg, size, name) => {
     const geometry = bladeGeometry({ seg, width: S.width, bend: S.comb, tipLight: S.tip });
     if (proxies)
@@ -211,9 +238,8 @@ function farFurGrass(blades, colours, proxies, material, L = FAR_FUR_LOD) {
     s = new THREE.Vector3();
   function setGrass({ density = 1, detail = 'high' } = {}) {
     const counts = [0, 0];
-    for (let b = 0; b < n; b++) {
-      const j = built[b];
-      const share = baseShare[b] * density;
+    for (let j = 0; j < n; j++) {
+      const share = baseShare[j] * density;
       if (pick[j] >= share) continue;
       const k = detail === 'low' && dist[j] > L.detailFrom ? 1 : 0;
       const mesh = k ? coarse : fine;
@@ -255,9 +281,8 @@ function farFurGrass(blades, colours, proxies, material, L = FAR_FUR_LOD) {
 // of that (every 30, about 0.025 M, 2026-12-08). The Graphics panel's Reflected grass takes part of these.
 export const MIRROR_FUR = { every: 30, widen: 2.4, seg: 1 };
 
-/** A mirror-only copy of the blades (see MIRROR_FUR); its layers are set by the caller. */
-function mirrorFur(matrices, colours, proxies, material, M = MIRROR_FUR) {
-  const S = FAR_FUR.stroke;
+/** The blades of the river's copy (MIRROR_FUR.every), out of all the placed ones. */
+function mirrorBlades(matrices, colours, proxies, M = MIRROR_FUR) {
   const keep = matrices.map((_, j) => j).filter((j) => j % M.every === 0);
   // Shuffled, so setAmount (the Graphics panel's Reflected grass) drops blades all over, not one end.
   const rand = mulberry32(4271);
@@ -265,25 +290,29 @@ function mirrorFur(matrices, colours, proxies, material, M = MIRROR_FUR) {
     const k = Math.floor(rand() * (i + 1));
     [keep[i], keep[k]] = [keep[k], keep[i]];
   }
+  const placed = new Float32Array(keep.length * 16);
+  keep.forEach((j, i) => matrices[j].toArray(placed, i * 16));
+  return {
+    matrices: placed,
+    colours: threes(colours, keep),
+    ...(proxies && { proxies: threes(proxies, keep) }),
+  };
+}
+
+/** A mirror-only copy of the blades (see MIRROR_FUR); its layers are set by the caller. */
+function mirrorFur({ matrices, colours, proxies }, material, M = MIRROR_FUR) {
+  const S = FAR_FUR.stroke;
+  const count = matrices.length / 16;
   const geometry = bladeGeometry({ seg: M.seg, width: S.width * M.widen, bend: S.comb, tipLight: S.tip });
-  if (proxies)
-    geometry.setAttribute(
-      'proxyNormal',
-      new THREE.InstancedBufferAttribute(new Float32Array(keep.flatMap((j) => proxies.slice(j * 3, j * 3 + 3))), 3),
-    );
-  const mesh = new THREE.InstancedMesh(geometry, material, keep.length);
-  const c = new THREE.Color();
-  keep.forEach((j, i) => {
-    mesh.setMatrixAt(i, matrices[j]);
-    mesh.setColorAt(i, c.fromArray(colours, j * 3));
-  });
-  mesh.instanceMatrix.needsUpdate = true;
-  if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+  if (proxies) geometry.setAttribute('proxyNormal', new THREE.InstancedBufferAttribute(proxies, 3));
+  const mesh = new THREE.InstancedMesh(geometry, material, count);
+  mesh.instanceMatrix.copyArray(matrices).needsUpdate = true;
+  mesh.instanceColor = new THREE.InstancedBufferAttribute(colours, 3);
   mesh.frustumCulled = false;
   mesh.name = 'farFur (mirror)';
   /** 0..1 of the blades drawn in the mirror (0: none). */
   mesh.userData.setAmount = (f) => {
-    mesh.count = Math.round(THREE.MathUtils.clamp(f, 0, 1) * keep.length);
+    mesh.count = Math.round(THREE.MathUtils.clamp(f, 0, 1) * count);
     mesh.visible = mesh.count > 0;
   };
   return mesh;

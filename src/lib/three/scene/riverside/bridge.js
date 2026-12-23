@@ -801,15 +801,24 @@ export function createBridge({
   };
 }
 
+// The loops count to a uniform (FOUR), not to a fixed number: Windows writes fixed ones out in full,
+// 864 hashes, and took 5 s to build this one shader, longer than all the others (2026-12-23).
+const FOUR = 4;
 const NOISE = /* glsl */ `
+uniform int uFour;
 float bH(vec3 p){p=fract(p*0.3183099+.1);p*=17.0;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
 float bN(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);
  return mix(mix(mix(bH(i),bH(i+vec3(1,0,0)),f.x),mix(bH(i+vec3(0,1,0)),bH(i+vec3(1,1,0)),f.x),f.y),
             mix(mix(bH(i+vec3(0,0,1)),bH(i+vec3(1,0,1)),f.x),mix(bH(i+vec3(0,1,1)),bH(i+vec3(1,1,1)),f.x),f.y),f.z);}
-float bF(vec3 p){float a=.5,s=0.;for(int i=0;i<4;i++){s+=a*bN(p);p*=2.03;a*=.5;}return s;}
+float bF(vec3 p){float a=.5,s=0.;for(int i=0;i<uFour;i++){s+=a*bN(p);p*=2.03;a*=.5;}return s;}
 // strokes smeared along the slope of a second noise ("slope blur", 80.lv Ghibli guide)
-float bSlope(vec3 p){vec3 q=p;for(int i=0;i<2;i++){float e=.15,c=bF(q*.7);
- vec3 g=vec3(bF(q*.7+vec3(e,0,0))-c,bF(q*.7+vec3(0,e,0))-c,bF(q*.7+vec3(0,0,e))-c)/e;q+=normalize(g+1e-4)*.25;}return bF(q);}
+float bSlope(vec3 p){vec3 q=p;for(int i=0;i<uFour/2;i++){float e=.15,c=0.;vec3 g=vec3(0);
+ for(int k=0;k<uFour;k++){vec3 to=vec3(k==1,k==2,k==3);float n=bF(q*.7+to*e);if(k==0)c=n;else g+=to*(n-c)/e;}
+ q+=normalize(g+1e-4)*.25;}return bF(q);}
+// bSlope from the three sides, by the share of each in the surface's direction
+float bStroke(vec3 P,vec3 an){float s=0.;for(int k=1;k<uFour;k++){
+ vec3 q=k==1?vec3(P.y*1.2,P.z*.35,P.x*.1):k==2?vec3(P.x*.35,P.z*1.2,P.y*.1):vec3(P.x*.35,P.y*1.2,P.z*.1);
+ s+=bSlope(q*1.4)*(k==1?an.x:k==2?an.y:an.z);}return s;}
 `;
 
 /** The hand-painted albedo on the bridge's toon paint (BRIDGE.paint). */
@@ -817,6 +826,7 @@ function paintBridge(material, { water, sun }) {
   const P = BRIDGE.paint;
   const f = (v) => v.toFixed(3);
   material.onBeforeCompile = (shader) => {
+    shader.uniforms.uFour = { value: FOUR };
     shader.uniforms.uBridgeSun = { value: sun }; // the sun's own vector, changed in place as it moves (timeOfDay.js)
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vBridgeP;\nvarying vec3 vBridgeN;')
@@ -835,7 +845,7 @@ function paintBridge(material, { water, sun }) {
   {
     vec3 P = vBridgeP / ${f(BRIDGE.scale)};
     vec3 an = pow(abs(normalize(vBridgeN)), vec3(4.)); an /= an.x + an.y + an.z;
-    float stroke = bSlope(vec3(P.y*1.2, P.z*.35, P.x*.1)*1.4)*an.x + bSlope(vec3(P.x*.35, P.z*1.2, P.y*.1)*1.4)*an.y + bSlope(vec3(P.x*.35, P.y*1.2, P.z*.1)*1.4)*an.z;
+    float stroke = bStroke(P, an);
     float sharp = clamp((smoothstep(.25, .75, stroke) - .5) * (1.6 + 2.*${f(P.stroke)}) + .5, 0., 1.);
     vec3 base = diffuseColor.rgb;
     float hv = bF(P*vec3(.8, 2.4, .8) + 5.);

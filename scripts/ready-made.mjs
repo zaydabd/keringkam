@@ -1,0 +1,117 @@
+// Makes the files the page downloads in place of working things out (src/lib/three/readyMade.js),
+// into src/assets/readymade/. Run it after a change to the far bank's ground or grass, to a fabric's
+// place or the furniture under it, to the pot plant's paint, or to any shader or graphics preset:
+//   npm run ready-made              everything
+//   npm run ready-made -- shaders   only the shader lists (or: files)
+// The shader lists are read from this PC's own Chrome, one load per preset, side by side.
+// tests/readyMade.test.mjs fails when the grass, the fabrics or the paint no longer match what the code makes.
+import fs from 'node:fs';
+import path from 'node:path';
+import { gzipSync } from 'node:zlib';
+import { fileURLToPath } from 'node:url';
+
+const OUT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../src/assets/readymade');
+const only = process.argv[2];
+const SETTLED = 5000; // ms without a new shader before a list is taken as whole
+fs.mkdirSync(OUT, { recursive: true });
+const write = (name, bytes) => {
+  fs.writeFileSync(path.join(OUT, name), bytes);
+  console.log(name, (bytes.length / 1024).toFixed(0), 'KB');
+};
+const zip = (bytes) => gzipSync(bytes, { level: 9 });
+
+async function makeFiles() {
+  const { pack } = await import('../src/lib/three/readyMade.js');
+  const { buildFarBank } = await import('../src/lib/three/scene/riverside/banks.js');
+  const { SlotWriter } = await import('../src/lib/three/scene/riverside/contract.js');
+  const { placeFarFur, READY_GRASS } = await import('../src/lib/three/scene/riverside/fur.js');
+  const { FAR_GRASS_GROUND } = await import('../src/lib/three/scene/riverside/grass.js');
+  const { paintPixels } = await import('../src/lib/three/vegetation/plants/pottedKit.js');
+  const { READY_PAINT } = await import('../src/lib/three/vegetation/plants/schismatoglottis.js');
+  const { drape } = await import('../src/lib/three/scene/house/drape.js');
+  const { PLAN } = await import('../src/lib/three/scene/world/plan.js');
+  const { default: sharp } = await import('sharp');
+
+  const bank = buildFarBank(new SlotWriter(), { seed: READY_GRASS.seed, paint: FAR_GRASS_GROUND });
+  write('grass.bin', zip(pack(placeFarFur(bank))));
+  write('fabrics.bin', zip(pack(PLAN.fabrics.map(drape))));
+  for (const { name, size, paint } of Object.values(READY_PAINT)) {
+    const [width, height] = size;
+    const pixels = new Uint8ClampedArray(width * height * 4);
+    paintPixels(width, height, paint, pixels);
+    const picture = sharp(Buffer.from(pixels.buffer), { raw: { width, height, channels: 4 } }).removeAlpha();
+    write(`${name}.png`, await picture.png({ compressionLevel: 9 }).toBuffer());
+  }
+}
+
+async function makeShaderLists() {
+  const { chromium } = await import('playwright-core');
+  const { createServer } = await import('vite');
+  const { PRESETS } = await import('../src/lib/three/scene/settings/quality.js');
+  const server = await createServer({ server: { port: 0, hmr: false }, logLevel: 'error' });
+  await server.listen();
+  const url = server.resolvedUrls.local[0];
+  try {
+    await Promise.all(Object.keys(PRESETS).map((preset) => recordPreset(chromium, url, preset)));
+  } finally {
+    await server.close();
+  }
+}
+
+/** Every program one load of `preset` links until the room is whole, as { lines, texts, programs } (shadersFirst.js). */
+async function recordPreset(chromium, url, preset) {
+  const browser = await chromium.launch({
+    channel: 'chrome',
+    headless: true,
+    args: ['--ignore-gpu-blocklist', '--use-angle=d3d11'],
+  });
+  const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
+  await page.addInitScript(() => {
+    const gl = WebGL2RenderingContext.prototype;
+    const texts = new WeakMap();
+    const made = new WeakMap();
+    const programs = (window.__programs = []);
+    const before = (name, look) => {
+      const own = gl[name];
+      gl[name] = function (...args) {
+        look.apply(this, args);
+        return own.apply(this, args);
+      };
+    };
+    before('shaderSource', (shader, text) => texts.set(shader, text));
+    before('attachShader', function (program, shader) {
+      if (!made.has(program)) made.set(program, { places: [] });
+      const type = this.getShaderParameter(shader, this.SHADER_TYPE);
+      made.get(program)[type === this.VERTEX_SHADER ? 'vertex' : 'fragment'] = texts.get(shader);
+    });
+    before('bindAttribLocation', (program, place, name) => made.get(program)?.places.push([place, name]));
+    before('linkProgram', (program) => programs.push(made.get(program)));
+  });
+  await page.goto(`${url}?quality=${preset}&ready=off`, { waitUntil: 'commit' });
+  await page.waitForSelector('#splash.done', { state: 'attached', timeout: 120000 });
+  // The first picture can come before the fabrics on a busy PC (scene/index.js, 12 s), so wait for the
+  // last program: none new for a while.
+  let programs = [];
+  for (let before = -1; before !== programs.length;) {
+    before = programs.length;
+    await page.waitForTimeout(SETTLED);
+    programs = await page.evaluate(() => window.__programs);
+  }
+  await browser.close();
+  const texts = [...new Set(programs.flatMap((p) => [p.vertex, p.fragment]))];
+  const number = new Map(texts.map((text, n) => [text, n]));
+  // The shaders share most of their lines, so each line is kept once: far smaller than zipping alone.
+  const lines = [...new Set(texts.flatMap((text) => text.split('\n')))];
+  const lineNumber = new Map(lines.map((line, n) => [line, n]));
+  const list = {
+    lines,
+    texts: texts.map((text) => text.split('\n').map((line) => lineNumber.get(line))),
+    programs: programs.map((p) => [number.get(p.vertex), number.get(p.fragment), p.places]),
+  };
+  // the longest fragment shaders first: they take the longest to build
+  list.programs.sort((a, b) => texts[b[1]].length - texts[a[1]].length);
+  console.log(preset, programs.length, 'programs');
+  write(`shaders-${preset}.bin`, zip(JSON.stringify(list)));
+}
+
+await Promise.all([only !== 'shaders' && makeFiles(), only !== 'files' && makeShaderLists()]);

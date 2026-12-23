@@ -21,6 +21,7 @@ npm run lint         # ESLint for JavaScript and Svelte
 npm test             # the guards and settings tests
 npm run check        # svelte-check
 npm run build        # the release build in dist/
+npm run ready-made   # remake the ready-made files the page loads (PERFORMANCE.md, Load time)
 ```
 Run `npm run format` before submitting changes. Pull requests check formatting, lint,
 tests, Svelte diagnostics and the build. Use `npm install <package>` when adding a

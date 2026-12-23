@@ -67,6 +67,8 @@ import { NO_INK_LAYER, MIRROR_LAYER } from './shared/layers.js';
 import { SHOTS } from './stage/shots.js';
 import { createFrameCounter } from './stage/frameRate.js';
 import { settleScene, warmAndFree } from './stage/loadSteps.js';
+import { startShaders } from './stage/shadersFirst.js';
+import { takeReady, dropReady } from '../readyMade.js';
 import { createViewCull } from './stage/viewCull.js';
 import { createPost } from './post/post.js';
 import { createFabricFloat } from './house/fabricFloat.js';
@@ -156,6 +158,9 @@ export function createScene(
   // would smooth nothing and still cost its memory and resolve. ?debug=nopost draws straight to
   // the screen and keeps it.
   const renderer = own(new THREE.WebGLRenderer({ canvas, antialias: debug === 'nopost' }));
+  // Every shader started now, while the rest is built (stage/shadersFirst.js).
+  const shaderList = takeReady('shaders'); // on a first visit (loadReadyMade.js)
+  const shaders = shaderList && startShaders(renderer.getContext(), shaderList);
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap; // when each light's shadows are drawn: stage/shadows.js
   // Tone mapping belongs to the finish pass. The renderer's own setting only matters for
@@ -566,6 +571,10 @@ export function createScene(
           'programs',
           renderer.info.programs.length,
         );
+      fabrics.firstPictureShown();
+      shaders?.dropUnused();
+      dropReady();
+      if (inspecting) console.info('[shaders] started first', JSON.stringify(shaders?.stats ?? null));
       onReady?.();
     }
     if (readyCalled) {

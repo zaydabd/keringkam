@@ -24,7 +24,7 @@ export default defineConfig(
   },
   {
     // These Node scripts also run callbacks in Chrome via Playwright.
-    files: ['scripts/shot.mjs', 'scripts/measure/**/*.{mjs,cjs}'],
+    files: ['scripts/shot.mjs', 'scripts/ready-made.mjs', 'scripts/measure/**/*.{mjs,cjs}'],
     languageOptions: { globals: globals.browser },
   },
 );

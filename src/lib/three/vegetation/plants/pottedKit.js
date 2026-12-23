@@ -3,6 +3,7 @@
 // placement and the pot with its soil.
 
 import * as THREE from 'three';
+import { takeReady } from '../../readyMade.js';
 
 export { sinHash as hash2, valueFbm as fbm } from '../../../utils/noise.js'; // the shared noise
 export const sstep = (a, b, x) => THREE.MathUtils.smoothstep(x, a, b);
@@ -22,6 +23,43 @@ const toSrgb = (x) => {
   return 255 * (x <= 0.0031308 ? 12.92 * x : 1.055 * x ** (1 / 2.4) - 0.055);
 };
 
+/** The colour texture of paintTextures alone, from its ready-made picture `ready` when that is there. */
+export function paintColour(w, h, fn, ready) {
+  const picture = takeReady(ready);
+  if (!picture) return paintTextures(w, h, fn).map;
+  const canvas = makeCanvas(w, h);
+  canvas.getContext('2d').drawImage(picture, 0, 0);
+  picture.close();
+  return colourTexture(canvas);
+}
+
+function colourTexture(canvas) {
+  const map = new THREE.CanvasTexture(canvas);
+  map.colorSpace = THREE.SRGBColorSpace;
+  map.anisotropy = 4;
+  return map;
+}
+
+/** The pixels paintTextures paints, as RGBA bytes into `data`, and its heights into `heights` (optional). */
+export function paintPixels(w, h, fn, data, heights) {
+  for (let y = 0; y < h; y++) {
+    const v = 1 - (y + 0.5) / h;
+    for (let x = 0; x < w; x++) {
+      const [r, g, b, height] = fn((x + 0.5) / w, v);
+      const i = (y * w + x) * 4;
+      data[i] = toSrgb(r);
+      data[i + 1] = toSrgb(g);
+      data[i + 2] = toSrgb(b);
+      data[i + 3] = 255;
+      if (heights) {
+        const hb = Math.min(255, Math.max(0, height * 255));
+        heights[i] = heights[i + 1] = heights[i + 2] = hb;
+        heights[i + 3] = 255;
+      }
+    }
+  }
+}
+
 /**
  * Paints a w x h colour texture from fn(u, v) -> [r, g, b, height] (linear 0..1, v up). With
  * `bump`, the fourth value also makes a linear bump texture. Returns { map, bump }.
@@ -33,28 +71,10 @@ export function paintTextures(w, h, fn, { bump: withBump = false } = {}) {
   const bumpCanvas = withBump ? makeCanvas(w, h) : null;
   const bctx = bumpCanvas?.getContext('2d');
   const bimg = bctx?.createImageData(w, h);
-  for (let y = 0; y < h; y++) {
-    const v = 1 - (y + 0.5) / h;
-    for (let x = 0; x < w; x++) {
-      const [r, g, b, height] = fn((x + 0.5) / w, v);
-      const i = (y * w + x) * 4;
-      cimg.data[i] = toSrgb(r);
-      cimg.data[i + 1] = toSrgb(g);
-      cimg.data[i + 2] = toSrgb(b);
-      cimg.data[i + 3] = 255;
-      if (bimg) {
-        const hb = Math.min(255, Math.max(0, height * 255));
-        bimg.data[i] = bimg.data[i + 1] = bimg.data[i + 2] = hb;
-        bimg.data[i + 3] = 255;
-      }
-    }
-  }
+  paintPixels(w, h, fn, cimg.data, bimg?.data);
   cctx.putImageData(cimg, 0, 0);
   bctx?.putImageData(bimg, 0, 0);
-  const map = new THREE.CanvasTexture(colorCanvas);
-  map.colorSpace = THREE.SRGBColorSpace;
-  map.anisotropy = 4;
-  return { map, bump: bumpCanvas ? new THREE.CanvasTexture(bumpCanvas) : null };
+  return { map: colourTexture(colorCanvas), bump: bumpCanvas ? new THREE.CanvasTexture(bumpCanvas) : null };
 }
 
 /** Each point's share of the profile's length (0 at the first point, 1 at the last). */

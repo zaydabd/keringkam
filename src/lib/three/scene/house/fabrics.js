@@ -8,15 +8,19 @@ import * as THREE from 'three';
 import { PLAN } from '../world/plan.js';
 import { drape } from './drape.js';
 import { fabricIndex } from '../world/fabrics.js';
+import { takeReady } from '../../readyMade.js';
 
 /** The manifest index of a fabric photo by name. */
 export { fabricIndex }; // (world/fabrics.js) for the fabric loader
 
 /**
- * Settles every fabric. Resolves with the results in PLAN order. Each runs in its own Worker
+ * Settles every fabric. Resolves with the results in PLAN order: from the ready-made file
+ * (readyMade.js) when it is there, else worked out. Each runs in its own Worker
  * (at most one per core but one); where Workers are not available it runs here, one after another.
  */
 export function drapeAll(places = PLAN.fabrics) {
+  const settled = places === PLAN.fabrics && takeReady('fabrics');
+  if (settled) return Promise.resolve(settled);
   const workers = Math.max(1, Math.min(places.length, (navigator.hardwareConcurrency || 2) - 1));
   let make;
   try {

@@ -144,6 +144,25 @@ Baked clouds limit the time of day to five hours, so only High has the free slid
 Medium and High are the design. Lightest and Low trade some of the look for speed.
 
 ## Load time
+Local release build, High, RX 9070 (2026-12-23), from opening the page to the first picture:
+
+| | Before | Now |
+|---|---|---|
+| First visit | 16.8 s | 7.3-8.0 s |
+| First visit at 20 Mbps | 18.0 s | 8.8 s |
+| Return visit | 6.2-7.0 s | 3.5-4.3 s |
+
+What made the difference:
+- **Ready-made files** (`src/assets/readymade/`, about 2.7 MB): the far bank's grass, the pot plant's painted leaves, how the fabrics hang, and a list of every shader per preset. `loadReadyMade.js` fetches them; anything late or missing is worked out as before. `?ready=off` loads without them.
+- **Shaders first** (`stage/shadersFirst.js`): on a first visit every listed shader starts building at once, before the scene does. A return visit skips the list, because the browser keeps its shaders and the list only slowed it.
+- **The bridge's paint** counts its loops to a uniform. With fixed counts Windows wrote out 864 hashes and took 5 s over that one shader.
+- **The bougainvillea's leaves** are painted once, not once per bush.
+
+**Run `npm run ready-made` after changing a shader, a preset, the far bank's grass or ground, a fabric's place or the pot plant's paint.** The tests catch stale grass, fabrics and paint. They do not catch stale shaders: with `?debug=1` the console's `[shaders] started first` line should say `missed: 0`.
+
+What is left on a first visit is mostly the graphics driver finishing the clouds' and ink's shaders at their first draw (about 2.5 s). Takram's sky tables as files would add about 11 MB for almost no time.
+
+Earlier, on the dev server:
 From opening the page to the first picture, on the dev server (2026-12-22): 19-21 s on High, 17 s on Lightest. The goal is 6 s. On High about 4.6 s goes to building the scene on
 the main thread; most of the rest is shaders compiling and takram's sky tables. Settings marked *reload*
 rebuild things at load, so they cost nothing per frame afterwards.
