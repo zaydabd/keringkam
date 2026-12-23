@@ -62,7 +62,9 @@ const SKY = {
 };
 
 const WATER = {
-  river: '#cf9a5c', // the body colour seen into the water
+  river: '#cf9a5c', // the body colour seen into the water near the banks
+  deep: '#5f9fb4', // and out in the river, where it takes the sky's blue
+  sky: '#a9d3f0', // the tint the open sky's reflection takes: the mirror sees the pale low sky, a painter gives the river the blue above
   film: '#f4d8a2', // the thin silt film on top
   foam: '#f6f2e6', // the white shapes, the foam at the banks and piers and the splashes (Wind Waker's white, a touch warm)
   // the floating water hyacinth (hyacinth.js): glossy leaves in two greens and the pale lilac flower
@@ -237,6 +239,9 @@ export const OUTSIDE_THEME = {
   hyacinth: WATER.hyacinth,
   water: {
     body: WATER.river,
+    deep: WATER.deep,
+    sky: WATER.sky,
+    skyAmount: 0.75, // how much of that tint, at noon (less under a low sun)
     film: WATER.film,
     foam: WATER.foam,
     silt: 0.3,
