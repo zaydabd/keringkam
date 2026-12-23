@@ -15,15 +15,14 @@ import { labelWind } from '../../../windLabel.js';
 import { labelShadow } from '../../../shadowLabel.js';
 
 const GH = HOUSE.ground.y; // the terrace (-0.45)
-// The vines at the windows and under the eaves: leafy ropes in the hedge's own flat leaves and greens
-// (vegetation/garland.js), a wide one and a narrow one, and for the side window, whose curtain is
-// always shut, one of a few big leaves.
-const WIDE = { ...GARLAND, width: 0.62, ropes: 7, crown: { leaves: 52, size: 0.1 } };
-const NARROW = { ...GARLAND, width: 0.3, ropes: 4, crown: { leaves: 28, size: 0.1 } };
+// The vines at the windows and under the eaves (vegetation/garland.js, the curtain creeper): a wide one
+// and a narrow one, and for the side window, whose curtain is always shut, one of a few big leaves.
+const WIDE = { ...GARLAND, width: 0.62, stems: 9, sprigs: { ...GARLAND.sprigs, count: 18 } };
+const NARROW = { ...GARLAND, width: 0.28, stems: 5, sprigs: { ...GARLAND.sprigs, count: 10 } };
 const UNSEEN = {
   ...WIDE,
-  leaf: { ...GARLAND.leaf, spacing: 0.08, size: [0.16, 0.1] },
-  crown: { leaves: 14, size: 0.16 },
+  stem: { ...GARLAND.stem, radial: 3 },
+  leaf: { ...GARLAND.leaf, spacing: 0.09, size: [0.16, 0.1] },
 };
 const vineCurtain = {
   id: 'vineCurtain',

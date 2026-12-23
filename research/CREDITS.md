@@ -249,3 +249,14 @@ Technique only (how the brushwork and colour are built up). No image or texture 
 | E4 | Small plank house on a river bank (supplied by the user in chat; not in the repo) | Massing: one small room | Unknown | Unknown: not committed |
 | — | [Sarawak.traditional.home.jpg](https://commons.wikimedia.org/wiki/File:Sarawak.traditional.home.jpg) ("A sarawakian-malay kampung house", Sarawak Cultural Village) | Found; not yet used | eulinky | CC BY 2.0 |
 | — | [Malay House](https://www.flickr.com/photos/92481623@N00/3430062533) (Sarawak Cultural Village) | Found; not yet used | williamnyk | CC BY 2.0 |
+
+# Window vines (2026-12-23, vegetation/garland.js)
+
+The curtain creeper, *Tarlmounia elliptica* (also *Vernonia elliptica*), looked at for how its stems
+fork, hang and carry their leaves. Nothing was traced or used as a texture; the photos are not in the repo.
+
+| Photo (iNaturalist) | What it was used for | Author | Licence |
+|---|---|---|---|
+| [259031615](https://www.inaturalist.org/observations/259031615), Kuching, Sarawak | Leaf shape, leaves left and right by turns, smaller to the tip | suhailim | CC BY-NC |
+| [410073043](https://www.inaturalist.org/observations/410073043), Selangor, Malaysia | The whole curtain: leafy top, stems of all lengths | nur ain batrisyia | CC BY-NC |
+| [410049475](https://www.inaturalist.org/observations/410049475), Selangor, Malaysia | Forking side stems, bare stem showing between leaves | Gianni Magintan | CC BY-NC |
