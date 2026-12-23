@@ -31,9 +31,9 @@ export const LEAN = { min: 1, max: 4, start: 2 };
 /** The Pick-up slider: 0 slow (the plain sine) .. 1 fast (wind/settings.js WIND_LOOK.pickup); it starts in the middle. */
 export const PICKUP_START = 0.5;
 /** The sine's pushes: one every this many seconds, and what is left of the wind between them (a share of a push). */
-export const PUSH_EVERY = { min: 3, max: 12, start: 6 };
+export const PUSH_EVERY = { min: 2, max: 20, start: 6 };
 export const LULL = { min: 0, max: 0.6, start: 0.1 };
-/** How much the sine's pushes differ, in strength and in the time between them: 0 not at all .. 1. */
+/** How much the sine's pushes differ in strength (vary) and in the time between them (varyGap): 0 not at all .. 1. */
 export const VARY_START = 0.6;
 /**
  * The Curtains slider: how much the curtains and the room's fabrics move, times the wind's numbers (wind/settings.js)
@@ -89,7 +89,8 @@ export const TIMES = {
       brightness: stopsOf(75),
       clouds: 0.3,
       windStrength: 0.2,
-      pushEvery: 9,
+      pushEvery: 12,
+      varyGap: 0.8,
       pickup: 0.8,
       lull: 0.05,
       vary: 0.6,
@@ -100,7 +101,16 @@ export const TIMES = {
   lateMorning: {
     label: 'Late morning',
     hour: 10,
-    light: { brightness: stopsOf(80), clouds: 0.3, windStrength: 0.3, pushEvery: 8, pickup: 0.7, lull: 0.1, vary: 0.6 },
+    light: {
+      brightness: stopsOf(80),
+      clouds: 0.3,
+      windStrength: 0.3,
+      pushEvery: 10,
+      varyGap: 0.7,
+      pickup: 0.7,
+      lull: 0.1,
+      vary: 0.6,
+    },
   },
   noon: {
     label: 'Noon',
@@ -109,7 +119,8 @@ export const TIMES = {
       brightness: stopsOf(80),
       clouds: 0.4,
       windStrength: 0.5,
-      pushEvery: 6,
+      pushEvery: 7,
+      varyGap: 0.6,
       pickup: 0.62,
       lull: 0.1,
       vary: 0.6,
@@ -118,7 +129,16 @@ export const TIMES = {
   afternoon: {
     label: 'Afternoon',
     hour: 14.5,
-    light: { brightness: stopsOf(50), clouds: 0.7, windStrength: 0.7, pushEvery: 5, pickup: 0.7, lull: 0.2, vary: 0.7 },
+    light: {
+      brightness: stopsOf(50),
+      clouds: 0.7,
+      windStrength: 0.7,
+      pushEvery: 5,
+      varyGap: 0.7,
+      pickup: 0.7,
+      lull: 0.2,
+      vary: 0.7,
+    },
   },
   late: {
     label: 'Late afternoon',
@@ -127,7 +147,8 @@ export const TIMES = {
       brightness: stopsOf(20),
       clouds: 0.85,
       windStrength: 0.85,
-      pushEvery: 4,
+      pushEvery: 3.5,
+      varyGap: 0.8,
       pickup: 0.85,
       lull: 0.3,
       vary: 0.8,
@@ -141,6 +162,7 @@ const TIME_RANGES = {
   pickup: [PICKUP_START, 0, 1],
   lull: [LULL.start, LULL.min, LULL.max],
   vary: [VARY_START, 0, 1],
+  varyGap: [VARY_START, 0, 1],
   brightness: [BRIGHTNESS.start, BRIGHTNESS.min, BRIGHTNESS.max],
   clouds: [CLOUDS_START, 0, 1],
   rays: [SUN_RAYS_START, 0, 1],

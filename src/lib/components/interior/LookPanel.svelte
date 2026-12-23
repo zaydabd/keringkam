@@ -15,7 +15,7 @@
     atTime,
     withSetting,
   } from '../../three/scene/settings/look.js';
-  import { windRise } from '../../three/scene/wind/index.js';
+  import { windRise, windGaps } from '../../three/scene/wind/index.js';
   import { clock } from '../../three/scene/settings/timeOfDay.js';
 
   let { open, look, onchange, onexport, onimport } = $props();
@@ -27,6 +27,10 @@
   ];
   let shown = $state({ light: true, wind: false, sun: false });
   const pct = (v, what) => (v > 0 ? `${Math.round(v * 100)}%, ${what}` : 'None.');
+  const gaps = (l) => {
+    const [least, most] = windGaps(l.pushEvery, l.varyGap).map((s) => s.toFixed(0));
+    return least === most ? `Every ${least} s.` : `From ${least} to ${most} s apart.`;
+  };
   const set = (key, value) => onchange(withSetting(look, key, value), key);
   // The time of day: one of look.js TIMES, each with its own light sliders.
   const names = Object.keys(TIMES);
@@ -114,7 +118,7 @@
             {@render slider('pickup', 'Pick-up', `The push builds in ${windRise(look.pickup).toFixed(1)} s.`, {
               off: !look.wind,
             })}
-            {@render slider('pushEvery', 'Push every', `About ${look.pushEvery} s, with the sine breeze.`, {
+            {@render slider('pushEvery', 'Wind interval', gaps(look), {
               min: PUSH_EVERY.min,
               max: PUSH_EVERY.max,
               step: 0.5,
@@ -125,9 +129,22 @@
               max: LULL.max,
               off: !look.wind || !look.sine,
             })}
-            {@render slider('vary', 'Variation', `${Math.round(look.vary * 100)}%: how much the pushes differ.`, {
-              off: !look.wind || !look.sine,
-            })}
+            {@render slider(
+              'vary',
+              'Strength variation',
+              `${Math.round(look.vary * 100)}%: some pushes softer than others.`,
+              {
+                off: !look.wind || !look.sine,
+              },
+            )}
+            {@render slider(
+              'varyGap',
+              'Interval variation',
+              `${Math.round(look.varyGap * 100)}%: some waits longer than others.`,
+              {
+                off: !look.wind || !look.sine,
+              },
+            )}
             {@render slider('curtains', 'Curtains', `${look.curtains.toFixed(1)} times; the fabrics follow.`, {
               min: CURTAINS.min,
               max: CURTAINS.max,

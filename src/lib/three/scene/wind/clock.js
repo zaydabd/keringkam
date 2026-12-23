@@ -16,11 +16,19 @@ export function createWindClock({ river, setRiver, on, control, curtains }) {
   const P = W.pickup;
   const pickup = { follow: P.follow[0], rise: P.rise[0] };
   // The sine's pushes: about one every `period` s, built up in `rise` s, down to `base` between them,
-  // told apart by `vary`. The
+  // told apart by `vary` and `varyGap`. The
   // time of day changes them (settings/look.js): the old pushes blend into the new over `blend` s.
   const B = W.breeze;
   const ROUND = B.round.gap.length; // pushes in a round, which the table holds
-  const pushes = { period: B.period, base: B.base, vary: B.vary, blend: 2, made: null, change: null };
+  const pushes = {
+    period: B.period,
+    base: B.base,
+    vary: B.vary,
+    varyGap: B.varyGap,
+    blend: 2,
+    made: null,
+    change: null,
+  };
   let phase = null; // which share of the round the wind is at, counted on so a new period never jumps
   // The wind over time, for the shaders (windTex): row 0 the strength, then each spring's lean and speed.
   const data = new Float32Array(HIST * ROWS * 4);
@@ -64,9 +72,9 @@ export function createWindClock({ river, setRiver, on, control, curtains }) {
     pushes.made = null;
   };
   // The sine's strength `s` seconds into its round.
-  const push = (s, { period, rise, base, vary }) => {
+  const push = (s, { period, rise, base, vary, varyGap }) => {
     let i = 0;
-    const gap = () => period * (1 + vary * (B.round.gap[i] - 1));
+    const gap = () => period * (1 + varyGap * (B.round.gap[i] - 1));
     while (i < ROUND - 1 && s >= gap()) {
       s -= gap();
       i++;
@@ -97,9 +105,23 @@ export function createWindClock({ river, setRiver, on, control, curtains }) {
   };
   // Aims the sine at the pushes asked for: at once when it starts, else blended in (update).
   const aimSine = () => {
-    const to = { period: pushes.period, rise: pickup.rise, base: pushes.base, vary: pushes.vary };
+    const to = {
+      period: pushes.period,
+      rise: pickup.rise,
+      base: pushes.base,
+      vary: pushes.vary,
+      varyGap: pushes.varyGap,
+    };
     const was = pushes.made;
-    if (was && was.period === to.period && was.rise === to.rise && was.base === to.base && was.vary === to.vary) return;
+    if (
+      was &&
+      was.period === to.period &&
+      was.rise === to.rise &&
+      was.base === to.base &&
+      was.vary === to.vary &&
+      was.varyGap === to.varyGap
+    )
+      return;
     pushes.made = to;
     const table = sineTable(to);
     if (was) pushes.change = { from: data.slice(), table, period: shared.windPeriod.value, k: 0 };
@@ -134,10 +156,11 @@ export function createWindClock({ river, setRiver, on, control, curtains }) {
   const atWindow = curtains
     ? new THREE.Box3().setFromObject(curtains).getCenter(new THREE.Vector3())
     : new THREE.Vector3();
-  const setControl = ({ sine, strength, lean, pickup: p, curtains: c, period, lull, vary }) => {
+  const setControl = ({ sine, strength, lean, pickup: p, curtains: c, period, lull, vary, varyGap }) => {
     if (typeof period === 'number') pushes.period = period;
     if (typeof lull === 'number') pushes.base = lull;
     if (typeof vary === 'number') pushes.vary = vary;
+    if (typeof varyGap === 'number') pushes.varyGap = varyGap;
     if (typeof lean === 'number') shared.windLean.value = lean;
     if (typeof c === 'number') shared.windCurtains.value = Math.max(0, c);
     if (typeof p === 'number') {
@@ -162,6 +185,7 @@ export function createWindClock({ river, setRiver, on, control, curtains }) {
     period: control.period,
     lull: control.lull,
     vary: control.vary,
+    varyGap: control.varyGap,
   });
 
   return {
@@ -211,7 +235,7 @@ export function createWindClock({ river, setRiver, on, control, curtains }) {
     way: () => river.uWind.value,
     /** The window (the middle of its curtains, world space). */
     window: atWindow,
-    /** The Look panel's wind control: { sine } (the breeze comes and goes by itself), the { strength } (0..1) of it or of the steady wind, the { lean }, the { pickup }, and the sine's { period } (s), { lull } (what is left between pushes, a share of a push) and { vary } (how much the pushes differ). */
+    /** The Look panel's wind control: { sine } (the breeze comes and goes by itself), the { strength } (0..1) of it or of the steady wind, the { lean }, the { pickup }, and the sine's { period } (s), { lull } (what is left between pushes, a share of a push) { vary } and { varyGap } (how much their strengths, and the times between them, differ). */
     setControl,
     dispose: () => tex.dispose(),
   };

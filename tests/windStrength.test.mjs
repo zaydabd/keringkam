@@ -53,8 +53,8 @@ const pushes = (seen) => {
 };
 
 test('the sine pushes as often, and rests as much, as the time of day asks', () => {
-  const calm = record({ period: 9, lull: 0.05, vary: 0 });
-  const gusty = record({ period: 4, lull: 0.3, vary: 0 });
+  const calm = record({ period: 9, lull: 0.05, vary: 0, varyGap: 0 });
+  const gusty = record({ period: 4, lull: 0.3, vary: 0, varyGap: 0 });
   assert.ok(Math.abs(pushes(calm) - 60 / 9) <= 1);
   assert.ok(Math.abs(pushes(gusty) - 60 / 4) <= 1);
   assert.ok(Math.abs(Math.min(...calm) - 0.05) < 0.01 && Math.abs(Math.min(...gusty) - 0.3) < 0.01);
@@ -83,7 +83,18 @@ test('the pushes differ as much as asked, and the strongest is still a full one'
 });
 
 test('a quick push rests until the next', () => {
-  const seen = record({ period: 9, lull: 0, pickup: 0.8, vary: 0 });
+  const seen = record({ period: 9, lull: 0, pickup: 0.8, varyGap: 0 });
   const resting = seen.filter((v) => v < 0.02).length / seen.length;
   assert.ok(resting > 0.6);
+});
+
+test('the waits between pushes differ as much as asked', () => {
+  const waits = (varyGap) => {
+    const seen = record({ period: 4, lull: 0, pickup: 0.85, vary: 0, varyGap });
+    const starts = seen.map((v, i) => (i && v >= 0.5 && seen[i - 1] < 0.5 ? i / 30 : 0)).filter(Boolean);
+    return starts.slice(1).map((s, i) => s - starts[i]);
+  };
+  const [even, uneven] = [waits(0), waits(1)];
+  assert.ok(Math.max(...even) - Math.min(...even) < 0.2);
+  assert.ok(Math.min(...uneven) < 2.2 && Math.max(...uneven) > 7);
 });

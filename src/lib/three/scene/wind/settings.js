@@ -10,13 +10,15 @@ export const WIND_LOOK = {
   // it builds up, eases back over `fall` times as long, then rests at `base` until the next. The
   // pushes differ (the user, 2026-12-23: "quick pushes but slow timing", "more variation"): a round of
   // them, each with its share of a full push and of the usual time to the next (these add up to one
-  // each), told apart as much as `vary` says (0 all the same .. 1 as here).
+  // each), their strengths told apart as much as `vary` says and the
+  // times between them as much as `varyGap` (0 all the same .. 1 as here).
   breeze: {
     period: 6,
     base: 0.1,
     fall: 2.5,
     vary: 0.6,
-    round: { strength: [1, 0.55, 0.85, 0.4, 0.7], gap: [1, 0.7, 1.35, 0.8, 1.15] },
+    varyGap: 0.6,
+    round: { strength: [1, 0.55, 0.85, 0.4, 0.7], gap: [1, 0.45, 1.9, 0.6, 1.05] },
   },
   // Or the Look panel's slider (the user, 2026-12-04: "give me a slider for the wind"): it sets the
   // strength (0..1, 1 a full push) and the plants follow it, quickly as it rises (pickup.follow s)
@@ -128,6 +130,11 @@ export const W = WIND_LOOK;
 export function windRise(p) {
   const [slow, fast] = W.pickup.rise;
   return fast + (slow - fast) * Math.pow(1 - THREE.MathUtils.clamp(p, 0, 1), W.pickup.curve);
+}
+/** The sine's shortest and longest time from one push to the next (s). */
+export function windGaps(period, varyGap) {
+  const { gap } = W.breeze.round;
+  return [Math.min(...gap), Math.max(...gap)].map((g) => period * (1 + varyGap * (g - 1)));
 }
 export const f = (v) => v.toFixed(4);
 // How a material moves (the shader's windMode): wood bends; leaf cards bend and turn; grass blades;
