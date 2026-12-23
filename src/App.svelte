@@ -1,15 +1,20 @@
 <script>
   import Interior from './lib/components/Interior.svelte';
+  import { dropSplash } from './lib/utils/splash.js';
 
   // #/vegetation  procedural plant preview (query: plant, seed, lod, az, el, d, clean)
   // every other route is the kampung house interior (including #/ and #/interior).
   const read = () => location.hash.replace(/^#\/?/, '');
   let route = $state(read());
+  const preview = $derived(route.split('?')[0] === 'vegetation');
+  $effect(() => {
+    if (preview) dropSplash();
+  });
 </script>
 
 <svelte:window onhashchange={() => (route = read())} />
 
-{#if route.split('?')[0] === 'vegetation'}
+{#if preview}
   {#await import('./lib/components/VegetationPreview.svelte')}
     <p class="preview-status" role="status">Loading plant preview…</p>
   {:then { default: VegetationPreview }}

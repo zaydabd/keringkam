@@ -1,6 +1,5 @@
 <script>
   import { onMount } from 'svelte';
-  import { fade } from 'svelte/transition';
   import { createScene } from '../three/scene/index.js';
   import {
     loadQuality,
@@ -20,16 +19,9 @@
   import { LOOK, pickTime, loadLook } from '../three/scene/settings/look.js';
   import { applySettings, settingsFromFile, SETTINGS_FILE } from '../three/scene/settings/profile.js';
   import { reloadWithOption } from '../utils/urlOptions.js';
+  import { splashStep, painted, finishSplash } from '../utils/splash.js';
 
   let canvas;
-  let ready = $state(false);
-  // The loading title waits for its font, so it never changes font on screen. If the font can't be
-  // fetched, the title shows in the fallback font.
-  let titleReady = $state(false);
-  document.fonts
-    .load('1em "Instrument Serif"')
-    .catch(() => {})
-    .then(() => (titleReady = true));
   let shot = $state('seat');
   // A fabric's view shows its panel (showcase/fabrics.js) in place of the view menus and the credit.
   const fabric = $derived(FABRIC_SHOWCASE.find((f) => f.shot === shot));
@@ -113,17 +105,32 @@
   }
 
   onMount(() => {
-    scene = createScene(canvas, {
-      quality: $state.snapshot(quality),
-      lookSwitches: $state.snapshot(look),
-      onReady: () => (ready = true),
-      onShot: (name) => (shot = name),
-      onResolution: (r) => (drawn = r),
-      onFrameRate: (r) => showFps && (frameRate = r),
+    let left = false;
+    splashStep('Building the room…', 0.5, 6);
+    // Building holds the page up, so the loading screen is drawn first.
+    painted().then(() => {
+      if (left) return;
+      scene = createScene(canvas, {
+        quality: $state.snapshot(quality),
+        lookSwitches: $state.snapshot(look),
+        // The first frame holds even the loading bar still, so its words are drawn before it.
+        onWarm() {
+          splashStep('Drawing the first view…', 0.9, 0.2);
+          return painted(200);
+        },
+        onReady: finishSplash,
+        onShot: (name) => (shot = name),
+        onResolution: (r) => (drawn = r),
+        onFrameRate: (r) => showFps && (frameRate = r),
+      });
+      shot = scene.getShot();
+      scene.setWalk(walking);
+      splashStep('Adding the light and fabrics…', 0.75, 5);
     });
-    shot = scene.getShot();
-    scene.setWalk(walking);
-    return () => scene.destroy();
+    return () => {
+      left = true;
+      scene?.destroy();
+    };
   });
 </script>
 
@@ -213,10 +220,6 @@
       River, the Darul Hana Bridge and the State Legislative Assembly building outside. Sizes and positions are
       estimated; it is not a real viewpoint.
     </p>
-  {/if}
-
-  {#if !ready}
-    <div class="veil" out:fade={{ duration: 1200 }}><span class:waiting={!titleReady}>Keringkam</span></div>
   {/if}
 </div>
 
@@ -312,20 +315,6 @@
   .menu,
   .about {
     display: none;
-  }
-  .veil {
-    position: absolute;
-    inset: 0;
-    display: grid;
-    place-items: center;
-    background: var(--paper);
-  }
-  .veil span {
-    font-family: var(--serif);
-    font-size: clamp(36px, 6vw, 72px);
-  }
-  .veil .waiting {
-    visibility: hidden;
   }
   @media (max-width: 700px) {
     header {

@@ -83,7 +83,11 @@ const NEAR_CULL_MARGIN = 0.5;
 // off the crown (the user, 2026-12-16). Was the Leaf tightness slider, 100 on every preset.
 const LEAF_TIGHT = 1;
 
-export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate, quality, lookSwitches } = {}) {
+/** `onWarm`: called once the shaders are built; the first frame waits for the promise it returns. */
+export function createScene(
+  canvas,
+  { onWarm, onReady, onShot, onResolution, onFrameRate, quality, lookSwitches } = {},
+) {
   // The graphics settings (quality.js): the resolution, AO, shadows, anti-aliasing and texture
   // detail. setQuality changes them while the page runs.
   const Q = normalise(quality);
@@ -638,8 +642,10 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
       perfLoad.compileMs = ms;
       if (inspecting) console.info('[shaders] built in', ms, 'ms', renderer.info.programs.length, 'programs');
     },
-  }).then((drawable) => {
+  }).then(async (drawable) => {
     if (!drawable) return;
+    await onWarm?.();
+    if (destroyed) return;
     resolution.resize();
     frame = requestAnimationFrame(tick);
   });
