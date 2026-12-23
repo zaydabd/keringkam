@@ -15,10 +15,13 @@ import { W, windRise, TAU, HIST, SP, HZ, ROWS } from './settings.js';
 export function createWindClock({ river, setRiver, on, control, curtains }) {
   const P = W.pickup;
   const pickup = { follow: P.follow[0], rise: P.rise[0] };
-  // The sine's pushes: one every `period` s, built up in `rise` s, down to `base` between them. The
+  // The sine's pushes: about one every `period` s, built up in `rise` s, down to `base` between them,
+  // told apart by `vary`. The
   // time of day changes them (settings/look.js): the old pushes blend into the new over `blend` s.
-  const pushes = { period: W.breeze.period, base: W.breeze.base, blend: 2, made: null, change: null };
-  let phase = null; // which share of a push the wind is at, counted on so a new period never jumps
+  const B = W.breeze;
+  const ROUND = B.round.gap.length; // pushes in a round, which the table holds
+  const pushes = { period: B.period, base: B.base, vary: B.vary, blend: 2, made: null, change: null };
+  let phase = null; // which share of the round the wind is at, counted on so a new period never jumps
   // The wind over time, for the shaders (windTex): row 0 the strength, then each spring's lean and speed.
   const data = new Float32Array(HIST * ROWS * 4);
   const tex = new THREE.DataTexture(data, HIST, ROWS, THREE.RGBAFormat, THREE.FloatType);
@@ -27,7 +30,7 @@ export function createWindClock({ river, setRiver, on, control, curtains }) {
     windOn: { value: on ? 1 : 0 },
     windClock: { value: 0 },
     windPhase: { value: 0 },
-    windPeriod: { value: pushes.period },
+    windPeriod: { value: pushes.period * ROUND },
     uWind: river.uWind,
     uWindStrength: river.uWindStrength,
     windSine: { value: control.sine ? 1 : 0 },
@@ -60,42 +63,50 @@ export function createWindClock({ river, setRiver, on, control, curtains }) {
     tex.needsUpdate = true;
     pushes.made = null;
   };
-  // The sine's push at a share `ph` of its period: it builds up over `rise` s and eases back over
-  // the rest of the period (at half the period, the plain sine).
-  const push = (ph, { period, rise, base }) => {
-    const r = THREE.MathUtils.clamp(rise / period, 0.02, 0.98);
-    const x = ph < r ? ph / r : 1 - (ph - r) / (1 - r);
-    return base + (1 - base) * (0.5 - 0.5 * Math.cos(Math.PI * x));
+  // The sine's strength `s` seconds into its round.
+  const push = (s, { period, rise, base, vary }) => {
+    let i = 0;
+    const gap = () => period * (1 + vary * (B.round.gap[i] - 1));
+    while (i < ROUND - 1 && s >= gap()) {
+      s -= gap();
+      i++;
+    }
+    const up = Math.min(rise, 0.5 * gap());
+    const down = Math.min(B.fall * up, gap() - up);
+    const x = s < up ? s / up : Math.max(0, 1 - (s - up) / down);
+    const full = Math.max(base, 1 + vary * (B.round.strength[i] - 1));
+    return base + (full - base) * (0.5 - 0.5 * Math.cos(Math.PI * x));
   };
-  // The sine's one period: its push, and each spring once it keeps time with the beat (after 4 periods).
+  // The sine's one round: its strength, and each spring once it keeps time with it (after a round).
   const sineTable = (sine) => {
     const table = new Float32Array(data.length);
     const sub = 8;
     const steps = HIST * sub;
-    const dt = sine.period / steps;
-    for (let i = 0; i < HIST; i++) table.set([push(i / HIST, sine), 0, 0, 1], texel(0, i));
+    const round = sine.period * ROUND;
+    const dt = round / steps;
+    for (let i = 0; i < HIST; i++) table.set([push((i / HIST) * round, sine), 0, 0, 1], texel(0, i));
     springs.forEach((s, k) => {
       const sp = { w: s.w, x: sine.base, v: 0 };
-      for (let n = 0; n < steps * 5; n++) {
-        const i = n - steps * 4;
+      for (let n = 0; n < steps * 2; n++) {
+        const i = n - steps;
         if (i >= 0 && i % sub === 0) table.set([sp.x, sp.v, 0, 1], texel(1 + k, i / sub));
-        step(sp, push((n % steps) / steps, sine), dt);
+        step(sp, push((n % steps) * dt, sine), dt);
       }
     });
     return table;
   };
   // Aims the sine at the pushes asked for: at once when it starts, else blended in (update).
   const aimSine = () => {
-    const to = { period: pushes.period, rise: pickup.rise, base: pushes.base };
+    const to = { period: pushes.period, rise: pickup.rise, base: pushes.base, vary: pushes.vary };
     const was = pushes.made;
-    if (was && was.period === to.period && was.rise === to.rise && was.base === to.base) return;
+    if (was && was.period === to.period && was.rise === to.rise && was.base === to.base && was.vary === to.vary) return;
     pushes.made = to;
     const table = sineTable(to);
     if (was) pushes.change = { from: data.slice(), table, period: shared.windPeriod.value, k: 0 };
     else {
       pushes.change = null;
       data.set(table);
-      shared.windPeriod.value = to.period;
+      shared.windPeriod.value = to.period * ROUND;
       tex.needsUpdate = true;
     }
   };
@@ -105,7 +116,7 @@ export function createWindClock({ river, setRiver, on, control, curtains }) {
     c.k = Math.min(1, c.k + dt / pushes.blend);
     const k = c.k * c.k * (3 - 2 * c.k);
     for (let i = 0; i < data.length; i++) data[i] = c.from[i] + (c.table[i] - c.from[i]) * k;
-    shared.windPeriod.value = THREE.MathUtils.lerp(c.period, pushes.made.period, k);
+    shared.windPeriod.value = THREE.MathUtils.lerp(c.period, pushes.made.period * ROUND, k);
     tex.needsUpdate = true;
     if (c.k === 1) pushes.change = null;
   };
@@ -123,9 +134,10 @@ export function createWindClock({ river, setRiver, on, control, curtains }) {
   const atWindow = curtains
     ? new THREE.Box3().setFromObject(curtains).getCenter(new THREE.Vector3())
     : new THREE.Vector3();
-  const setControl = ({ sine, strength, lean, pickup: p, curtains: c, period, lull }) => {
+  const setControl = ({ sine, strength, lean, pickup: p, curtains: c, period, lull, vary }) => {
     if (typeof period === 'number') pushes.period = period;
     if (typeof lull === 'number') pushes.base = lull;
+    if (typeof vary === 'number') pushes.vary = vary;
     if (typeof lean === 'number') shared.windLean.value = lean;
     if (typeof c === 'number') shared.windCurtains.value = Math.max(0, c);
     if (typeof p === 'number') {
@@ -144,7 +156,13 @@ export function createWindClock({ river, setRiver, on, control, curtains }) {
     if (sine) aimSine();
   };
   settle(control.strength);
-  setControl({ sine: control.sine, pickup: control.pickup ?? 0, period: control.period, lull: control.lull });
+  setControl({
+    sine: control.sine,
+    pickup: control.pickup ?? 0,
+    period: control.period,
+    lull: control.lull,
+    vary: control.vary,
+  });
 
   return {
     shared,
@@ -193,7 +211,7 @@ export function createWindClock({ river, setRiver, on, control, curtains }) {
     way: () => river.uWind.value,
     /** The window (the middle of its curtains, world space). */
     window: atWindow,
-    /** The Look panel's wind control: { sine } (the breeze comes and goes by itself), the { strength } (0..1) of it or of the steady wind, the { lean }, the { pickup }, and the sine's { period } (s) and { lull } (what is left between pushes, a share of a push). */
+    /** The Look panel's wind control: { sine } (the breeze comes and goes by itself), the { strength } (0..1) of it or of the steady wind, the { lean }, the { pickup }, and the sine's { period } (s), { lull } (what is left between pushes, a share of a push) and { vary } (how much the pushes differ). */
     setControl,
     dispose: () => tex.dispose(),
   };

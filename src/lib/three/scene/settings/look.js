@@ -33,6 +33,8 @@ export const PICKUP_START = 0.5;
 /** The sine's pushes: one every this many seconds, and what is left of the wind between them (a share of a push). */
 export const PUSH_EVERY = { min: 3, max: 12, start: 6 };
 export const LULL = { min: 0, max: 0.6, start: 0.1 };
+/** How much the sine's pushes differ, in strength and in the time between them: 0 not at all .. 1. */
+export const VARY_START = 0.6;
 /**
  * The Curtains slider: how much the curtains and the room's fabrics move, times the wind's numbers (wind/settings.js)
  * (the user, 2026-12-04: "the curtains should be blowing more").
@@ -88,8 +90,9 @@ export const TIMES = {
       clouds: 0.3,
       windStrength: 0.2,
       pushEvery: 9,
-      pickup: 0,
+      pickup: 0.8,
       lull: 0.05,
+      vary: 0.6,
       rays: 0.3,
       bloom: 0.35,
     },
@@ -97,22 +100,38 @@ export const TIMES = {
   lateMorning: {
     label: 'Late morning',
     hour: 10,
-    light: { brightness: stopsOf(80), clouds: 0.3, windStrength: 0.3, pushEvery: 8, pickup: 0.16, lull: 0.1 },
+    light: { brightness: stopsOf(80), clouds: 0.3, windStrength: 0.3, pushEvery: 8, pickup: 0.7, lull: 0.1, vary: 0.6 },
   },
   noon: {
     label: 'Noon',
     hour: 12,
-    light: { brightness: stopsOf(80), clouds: 0.4, windStrength: 0.5, pushEvery: 6, pickup: 0.5, lull: 0.1 },
+    light: {
+      brightness: stopsOf(80),
+      clouds: 0.4,
+      windStrength: 0.5,
+      pushEvery: 6,
+      pickup: 0.62,
+      lull: 0.1,
+      vary: 0.6,
+    },
   },
   afternoon: {
     label: 'Afternoon',
     hour: 14.5,
-    light: { brightness: stopsOf(50), clouds: 0.7, windStrength: 0.7, pushEvery: 5, pickup: 0.7, lull: 0.2 },
+    light: { brightness: stopsOf(50), clouds: 0.7, windStrength: 0.7, pushEvery: 5, pickup: 0.7, lull: 0.2, vary: 0.7 },
   },
   late: {
     label: 'Late afternoon',
     hour: 17,
-    light: { brightness: stopsOf(20), clouds: 0.85, windStrength: 0.85, pushEvery: 4, pickup: 0.85, lull: 0.3 },
+    light: {
+      brightness: stopsOf(20),
+      clouds: 0.85,
+      windStrength: 0.85,
+      pushEvery: 4,
+      pickup: 0.85,
+      lull: 0.3,
+      vary: 0.8,
+    },
   },
 };
 /** The sliders each time of day keeps for itself: [start, min, max]. The rest of the Look is the same all day. */
@@ -121,6 +140,7 @@ const TIME_RANGES = {
   pushEvery: [PUSH_EVERY.start, PUSH_EVERY.min, PUSH_EVERY.max],
   pickup: [PICKUP_START, 0, 1],
   lull: [LULL.start, LULL.min, LULL.max],
+  vary: [VARY_START, 0, 1],
   brightness: [BRIGHTNESS.start, BRIGHTNESS.min, BRIGHTNESS.max],
   clouds: [CLOUDS_START, 0, 1],
   rays: [SUN_RAYS_START, 0, 1],

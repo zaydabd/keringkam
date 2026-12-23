@@ -114,7 +114,7 @@
             {@render slider('pickup', 'Pick-up', `The push builds in ${windRise(look.pickup).toFixed(1)} s.`, {
               off: !look.wind,
             })}
-            {@render slider('pushEvery', 'Push every', `${look.pushEvery} s, with the sine breeze.`, {
+            {@render slider('pushEvery', 'Push every', `About ${look.pushEvery} s, with the sine breeze.`, {
               min: PUSH_EVERY.min,
               max: PUSH_EVERY.max,
               step: 0.5,
@@ -123,6 +123,9 @@
             {@render slider('lull', 'Between pushes', `${Math.round(look.lull * 100)}% of the push stays.`, {
               min: LULL.min,
               max: LULL.max,
+              off: !look.wind || !look.sine,
+            })}
+            {@render slider('vary', 'Variation', `${Math.round(look.vary * 100)}%: how much the pushes differ.`, {
               off: !look.wind || !look.sine,
             })}
             {@render slider('curtains', 'Curtains', `${look.curtains.toFixed(1)} times; the fabrics follow.`, {

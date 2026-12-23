@@ -13,7 +13,7 @@ function strongestPush(sine, strength, more = {}) {
   });
   clock.setControl({ sine, strength });
   let most = 0;
-  for (let t = 0; t < 30; t += 1 / 30) {
+  for (let t = 0; t < 60; t += 1 / 30) {
     clock.update(t);
     if (t > 20) most = Math.max(most, clock.strengthAt(0, 0));
   }
@@ -53,8 +53,8 @@ const pushes = (seen) => {
 };
 
 test('the sine pushes as often, and rests as much, as the time of day asks', () => {
-  const calm = record({ period: 9, lull: 0.05 });
-  const gusty = record({ period: 4, lull: 0.3 });
+  const calm = record({ period: 9, lull: 0.05, vary: 0 });
+  const gusty = record({ period: 4, lull: 0.3, vary: 0 });
   assert.ok(Math.abs(pushes(calm) - 60 / 9) <= 1);
   assert.ok(Math.abs(pushes(gusty) - 60 / 4) <= 1);
   assert.ok(Math.abs(Math.min(...calm) - 0.05) < 0.01 && Math.abs(Math.min(...gusty) - 0.3) < 0.01);
@@ -68,4 +68,22 @@ test('changing the time of day never makes the wind jump', () => {
   const steps = seen.slice(1).map((v, i) => Math.abs(v - seen[i]));
   const usual = Math.max(...steps.slice(1200)); // the new pushes themselves
   assert.ok(Math.max(...steps.slice(890, 1000)) <= usual * 1.2);
+});
+
+test('the pushes differ as much as asked, and the strongest is still a full one', () => {
+  const peaks = (vary) => {
+    const seen = record({ period: 6, lull: 0, vary });
+    return seen.filter((v, i) => i && i < seen.length - 1 && v > 0.2 && v > seen[i - 1] && v > seen[i + 1]);
+  };
+  const same = peaks(0);
+  const varied = peaks(1);
+  assert.ok(Math.max(...same) - Math.min(...same) < 0.03);
+  assert.ok(Math.max(...varied) - Math.min(...varied) > 0.5);
+  assert.ok(Math.max(...varied) > 0.97 && Math.max(...varied) <= 1.0001);
+});
+
+test('a quick push rests until the next', () => {
+  const seen = record({ period: 9, lull: 0, pickup: 0.8, vary: 0 });
+  const resting = seen.filter((v) => v < 0.02).length / seen.length;
+  assert.ok(resting > 0.6);
 });

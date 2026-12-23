@@ -13,8 +13,8 @@ export const commonGlsl = (perObject, mode) => /* glsl */ `
 ${windBranches(perObject, mode)}
 uniform float windOn;
 uniform float windClock;
-uniform float windPhase; // the sine's: the share of a push the wind is at now (0..1)
-uniform float windPeriod; // and how long a push takes (s)
+uniform float windPhase; // the sine's: the share of its round of pushes the wind is at now (0..1)
+uniform float windPeriod; // and how long the round takes (s)
 uniform float uWindStrength;
 uniform vec2 uWind;
 uniform float windLean; // the Look panel's Lean slider: how far the plants lean in a full push, times the numbers here
@@ -25,7 +25,7 @@ uniform float windHistFrac; // samples since the newest was kept
 uniform float windCurtains; // the Look panel's Curtains slider: how much the curtains and the room's fabrics move, times the numbers here
 // The wind over time (worked out on the CPU, applyWind), ${HIST} texels a row: row 0 its strength
 // (r); rows 1 to ${NS} the springs, stiff to supple (r: lean, g: how fast it moves, a second). The
-// slider's: now, then kept ${f(1 / W.slider.rate)} s apart; the sine's: one period.
+// slider's: now, then kept ${f(1 / W.slider.rate)} s apart; the sine's: one round.
 uniform sampler2D windTex;
 attribute vec4 windRoot; // the plant's base (object space) and height (object units)
 attribute vec4 windLimb; // the limb this point swings with: its joint (object space) and length (object units); length 0: none
