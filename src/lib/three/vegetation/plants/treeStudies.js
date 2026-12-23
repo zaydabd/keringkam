@@ -330,7 +330,9 @@ TREE_STUDIES.tabebuiaDense = { ...TREE_STUDIES.tabebuia, foliage: { ...RAIN_LEAV
 // The two pink trees by the window (scene/riverside/index.js LEFT_PINK), seen from a few metres: the
 // same limbs, clumps and fullness as the dense one, each card a round bunch of trumpet flowers
 // (trumpetBunch.js), the bunches from deep to pale pink, on warmer, rounder wood (the user's revamp,
-// 2026-12-23). A bunch fills more of its card than one petal did, so fewer, bigger cards cover as much.
+// 2026-12-23). Flowers and pinks sit between the dense tree's flat ones and a first, finely drawn
+// version (the user, 2026-12-23: "bit too realistic", "in between the old one and the new one").
+// A bunch fills more of its card than one petal did, so fewer, bigger cards cover as much.
 TREE_STUDIES.tabebuiaNear = {
   ...TREE_STUDIES.tabebuia,
   bark: barkOf('#a58d74', '#5a4636', 0.3),
@@ -346,12 +348,12 @@ TREE_STUDIES.tabebuiaNear = {
     card: 0.6,
     density: 0.72,
     bunch: true,
-    tones: ['#c4649a', '#e58fbc', '#fad0e3'],
+    tones: ['#b0527f', '#e07fb0', '#f9c8df'],
     shades: [
-      [0.72, 0.42, 0.66],
-      [0.92, 0.72, 0.84],
-      [1.05, 1.05, 1],
-      [1.15, 1.6, 1.25],
+      [0.82, 0.62, 0.78],
+      [0.95, 0.85, 0.92],
+      [1.05, 1.1, 1.03],
+      [1.12, 1.45, 1.2],
     ],
   },
 };

@@ -116,8 +116,8 @@ export const LAYOUTS = {
       },
       // vines hanging from the window heads, at the sides of each opening so its middle stays open
       // (the user, 2026-11-25: "make it on the sides a bit"); the wide curtains centred near the
-      // edge, half over the wall beside; top just under the head trim. They end above the hedge and its
-      // flowering stems, so none hangs into it (the user: nothing passes through anything else)
+      // edge, half over the wall beside; top just under the head trim. They end above the hedge,
+      // so none hangs into it (the user: nothing passes through anything else)
       { layer: 'curtain', shape: 'hang', at: [w1.x0 + 0.08, Z0 - 0.07], top: WIN_HEAD, w: 0.7, h: 0.92 },
       { layer: 'hanging', shape: 'hang', at: [w1.x1 - 0.12, Z0 - 0.07], top: WIN_HEAD, w: 0.4, h: 0.86 },
       // the middle window: its curtain on the left, a third narrower (the user, 2026-11-25: "a bit

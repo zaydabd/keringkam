@@ -7,13 +7,7 @@ import { HOUSE } from '../../world/house.js';
 import { LAYOUTS, LAYERS, WALLS } from './layouts.js';
 import { plant as bougainvillea, createBushFoliage } from '../../../vegetation/plants/bougainvillea.js';
 import { mulberry32 } from '../../../../utils/rng.js';
-import {
-  HEDGE,
-  hedgeLumps,
-  hedgeCanes,
-  createHedgeStems,
-  createHedgeFoliage,
-} from '../../../vegetation/plants/bougainvilleaHedge.js';
+import { HEDGE, hedgeLumps, createHedgeFoliage } from '../../../vegetation/plants/bougainvilleaHedge.js';
 import { NO_INK_LAYER, CARD_MASK_LAYER } from '../../shared/layers.js';
 // The garden's tree: main's new Kuching tree in its rain-tree design (treeStudies.js rainRoadside).
 import { createVineCurtain, VINE_CURTAIN } from '../../../vegetation/vineCurtain.js';
@@ -101,7 +95,7 @@ export const GARDEN = {
   // scripts/measure/seen-outside.mjs: the slots marked `unseen` (layouts.js), and of the hedge under
   // the windows its ends past `x`, its foot under `foot` and its river side (from `out` m off the
   // middle) under `top`. World metres.
-  unseen: { cards: 5, atlas: 64, x: [-5.1, 2.4], foot: -0.4, out: 0.2, top: 0.65 },
+  unseen: { cards: 9, x: [-5.1, 2.4], foot: -0.4, out: 0.2, top: 0.65 },
 };
 
 /** Whether a hedge lump is out of sight of everyone in the room (GARDEN.unseen). */
@@ -419,28 +413,12 @@ export function buildGarden({ layout, noVines = false }) {
   return { group, stats, casters, dispose: () => disposables.forEach((d) => d.dispose()) };
 }
 
-/** A bougainvillea slot's leaves (cards on clumps over its outside), a seen hedge's arching stems, and its AO body. */
+/** A bougainvillea slot's leaves (cards on clumps over its outside) and its AO body. */
 function bushParts(sl, n, coreMaterial, disposables, stats) {
   const B = GARDEN.bush;
-  const canes =
-    sl.shape === 'box' && !sl.unseen
-      ? hedgeCanes(1 + n, {
-          x: [
-            Math.max(sl.at[0] - sl.w / 2, GARDEN.unseen.x[0]) + 0.2,
-            Math.min(sl.at[0] + sl.w / 2, GARDEN.unseen.x[1]) - 0.2,
-          ],
-          y: baseOf(sl) + sl.h,
-          z: sl.at[1],
-        })
-      : { stems: [], lumps: [] };
   const leaves =
     sl.shape === 'box'
-      ? createHedgeFoliage(
-          1 + n,
-          [...placedLumps(sl, 101 + n), ...canes.lumps],
-          sl.unseen ? { ...HEDGE, atlas: GARDEN.unseen.atlas } : HEDGE,
-          (p, size) => !inHouse(p, size * 0.75),
-        )
+      ? createHedgeFoliage(1 + n, placedLumps(sl, 101 + n), HEDGE, (p, size) => !inHouse(p, size * 0.75))
       : createBushFoliage(1 + n, bushClumps(sl, 101 + n), {
           radius: B.clump,
           card: B.card,
@@ -454,14 +432,5 @@ function bushParts(sl, n, coreMaterial, disposables, stats) {
   disposables.push(leaves);
   stats.pink ??= {};
   stats.pink[`${sl.layer} ${n}`] = +(leaves.bracts / (leaves.leaves + leaves.bracts)).toFixed(2);
-  const parts = [leaves.mesh, bushCore(sl, coreMaterial)];
-  if (canes.stems.length) {
-    const wood = createHedgeStems(canes.stems);
-    wood.mesh.userData.windPlant = `garden ${n}`;
-    cardsMaskInk(wood.mesh); // no ink on them: a line each side turned them into black wire
-    wood.mesh.userData.noAO = true;
-    disposables.push(wood);
-    parts.push(wood.mesh);
-  }
-  return parts;
+  return [leaves.mesh, bushCore(sl, coreMaterial)];
 }
