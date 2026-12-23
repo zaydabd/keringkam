@@ -47,7 +47,8 @@ import { cardGrowth } from '../vegetation/tree.js';
 import { TREE_STUDIES } from '../vegetation/plants/treeStudies.js';
 import { createPerfRun } from './shared/perf.js';
 import { createMetrics } from './shared/metrics.js';
-import { INTERIOR_THEME, OUTSIDE_THEME, CLAY_LOOK, STYLE } from './themes/index.js';
+import { INTERIOR_THEME, OUTSIDE_THEME, CLAY_LOOK, STYLE, THEMES, THEME_NAME, switchesLive } from './themes/index.js';
+import { normaliseEffects } from './settings/effects.js';
 import { PLAN } from './world/plan.js';
 import { floraMode } from '../vegetation/stylised.js';
 import { applyOutsideLook } from './style/outside.js';
@@ -88,7 +89,7 @@ const LEAF_TIGHT = 1;
 
 export function createScene(
   canvas,
-  { onReady, onFlood, onShot, onResolution, onFrameRate, quality, lookSwitches } = {},
+  { onReady, onFlood, onShot, onResolution, onFrameRate, quality, lookSwitches, effectSettings } = {},
 ) {
   // The graphics settings (quality.js): the resolution, AO, shadows, anti-aliasing and texture
   // detail. setQuality changes them while the page runs.
@@ -212,6 +213,8 @@ export function createScene(
   const { sun, sky, side } = createLights(scene, { L, level: LIGHT, size: shadowSize(), off, clay });
   // The Look panel's switches and sliders (look.js). Passed in by the page; read here only when it gave none.
   const looks = lookSwitches ?? loadLook();
+  // The Effects panel's (settings/effects.js): passed in by the page, else as designed.
+  const extras = effectSettings ?? normaliseEffects();
   // The time of day (timeOfDay.js): the sun's and the sky's colours, from the Look panel's slider.
   // Set before anything that reads the sun's colour is made. Not in the clay theme (grey lights).
   // What follows the sun listens for it (timeOfDay.js onSun).
@@ -438,6 +441,7 @@ export function createScene(
     createPost(renderer, scene, camera, {
       theme: THEME,
       style: STYLE,
+      effects: extras,
       outsideGrade: looks.mix ? OUTSIDE_THEME.grade : null,
       quality: Q,
       params,
@@ -501,6 +505,11 @@ export function createScene(
       : null;
   for (const mesh of room?.children ?? []) roomLight?.add(mesh);
   roomLight?.addPlants(house.roomPlants);
+  const setRoomEffects = (room) => {
+    roomLight?.set(room);
+    house.floorMirror?.setShine(room.floor);
+  };
+  setRoomEffects(extras.room);
   scene.traverse((o) => o.isLight && house.floorMirror?.add(o)); // lit in the floor's mirror as in the view
   // The river comes in (flood/), when asked.
   const flood = own(
@@ -515,8 +524,10 @@ export function createScene(
       day: new THREE.Color(AIR.daylight).multiplyScalar(LIGHT * AIR.skyKey),
       gradientMap,
       held: heldAt(params.get('flood')),
+      look: extras.flood,
     }),
   );
+  let theme = THEME_NAME; // the one showing (setTheme)
   let windLate = 0; // s the wind's own clock is behind: it runs slower as the room fills
   const items = [house, landscape, ...(wind ? [wind] : []), ...(leafBits ? [leafBits] : []), ...effects.items]; // each update(t, dt)
   const meter = debug === 'meter' ? own(createMeter(renderer)) : null; // a check only: post/meter.js
@@ -721,6 +732,28 @@ export function createScene(
     setWalk: (on) => rig.setWalk(on),
     /** The river comes in (true) or goes out again (flood/). */
     setFlood: (on) => flood.set(on),
+    /** The Effects panel's settings (settings/effects.js): the flood, the shaders and the room's light, all at once. */
+    setEffects(next) {
+      flood.setLook(next.flood);
+      post.setEffects(next);
+      setRoomEffects(next.room);
+    },
+    /**
+     * Shows another theme (themes/index.js THEMES): its shader is compiled in the background, then its
+     * ink and wash are swapped with it and the wood repainted. Returns whether the page must load
+     * again for it.
+     */
+    setTheme(name) {
+      if (!switchesLive(theme, name) || debug) return { reload: true };
+      theme = name;
+      const { interior, style = null } = THEMES[name];
+      post.prepareStyle(style).then(async () => {
+        if (destroyed || theme !== name) return;
+        post.setTheme(interior, style);
+        if (await house.repaint(interior.textures)) roomLight?.redraw(); // the light it throws back
+      });
+      return { reload: false };
+    },
     /** The Look panel's switches (look.js LOOK): the shadows, bounce and tones change at once; the mix needs a reload. */
     setLook: (next) => {
       current = next;

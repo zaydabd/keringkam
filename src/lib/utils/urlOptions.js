@@ -63,6 +63,11 @@ export function hashOptions() {
   return new URLSearchParams(NO_WINDOW ? '' : (window.location.hash.split('?')[1] ?? ''));
 }
 
+/** Keeps one scene option in the address without loading the page: what shows now shows again after a reload. */
+export function keepOption(name, value) {
+  window.history.replaceState(window.history.state, '', withOptions({ [name]: value }));
+}
+
 /** Loads the page again with one scene option set, or removed when `value` is null. */
 export function reloadWithOption(name, value) {
   reloadWithOptions({ [name]: value });
@@ -70,10 +75,14 @@ export function reloadWithOption(name, value) {
 
 /** Updates several scene options in one navigation. */
 export function reloadWithOptions(options) {
+  window.location.assign(withOptions(options));
+}
+
+function withOptions(options) {
   const url = new URL(window.location.href);
   for (const [name, value] of Object.entries(options)) {
     if (value == null) url.searchParams.delete(name);
     else url.searchParams.set(name, value);
   }
-  window.location.assign(url);
+  return url;
 }

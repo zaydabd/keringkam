@@ -6,6 +6,8 @@
 import * as THREE from 'three';
 import { sunTint } from '../settings/timeOfDay.js';
 import { INTERIOR_THEME } from '../themes/index.js';
+import { WATER_COLOURS, normaliseEffects } from '../settings/effects.js';
+import { compileAhead } from '../shared/compileAhead.js';
 import { FLOOD, levelAt, wayTo } from './settings.js';
 import { createWaves } from './waves.js';
 import { createPour } from './pour.js';
@@ -19,16 +21,32 @@ const ROOM_TONE = new THREE.Color(INTERIOR_THEME.materials.wall); // what the wa
 
 /**
  * `post`: post/post.js (addWater); `house`: its room, fabrics and painted shadows; `day`: the
- * daylight's colour (linear); `held`: the heights the water is held at (settings.js heldAt), or null. Returns
- * { set(on), on, level, outside, wet, update(t, dt), dispose() }: `level` is the water's height in the
+ * daylight's colour (linear); `held`: the heights the water is held at (settings.js heldAt), or null; `look`:
+ * the Effects panel's settings (settings/effects.js FLOOD_SET). Returns
+ * { set(on), setLook(look), on, level, outside, wet, update(t, dt), dispose() }: `level` is the water's height in the
  * room now (m), `outside` the river's, `wet` 0 .. 1 how far the room is full, which slows the wind.
  */
-export function createFlood({ renderer, scene, camera, post, house, sun, wind, day, gradientMap, held = null }) {
+export function createFlood({
+  renderer,
+  scene,
+  camera,
+  post,
+  house,
+  sun,
+  wind,
+  day,
+  gradientMap,
+  held = null,
+  look = normaliseEffects().flood,
+}) {
   let made = null;
   let on = false;
   let p = 0; // how far along its way in (settings.js FLOOD.way)
   let lead = 0; // 0 .. 1: how much of its lead the river has (none on the way out)
   let river = -Infinity;
+  let top = wayTo(look.height); // how far along the visitor lets it come
+  let late = 0; // s the water's own clock is behind (the Water speed slider)
+  let last = null; // the scene's clock at the last frame
   const size = new THREE.Vector2();
   const tint = new THREE.Color();
   const eye = new THREE.Vector4(0, 0, 0, 0.95); // the fish go round the viewer too
@@ -46,29 +64,39 @@ export function createFlood({ renderer, scene, camera, post, house, sun, wind, d
     const pour = (pass.pour = createPour(pass.uniforms, leaks));
     const motes = createMotes(pass.uniforms);
     pass.uniforms.roomTone.value.copy(ROOM_TONE).multiplyScalar(0.55);
+    paint(pass.uniforms, pour);
     const pieces = createPieces(house.group.getObjectByName('room'), house.fabrics.mesh);
     const fish = createFish({ gradientMap });
     pass.show(false);
     post.addWater(pass);
     return { waves, pass, pour, motes, pieces, fish };
   }
+  /** The water's look, as the visitor set it. */
+  function paint(U, pour) {
+    const { loss, glow } = WATER_COLOURS[look.colour];
+    U.loss.value.fromArray(loss).multiplyScalar(look.murk);
+    U.glow.value.fromArray(glow).multiplyScalar(look.murk);
+    // Light come through a little of it: pale, leaning to its colour.
+    const most = Math.max(...glow);
+    U.tint.value.fromArray(glow.map((v) => 0.86 * THREE.MathUtils.lerp(1, v / most, 0.42)));
+    U.swell.value = look.waves;
+    U.dance.value = look.dance;
+    U.foamy.value = look.foam;
+    pour.setSpray(look.foam);
+  }
   // Makes it all, and has the graphics card compile it in the background: the picture would stand
   // still for over a second if that were left to the first frame.
   async function prepare() {
     made = make();
-    const quads = new THREE.Scene();
-    const plane = new THREE.PlaneGeometry(2, 2).deleteAttribute('normal'); // as three.js draws a full screen
-    for (const m of [...made.pass.materials, ...made.waves.materials]) quads.add(new THREE.Mesh(plane, m));
+    const all = [compileAhead(renderer, camera, [...made.pass.materials, ...made.waves.materials])];
     const was = renderer.getRenderTarget();
     const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType }); // compiled for a buffer, not the screen
     renderer.setRenderTarget(target);
-    const all = [quads, ...made.waves.scenes, made.pour.scene, made.motes.scene].map((s) =>
-      renderer.compileAsync(s, camera),
-    );
+    for (const s of [...made.waves.scenes, made.pour.scene, made.motes.scene])
+      all.push(renderer.compileAsync(s, camera));
     all.push(renderer.compileAsync(made.fish.group, camera, scene));
     renderer.setRenderTarget(was);
     await Promise.all(all);
-    plane.dispose();
     target.dispose();
   }
   let ready = null; // prepare()'s promise
@@ -81,7 +109,7 @@ export function createFlood({ renderer, scene, camera, post, house, sun, wind, d
     if (!next) {
       wind?.setFlood(-100, 0);
       house.setContactShadows?.(1);
-      if (house.floorMirror) house.floorMirror.uniforms.floorShine.value = 1;
+      house.floorMirror?.setDry(1);
     }
     post.ao?.refresh(); // worked out with the furniture where it now is
   }
@@ -102,17 +130,34 @@ export function createFlood({ renderer, scene, camera, post, house, sun, wind, d
       ready ??= prepare();
       ready.then(() => on && made && !made.pass.enabled && show(true));
     },
-    update(t, dt) {
+    /** The Effects panel's settings: all of it changes at once, the height at the water's own pace. */
+    setLook(next) {
+      if (next.height !== look.height) {
+        held = null;
+        top = wayTo(next.height);
+      }
+      look = next;
+      if (made) paint(made.pass.uniforms, made.pour);
+    },
+    update(now, dt) {
+      if (last !== null && now !== last) late += (now - last) * (1 - look.pace); // not when the clock is held (?t=)
+      last = now;
       if (!made?.pass.enabled) return;
+      const t = now - late;
+      const to = on ? top : 0;
       if (held && on) p = wayTo(held.room);
-      else p = THREE.MathUtils.clamp(p + (on ? dt / FLOOD.rise : -dt / FLOOD.drain), 0, 1);
+      else {
+        const soft = to > 0 && to < 1 ? THREE.MathUtils.clamp(Math.abs(to - p) / 0.03, 0.1, 1) : 1; // it slows before it stops
+        const step = (dt * soft) / (look.fill * (p > to ? FLOOD.drain : 1));
+        p = p > to ? Math.max(to, p - step) : Math.min(to, p + step);
+      }
       if (!on && p === 0) {
         flood.wet = 0;
         return show(false);
       }
       const [ways, S] = [levelAt(p, FLOOD.river), THREE.MathUtils.smoothstep];
       const level = held && on ? held.room : Math.min(levelAt(p), ways);
-      lead = THREE.MathUtils.clamp(lead + (on ? dt : -dt) / FLOOD.settle, 0, 1);
+      lead = THREE.MathUtils.clamp(lead + (on && (look.pouring || p < top) ? dt : -dt) / FLOOD.settle, 0, 1);
       river = held && on ? held.river : THREE.MathUtils.lerp(level, ways, lead);
       const U = made.pass.uniforms;
       const F = FLOOD.front;
@@ -137,13 +182,12 @@ export function createFlood({ renderer, scene, camera, post, house, sun, wind, d
       flood.wet = THREE.MathUtils.smoothstep(level, 0.1, 1.4);
       wind?.setFlood(level, t, river);
       house.setContactShadows?.(1 - THREE.MathUtils.smoothstep(level, 0.05, 0.4));
-      if (house.floorMirror)
-        house.floorMirror.uniforms.floorShine.value = 1 - THREE.MathUtils.smoothstep(level, 0.1, 0.5);
+      house.floorMirror?.setDry(1 - THREE.MathUtils.smoothstep(level, 0.1, 0.5));
       made.waves.update(renderer, t);
-      made.pieces.update(t, level);
+      made.pieces.update(t, level, look.float);
       const at = camera.matrixWorld.elements;
       eye.set(at[12], at[13], at[14], eye.w);
-      made.fish.update(t, level, river, [...made.pieces.places, eye]);
+      made.fish.update(t, level, river, [...made.pieces.places, eye], look);
     },
     dispose() {
       if (!made) return;

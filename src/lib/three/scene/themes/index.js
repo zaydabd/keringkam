@@ -1,5 +1,6 @@
-// The themes the scene can be shown in, and the one in use. ?theme=<name> picks it when the page
-// loads (switching reloads the page: the painted textures and materials are made once, at load).
+// The themes the scene can be shown in, and the one it starts in: ?theme=<name>. Switching
+// repaints the wood and swaps the ink, the wash and the shader while the page runs
+// (scene/index.js setTheme); only the clay theme, which changes every material, loads the page again.
 // Every module imports its theme from here, never from a theme file, so all of them follow the
 // pick. To add a theme: make its interior and outside files (copies of interior.js and outside.js
 // to start from), and list it in THEMES.
@@ -38,6 +39,9 @@ export const THEMES = {
 };
 
 export const DEFAULT_THEME = 'original';
+
+/** Whether the page can go from theme `from` to theme `to` without loading again. */
+export const switchesLive = (from, to) => !THEMES[from].clay && !THEMES[to].clay;
 
 const ALIASES = { off: 'clay' }; // ?theme=off, the earlier "Theme off" links
 

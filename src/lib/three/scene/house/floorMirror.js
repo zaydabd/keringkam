@@ -31,7 +31,7 @@ export function createFloorMirror() {
     floorPicture: { value: target.texture },
     floorDepth: { value: target.depthTexture },
     floorMatrix: { value: new THREE.Matrix4() },
-    floorShine: { value: 1 }, // its share: the flood takes it away (scene/flood/)
+    floorShine: { value: 1 }, // its share (setShine, setDry)
     floorLens: { value: new THREE.Vector4() }, // near, far, the picture's height in px, its shape (w / h)
   };
   const { x0, x1, z0, z1 } = PLAN.room;
@@ -52,9 +52,15 @@ export function createFloorMirror() {
   const m = new THREE.Matrix4();
   const size = new THREE.Vector2();
   const [at, way, up] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
+  let [shine, dry] = [1, 1];
+  const share = () => (uniforms.floorShine.value = shine * dry);
   return {
     uniforms,
     cut,
+    /** How strongly the boards mirror the room: the Effects panel's slider (settings/effects.js), 1 as designed. */
+    setShine: (v) => ((shine = v), share()),
+    /** 1 dry .. 0 under water (scene/flood/): the flood hides it. */
+    setDry: (v) => ((dry = v), share()),
     /** What only this picture draws: goes in the scene. */
     edge,
     /** Everything under `root` is seen in the floor, but the floor itself. */

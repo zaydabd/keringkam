@@ -367,6 +367,8 @@ const MASK_FRAGMENT = /* glsl */ `
   }
 `;
 
+const WARM_AT_ONCE = 6; // meshes a frame (createOutline drawInParts)
+
 /**
  * Creates the outline pass. Call render() each frame before the composer renders; it draws the
  * edge buffer for objects on `layer` (default 0). `mask` = { layer, map, cover, cells } or a list of them:
@@ -388,8 +390,13 @@ export function createOutline(
   const coverTarget = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType });
   coverTarget.depthTexture = target.depthTexture;
   const resize = (w, h) => {
+    if (w === target.width && h === target.height) return;
     target.setSize(w, h);
     coverTarget.setSize(w, h);
+    // The depth too: the ink's own pass reads it with the lines off, and three.js then made it again
+    // at its old size, which the buffers no longer matched (GL_INVALID_FRAMEBUFFER_OPERATION).
+    Object.assign(target.depthTexture.image, { width: w, height: h });
+    target.depthTexture.dispose();
   };
   const edgeMaterial = new THREE.ShaderMaterial({
     vertexShader: EDGE_VERTEX,
@@ -425,10 +432,28 @@ export function createOutline(
   const clear = new THREE.Color();
   material.uniforms.tNoise.value = fieldNoiseTexture();
 
+  const widthAt = (pixelRatio) => Math.max(0.75, pixelRatio * 0.7) * lineWidth;
   let lines = true;
   let skip = []; // setSkip
   let trim = null; // setTrim
   let size = [1, 1];
+  let warming = null; // warm()'s promise, once asked
+  let disposed = false;
+  async function drawInParts(outline) {
+    const bits = masks.reduce((all, m) => all | (1 << m.layer), 1 << layer);
+    const meshes = [];
+    scene.traverseVisible((o) => o.isMesh && o.layers.mask & bits && meshes.push(o));
+    for (let i = 0; i < meshes.length && !lines && !disposed; i += WARM_AT_ONCE) {
+      const now = new Set(meshes.slice(i, i + WARM_AT_ONCE));
+      const others = meshes.filter((o) => !now.has(o)).map((o) => [o, o.layers.mask]);
+      for (const [o] of others) o.layers.mask = 0;
+      lines = true;
+      outline.render();
+      lines = false;
+      for (const [o, was] of others) o.layers.mask = was;
+      await new Promise(requestAnimationFrame);
+    }
+  }
   return {
     material,
     /** The materials it draws every object with (scene.overrideMaterial): the edges and the masks (the wind, scene/wind/, moves them). */
@@ -457,16 +482,30 @@ export function createOutline(
     get lines() {
       return lines;
     },
+    /** The lines' width, times the drawing's own (a theme's ink.lineWidth). */
+    setWidth(k) {
+      lineWidth = k;
+      material.uniforms.thickness.value = widthAt(material.uniforms.pixelRatio.value);
+    },
     setSize(w, h, pixelRatio) {
       size = [Math.round(w * pixelRatio), Math.round(h * pixelRatio)];
       if (lines) resize(...size);
       material.uniforms.resolution.value.set(w * pixelRatio, h * pixelRatio);
-      material.uniforms.thickness.value = Math.max(0.75, pixelRatio * 0.7) * lineWidth;
+      material.uniforms.thickness.value = widthAt(pixelRatio);
       material.uniforms.pixelRatio.value = pixelRatio;
     },
     /** Keeps the hand field on the world: call each frame after the camera moves. */
     setView() {
       setViewField(material.uniforms, camera, material.uniforms.resolution.value.y);
+    },
+    /**
+     * Before the lines first come on (Outlines Off, then a style that reads the edge buffer): draws the
+     * buffer once, a few meshes a frame, at one pixel. The graphics driver builds each of its shaders
+     * as it is first drawn with, 0.4 s each: all in one frame they stopped the picture for 2 s
+     * (measured 2026-12-23). Resolves when done.
+     */
+    warm() {
+      return lines ? Promise.resolve() : (warming ??= drawInParts(this));
     },
     render() {
       if (!lines) return;
@@ -538,6 +577,7 @@ export function createOutline(
       u.cameraFar.value = camera.far;
     },
     dispose() {
+      disposed = true;
       target.depthTexture.dispose();
       coverTarget.dispose();
       target.dispose();

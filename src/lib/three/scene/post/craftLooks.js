@@ -64,7 +64,6 @@ export const CRAFT_LOOKS = {
   // gold floats there, in the cloth's own diamonds.
   songket: {
     radius: 4,
-    fabric: 0,
     main: /* glsl */ `
     void main() {
       vec2 at = viewField(gl_FragCoord.xy, resolution, viewRotation, focal);
@@ -81,7 +80,7 @@ export const CRAFT_LOOKS = {
       vec2 m = abs(mod(id, n) - 0.5 * n);
       float diamond = (m.x + m.y) / n;
       float motif = mix(diamond, fract(diamond * 2.0), 0.4);
-      float gold = smoothstep(-0.05, 0.05, l - (kind < 1.5 ? 0.42 + 0.62 * motif : 0.12 + 0.5 * motif));
+      float gold = smoothstep(-0.05, 0.05, l * set_gold - (kind < 1.5 ? 0.42 + 0.62 * motif : 0.12 + 0.5 * motif));
       // The silk under it: deep, in the colour that was there.
       float top = max(c.r, max(c.g, c.b)), low = min(c.r, min(c.g, c.b));
       vec3 hue = (c - low) / max(top - low, 0.03);
@@ -94,7 +93,7 @@ export const CRAFT_LOOKS = {
       // The gold thread: round, broken where the warp ties it, and shining in bands that slide as you look around.
       float round1 = sqrt(max(0.0, 1.0 - 4.0 * f.y * f.y * 0.92));
       float tie = smoothstep(0.5, 0.32, abs(f.x)) * 0.35 + 0.65;
-      float sheen = 0.5 + 0.5 * sin(at.x / (150.0 * scale) + at.y / (260.0 * scale) + (vUv.x - 0.5) * 5.0 + noise4(at / (90.0 * scale)).x * 3.0);
+      float sheen = max(0.5 + 0.5 * set_sheen * sin(at.x / (150.0 * scale) + at.y / (260.0 * scale) + (vUv.x - 0.5) * 5.0 + noise4(at / (90.0 * scale)).x * 3.0), 0.0);
       float twist = 0.85 + 0.3 * hash(id);
       vec3 metal = mix(vec3(0.86, 0.6, 0.2), vec3(0.88, 0.86, 0.84), smoothstep(0.0, 0.12, c.b - c.r)); // silver in the blues
       metal = mix(metal, metal * (0.35 + hue), 0.4 * sat);
@@ -106,7 +105,6 @@ export const CRAFT_LOOKS = {
   // Beadwork: round glass beads threaded in rows, each one colour.
   beads: {
     radius: 4,
-    fabric: 0,
     main: /* glsl */ `
     void main() {
       vec2 at = viewField(gl_FragCoord.xy, resolution, viewRotation, focal);
@@ -127,10 +125,10 @@ export const CRAFT_LOOKS = {
       float z = sqrt(max(0.0, 1.0 - r2));
       vec3 n = vec3(p, z);
       float lit = 0.62 + 0.8 * clamp(dot(n, normalize(vec3(-0.45, 0.6, 0.66))), 0.0, 1.0);
-      float glow = smoothstep(0.2, 0.95, dot(n, normalize(vec3(0.5, -0.6, 0.35)))) * 0.4; // light come through the glass
+      float glow = smoothstep(0.2, 0.95, dot(n, normalize(vec3(0.5, -0.6, 0.35)))) * 0.4 * set_through; // light come through the glass
       float shine = pow(max(0.0, dot(n, normalize(vec3(-0.4, 0.55, 0.8)))), 42.0);
       float hole = smoothstep(0.07, 0.02, dot(p, p)) * 0.35;
-      vec3 bead = c * (1.0 - 0.6 * borderAt(fieldToUv(mid), 2.0)) * (lit + glow) * (0.92 + 0.16 * hash(id + 3.0)) * (1.0 - hole) + shine * 0.75;
+      vec3 bead = c * (1.0 - 0.6 * borderAt(fieldToUv(mid), 2.0)) * (lit + glow) * (0.92 + 0.16 * hash(id + 3.0)) * (1.0 - hole) + shine * 0.75 * set_shine;
       vec3 string = c * 0.28 + vec3(0.02, 0.012, 0.015);
       gl_FragColor = vec4(cloth(mix(string, bead, inside)), 1.0);
     }`,
@@ -139,7 +137,6 @@ export const CRAFT_LOOKS = {
   // room is a puppet of cut leather held against it, its light places punched through.
   wayang: {
     radius: 5,
-    fabric: 0.0,
     main: /* glsl */ `
     // How much of a puppet is at uv: 0 the screen (the room's shell, or the sky), 1 a thing. y: its distance.
     vec2 thing(vec2 uv) {
@@ -157,7 +154,8 @@ export const CRAFT_LOOKS = {
       // The lamp hangs before the middle of the screen, and breathes a little.
       vec2 from = (vUv - vec2(0.5, 0.62)) * vec2(resolution.x / resolution.y, 1.0);
       float flame = noise4(vec2(time * 2.3, 0.5)).x * 0.7 + noise4(vec2(time * 6.1, 9.5)).y * 0.3;
-      float lamp = exp(-dot(from, from) * (2.35 - 0.6 * flame));
+      flame = 0.5 + (flame - 0.5) * set_flicker;
+      float lamp = exp(-dot(from, from) * max(2.35 - 0.6 * flame, 0.3) / set_lamp);
       vec3 light = mix(vec3(0.42, 0.13, 0.03), vec3(1.0, 0.74, 0.36), lamp) + vec3(0.18, 0.16, 0.1) * lamp * lamp;
       float weave = 0.95 + 0.05 * sin(at.x * 2.4) * sin(at.y * 2.4) + 0.05 * (noise4(at / 70.0).x - 0.5);
       // The screen: the room's boards only just show, as old stains.
@@ -181,7 +179,7 @@ export const CRAFT_LOOKS = {
       float through = max(holes * 0.85, cut * 0.45);
       // The leather is dyed, and the lamp shows a little of it.
       vec3 dye = saturate3(paint, 2.2);
-      vec3 leather = light * (0.045 + 0.34 * dye * smoothstep(0.12, 0.6, l));
+      vec3 leather = light * (0.045 + 0.34 * set_dye * dye * smoothstep(0.12, 0.6, l));
       vec3 puppet = mix(leather, light * mix(vec3(1.0), dye * 1.4, 0.55), through);
       gl_FragColor = vec4(cloth(mix(screen, puppet, body)), 1.0);
     }`,
@@ -189,7 +187,6 @@ export const CRAFT_LOOKS = {
   // Stained glass: panes cut along the things in the room, held in lead, the day behind them.
   glass: {
     radius: 5,
-    fabric: 0,
     main: /* glsl */ `
     void main() {
       vec2 at = viewField(gl_FragCoord.xy, resolution, viewRotation, focal);
@@ -227,12 +224,12 @@ export const CRAFT_LOOKS = {
       float melt = 0.82 + 0.36 * hash(floor(seed * 7.0) + mine * 91.0);
       float ripple = noise4(at / (vec2(11.0, 26.0) * scale) + seed * 3.0).x - 0.5;
       float bright = melt * (1.0 + 0.4 * ripple) * (0.86 + 0.34 * vUv.y);
-      c = c * bright + 0.12 * c * c;
+      c = (c * bright + 0.12 * c * c) * set_daylight;
       c += smoothstep(0.86, 0.97, noise4(at / (3.2 * scale)).z) * 0.12 * c;
       // Lead: between panes, and round every thing.
-      float w = (kind < 1.5 ? 1.25 : 0.75) * scale / size;
+      float w = max((kind < 1.5 ? 1.25 : 0.75) * scale / size * set_lead, 1e-4);
       float lead = smoothstep(w * 1.5, w * 0.7, 0.5 * (d2 - d1));
-      lead = max(lead, borderAt(vUv, 1.6));
+      lead = max(lead, borderAt(vUv, 1.6 * set_lead)) * step(0.01, set_lead);
       float ridge = noise4(at / (5.0 * scale)).y;
       gl_FragColor = vec4(cloth(mix(c, vec3(0.045, 0.045, 0.055) + 0.09 * ridge, lead)), 1.0);
     }`,
@@ -240,16 +237,15 @@ export const CRAFT_LOOKS = {
   // Cut paper: every thing and every tone is its own sheet, laid over the one behind, each with a shadow.
   paper: {
     radius: 7,
-    fabric: 0,
     main: /* glsl */ `
-    float toneOf(vec2 uv) { return floor(pow(luma(texture2D(tDiffuse, uv).rgb), 0.75) * 5.0); }
+    float toneOf(vec2 uv) { return floor(pow(luma(texture2D(tDiffuse, uv).rgb), 0.75) * set_sheets); }
     void main() {
       vec2 at = viewField(gl_FragCoord.xy, resolution, viewRotation, focal) / scale;
       vec3 c = texture2D(tDiffuse, vUv).rgb;
       float mine = partOf(vUv), z = metres(vUv), tone = toneOf(vUv);
       // The sheet's colour: one step of light, clean card colours.
       float l = max(luma(c), 0.02);
-      float step1 = pow((tone + 0.75) / 5.4, 1.12);
+      float step1 = pow((tone + 0.75) / (set_sheets + 0.4), 1.12);
       vec3 card = saturate3(clamp(c / l * step1, 0.0, 1.0), 0.95);
       card = mix(card, vec3(1.0, 0.95, 0.88), 0.1);
       // Shadows from the sheets above it, towards the lower right, longer from nearer things.
@@ -269,7 +265,7 @@ export const CRAFT_LOOKS = {
       vec4 fibre = noise4(at / 1.4);
       float grain = (fibre.x + noise4(at / vec2(9.0, 2.0)).y - 1.0) * 0.07;
       card *= 1.0 + grain;
-      card = mix(card, card * vec3(0.42, 0.38, 0.5), shade * 0.85);
+      card = mix(card, card * vec3(0.42, 0.38, 0.5), min(shade * 0.85 * set_lift, 1.0));
       card = mix(card, min(card * 1.25 + 0.14, 1.0), rim * 0.75);
       gl_FragColor = vec4(cloth(card), 1.0);
     }`,

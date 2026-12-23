@@ -59,7 +59,8 @@ const LOOK = /* glsl */ `
   precision highp sampler2DShadow;
   uniform sampler2D tDepth, seen;
   uniform vec2 lens;
-  uniform vec3 day, sunColour;
+  uniform vec3 day, sunColour, glow, tint; // glow, tint: the water's own colour (waterPass.js)
+  uniform float foamy;
   varying vec4 vClip;
   varying vec3 vP;
   varying float vFar, vOn;
@@ -131,12 +132,12 @@ const SHEET = /* glsl */ `
     vec3 col = texture2D(seen, clamp(uv + bend * 0.04 / (1.0 + 0.4 * vFar), 0.002, 0.998)).rgb;
     float sun = sunLit(vP);
     // Thick and green at the sill, thin and full of air by the foot.
-    col = col * mix(vec3(0.6, 0.86, 0.82), vec3(0.9, 0.96, 0.95), vDown) + day * vec3(0.012, 0.04, 0.036) * (1.0 - 0.6 * vDown);
+    col = col * mix(tint, mix(tint, vec3(1.0), 0.72), vDown) + day * glow * 0.23 * (1.0 - 0.6 * vDown);
     float edge = 1.0 - max(-dot(n, look), 0.0);
     col += day * (0.05 + 0.3 * pow(edge, 3.0)) * (0.5 + 0.5 * a1);
     col += (day * 0.35 + sunColour * 0.5 * sun) * pow(max(ridge * 1.5, 0.0), 2.0);
     float air = a1 * 0.55 + b1 * 0.45 + 0.42 * vDown + 0.12 * (1.0 - vOn);
-    col = mix(col, white(sun) * (0.75 + 0.5 * b1), smoothstep(0.55, 1.05, air) * 0.85);
+    col = mix(col, white(sun) * (0.75 + 0.5 * b1), smoothstep(0.55, 1.05, air) * min(0.85 * foamy, 1.0));
     // Ragged at its ends, torn open as it falls.
     float rag = noise(vec2(vBorn * 7.0, vAcross > 0.0 ? 3.0 : 8.0)) * 0.6 + b1 * 0.4;
     float a = smoothstep(0.0, 0.05, vHalf - abs(vAcross) - rag * mix(0.02, 0.16, vDown));
@@ -286,8 +287,8 @@ const DROP = /* glsl */ `
     float past = clear(here());
     float sun = sunLit(vP);
     vec3 col = white(sun) * (vSort > 1.5 ? 1.0 : 1.2 + 0.9 * smoothstep(0.5, 0.0, length(vAt - vec2(-0.2, 0.35))));
-    if (vSort > 2.5) col = mix(col, day * vec3(0.2, 0.34, 0.32), step(vP.y, level - 0.02));
-    else if (vSort > 1.5) col = day * vec3(0.1, 0.17, 0.16) * (0.4 + smoothstep(0.3, 1.0, r));
+    if (vSort > 2.5) col = mix(col, day * tint * 0.39, step(vP.y, level - 0.02));
+    else if (vSort > 1.5) col = day * tint * 0.197 * (0.4 + smoothstep(0.3, 1.0, r));
     float a = vThin * vOn * (vSort > 2.5 ? (1.0 - r) * (1.0 - r) * smoothstep(0.0, 0.2, past) : smoothstep(1.0, 0.4, r));
     gl_FragColor = vec4(col, 1.0) * a;
   }`;
@@ -337,7 +338,7 @@ export function createPour(uniforms, { pours, jets, wells }) {
   for (const j of jets) throwOff(j, [3, 3, 1, 0]);
 
   const U = { height: { value: 1 } };
-  for (const k of ['level', 'outside', 'time', 'tDepth', 'seen', 'lens', 'day', 'sunColour', 'sunShadow', 'sunMatrix', 'sunBias'])
+  for (const k of ['level', 'outside', 'time', 'tDepth', 'seen', 'lens', 'day', 'sunColour', 'glow', 'tint', 'foamy', 'sunShadow', 'sunMatrix', 'sunBias'])
     U[k] = uniforms[k]; // prettier-ignore
   const scene = new THREE.Scene();
   const add = (geometry, vertexShader, fragmentShader, order) => {
@@ -359,13 +360,26 @@ export function createPour(uniforms, { pours, jets, wells }) {
     mesh.frustumCulled = false;
     mesh.renderOrder = order;
     scene.add(mesh);
+    return mesh;
   };
   add(instanced(grid(36, 30), pours), SHEET_VERTEX, SHEET, 0);
   add(instanced(grid(2, 18), jets), JET_VERTEX, JET, 1);
-  add(instanced(grid(1, 1, true), drops, { roll: [4, (d) => d.roll], sort: [1, (d) => d.sort] }), DROP_VERTEX, DROP, 2);
+  // In no order, so that any share of them is spread over every stream (setSpray).
+  for (let i = drops.length - 1; i > 0; i--) {
+    const j = Math.floor(rand() * (i + 1));
+    [drops[i], drops[j]] = [drops[j], drops[i]];
+  }
+  const flecks = add(
+    instanced(grid(1, 1, true), drops, { roll: [4, (d) => d.roll], sort: [1, (d) => d.sort] }),
+    DROP_VERTEX,
+    DROP,
+    2,
+  );
   return {
     wells,
     scene,
+    /** The share of the drops and bubbles drawn, 0 .. 1 (the Effects panel's Foam and spray). */
+    setSpray: (share) => (flecks.geometry.instanceCount = Math.round(drops.length * Math.min(share, 1))),
     landings(level, outside, put) {
       // As spring() and landing() above, for the sills.
       const s = Math.max(level, 0),

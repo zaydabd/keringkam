@@ -70,17 +70,21 @@ hour is one call.
   they throw, traced through them), `waterPass.js` (the water itself, a pass before the glow: surface, murk,
   shafts, ripples of light), `pieces.js` (the chairs and low table, cut out of the room's merged meshes and
   floated), `fish.js` (empurau, tiger barbs, a crocodile outside), `motes.js` (specks and bubbles). The curtains
-  and fabrics drift through the wind's shaders (`windFlood`, `wind/shader/`).
+  and fabrics drift through the wind's shaders (`windFlood`, `wind/shader/`). The Effects panel changes it while
+  it runs (`setLook`).
 - **settings/**: what the panels control, kept in the browser. `look.js` (the Look panel's
-  switches and sliders), `quality.js` (the Graphics panel: every number that trades picture for
+  switches and sliders), `effects.js` (the Effects panel's: the flood, each theme's shader, ink and wash, the
+  room's light; all of it changes at once, `setEffects`), `quality.js` (the Graphics panel: every number that trades picture for
   speed), `timeOfDay.js` (the sun's colour and place by the time of day), `exposure.js` (the
   camera's exposure, fixed by hand, and how bright the outside is against the room).
 
 Shared by all of them:
 - `themes/`: colours and looks. `styles.js`: the same room as an oil painting, anime, block print or
   pencil sketch, repainted by the shader in `post/restyle.js`; or made of songket, beads,
-  shadow puppets, stained glass or cut paper (`post/craftLooks.js`)
-- `shared/`: `layers.js` (render layers), `shaderPatch.js` (patching a built material's shader),
+  shadow puppets, stained glass or cut paper (`post/craftLooks.js`). `setTheme` changes the theme while the
+  page runs: its shader is compiled first (`post.prepareStyle`), then the ink and wash are swapped and the wood
+  repainted (`house.repaint`). Only the clay look needs a reload (`switchesLive`).
+- `shared/`: `layers.js` (render layers), `compileAhead.js` (full-screen shaders compiled in the background), `shaderPatch.js` (patching a built material's shader),
   `metrics.js` (the inspection metrics, `window.__interiorMetrics`),
   `stableShadows.js` (the sun's soft shadows, steady when the view turns), `perf.js` (the
   performance run, `?perf`), `debugMaterials.js` (the clay and flat looks)

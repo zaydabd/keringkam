@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { normaliseEffects } from '../src/lib/three/scene/settings/effects.js';
 import { BRIGHTNESS, normaliseLook } from '../src/lib/three/scene/settings/look.js';
 import { presetSettings } from '../src/lib/three/scene/settings/quality.js';
 import { applySettings, settingsFromFile, SETTINGS_FILE } from '../src/lib/three/scene/settings/profile.js';
@@ -26,6 +27,7 @@ function importProfile(t, data, { currentLook, liveDebug = true, graphicsReload 
     {
       look: normaliseLook(currentLook),
       quality: presetSettings('high'),
+      effects: normaliseEffects(),
     },
   );
   applySettings(change, {
@@ -33,6 +35,9 @@ function importProfile(t, data, { currentLook, liveDebug = true, graphicsReload 
     scene: {
       setLook(look) {
         calls.push(['look', look.brightness]);
+      },
+      setEffects(effects) {
+        calls.push(['effects', effects.flood.waves]);
       },
       setQuality(quality) {
         calls.push(['graphics', quality.reflectTrees]);
@@ -59,6 +64,12 @@ test('a mixed import applies both Look and live Graphics settings in Debug', (t)
   ]);
   assert.equal(stored.get('keringkam.look').times.noon.brightness, BRIGHTNESS.max);
   assert.equal(stored.get('keringkam.graphics').reflectTrees, 45);
+});
+
+test('imported Effects are saved and show at once, without Debug too', (t) => {
+  const { calls, stored } = importProfile(t, { effects: { flood: { waves: 2 } } }, { liveDebug: false });
+  assert.deepEqual(calls, [['effects', 2]]);
+  assert.deepEqual(stored.get('keringkam.effects').flood, { waves: 2 });
 });
 
 test('a mixed import that changes colour mix reloads once and drops both URL overrides', (t) => {

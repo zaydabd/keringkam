@@ -36,7 +36,7 @@ function over(at, x, z) {
 /**
  * The pieces of `room` (the group of merged meshes), and the fabrics on them (`fabric(name)`, a mesh
  * or null). Returns { places ([x, y, z, reach] of each, for the fish to go round), show(on),
- * update(t, level), dispose() }: show puts the split parts in place of the whole ones, and back.
+ * update(t, level, share), dispose() }: show puts the split parts in place of the whole ones, and back.
  */
 export function createPieces(room, fabric) {
   const swaps = []; // { mesh, whole, rest }
@@ -107,11 +107,12 @@ export function createPieces(room, fabric) {
         cloth.matrixWorldNeedsUpdate = true;
       }
     },
-    update(t, level) {
+    /** `share`: how far they lift, 0 (they stay on the floor) .. 1. */
+    update(t, level, share = 1) {
       if (!on) return;
       for (const p of pieces) {
         // Wood lifts when the water is well up its legs, and more as it deepens.
-        const k = THREE.MathUtils.smoothstep(level, 0.22, 1.25);
+        const k = share * THREE.MathUtils.smoothstep(level, 0.22, 1.25);
         const s = t * 0.42 + p.late;
         const [lx, ly, lz] = p.lean;
         spin.set(

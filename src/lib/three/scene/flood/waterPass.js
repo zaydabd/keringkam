@@ -41,8 +41,8 @@ const waterGlsl = ({ pours, wells }) => /* glsl */ `
   uniform vec3 day, sunColour, toSun;
   varying vec2 vUv;
   ${SUN_LIT_GLSL}
-  const vec3 LOSS = ${v3(FLOOD.loss)};
-  const vec3 GLOW = ${v3(FLOOD.glow)};
+  uniform vec3 loss, glow, tint; // the water's own colour (settings/effects.js WATER_COLOURS)
+  uniform float swell, dance, foamy; // the Effects panel's waves, dancing light, foam
   float ign(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }
   vec3 placeAt(vec2 uv, float d) {
     vec4 v = projectionInverse * vec4(uv * 2.0 - 1.0, d * 2.0 - 1.0, 1.0);
@@ -74,7 +74,7 @@ const waterGlsl = ({ pours, wells }) => /* glsl */ `
     float a = dot(p, vec2(0.9, 1.7)) + time * 0.9, b = dot(p, vec2(-1.6, 0.7)) + time * 0.63;
     float s = ${f(FLOOD.swell)};
     vec3 all = vec3(w.x + s * (sin(a) + 0.7 * sin(b)),
-      w.yz + s * (vec2(0.9, 1.7) * cos(a) + 0.7 * vec2(-1.6, 0.7) * cos(b)));
+      w.yz + s * (vec2(0.9, 1.7) * cos(a) + 0.7 * vec2(-1.6, 0.7) * cos(b))) * swell;
     if (indoors(vec3(p.x, 1.0, p.y)) < 0.5) return all;
     // Shallow over the boards it lies flatter; where the river pours in it is thrown about.
     float shallow = smoothstep(0.0, 0.35, level);
@@ -106,7 +106,7 @@ const waterGlsl = ({ pours, wells }) => /* glsl */ `
     float deep = max(levelOf(p) - p.y, 0.0);
     float into = exp(-max(p.z - ${f(R.z0)}, 0.0) / ${f(FLOOD.outward)});
     float side = exp(-length(p - vec3(${f(R.x1)}, 1.2, ${f((PLAN.sideWindow.z0 + PLAN.sideWindow.z1) / 2)})) / 1.1); // by the side window
-    return day * GLOW * mix(exp(-deep * 0.1), ${f(FLOOD.indoors)} * (0.45 + 1.5 * into + 0.9 * side), room);
+    return day * glow * mix(exp(-deep * 0.1), ${f(FLOOD.indoors)} * (0.45 + 1.5 * into + 0.9 * side), room);
   }
   // How far (m) the water's edge on the floor has run past p: from the window wall, from under the
   // side window, and round each place it comes up through the boards.
@@ -185,16 +185,16 @@ const murkGlsl = (of) => /* glsl */ `
         float t = a + mix(before, next, j);
         vec3 p = eye + way * t;
         float room = indoors(p);
-        vec3 light = murkAt(p, room) * LOSS.g;
+        vec3 light = murkAt(p, room) * loss.g;
         float sun = room > 0.5 ? sunLit(p) : 0.16;
         if (sun > 0.0) {
           // The waves over the point, looked up along the sun: that is what cuts the shafts.
           float deep = levelOf(p) - p.y;
           vec2 q = p.xz + deep * toSun.xz / max(toSun.y, 0.45) * 0.72;
           float cut = textureLod(tCaustics, q / ${f(FLOOD.tile * 1.35)}, 1.5).g;
-          light += sunColour * ${v3([0.55, 0.95, 0.85])} * ${f(FLOOD.beams)} * throwOn * sun * mix(0.25, 1.3, smoothstep(0.45, 1.9, cut)) * exp(-deep * 0.16);
+          light += sunColour * tint * 1.1 * ${f(FLOOD.beams)} * throwOn * sun * mix(0.25, 1.3, smoothstep(0.45, 1.9, cut)) * exp(-deep * 0.16);
         }
-        sum += light * exp(-LOSS * (t - a)) * (next - before);
+        sum += light * exp(-loss * (t - a)) * (next - before);
         before = next;
       }
     }
@@ -286,8 +286,8 @@ const mainGlsl = (of) => /* glsl */ `
     vec3 r = ripples(p, n, far);
     float room = indoors(p);
     float sun = room > 0.5 ? sunLit(p + n * 0.02) : 0.5;
-    float some = ${f(FLOOD.caustics.room)} * near * smoothstep(0.0, 0.12, deep) * mix(1.0, 0.55 + 0.45 * smoothstep(1.2, -5.0, p.z), room);
-    return c * mix(vec3(1.0), 0.5 + (0.75 + 0.75 * sun) * r, some) + day * GLOW * r * 0.012 * some;
+    float some = dance * ${f(FLOOD.caustics.room)} * near * smoothstep(0.0, 0.12, deep) * mix(1.0, 0.55 + 0.45 * smoothstep(1.2, -5.0, p.z), room);
+    return c * max(mix(vec3(1.0), 0.5 + (0.75 + 0.75 * sun) * r, some), 0.1) + day * glow * r * 0.012 * some;
   }
   void main() {
     vec4 plain = texture2D(tDiffuse, vUv);
@@ -311,7 +311,7 @@ const mainGlsl = (of) => /* glsl */ `
         float du = texture2D(tDepth, uv).x;
         if (abs(metres(du) - metres(d)) > 0.12 * metres(d)) uv = vUv;
         col = lit(texture2D(tDiffuse, uv).rgb, end, n0, far);
-        col = col * exp(-LOSS * min(far, 60.0)) + fill;
+        col = col * exp(-loss * min(far, 60.0)) + fill;
       } else {
         // Up at the surface from below.
         vec3 p = eye + way * w.w;
@@ -331,7 +331,7 @@ const mainGlsl = (of) => /* glsl */ `
           through += day * 0.05 * smoothstep(0.7, 2.6, ripples(p, n, w.w).g); // light dancing in the skin
         }
         vec3 back = mix(mirrored(p + n * 0.02, reflect(way, n)), murkAt(p, indoors(p)), 0.45) + open * 0.15;
-        col = mix(through, back, mirror) * exp(-LOSS * min(w.w, 60.0)) + fill;
+        col = mix(through, back, mirror) * exp(-loss * min(w.w, 60.0)) + fill;
       }
     } else if (w.w > 0.0) {
       // Down at the surface from over it.
@@ -353,7 +353,7 @@ const mainGlsl = (of) => /* glsl */ `
       vec3 q = placeAt(uv, du);
       if (face > 0.5 ? distance(q, eye) < w.w : q.y > levelOf(q) + 0.02) { uv = vUv; q = end; }
       float len = min(distance(q, p), 40.0);
-      vec3 body = lit(texture2D(tDiffuse, uv).rgb, q, n0, w.w + len) * exp(-LOSS * len * 1.15) + fill;
+      vec3 body = lit(texture2D(tDiffuse, uv).rgb, q, n0, w.w + len) * exp(-loss * len * 1.15) + fill;
       float c = clamp(-dot(way, n), 0.0, 1.0);
       float mirror = 0.05 + 0.95 * pow(1.0 - c, 4.2); // a little more than water's own, so shallow water shows
       vec3 back = reflect(way, n);
@@ -401,7 +401,7 @@ const mainGlsl = (of) => /* glsl */ `
         grain = 0.25 * big + 0.35 * mid + 0.4 * small;
       }
       vec3 white = mix(day * 0.55, dot(day, vec3(0.3333)) * vec3(0.5, 0.525, 0.53) * (0.35 + 0.95 * smoothstep(0.3, 0.7, grain)) + sunColour * 0.25 * sun, room);
-      col = mix(col, white, clamp(foam, 0.0, 0.9));
+      col = mix(col, white, clamp(foam * foamy, 0.0, 0.9));
       // Far out, the flood takes the haze like everything else there.
       col = mix(col, day * 0.9, smoothstep(60.0, 700.0, w.w) * 0.8);
     }
@@ -424,8 +424,8 @@ const mainGlsl = (of) => /* glsl */ `
       if (room > 0.5 && level > 0.02 && up > 0.0) {
         vec2 q = end.xz + up * vec2(0.45, 0.7);
         float r = textureLod(tCaustics, q / ${f(FLOOD.tile * 1.3)}, 0.8 + up).g;
-        float k = ${f(FLOOD.caustics.ceiling)} * smoothstep(0.02, 0.3, level) / (0.7 + up) * (0.35 + 0.65 * exp(-(end.z - ${f(R.z0)}) / 3.0));
-        col += (plain.rgb * 1.3 + day * 0.012) * k * max(r - 0.8, -0.35) * (w.z > 0.5 ? exp(-LOSS * w.w) * 0.6 : vec3(1.0));
+        float k = dance * ${f(FLOOD.caustics.ceiling)} * smoothstep(0.02, 0.3, level) / (0.7 + up) * (0.35 + 0.65 * exp(-(end.z - ${f(R.z0)}) / 3.0));
+        col += (plain.rgb * 1.3 + day * 0.012) * k * max(r - 0.8, -0.35) * (w.z > 0.5 ? exp(-loss * w.w) * 0.6 : vec3(1.0));
       }
     }
     // The waterline across the eye: a dark lip with a bright edge.
@@ -507,6 +507,12 @@ export class WaterPass extends Pass {
       landed: { value: new Array(counts.pours).fill(0) },
       wells: { value: Array.from({ length: counts.wells }, () => new THREE.Vector3()) },
       appear: { value: 0 },
+      loss: { value: new THREE.Vector3() },
+      glow: { value: new THREE.Vector3() },
+      tint: { value: new THREE.Vector3() },
+      swell: { value: 1 },
+      dance: { value: 1 },
+      foamy: { value: 1 },
       day: { value: new THREE.Color() },
       sunColour: { value: new THREE.Color() },
       toSun: { value: sun.userData.toSun ?? new THREE.Vector3(0, 1, 0) },

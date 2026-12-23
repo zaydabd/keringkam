@@ -1,12 +1,12 @@
 // The river comes in (the user, 2026-12-23: "lets try something even more crazy", then "go" to the
 // river flooding the room): every number of it. The button beside Walk switches it on and off; it
-// always starts off. Heights are metres in the room's space (the floor is y = 0).
+// always starts off. Heights are metres in the room's space (the floor is y = 0). What the visitor can
+// change (the height, the time it takes, its colour, the fish ...) is settings/effects.js FLOOD_SET's.
 
 import { SITE } from '../world/site.js';
 
 export const FLOOD = {
-  rise: 24, // s from the river's own level to full
-  drain: 9, // s back
+  drain: 9 / 24, // the time it takes to go out, times the time to come in (settings/effects.js fill)
   // The river outside, along the way (0 .. 1): up the bank, up the windows' lattice (0.09 to 1.1),
   // over its rail (1.16), and on to just over the windows, under the ceiling (2.7).
   river: [
@@ -36,10 +36,6 @@ export const FLOOD = {
   sideFront: { from: 0.182, to: 0.345, reach: 5 }, // and from under the side window
   wells: { from: 0.11, each: 0.088, takes: 0.13, reach: 1.5 }, // the water up through the floor: the first, the last one's delay, how long and how far (m) each puddle spreads
   settle: 1.2, // s in which the river stops leading when the water is let out half way in
-  // The water itself, a metre: how much of each colour is lost, and what it shines back (the river's
-  // jade, not its mud, so the room can still be seen).
-  loss: [0.2, 0.068, 0.064],
-  glow: [0.022, 0.17, 0.165], // times the daylight, far into open water
   indoors: 0.42, // the water's own light deep in the room, against outside
   outward: 2.4, // m from the window wall over which that light falls away
   beams: 0.075, // sunlight caught in the water, a metre
@@ -77,6 +73,7 @@ export function levelAt(p, W = FLOOD.way) {
 
 /** How far up the way the water stands at `level` m (the other way round, for ?flood=level). */
 export function wayTo(level) {
+  if (level >= levelAt(1)) return 1;
   let lo = 0,
     hi = 1;
   for (let i = 0; i < 30; i++) {

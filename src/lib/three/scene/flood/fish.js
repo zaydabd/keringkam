@@ -342,6 +342,9 @@ const SHOALS = [
   { n: 22, centre: [-1.95, 1.35, -3.6], roam: [0.7, 0.2, 0.5], round: 0.34, late: 9 },
 ];
 
+/** The Effects panel's Fish slider goes up to this many times the fish above: more of the same, on their ways and in their shoals. */
+const MOST = 3;
+
 /** Many of one shape in one mesh, bent and placed on the CPU each frame. */
 class School {
   constructor(shape, n, map, { gradientMap, ink, tone = '#ffffff' }) {
@@ -430,8 +433,15 @@ class School {
       nor[o + 2] = way.z * nx + Uz * ny + sz * nz;
     }
   }
-  done() {
-    this.position.needsUpdate = this.normal.needsUpdate = true;
+  /** Draws the first `n` of them, all put since the last call. */
+  done(n = this.n) {
+    this.mesh.visible = n > 0;
+    this.mesh.geometry.setDrawRange(0, n * this.shape.index.length);
+    for (const a of [this.position, this.normal]) {
+      a.clearUpdateRanges();
+      a.addUpdateRange(0, n * this.v * 3);
+      a.needsUpdate = n > 0;
+    }
   }
   dispose() {
     this.mesh.geometry.dispose();
@@ -440,29 +450,48 @@ class School {
   }
 }
 
-/** Returns { group, update(t, level, outside, places), dispose() }: the water's height in the room and out. `places`: what they go round ([x, y, z, reach]). */
+/**
+ * Returns { group, update(t, level, outside, places, look), dispose() }: the water's height in the room
+ * and out. `places`: what they go round ([x, y, z, reach]). `look`: { fish (times the design's number,
+ * 0 .. MOST), crocodile }.
+ */
 export function createFish({ gradientMap }) {
   const group = new THREE.Group();
   group.name = 'fish';
-  const carps = new School(carp(), FISH.length, picture(512, 256, paintCarp), { gradientMap, ink: true });
+  const rand = mulberry32(77);
+  const big = FISH.concat(
+    Array.from({ length: FISH.length * (MOST - 1) }, (_, i) => ({
+      way: i % WAYS.length,
+      long: 0.42 + 0.34 * rand(),
+      speed: FISH.find((f) => f.way === i % WAYS.length).speed,
+      at: 0.13 + 0.61803 * i + 0.05 * rand(),
+      off: [0.24 * (rand() - 0.5), 0.3 * (rand() - 0.5), 0.24 * (rand() - 0.5)],
+    })),
+  );
+  const carps = new School(carp(), big.length, picture(512, 256, paintCarp), { gradientMap, ink: true });
   const count = SHOALS.reduce((n, s) => n + s.n, 0);
-  const barbs = new School(barb(), count, picture(128, 64, paintBarb), { gradientMap, ink: false });
+  const barbs = new School(barb(), count * MOST, picture(128, 64, paintBarb), { gradientMap, ink: false });
   const croc = new School(crocodile(), 1, picture(512, 128, paintCrocodile), {
     gradientMap,
     ink: true,
     tone: '#77775f',
   });
   group.add(carps.mesh, barbs.mesh, croc.mesh);
-  const rand = mulberry32(77);
-  const shoal = SHOALS.flatMap((s) =>
-    Array.from({ length: s.n }, () => ({
+  const small = mulberry32(77);
+  const shoal = Array.from({ length: MOST }, (_, more) => more).flatMap((more) =>
+    SHOALS.flatMap((s) => shoalOf(s, small, more)),
+  );
+  function shoalOf(s, rand, more) {
+    return Array.from({ length: s.n }, () => ({
       s,
-      off: new THREE.Vector3((rand() - 0.5) * 2, (rand() - 0.5) * 1.3, (rand() - 0.5) * 2).multiplyScalar(0.26),
+      off: new THREE.Vector3((rand() - 0.5) * 2, (rand() - 0.5) * 1.3, (rand() - 0.5) * 2).multiplyScalar(
+        0.26 + 0.14 * more,
+      ),
       late: rand() * 0.9,
       long: 0.075 + 0.04 * rand(),
       beat: rand() * 7,
-    })),
-  );
+    }));
+  }
   const [p, q, way, r] = [0, 1, 2, 3].map(() => new THREE.Vector3());
   const lengths = WAYS.map((w) => w.getLength());
   const crocLength = CROC_WAY.getLength();
@@ -485,7 +514,7 @@ export function createFish({ gradientMap }) {
   };
   return {
     group,
-    update(t, level, outside, places) {
+    update(t, level, outside, places, { fish = 1, crocodile: seen = true } = {}) {
       group.visible = level > -0.3;
       if (!group.visible) return;
       // They keep under the water: while it is still shallow they swim low, and squeezed in at the floor they wait outside.
@@ -494,7 +523,8 @@ export function createFish({ gradientMap }) {
         return v;
       };
       const waits = (shown) => smooth(level, 0.35, shown);
-      FISH.forEach((f, k) => {
+      const [bigs, smalls] = [FISH.length, count].map((n) => Math.round(n * Math.min(fish, MOST)));
+      big.slice(0, bigs).forEach((f, k) => {
         const u = f.at + (t * f.speed) / lengths[f.way];
         const curve = WAYS[f.way];
         const at = (w, out) => {
@@ -512,8 +542,8 @@ export function createFish({ gradientMap }) {
         const turn = clamp((way.x * q.z - way.z * q.x) * 0.9, -0.35, 0.35);
         carps.put(k, p, way, f.long * Math.max(waits(0.8), 1e-3), t * 4.2 + k * 2, 0.055, turn);
       });
-      carps.done();
-      shoal.forEach((f, k) => {
+      carps.done(bigs);
+      shoal.slice(0, smalls).forEach((f, k) => {
         const lag = t - f.late;
         const swirl = (w, out) => {
           wander(f.s, w, out).add(f.off);
@@ -528,14 +558,13 @@ export function createFish({ gradientMap }) {
         way.normalize();
         barbs.put(k, p, way, f.long * Math.max(waits(1), 1e-3), t * 11 + f.beat, 0.07, 0);
       });
-      barbs.done();
+      barbs.done(smalls);
       const u = (((((t - 2) * 0.55) / crocLength) % 1) + 1) % 1;
       CROC_WAY.getPointAt(u, p);
       p.y = Math.min(p.y, outside - 0.25);
       CROC_WAY.getTangentAt(u, way);
-      croc.mesh.visible = outside > 0.9;
       croc.put(0, p, way, 4.3, t * 1.9, 0.075, 0, 0.85);
-      croc.done();
+      croc.done(seen && outside > 0.9 ? 1 : 0);
     },
     dispose() {
       for (const s of [carps, barbs, croc]) s.dispose();

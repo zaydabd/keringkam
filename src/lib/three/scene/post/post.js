@@ -11,11 +11,13 @@ import { PIGMENT_SHADER, FINISH_SHADER, createPigmentField } from './watercolour
 import { createAO } from './ao.js';
 import { AO, LIVE_DEBUG, OUTLINES } from '../settings/quality.js';
 import { EXPOSURE } from '../settings/exposure.js';
+import { normaliseEffects } from '../settings/effects.js';
 import * as THREE from 'three';
 import { CARD_MASK_LAYER, SOFT_INK_LAYER } from '../shared/layers.js';
 import { createAtlas, CELLS } from '../../vegetation/plants/bougainvillea/materials.js';
 import { OUTSIDE_ALPHA } from '../style/mix.js';
 import { RestylePass } from './restyle.js';
+import { compileAhead } from '../shared/compileAhead.js';
 import { createSunRays } from './sunRays.js';
 import { createBloom } from './bloom.js';
 import { createTakramClouds } from './takramClouds.js';
@@ -40,6 +42,7 @@ export function createPost(
   {
     theme,
     style = null,
+    effects = null,
     outsideGrade = null,
     quality: Q,
     params,
@@ -67,9 +70,24 @@ export function createPost(
       { layer: SOFT_INK_LAYER, map: solid },
     ],
   });
-  setUniforms(outline.material.uniforms, inkLook);
-  // The theme's ink, which the outlines setting (quality.js OUTLINES) scales.
-  const inkBase = Object.fromEntries(Object.keys(OUTLINES.full).map((k) => [k, outline.material.uniforms[k].value]));
+  // The theme's ink, which the outlines setting (quality.js OUTLINES) scales. A theme's ink names only
+  // what it changes, so another theme's starts from the shader's own numbers again.
+  const inkOwn = Object.fromEntries(
+    [...Object.keys(OUTLINES.full), 'split', 'strength', 'inkShade', 'splitTint'].map((k) => {
+      const v = outline.material.uniforms[k].value;
+      return [k, v?.toArray ? v.toArray() : v];
+    }),
+  );
+  let inkBase = {};
+  let [inkStrength, inkWidth] = [1, lineWidth];
+  function setInk({ color, lineWidth: width, ...look }) {
+    const u = outline.material.uniforms;
+    u.ink.value.set(color);
+    setUniforms(u, { ...inkOwn, ...look });
+    inkBase = Object.fromEntries(Object.keys(OUTLINES.full).map((k) => [k, u[k].value]));
+    [inkStrength, inkWidth] = [u.strength.value, width];
+  }
+  setInk({ color: ink, lineWidth, ...inkLook });
   const composer = new EffectComposer(renderer);
   composer.addPass(new RenderPass(scene, camera));
   // The sun rays (sunRays.js): beams in the room's air, worked out from the scene's depth right
@@ -136,7 +154,7 @@ export function createPost(
   const pigment = new ShaderPass(PIGMENT_SHADER);
   const finish = new ShaderPass(FINISH_SHADER);
   finish.material.toneMapped = false; // the shader tone-maps itself
-  const { detail: paintDetail, ...paintLook } = theme.paint;
+  let { detail: paintDetail, ...paintLook } = theme.paint;
   setUniforms(pigment.uniforms, paintLook);
   setUniforms(finish.uniforms, theme.grade);
   // The outside's own grade (themes/outside.js grade): on outside pixels only, while the colour
@@ -150,7 +168,7 @@ export function createPost(
   }
   const paintView = { 'paint-pigment': 1, 'paint-edge': 2, 'paint-bleed': 3 }[debug] ?? 0;
   pigment.uniforms.view.value = paintView;
-  const pigmentField = createPigmentField(renderer, pigment.uniforms, { detail: paintDetail });
+  let pigmentField = createPigmentField(renderer, pigment.uniforms, { detail: paintDetail });
   pigmentField.update(seed);
   if (!off.has('pigment') && !clay) composer.addPass(pigment);
   // The room's sun rays join after the pigment (the user: the beams "still look brown"; the
@@ -184,18 +202,37 @@ export function createPost(
   const gradeOn = params.get('grade') === 'on' && !off.has('grade');
   finish.uniforms.view.value = debug === 'fabric-mask' ? 2 : !gradeOn || paintView || clay ? 1 : 0; // 1: tone map and encode only, no grade; 2: the fabric mask
   // The fabrics keep most of their photo (theme.fabric; their material marks them with alpha 0).
-  outline.material.uniforms.fabricKeep.value =
-    pigment.uniforms.fabricKeep.value =
-    finish.uniforms.fabricKeep.value =
-      theme.fabric.keep;
-  outline.material.uniforms.fabricInk.value = theme.fabric.ink;
+  const setFabric = ({ keep, ink: share }) => {
+    for (const u of [outline.material.uniforms, pigment.uniforms, finish.uniforms]) u.fabricKeep.value = keep;
+    outline.material.uniforms.fabricInk.value = share;
+  };
+  setFabric(theme.fabric);
   composer.addPass(finish);
-  // A style that repaints the finished picture (themes/styles.js).
-  const restyle = style && !debug && !off.has('restyle') ? new RestylePass(style) : null;
-  if (restyle) {
-    finish.uniforms.keepMask.value = 1;
-    composer.addPass(restyle);
+  // The style that repaints the finished picture (themes/styles.js), or null. Each is made when its
+  // theme is first shown and kept, its buffers shrunk, so going back to it is at once.
+  const restyles = new Map();
+  let restyle = null;
+  function styleOf(name) {
+    if (!name || debug || off.has('restyle')) return null;
+    if (!restyles.has(name)) restyles.set(name, new RestylePass(name));
+    return restyles.get(name);
   }
+  function setStyle(name) {
+    const next = styleOf(name);
+    if (next === restyle) return;
+    if (restyle) {
+      composer.removePass(restyle);
+      restyle.rest();
+    }
+    restyle = next;
+    finish.uniforms.keepMask.value = next ? 1 : 0;
+    if (!next) return;
+    next.set(sliders.styles[name]);
+    next.setPixelRatio(renderer.getPixelRatio());
+    composer.insertPass(next, composer.passes.indexOf(finish) + 1); // sized as it goes in
+  }
+  let sliders = effects ?? normaliseEffects(); // the Effects panel's (settings/effects.js)
+  setStyle(style);
   // ?set=pass.uniform:value,... (debug): overrides a post uniform, e.g. set=pigment.bleed:0 or set=ink.wobble:0.
   const overrides = [];
   for (const kv of (params.get('set') ?? '').split(',').filter(Boolean)) {
@@ -235,6 +272,16 @@ export function createPost(
   }
   applyQuality();
 
+  // The Effects panel's Ink lines and Watercolour wash, over the theme's own.
+  function applyPaint() {
+    const { lines, wash } = sliders.paint;
+    outline.material.uniforms.strength.value = Math.min(1, inkStrength * lines);
+    outline.setWidth(inkWidth * (1 + 0.9 * Math.max(lines - 1, 0)));
+    for (const k of ['washVariation', 'granulation', 'edgeDarkening', 'bleed', 'shadowTintAmount'])
+      pigment.uniforms[k].value = Math.min(1, (paintLook[k] ?? 0) * wash);
+  }
+  applyPaint();
+
   // The flood (flood/): joined only once it is switched on, before the glow so its light glows too.
   let water = null;
   const waterDepths = [];
@@ -253,6 +300,37 @@ export function createPost(
 
   return {
     addWater,
+    /** Compiles a theme's style (themes/index.js) in the background, before setTheme shows it. */
+    async prepareStyle(name) {
+      const next = styleOf(name);
+      if (next && next !== restyle) {
+        const { look, ...rest } = next.materials;
+        await Promise.all([
+          compileAhead(renderer, camera, Object.values(rest)),
+          compileAhead(renderer, camera, [look], { screen: !smaa?.enabled }),
+        ]);
+        if (next.guides && inkPass) await outline.warm();
+      }
+    },
+    /** Shows another theme's ink, wash, grade and style, while the page runs. */
+    setTheme(next, name) {
+      setInk(next.ink);
+      setFabric(next.fabric);
+      setUniforms(finish.uniforms, next.grade);
+      ({ detail: paintDetail, ...paintLook } = next.paint);
+      setUniforms(pigment.uniforms, paintLook);
+      pigmentField = createPigmentField(renderer, pigment.uniforms, { detail: paintDetail });
+      pigmentField.update(seed);
+      setStyle(name);
+      applyPaint();
+      applyQuality();
+    },
+    /** The Effects panel's sliders (settings/effects.js): every style's, and the ink and wash. */
+    setEffects(next) {
+      sliders = next;
+      for (const [name, pass] of restyles) if (pass === restyle) pass.set(next.styles[name]);
+      applyPaint();
+    },
     composer,
     outline,
     ao,
@@ -336,7 +414,7 @@ export function createPost(
       pigment.dispose();
       pigmentField.dispose();
       finish.dispose();
-      restyle?.dispose();
+      for (const pass of restyles.values()) pass.dispose();
       smaa?.dispose();
       composer.dispose();
     },

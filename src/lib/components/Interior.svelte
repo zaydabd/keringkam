@@ -19,7 +19,10 @@
   import LookPanel from './interior/LookPanel.svelte';
   import { LOOK, pickTime, loadLook } from '../three/scene/settings/look.js';
   import { applySettings, settingsFromFile, SETTINGS_FILE } from '../three/scene/settings/profile.js';
-  import { reloadWithOption } from '../utils/urlOptions.js';
+  import EffectsPanel from './interior/EffectsPanel.svelte';
+  import { loadEffects, resetEffect, withEffect } from '../three/scene/settings/effects.js';
+  import { THEME_NAME, DEFAULT_THEME } from '../three/scene/themes/index.js';
+  import { keepOption, reloadWithOption } from '../utils/urlOptions.js';
 
   let canvas;
   let ready = $state(false);
@@ -58,13 +61,35 @@
   // browser. The mix changes colours once, at load, so it reloads (dropping any ?mix= in the address).
   let look = $state(loadLook());
   let lookOpen = $state(false);
-  // Phones: Walk, Look and Graphics fold into one Menu button, so the top keeps clear.
+  // The Effects panel (scene/settings/effects.js): the flood, the theme's shader and the room's light,
+  // all changed while the page runs and kept in this browser.
+  let effects = $state.raw(loadEffects());
+  let effectsOpen = $state(false);
+  // The theme (?theme=, themes/index.js) changes while the page runs too, but for the clay one.
+  let theme = $state(THEME_NAME);
+  function pickTheme(name) {
+    const option = name === DEFAULT_THEME ? null : name;
+    if (!scene || scene.setTheme(name).reload) return reloadWithOption('theme', option);
+    theme = name;
+    keepOption('theme', option);
+  }
+  // One panel at a time.
+  function openPanel(name) {
+    [lookOpen, effectsOpen, settingsOpen] = [
+      name === 'look' && !lookOpen,
+      name === 'effects' && !effectsOpen,
+      name === 'graphics' && !settingsOpen,
+    ];
+    menuOpen = false;
+  }
+  // Phones: Walk, Look, Effects and Graphics fold into one Menu button, so the top keeps clear.
   let menuOpen = $state(false);
   // Phones: the words about the room fold into an "About" button.
   let aboutOpen = $state(false);
   function changeSettings(change) {
     if (change.look) look = change.look;
     if (change.quality) quality = change.quality;
+    if (change.effects) effects = change.effects;
     applySettings(change, { scene, liveDebug: LIVE_DEBUG });
   }
   function applyLook(next, key) {
@@ -85,6 +110,7 @@
       ...SETTINGS_FILE,
       look: $state.snapshot(look),
       graphics: $state.snapshot(quality),
+      effects,
       showFps,
       walk: walking,
     };
@@ -101,7 +127,7 @@
     } catch {
       data = null;
     }
-    const change = settingsFromFile(data, { look, quality });
+    const change = settingsFromFile(data, { look, quality, effects });
     if (!change) {
       alert('That file is not a Keringkam settings file.');
       return;
@@ -115,6 +141,7 @@
     scene = createScene(canvas, {
       quality: $state.snapshot(quality),
       lookSwitches: $state.snapshot(look),
+      effectSettings: effects,
       onReady: () => (ready = true),
       onFlood: (on) => (flooded = on),
       onShot: (name) => (shot = name),
@@ -127,7 +154,7 @@
   });
 </script>
 
-<svelte:window onkeydown={(e) => e.key === 'Escape' && ((settingsOpen = false), (lookOpen = false))} />
+<svelte:window onkeydown={(e) => e.key === 'Escape' && openPanel(null)} />
 
 <div class="interior">
   <canvas bind:this={canvas}></canvas>
@@ -170,16 +197,25 @@
         type="button"
         aria-expanded={lookOpen}
         aria-controls="look"
-        onclick={() => ((lookOpen = !lookOpen), (settingsOpen = false), (menuOpen = false))}
+        onclick={() => openPanel('look')}
       >
         Look
       </button>
       <button
         class="settings-toggle"
         type="button"
+        aria-expanded={effectsOpen}
+        aria-controls="effects"
+        onclick={() => openPanel('effects')}
+      >
+        Effects
+      </button>
+      <button
+        class="settings-toggle"
+        type="button"
         aria-expanded={settingsOpen}
         aria-controls="graphics"
-        onclick={() => ((settingsOpen = !settingsOpen), (lookOpen = false), (menuOpen = false))}
+        onclick={() => openPanel('graphics')}
       >
         Graphics
       </button>
@@ -187,6 +223,19 @@
   </header>
 
   <LookPanel open={lookOpen} {look} onchange={applyLook} onexport={exportSettings} onimport={importSettings} />
+
+  <EffectsPanel
+    open={effectsOpen}
+    {effects}
+    {theme}
+    {flooded}
+    lit={initialQuality.roomLight === 'on' && initialQuality.floorMirror === 'on'}
+    onchange={(part, key, value) => changeSettings({ effects: withEffect(effects, part, key, value) })}
+    onreset={(part) => changeSettings({ effects: resetEffect(effects, part) })}
+    ontheme={pickTheme}
+    onflood={toggleFlood}
+    onclose={() => openPanel(null)}
+  />
 
   <GraphicsPanel
     open={settingsOpen}
@@ -202,7 +251,7 @@
   {#if fabric}
     <FabricPanel {fabric} onshot={(name) => scene?.setShot(name)} onbox={(rect) => scene?.setFloatBox(rect)} />
   {:else}
-    <ViewMenus {shot} onshot={(name) => scene?.setShot(name)} />
+    <ViewMenus {shot} {theme} onshot={(name) => scene?.setShot(name)} ontheme={pickTheme} />
     <!-- Out of the window: the time of day. On phones the open About card takes its place. -->
     {#if shot === 'window' && !aboutOpen}
       <TimePicker hour={look.hour} onpick={(name) => applyLook(pickTime(look, name), 'hour')} />
@@ -356,7 +405,7 @@
     .menu {
       display: block;
     }
-    /* the three buttons open below Menu, one under another */
+    /* the buttons open below Menu, one under another */
     .tools {
       position: absolute;
       top: 58px;

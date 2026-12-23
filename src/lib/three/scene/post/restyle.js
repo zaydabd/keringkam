@@ -8,11 +8,13 @@
 //   3. look     each style's own medium on top: LOOKS below
 // The fabrics are real cloth, so each style keeps a share of their photo (`fabric`; the finish pass
 // hands their mask on in alpha). Strokes and grain stay on the world as the view turns (toon.js
-// VIEW_FIELD). Every number is a design choice.
+// VIEW_FIELD). Every number is a design choice; the Effects panel's sliders (settings/effects.js
+// STYLE_SET) reach each shader as set_<name>, 1 (or their start) leaving it as designed.
 
 import * as THREE from 'three';
 import { FullScreenQuad, Pass } from 'three/addons/postprocessing/Pass.js';
 import { CRAFT, CRAFT_LOOKS } from './craftLooks.js';
+import { STYLE_SET } from '../settings/effects.js';
 import { FIELD_NOISE, VIEW_FIELD, fieldNoiseTexture, setViewField } from '../style/toon.js';
 
 const VERTEX = /* glsl */ `
@@ -152,12 +154,11 @@ const HAIRS =
     gl_FragColor = vec4(hairs(viewField(gl_FragCoord.xy, resolution, viewRotation, focal), hair.x, hair.y));
   }`;
 
-/** Each style: the dabs' radius (CSS px), the share of a fabric's photo kept, the brush hairs' width and length (CSS px), and the medium's shader. */
+/** Each style: the dabs' radius (CSS px), the brush hairs' width and length (CSS px), and the medium's shader. `fabric` is the share of a fabric's photo kept (the `cloth` slider). */
 const LOOKS = {
   // Thick oil on canvas: the hairs of the brush stand up in the paint and catch a light from the upper left.
   oil: {
     radius: 6,
-    fabric: 0.35,
     hair: [1.7, 26],
     main: /* glsl */ `
     float height(vec2 uv, float body) { return texture2D(tHairs, uv).r * (0.45 + 0.8 * body) + luma(texture2D(tDiffuse, uv).rgb) * 1.2; }
@@ -169,12 +170,12 @@ const LOOKS = {
       vec3 c = paint.rgb;
       c = saturate3(c, 1.32);
       c = clamp((c - 0.5) * 1.12 + 0.5, 0.0, 1.0);
-      c *= 1.0 + (h - 0.5) * 0.3; // each hair carries a little more or less pigment
+      c *= 1.0 + (h - 0.5) * 0.3 * set_hairs; // each hair carries a little more or less pigment
       // The surface: the hairs, and paint piled where the colour is light.
       vec2 r = px * scale * 0.7;
       float light = height(vUv + vec2(r.x, -r.y), body) - height(vUv + vec2(-r.x, r.y), body);
       light = clamp(light * 0.55, -0.35, 0.45) * (1.0 - 0.7 * smoothstep(0.7, 1.0, luma(paint.rgb)));
-      c += light * (0.14 + 0.34 * c);
+      c += light * (0.14 + 0.34 * c) * set_relief;
       // The canvas shows through where the paint is thin.
       vec2 w = gl_FragCoord.xy / scale;
       float weave = sin(w.x * 2.1) * sin(w.y * 2.1);
@@ -186,7 +187,6 @@ const LOOKS = {
   // Cel animation: flat steps of light, cool shadows, clean bright colour.
   anime: {
     radius: 5,
-    fabric: 0.5,
     main: /* glsl */ `
     float steps(float v, float n, float soft) {
       float x = v * n, i = floor(x), f = x - i;
@@ -196,16 +196,16 @@ const LOOKS = {
       vec4 paint = texture2D(tDiffuse, vUv);
       vec3 plain = texture2D(tPlain, vUv).rgb;
       float l = pow(luma(paint.rgb), 0.86);
-      float flat1 = mix(l, steps(l, 5.0, 0.1), 0.8);
+      float flat1 = mix(l, steps(l, set_steps, 0.1), 0.8);
       vec3 hue = paint.rgb / max(luma(paint.rgb), 0.02);
       vec3 c = saturate3(clamp(hue * (0.06 + 0.98 * flat1), 0.0, 1.0), 1.14);
       c = mix(c, saturate3(paint.rgb, 1.2), smoothstep(0.72, 0.95, l) * 0.75); // clouds keep their form
       // Shade leans to violet, light to a warm white.
-      c = mix(c, c * vec3(0.8, 0.78, 1.32) + vec3(0.015, 0.005, 0.06), 1.0 - smoothstep(0.12, 0.5, flat1));
+      c = mix(c, c * vec3(0.8, 0.78, 1.32) + vec3(0.015, 0.005, 0.06), (1.0 - smoothstep(0.12, 0.5, flat1)) * set_violet);
       c = mix(c, c * vec3(1.05, 1.02, 0.95), smoothstep(0.6, 0.95, flat1));
       // The ink's lines, thinned by the dabs, drawn again.
       float line = clamp((luma(paint.rgb) - luma(plain)) * 4.0, 0.0, 1.0);
-      c = mix(c, vec3(0.13, 0.06, 0.12), line * 0.9);
+      c = mix(max(c, 0.0), vec3(0.13, 0.06, 0.12), min(line * 0.9 * set_line, 1.0));
       c = mix(c, plain, (1.0 - paint.a) * fabric);
       gl_FragColor = vec4(c, 1.0);
     }`,
@@ -213,7 +213,6 @@ const LOOKS = {
   // A block print: thirteen inks on cotton paper, each its own block, the darkest printed last as lines.
   print: {
     radius: 5,
-    fabric: 0.8,
     main: /* glsl */ `
     vec3 lin(vec3 c) { return pow(c, vec3(2.2)); }
     vec3 lab(vec3 s) {
@@ -257,13 +256,13 @@ const LOOKS = {
       // The key block: indigo lines, from what the dabs smoothed away.
       vec3 plain = texture2D(tPlain, vUv).rgb;
       float line = smoothstep(0.05, 0.13, luma(paint.rgb) - luma(plain));
-      c = mix(c, inks[6], line);
+      c = mix(c, inks[6], line * set_line);
       // Ink lies unevenly: the wood of the block, and the paper's tooth.
       vec2 at = viewField(gl_FragCoord.xy, resolution, viewRotation, focal) / scale;
       float wood = noise4(vec2(at.x / 90.0, at.y / 2.2)).x * 0.6 + noise4(vec2(at.x / 40.0, at.y / 1.1)).y * 0.4;
       float tooth = noise4(at / 1.3).z;
       float bare = smoothstep(0.74, 0.92, wood * 0.62 + tooth * 0.38);
-      c = mix(c, inks[0], bare * 0.5);
+      c = mix(c, inks[0], min(bare * 0.5 * set_wear, 1.0));
       c *= 0.97 + 0.04 * noise4(at / 170.0).w;
       c = mix(c, plain, (1.0 - paint.a) * fabric);
       gl_FragColor = vec4(c, 1.0);
@@ -272,7 +271,6 @@ const LOOKS = {
   // Pencil on cream paper; only the fabrics are in colour.
   pencil: {
     radius: 2.5,
-    fabric: 1,
     hair: [1.3, 18],
     main: /* glsl */ `
     float hatch(vec2 at, float angle, float gap, float dark) {
@@ -302,9 +300,12 @@ const LOOKS = {
       line = max(line, smoothstep(0.1, 0.42, sqrt(dot(gx, gx) + dot(gy, gy))) * 0.9);
       // Colour shades too: a red petal is darker than the cloth it is on.
       shade += (max(paint.r, max(paint.g, paint.b)) - min(paint.r, min(paint.g, paint.b))) * smoothstep(0.35, 0.7, l) * (0.25 + 0.5 * h) * 0.75;
-      shade = max(shade, line * (0.6 + 0.5 * tooth));
+      shade = max(shade, line * (0.6 + 0.5 * tooth)) * set_press;
+      // In colour: every place takes some of its own pencil, the light ones too.
+      shade = max(shade, set_crayon * (0.3 + 0.55 * h) * (0.55 + 0.6 * tooth));
+      vec3 point = mix(vec3(0.17, 0.155, 0.165), saturate3(paint.rgb, 1.7) * 0.92, set_crayon);
       vec3 paper = vec3(0.965, 0.941, 0.882) * (0.975 + 0.04 * tooth);
-      vec3 c = mix(paper, vec3(0.17, 0.155, 0.165), clamp(shade, 0.0, 0.94));
+      vec3 c = mix(paper, point, clamp(shade, 0.0, 0.94));
       c = mix(c, plain, (1.0 - paint.a) * fabric);
       gl_FragColor = vec4(c, 1.0);
     }`,
@@ -326,6 +327,18 @@ const shader = (fragmentShader, uniforms) =>
     toneMapped: false,
   });
 
+/** A look's shader with its sliders (STYLE_SET) declared, and the two every style has laid over what it paints. */
+const withSliders = (name, main) => /* glsl */ `
+  ${COMMON}
+  uniform float ${Object.keys(STYLE_SET[name])
+    .map((k) => `set_${k}`)
+    .join(', ')};
+  ${main.replace('void main()', 'void paintIt()')}
+  void main() {
+    paintIt();
+    gl_FragColor.rgb = mix(texture2D(tPlain, vUv).rgb, saturate3(gl_FragColor.rgb, set_colour), set_strength);
+  }`;
+
 /** The pass for the style `name` (a key of LOOKS). setView(camera) each frame, before it draws. */
 export class RestylePass extends Pass {
   constructor(name) {
@@ -343,7 +356,7 @@ export class RestylePass extends Pass {
       flow: shader(FLOW, { tDiffuse: null, px: V() }),
       blur: shader(BLUR, { tDiffuse: null, step1: V() }),
       strokes: shader(STROKES, { tDiffuse: null, tFlow: flow, px: V(), radius: look.radius }),
-      look: shader(COMMON + look.main, {
+      look: shader(withSliders(name, look.main), {
         tDiffuse: this.strokes.texture,
         tPlain: null,
         tFlow: flow,
@@ -354,7 +367,8 @@ export class RestylePass extends Pass {
         viewRotation: new THREE.Matrix3(),
         focal: 1000,
         scale: 1,
-        fabric: look.fabric,
+        fabric: 0,
+        ...Object.fromEntries(Object.entries(STYLE_SET[name]).map(([k, { start }]) => [`set_${k}`, start])),
         ...(look.guides ? { tEdge: null, tDepth: null, nearFar: V(), eye: new THREE.Vector3(), time: 0 } : {}),
       }),
     };
@@ -369,11 +383,39 @@ export class RestylePass extends Pass {
     }
     this.quad = new FullScreenQuad();
     this.ratio = 1;
+    this.size = [1, 1];
+    this.zoom = 1; // the Size slider: the marks' size
+    this.set(Object.fromEntries(Object.entries(STYLE_SET[name]).map(([k, { start }]) => [k, start])));
     this.still = !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  }
+
+  /** The style's sliders (settings/effects.js STYLE_SET). */
+  set(values) {
+    const u = this.materials.look.uniforms;
+    for (const [k, v] of Object.entries(values)) if (u[`set_${k}`]) u[`set_${k}`].value = v;
+    u.fabric.value = values.cloth;
+    this.zoom = values.size;
+    this.fit();
+  }
+
+  /** Its buffers at one pixel each while another theme shows; setSize brings them back. */
+  rest() {
+    for (const t of [...this.flow, this.strokes, this.hairs]) t?.setSize(1, 1);
   }
 
   setPixelRatio(ratio) {
     this.ratio = ratio;
+  }
+
+  fit() {
+    const [w, h] = this.size;
+    const { flow, strokes, look } = this.materials;
+    flow.uniforms.px.value.set(1 / w, 1 / h);
+    strokes.uniforms.px.value.set(1 / w, 1 / h);
+    strokes.uniforms.radius.value = THREE.MathUtils.clamp(this.radius * this.ratio * this.zoom, 2, 8);
+    look.uniforms.px.value.set(1 / w, 1 / h);
+    look.uniforms.resolution.value.set(w, h);
+    look.uniforms.scale.value = this.ratio * this.zoom;
   }
 
   setSize(w, h) {
@@ -381,13 +423,8 @@ export class RestylePass extends Pass {
     for (const t of this.flow) t.setSize(...half);
     this.strokes.setSize(w, h);
     this.hairs?.setSize(w, h);
-    const { flow, strokes, look } = this.materials;
-    flow.uniforms.px.value.set(1 / w, 1 / h);
-    strokes.uniforms.px.value.set(1 / w, 1 / h);
-    strokes.uniforms.radius.value = THREE.MathUtils.clamp(this.radius * this.ratio, 2, 8);
-    look.uniforms.px.value.set(1 / w, 1 / h);
-    look.uniforms.resolution.value.set(w, h);
-    look.uniforms.scale.value = this.ratio;
+    this.size = [w, h];
+    this.fit();
   }
 
   /** The outline's edge buffer (alpha: the part) and its depth. */

@@ -68,18 +68,42 @@ export function createHouse({
   // texture detail setting, quality.js TEXTURES): seen from the seat, a plank texel covered about
   // 1.3-2.7 screen pixels at 2x (512 texels a metre), so the grain was magnified into blur.
   // ?paint=1 keeps the designed size. Made at load: changing the setting reloads the page.
-  const paintWas = setPaintDetail(num('paint') ?? (renderer.getPixelRatio() >= TX.paintDetailFrom ? 2 : 1));
+  const paintAt = num('paint') ?? (renderer.getPixelRatio() >= TX.paintDetailFrom ? 2 : 1);
+  const paintWas = setPaintDetail(paintAt);
+  // Those a theme may paint its own way: its part of the theme's textures, and the painter.
+  const PAINTED = {
+    planks: [(from) => from.planks.boards, (look) => paintPlanks(1 + seed, look)],
+    floor: [(from) => from.planks.floor, (look) => paintPlanks(9 + seed, look)],
+    wall: [(from) => from.planks.wall, (look) => paintPlanks(5 + seed, look)],
+    valance: [(from) => from.curtains.valance, (look) => paintCurtain(12 + seed, look)],
+    sheer: [(from) => from.curtains.drape, (look) => paintCurtain(16 + seed, look)],
+    decor: [(from) => from.decor, (look) => paintDecor(14, look)],
+  };
   const textures = {
-    planks: paintPlanks(1 + seed, T.planks.boards),
-    floor: paintPlanks(9 + seed, T.planks.floor),
-    wall: paintPlanks(5 + seed, T.planks.wall),
-    valance: paintCurtain(12 + seed, T.curtains.valance),
-    sheer: paintCurtain(16 + seed, T.curtains.drape),
-    decor: paintDecor(14, T.decor),
+    ...Object.fromEntries(Object.entries(PAINTED).map(([k, [part, paint]]) => [k, paint(part(T))])),
     blob: paintGlow('round'),
     footBlob: paintGlow('contact'),
   };
   setPaintDetail(paintWas);
+  // Another theme's textures (themes/index.js), painted into the ones the materials already have, one
+  // a frame. A later call takes over from one still at it.
+  const shownPart = Object.fromEntries(Object.entries(PAINTED).map(([k, [part]]) => [k, part(T)]));
+  let turn = 0;
+  async function repaint(next) {
+    const mine = ++turn;
+    for (const [k, [part, paint]] of Object.entries(PAINTED)) {
+      if (part(next) === shownPart[k]) continue;
+      shownPart[k] = part(next);
+      const was = setPaintDetail(paintAt);
+      const fresh = paint(shownPart[k]);
+      setPaintDetail(was);
+      textures[k].image = fresh.image;
+      textures[k].needsUpdate = true;
+      await new Promise(requestAnimationFrame);
+      if (mine !== turn) return false;
+    }
+    return true;
+  }
   const aniso = Math.min(TX.anisotropy, renderer.capabilities.getMaxAnisotropy());
   for (const t of Object.values(textures)) own(t).anisotropy = aniso;
   const D = THREE.DoubleSide;
@@ -283,6 +307,8 @@ export function createHouse({
   return {
     group,
     fabrics,
+    /** Paints another theme's textures (its `textures`) on the room, one a frame. Resolves true when all are on, false when a later call took over. */
+    repaint,
     /** The room mirrored in its floor (house/floorMirror.js), or null: drawn before each frame (scene/index.js). */
     floorMirror,
     /** The planting round the house (garden.js), or null: lit by the scene's sun (scene/index.js). */

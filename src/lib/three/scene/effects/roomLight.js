@@ -167,6 +167,8 @@ export function createRoomLight({ renderer, scene, sun, sky, outside = [], furni
     roomPlants: { value: S.plants },
   };
   const seen = new WeakSet();
+  const relief = []; // [material, its bumpScale as designed]
+  let reliefShare = 1;
 
   function add(mesh, name = mesh?.name) {
     const look = SURFACES[name];
@@ -175,7 +177,8 @@ export function createRoomLight({ renderer, scene, sun, sky, outside = [], furni
     seen.add(m);
     if (look.bump && m.map) {
       m.bumpMap = m.map;
-      m.bumpScale = look.bump;
+      m.bumpScale = look.bump * reliefShare;
+      relief.push([m, look.bump]);
     }
     chainCompile(m, `room-light-${name}`, (shader) => {
       const loop = lightLoop(shader.fragmentShader);
@@ -354,6 +357,14 @@ export function createRoomLight({ renderer, scene, sun, sky, outside = [], furni
       if (job) step(uniforms.roomReady.value ? S.aFrame : S.atLoad);
     },
     uniforms,
+    /** The Effects panel's sliders (settings/effects.js ROOM_SET): 1 is as designed. */
+    set({ bounce, shine, gleam, relief: share }) {
+      uniforms.roomSet.value.x = S.bounce * bounce;
+      uniforms.roomSet.value.w = S.shine * shine;
+      uniforms.roomSun.value = S.sunShine * gleam;
+      reliefShare = share;
+      for (const [m, designed] of relief) m.bumpScale = designed * share;
+    },
     picture,
     dispose() {
       stopListening();
