@@ -32,12 +32,6 @@ export const TAKRAM_CLOUDS = {
   // (times the sun's colour); the glow's lobes toward the sun: tight g, wide g, the wide one's
   // share; m: no rays on things nearer than x, all of them past y
   cloudsFrom: [40, 80], // m: the clouds laid on nothing nearer than the first (the room, the garden, its vines), in full past the second (the far bank stays as it was)
-  // How they are painted (2026-12-23; Zayd OK'd smoother edges and lilac shading): `soften`, the
-  // radius in the clouds' own pixels of a blur over takram's grain (its march gives each pixel one
-  // noisy sample, which left stippled edges), and in the baked faces; `white`, the brightness the
-  // lit sides level off at (they burnt out to flat white, and the bridge with them); `shade`, the
-  // colour the shaded sides turn to, and the brightnesses it is full under and gone above.
-  paint: { soften: 4, softenBaked: 1.6, white: 1.2, shade: [0.92, 0.92, 1.12], from: [0.45, 0.95] },
   rays: { perKm: 0.6, dark: 0.35, glow: 0.8, lobes: [0.85, 0.5, 0.35], far: [300, 2000] },
   // Kept clouds (the Clouds setting's "Kept while still", the Lightest preset): once the view holds
   // still, takram works for `settle` frames (its quarter-size march fills in over its jittered
@@ -45,11 +39,10 @@ export const TAKRAM_CLOUDS = {
   kept: { settle: 16, fadeS: 0.6 },
   // Baked clouds (the Clouds setting's "Baked", the Lightest preset): takram is drawn from the eye
   // into the six faces of a cube (`face` px a side, `settle` frames each for its march to fill in;
-  // the face below the horizon without clouds; 16 frames fill every pixel of the quarter-size march,
-  // fewer left a grid of dots), `perFrame` of those frames each frame so the page
+  // the face below the horizon without clouds), `perFrame` of those frames each frame so the page
   // does not stop, and the sky dome then shows the cube: no clouds are worked out after that until
   // the time of day or the cloud cover changes (the user, 2026-12-16: "for low laptops bake in the sky").
-  baked: { face: 768, settle: 17, perFrame: 1 },
+  baked: { face: 512, settle: 12, perFrame: 1 },
 };
 
 const BASE = import.meta.env?.BASE_URL ?? '/';
@@ -73,10 +66,6 @@ const OVER = {
     uniform sampler2D tOut; // OUT below
     uniform bool hasShadowLength;
     uniform float scale;
-    uniform float soften; // the blur's radius, in the clouds' pixels
-    uniform float white; // the brightness the lit sides level off at
-    uniform vec3 shade; // the shaded sides' tint
-    uniform vec2 shadeFrom; // the brightness it is full under, and gone above
     uniform vec4 air; // per km of shade, the most darkening, the most glow, -
     uniform vec4 lobes; // the glow's tight lobe (g), the wide lobe (g), the wide lobe's share, -
     uniform vec3 sunColor;
@@ -89,37 +78,11 @@ const OVER = {
     float hg(float g, float mu) {
       return pow(1.0 - g, 3.0) / pow(1.0 + g * g - 2.0 * g * mu, 1.5);
     }
-    // The clouds without takram's grain: sixteen taps on a spiral, none across the edge of a
-    // nearer thing (OUT's r), so the bridge and the trees keep their outlines.
-    vec4 softClouds(vec2 uv) {
-      vec2 px = soften / vec2(textureSize(tClouds, 0));
-      float here = texture2D(tOut, uv).r;
-      vec4 sum = texture2D(tClouds, uv);
-      float total = 1.0;
-      for (int i = 0; i < 16; i++) {
-        float r = sqrt((float(i) + 0.5) / 16.0);
-        float a = float(i) * 2.39996;
-        vec2 at = uv + vec2(cos(a), sin(a)) * r * px;
-        float w = exp(-1.5 * r * r) * step(abs(texture2D(tOut, at).r - here), 0.1);
-        sum += texture2D(tClouds, at) * w;
-        total += w;
-      }
-      return sum / total;
-    }
-    // Painted: the lit sides level off below white, the shaded sides turn lilac.
-    vec3 painted(vec4 c) {
-      vec3 col = c.rgb * scale / max(c.a, 1e-3);
-      float l = max(dot(col, vec3(0.2126, 0.7152, 0.0722)), 1e-4);
-      float level = white * (1.0 - exp(-l / white));
-      return col * (level / l) * mix(shade, vec3(1.0), smoothstep(shadeFrom.x, shadeFrom.y, level)) * c.a;
-    }
     void main() {
       // No clouds over near things (OUT's g): takram works them out at a quarter size and blends
       // over frames, so round the thin swaying vines in the window the sky's clouds bled over the
       // leaves, a white ghost (the user, 2026-12-17: "it's ghosting straight away").
-      vec4 c = softClouds(vUv);
-      c.rgb = painted(c);
-      c *= texture2D(tOut, vUv).g;
+      vec4 c = texture2D(tClouds, vUv) * texture2D(tOut, vUv).g;
       float keep = 1.0;
       vec3 add = vec3(0.0);
       if (hasShadowLength) {
@@ -137,7 +100,7 @@ const OVER = {
         return;
         #endif
       }
-      gl_FragColor = vec4(c.rgb * keep + add, (1.0 - c.a) * keep);
+      gl_FragColor = vec4(c.rgb * scale * keep + add, (1.0 - c.a) * keep);
       gl_FragColor = vec4(gl_FragColor.rgb * fade, mix(1.0, gl_FragColor.a, fade));
       #ifdef SHOW_LENGTH
       gl_FragColor = vec4(hasShadowLength ? vec3(texture2D(tShadowLength, vUv).r / 4.0) : vec3(1.0, 0.0, 1.0), 0.0);
@@ -246,10 +209,6 @@ export function createTakramClouds(renderer, composer, camera, sun, view = null,
       tShadowLength: { value: null },
       hasShadowLength: { value: false },
       scale: { value: T.scale },
-      soften: { value: baked ? T.paint.softenBaked : T.paint.soften },
-      white: { value: T.paint.white },
-      shade: { value: new THREE.Vector3(...T.paint.shade) },
-      shadeFrom: { value: new THREE.Vector2(...T.paint.from) },
       air: { value: new THREE.Vector4(T.rays.perKm, T.rays.dark, T.rays.glow, 0) },
       lobes: { value: new THREE.Vector4(...T.rays.lobes, 0) },
       sunColor: { value: sun.color },

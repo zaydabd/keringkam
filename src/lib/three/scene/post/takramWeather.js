@@ -12,15 +12,12 @@
 // from the house (the scene's sun dims by it, index.js). Every number is a design choice.
 
 import * as THREE from 'three';
-import { valueNoise } from '../../../utils/noise.js';
 
 export const TAKRAM_WEATHER = {
   repeat: 100, // takram's own (one copy of the map per 1/100 of a cube face, about 100 km)
   channels: [0, 1], // the layers (r, g) that get the strip and the thinning; b is the high thin veil
   // the clear strip: m across, m of soft edge, m beyond the layer on both ends
-  // ragged: its half width wanders between these shares of itself, over `wander` m, so the cloud
-  // beside the sun ends like a cloud, not along a ruler (the least still leaves the sun clear)
-  strip: { width: 500, soft: 300, margin: 400, ragged: [0.6, 1.9], wander: 420 },
+  strip: { width: 500, soft: 300, margin: 400 },
   // thinner round the sun's way: the weather times `by` (1: off), within `spread` degrees (soft
   // `soft`), m out
   thin: { by: 1, spread: 35, soft: 15, out: [600, 15000] },
@@ -114,9 +111,7 @@ export function createTakramWeather(enuToEcef, toSun, layers) {
         smooth(dist, T.out[0] * 0.5, T.out[0]) *
         (1 - smooth(dist, T.out[1], T.out[1] * 1.3));
       const thin = 1 - (1 - T.by) * near;
-      const half =
-        S.width * 0.5 * THREE.MathUtils.lerp(...S.ragged, valueNoise(along / S.wander, across > 0 ? 0 : 7, 3));
-      const inAcross = 1 - smooth(Math.abs(across), half, half + S.soft);
+      const inAcross = 1 - smooth(Math.abs(across), S.width * 0.5, S.width * 0.5 + S.soft);
       for (let k = 0; k < W.channels.length; k++) {
         const [a, b] = spans[k];
         const inAlong = smooth(along, a - S.soft, a) * (1 - smooth(along, b, b + S.soft));

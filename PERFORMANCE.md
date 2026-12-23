@@ -83,7 +83,7 @@ The costs in these tables are from 2026-12-16, before the trees and the bridge c
 |---|---|---|
 | Shadows (Low / High) | ~0 measured | Shadow sharpness. |
 | Moving shadows (Off / On) | Shadow redraws each frame | Off: shadows stand still while the plants sway. |
-| Clouds (Every frame / Kept while still / Baked) | Up to ~1.4 ms | Kept: plain sky while moving. Baked: drawn into the sky once, with the time of day limited to 5 hours. The bake takes 86 frames (61 before 2026-12-23; 16 frames a face fill every pixel, fewer left a grid of dots) and its two cubes 54 MB (24 before). |
+| Clouds (Every frame / Kept while still / Baked) | Up to ~1.4 ms | Kept: plain sky while moving. Baked: drawn into the sky once, with the time of day limited to 5 hours. |
 | Sun rays (Off / On) | ~0.15 ms, two passes | The beams in the room's air. |
 | Glow (Fine / Fewer passes) | 12 → 6 draws | Slightly coarser bloom. |
 
