@@ -68,13 +68,7 @@ const WATER = {
   film: '#f4d8a2', // the thin silt film on top
   foam: '#f6f2e6', // the white shapes, the foam at the banks and piers and the splashes (Wind Waker's white, a touch warm)
   // the floating water hyacinth (hyacinth.js): glossy leaves in two greens and the pale lilac flower
-  hyacinth: {
-    leaf: ['#4f963c', '#86c455'],
-    stem: '#4f8a3a',
-    flower: '#b79cec',
-    flowerDeep: '#8f74d0',
-    heart: '#f0d860',
-  },
+  hyacinth: { leaf: ['#3f7a34', '#5f9a3e'], flower: '#b9a6e6', heart: '#e8d25a' },
 };
 
 const EARTH = {

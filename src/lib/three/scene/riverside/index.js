@@ -493,12 +493,7 @@ export function createRiverside({
   // Floating water hyacinth drifting down the river (hyacinth.js), also after the budget: two
   // instanced meshes, moved each frame.
   const hyacinth = want('river')
-    ? createHyacinth({
-        level: S.water,
-        material: toon({ side: THREE.DoubleSide }),
-        rand: mulberry32(907 + seed),
-        layers: [MIRROR_LAYER],
-      })
+    ? createHyacinth({ level: S.water, material: toon(), rand: mulberry32(907 + seed), layers: [MIRROR_LAYER] })
     : null;
   if (hyacinth) {
     disposables.push(hyacinth);
