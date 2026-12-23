@@ -16,7 +16,10 @@ export const LOOK = {
   bounce: { label: 'Bounce light', note: 'Green from the grass below, sky blue from above.' },
   tones: { label: 'In-between tones', note: 'Lighter tops on trees and bushes (tones.js).' },
   wind: { label: 'Wind', note: 'Plants, grass, curtains, cloth and flags move in the breeze (wind/).' },
-  sine: { label: 'Sine breeze', note: 'Comes and goes by itself every 6 s.', off: true },
+  sine: {
+    label: 'Sine breeze',
+    note: 'Comes and goes by itself; each time of day has its own pushes. Off: a steady wind.',
+  },
 };
 /** The wind slider (0 calm .. 1 a full push): where it starts. */
 export const WIND_START = 0.5;
@@ -27,6 +30,11 @@ export const WIND_START = 0.5;
 export const LEAN = { min: 1, max: 4, start: 2 };
 /** The Pick-up slider: 0 slow (the plain sine) .. 1 fast (wind/settings.js WIND_LOOK.pickup); it starts in the middle. */
 export const PICKUP_START = 0.5;
+/** The sine's pushes: one every this many seconds, and what is left of the wind between them (a share of a push). */
+export const PUSH_EVERY = { min: 2, max: 20, start: 6 };
+export const LULL = { min: 0, max: 0.6, start: 0.1 };
+/** How much the sine's pushes differ in strength (vary) and in the time between them (varyGap): 0 not at all .. 1. */
+export const VARY_START = 0.6;
 /**
  * The Curtains slider: how much the curtains and the room's fabrics move, times the wind's numbers (wind/settings.js)
  * (the user, 2026-12-04: "the curtains should be blowing more").
@@ -59,14 +67,18 @@ export const CLOUDS_START = 0.6;
 // The saved Look's version. Noon came in at 2: older saves lose their hour. At 3 each time of day got
 // its own designed light, and only what differs from it is saved: older saves lose the light sliders
 // still at their old starts, so the designed light shows.
-const VERSION = 3;
+// At 4 one set of sliders from before the times no longer covers all five: it hid their looks.
+// At 5 the sine breeze is on unless turned off since.
+// At 6 the saved brightness is dropped: one from the slider's old, wider range came out as 0% (the user,
+// 2026-12-23: "on noon brightness was set to 0").
+const VERSION = 6;
 const STORE = 'keringkam.look';
 const KEYS = Object.keys(LOOK);
 const hourIn = (h) => Math.min(TIME_OF_DAY.to, Math.max(TIME_OF_DAY.from, h));
 
 /**
  * The times of day the Look panel's slider stops at, on every Graphics preset (the user, 2026-12-22:
- * "make the slider follow the presets of time"). Each keeps its own light: the sliders in TIME_KEYS,
+ * "make the slider follow the presets of time"). Each has its own light: the sliders in TIME_KEYS,
  * starting at `light` where it is given and the sliders' own starts where not. The user, 2026-12-22:
  * bright and less cloudy with less wind from 8 to 12, noon's wind in the middle, then more cloud,
  * less bright and more wind from 2:30 to 5.
@@ -75,16 +87,84 @@ export const TIMES = {
   morning: {
     label: 'Morning',
     hour: 8,
-    light: { brightness: stopsOf(75), clouds: 0.3, windStrength: 0.2, rays: 0.3, bloom: 0.35 },
+    light: {
+      brightness: stopsOf(75),
+      clouds: 0.3,
+      windStrength: 0.2,
+      pushEvery: 12,
+      varyGap: 0.8,
+      pickup: 0.8,
+      lull: 0.05,
+      vary: 0.6,
+      rays: 0.3,
+      bloom: 0.35,
+    },
   },
-  lateMorning: { label: 'Late morning', hour: 10, light: { brightness: stopsOf(80), clouds: 0.3, windStrength: 0.3 } },
-  noon: { label: 'Noon', hour: 12, light: { brightness: stopsOf(80), clouds: 0.4, windStrength: 0.5 } },
-  afternoon: { label: 'Afternoon', hour: 14.5, light: { brightness: stopsOf(50), clouds: 0.7, windStrength: 0.7 } },
-  late: { label: 'Late afternoon', hour: 17, light: { brightness: stopsOf(20), clouds: 0.85, windStrength: 0.85 } },
+  lateMorning: {
+    label: 'Late morning',
+    hour: 10,
+    light: {
+      brightness: stopsOf(80),
+      clouds: 0.3,
+      windStrength: 0.3,
+      pushEvery: 10,
+      varyGap: 0.7,
+      pickup: 0.7,
+      lull: 0.1,
+      vary: 0.6,
+    },
+  },
+  noon: {
+    label: 'Noon',
+    hour: 12,
+    light: {
+      brightness: stopsOf(90),
+      clouds: 0.3,
+      windStrength: 0.5,
+      pushEvery: 7,
+      varyGap: 0.6,
+      pickup: 0.62,
+      lull: 0.1,
+      vary: 0.6,
+    },
+  },
+  afternoon: {
+    label: 'Afternoon',
+    hour: 14.5,
+    light: {
+      brightness: stopsOf(50),
+      clouds: 0.7,
+      windStrength: 0.7,
+      pushEvery: 5,
+      varyGap: 0.7,
+      pickup: 0.7,
+      lull: 0.2,
+      vary: 0.7,
+    },
+  },
+  late: {
+    label: 'Late afternoon',
+    hour: 17,
+    light: {
+      brightness: stopsOf(20),
+      clouds: 0.85,
+      windStrength: 0.85,
+      pushEvery: 3.5,
+      varyGap: 0.8,
+      pickup: 0.85,
+      lull: 0.3,
+      vary: 0.8,
+    },
+  },
 };
 /** The sliders each time of day keeps for itself: [start, min, max]. The rest of the Look is the same all day. */
 const TIME_RANGES = {
   windStrength: [WIND_START, 0, 1],
+  pushEvery: [PUSH_EVERY.start, PUSH_EVERY.min, PUSH_EVERY.max],
+  pickup: [PICKUP_START, 0, 1],
+  lull: [LULL.start, LULL.min, LULL.max],
+  vary: [VARY_START, 0, 1],
+  varyGap: [VARY_START, 0, 1],
   brightness: [BRIGHTNESS.start, BRIGHTNESS.min, BRIGHTNESS.max],
   clouds: [CLOUDS_START, 0, 1],
   rays: [SUN_RAYS_START, 0, 1],
@@ -132,16 +212,43 @@ const without = (from, unset) =>
 /** A look as saved, brought up to VERSION. */
 export function upgradeLook(saved) {
   if (saved.v >= VERSION) return saved;
-  const atStart = (k, v) => v === TIME_RANGES[k][0];
-  const look = { ...without(saved, atStart), hour: saved.v === 2 ? saved.hour : undefined };
-  if (saved.times)
-    look.times = Object.fromEntries(Object.entries(saved.times).map(([name, l]) => [name, without(l, atStart)]));
-  return look;
+  const { brightness: _, ...rest } = upgradeLights(saved);
+  const times = Object.entries(rest.times ?? {}).map(([name, l]) => [name, without(l, (k) => k === 'brightness')]);
+  return { ...rest, times: Object.fromEntries(times) };
+}
+
+function upgradeLights(saved) {
+  if (saved.v >= 5) return saved;
+  const sine = saved.sine || undefined; // off was the start
+  if (saved.v === 4) return { ...saved, sine };
+  // Before 3: a slider still at its start was not changed. At 3: one value at four times or more is
+  // the old single slider's, copied to each (a time designed with that value does not save it).
+  const lights = Object.values(saved.times ?? {});
+  const copied = (k, v) => lights.filter((l) => l[k] === v).length >= 4;
+  const unset = saved.v === 3 ? copied : (k, v) => v === TIME_RANGES[k][0];
+  return {
+    ...without(saved, () => true),
+    sine,
+    hour: saved.v >= 2 ? saved.hour : undefined,
+    times: Object.fromEntries(Object.entries(saved.times ?? {}).map(([name, l]) => [name, without(l, unset)])),
+  };
 }
 
 /** What is saved of each time's light: only what differs from the designed. */
 export const changedLight = (times) =>
   Object.fromEntries(Object.entries(times).map(([name, l]) => [name, without(l, (k, v) => v === DESIGNED[name][k])]));
+
+/** Whether the time of day showing has light sliders moved from its design. */
+export const timeChanged = ({ hour, times }) => {
+  const name = timeNear(hour);
+  return TIME_KEYS.some((k) => times[name][k] !== DESIGNED[name][k]);
+};
+/**
+ * `look` with a time of day picked: always its designed light, over any slider moved before (the user,
+ * 2026-12-23: "always ensure that the buttons for time presets override others").
+ */
+export const pickTime = (look, name) =>
+  atTime({ ...look, times: { ...look.times, [name]: { ...DESIGNED[name] } } }, name);
 
 /** `look` at another time of day, with that time's own light. */
 export const atTime = (look, name) => ({ ...look, ...look.times[name], hour: TIMES[name].hour });
@@ -170,14 +277,13 @@ export function mergeLook(current, data) {
 
 /** Validates saved or imported Look settings without reading browser state. */
 export function normaliseLook(saved = {}) {
-  const look = Object.fromEntries(KEYS.map((k) => [k, typeof saved[k] === 'boolean' ? saved[k] : !LOOK[k].off]));
+  const look = Object.fromEntries(KEYS.map((k) => [k, typeof saved[k] === 'boolean' ? saved[k] : true]));
   const read = (key, start, min = 0, max = 1) =>
     Number.isFinite(saved[key]) ? Math.min(max, Math.max(min, saved[key])) : start;
   const times = normaliseTimes(saved);
   const time = timeNear(Number.isFinite(saved.hour) ? hourIn(saved.hour) : TIME_OF_DAY.start);
   Object.assign(look, {
     lean: read('lean', LEAN.start, LEAN.min, LEAN.max),
-    pickup: read('pickup', PICKUP_START),
     curtains: read('curtains', CURTAINS.start, CURTAINS.min, CURTAINS.max),
     leafBits: read('leafBits', LEAF_BITS_START),
     times,
@@ -186,7 +292,7 @@ export function normaliseLook(saved = {}) {
 }
 
 /**
- * The switches: all on but the sine (the wind slider sets the wind), as saved in this browser, and
+ * The switches: all on, as saved in this browser, and
  * the slider's `windStrength`. For captures,
  * ?mix=off, ?sway=off (the wind), ?breeze=sine | slider, ?gust=0..1 (the slider), ?lean=1..4, ?pickup=0..1, ?curtains=0..2, ?bits=0..1, ?rays=0..1, ?glow=0..1, ?sunbounce=0..1, ?bloom=0..1, ?brightness=-1.2..0.4, ?clouds=0..1, ?hour=7..18, ?shade=0..1 and ?blend=none | on | shadows,bounce (the blend switches named are
  * on, the rest off)
@@ -237,7 +343,6 @@ export function saveLook(look) {
       JSON.stringify({
         ...Object.fromEntries(KEYS.map((k) => [k, !!look[k]])),
         lean: look.lean,
-        pickup: look.pickup,
         curtains: look.curtains,
         leafBits: look.leafBits,
         times: changedLight(look.times),

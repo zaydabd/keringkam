@@ -17,7 +17,7 @@
   import FabricPanel from './interior/FabricPanel.svelte';
   import { FABRIC_SHOWCASE } from '../showcase/index.js';
   import LookPanel from './interior/LookPanel.svelte';
-  import { LOOK, atTime, loadLook } from '../three/scene/settings/look.js';
+  import { LOOK, pickTime, loadLook } from '../three/scene/settings/look.js';
   import { applySettings, settingsFromFile, SETTINGS_FILE } from '../three/scene/settings/profile.js';
   import { reloadWithOption } from '../utils/urlOptions.js';
 
@@ -189,7 +189,7 @@
     <ViewMenus {shot} onshot={(name) => scene?.setShot(name)} />
     <!-- Out of the window: the time of day. On phones the open About card takes its place. -->
     {#if shot === 'window' && !aboutOpen}
-      <TimePicker hour={look.hour} onpick={(name) => applyLook(atTime(look, name), 'hour')} />
+      <TimePicker hour={look.hour} onpick={(name) => applyLook(pickTime(look, name), 'hour')} />
     {/if}
 
     <button
