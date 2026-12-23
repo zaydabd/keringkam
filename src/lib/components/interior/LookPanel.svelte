@@ -98,10 +98,10 @@
             </label>
           {/each}
           {#if g.id === 'wind'}
-            <!-- wind/: the strength (unless the sine sets it), the lean, the pick-up, the curtains, the leaf bits. -->
+            <!-- wind/: the strength (steady, or of the sine's pushes), the lean, the pick-up, the curtains, the leaf bits. -->
             {@render slider('windStrength', 'Wind strength', 'Up pushes, down eases back.', {
               step: 0.01,
-              off: !look.wind || look.sine,
+              off: !look.wind,
             })}
             {@render slider('lean', 'Lean', `${look.lean.toFixed(1)} times the first lean.`, {
               min: LEAN.min,

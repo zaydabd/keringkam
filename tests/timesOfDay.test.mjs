@@ -81,7 +81,17 @@ test('an older save takes the designed light but keeps what was changed', () => 
   assert.equal(old.hour, 17);
   assert.equal(old.rays, 0.2);
   assert.equal(old.clouds, TIMES.late.light.clouds);
-  assert.equal(normaliseLook(upgradeLook({ v: 2, windStrength: 0.5 })).windStrength, TIMES.noon.light.windStrength);
+});
+
+test('one wind from before the times does not hide how it changes over the day', () => {
+  const winds = (saved) => Object.values(normaliseLook(upgradeLook(saved)).times).map((t) => t.windStrength);
+  const designed = Object.values(TIMES).map((t) => t.light.windStrength);
+  assert.deepEqual(winds({ v: 2, windStrength: 0.8 }), designed);
+  const copied = { morning: {}, lateMorning: {}, noon: {}, late: {} };
+  for (const l of Object.values(copied)) l.windStrength = 0.7; // the afternoon is designed with 0.7: not saved
+  assert.deepEqual(winds({ v: 3, times: { ...copied, afternoon: {} } }), designed);
+  const own = upgradeLook({ v: 3, hour: 17, times: { late: { windStrength: 0.5 } } });
+  assert.equal(normaliseLook(own).windStrength, 0.5); // changed for one time: kept
 });
 
 test('only changed light is saved', () => {

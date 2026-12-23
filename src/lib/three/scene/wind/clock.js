@@ -8,7 +8,7 @@ import { W, windRise, TAU, HIST, SP, HZ, ROWS } from './settings.js';
 
 /**
  * `river`: the water's wind uniforms (uWind, uWindStrength), shared so both move as one;
- * `setRiver(strength)`, which the slider drives; `on`; `control` (applyWind's); `curtains`: the
+ * `setRiver(strength)`, which the strength drives; `on`; `control` (applyWind's); `curtains`: the
  * window's (where the slider's push starts). Returns { shared (the uniforms every wind shader
  * reads), update(t), set(on), strengthAt(x, z), way(), window, setControl(control), dispose() }.
  */
@@ -78,15 +78,15 @@ export function createWindClock({ river, setRiver, on, control, curtains }) {
     tex.needsUpdate = true;
     pickup.table = rise;
   };
-  // The slider: its strength (`target`), the strength the wind has reached (`now`), the river's own
-  // strength to go back to with the sine, and the window (the push reaches it at once).
+  // The slider: its strength (`target`), the strength the wind has reached (`now`), and the window (the
+  // push reaches it at once). With the sine the strength sets how hard its pushes are, through the
+  // river's (settings.js gain; the user, 2026-12-23: the time of day changes the sine's wind too).
   const slide = {
     target: control.strength,
     now: control.strength,
     last: null,
     kept: null,
     river: true,
-    riverAt: river.uWindStrength.value,
   };
   curtains?.updateWorldMatrix(true, false);
   const atWindow = curtains
@@ -103,7 +103,6 @@ export function createWindClock({ river, setRiver, on, control, curtains }) {
     if (typeof strength === 'number') slide.target = THREE.MathUtils.clamp(strength, 0, 1);
     const wasSine = shared.windSine.value > 0.5;
     shared.windSine.value = sine ? 1 : 0;
-    if (sine && !wasSine) setRiver?.(slide.riverAt);
     if (!sine && wasSine) {
       slide.now = slide.target;
       slide.river = true;
@@ -118,7 +117,6 @@ export function createWindClock({ river, setRiver, on, control, curtains }) {
     shared,
     update(t) {
       shared.windClock.value = t;
-      if (shared.windSine.value > 0.5) return;
       const S = W.slider;
       const dt = slide.last == null ? 0 : THREE.MathUtils.clamp(t - slide.last, 0, 0.1);
       slide.last = t;
@@ -127,6 +125,7 @@ export function createWindClock({ river, setRiver, on, control, curtains }) {
         (slide.target - slide.now) * (1 - Math.exp(-dt / (slide.target > slide.now ? pickup.follow : S.fall)));
       if (slide.river || Math.abs(slide.now - before) > 1e-5) setRiver?.(slide.now);
       slide.river = false;
+      if (shared.windSine.value > 0.5) return; // its pushes and springs are in the table
       // The springs follow the strength, in steps of at most 1/240 s.
       const n = Math.ceil(dt * 240);
       for (let k = 1; k <= n; k++) for (const sp of springs) step(sp, before + ((slide.now - before) * k) / n, dt / n);
@@ -156,7 +155,7 @@ export function createWindClock({ river, setRiver, on, control, curtains }) {
     way: () => river.uWind.value,
     /** The window (the middle of its curtains, world space). */
     window: atWindow,
-    /** The Look panel's wind control: { sine } (the breeze by itself) or the slider's { strength } (0..1), the { lean } and the { pickup }. */
+    /** The Look panel's wind control: { sine } (the breeze comes and goes by itself), the { strength } (0..1) of it or of the steady wind, the { lean } and the { pickup }. */
     setControl,
     dispose: () => tex.dispose(),
   };

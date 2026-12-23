@@ -16,7 +16,7 @@ export const LOOK = {
   bounce: { label: 'Bounce light', note: 'Green from the grass below, sky blue from above.' },
   tones: { label: 'In-between tones', note: 'Lighter tops on trees and bushes (tones.js).' },
   wind: { label: 'Wind', note: 'Plants, grass, curtains, cloth and flags move in the breeze (wind/).' },
-  sine: { label: 'Sine breeze', note: 'Comes and goes by itself every 6 s.', off: true },
+  sine: { label: 'Sine breeze', note: 'Comes and goes by itself every 6 s, as hard as Wind strength.', off: true },
 };
 /** The wind slider (0 calm .. 1 a full push): where it starts. */
 export const WIND_START = 0.5;
@@ -59,7 +59,8 @@ export const CLOUDS_START = 0.6;
 // The saved Look's version. Noon came in at 2: older saves lose their hour. At 3 each time of day got
 // its own designed light, and only what differs from it is saved: older saves lose the light sliders
 // still at their old starts, so the designed light shows.
-const VERSION = 3;
+// At 4 one set of sliders from before the times no longer covers all five: it hid their looks.
+const VERSION = 4;
 const STORE = 'keringkam.look';
 const KEYS = Object.keys(LOOK);
 const hourIn = (h) => Math.min(TIME_OF_DAY.to, Math.max(TIME_OF_DAY.from, h));
@@ -132,11 +133,16 @@ const without = (from, unset) =>
 /** A look as saved, brought up to VERSION. */
 export function upgradeLook(saved) {
   if (saved.v >= VERSION) return saved;
-  const atStart = (k, v) => v === TIME_RANGES[k][0];
-  const look = { ...without(saved, atStart), hour: saved.v === 2 ? saved.hour : undefined };
-  if (saved.times)
-    look.times = Object.fromEntries(Object.entries(saved.times).map(([name, l]) => [name, without(l, atStart)]));
-  return look;
+  // Before 3: a slider still at its start was not changed. At 3: one value at four times or more is
+  // the old single slider's, copied to each (a time designed with that value does not save it).
+  const lights = Object.values(saved.times ?? {});
+  const copied = (k, v) => lights.filter((l) => l[k] === v).length >= 4;
+  const unset = saved.v === 3 ? copied : (k, v) => v === TIME_RANGES[k][0];
+  return {
+    ...without(saved, () => true),
+    hour: saved.v >= 2 ? saved.hour : undefined,
+    times: Object.fromEntries(Object.entries(saved.times ?? {}).map(([name, l]) => [name, without(l, unset)])),
+  };
 }
 
 /** What is saved of each time's light: only what differs from the designed. */

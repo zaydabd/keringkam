@@ -20,7 +20,7 @@ export const WIND_LOOK = {
   // plant answers `lag` times as late. Between the ends: windRise(p) and mix(a, b, p).
   pickup: { rise: [3, 0.5], curve: 1.32, follow: [0.5, 0.05], lag: [1, 0.35] },
   speed: 6, // m/s the push travels downwind (bands about speed × period apart)
-  gain: [0.2, 1.6], // at the river's wind strength s (0..1, ?wind=): gain[0] + gain[1] * s, so 1 at the starting 0.5
+  gain: [0.2, 1.6], // the sine's pushes, at the river's wind strength s (0..1, ?wind=): gain[0] + gain[1] * s, so 1 at the starting 0.5
   shake: [0.55, 1], // the leaves start to shake at this wind strength, and shake fully at this one
   far: { boost: 1, from: 30, to: 150 }, // m: plants this far from the eye lean up to (1 + boost) times more, so it shows from the window
   // Whole plants: the top moves `bend` × the plant's height (m) in a full push; `natural` its own

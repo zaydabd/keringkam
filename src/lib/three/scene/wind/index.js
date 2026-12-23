@@ -67,7 +67,7 @@ export { WIND_LOOK, windRise } from './settings.js';
  * fabrics come later (addCloth). `indoors`: the room's walls (x0 x1 z0 z1), where the wind
  * weakens away from the back windows. `river` is the water's uniforms (uWind: the way it
  * blows; uWindStrength: how hard), shared so both move as one, and `setRiver(strength)`, which
- * the slider drives. `control` is { sine, strength, lean }: the sine, or the slider at `strength` (0..1);
+ * the strength drives. `control` is { sine, strength, lean }: pushes that come and go, or a steady wind, at `strength` (0..1);
  * `lean` multiplies how far the plants lean in a full push (the Lean slider); `pickup` (0..1) is the
  * Pick-up slider (how quickly the push builds up); `curtains` (0..2) the Curtains slider.
  * Returns { stats, update(t), set(on), setControl(control), strengthAt(x, z), way(), window,

@@ -303,7 +303,7 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
   const outsideMs = performance.now() - outsideAt;
   if (clay) scene.fog = null; // no haze
   landscape.group.visible = !off.has('outside');
-  if (params.has('wind')) landscape.setWind(num('wind')); // ?wind=0..1: the wind on the river (riverside setWind)
+  if (params.has('wind')) landscape.setWind(num('wind')); // ?wind=0..1: the wind on the river (riverside setWind); the plants' wind (?gust=) sets it instead when there is one
   landscape.setWaterView(
     {
       'water-normal': 1,
