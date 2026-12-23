@@ -32,7 +32,7 @@ import { mulberry32, range } from '../../../utils/rng.js';
 import { boundsOf } from '../../../utils/three.js';
 import { sinHash } from '../../../utils/noise.js';
 
-const TONES = ['#356645', '#558f56', '#9cc878']; // deep green ramp (colour sourced, values guess)
+const TONES = ['#163a2a', '#2f6a3c', '#8fbf6a']; // deep green ramp (colour sourced, values guess)
 
 const pedadaBark = (() => {
   const pale = new THREE.Color('#8d8172');
@@ -99,7 +99,7 @@ export const PEDADA_SPECIES = {
       shorten: 0.3,
     },
   ],
-  foliage: { radius: 0.7, merge: 0.85, density: 1.2, card: 0.6, flat: 0.75, lift: 0.4, tuft: true, tones: TONES },
+  foliage: { radius: 0.5, merge: 0.85, density: 1.0, card: 0.22, mask: { curve: 0.03 }, tones: TONES },
 };
 
 const rootColor = new THREE.Color('#5a5145');

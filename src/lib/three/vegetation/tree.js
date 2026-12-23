@@ -547,9 +547,9 @@ function clumpsOf(branches, species) {
 function writeBranches(writer, branches, species, { radial } = {}) {
   const pattern = species.barkPattern ?? 'plates';
   let tris = 0;
-  let trunkOnly = true; // the trunk (level 0; its limbs too with `trunkLevels` 1) is grown first: its tubes lead the index (writer.trunkEnd)
+  let trunkOnly = true; // the trunk (level 0) is grown first: its tubes lead the index (writer.trunkEnd)
   for (const b of branches) {
-    if (b.level > (species.trunkLevels ?? 0)) trunkOnly = false;
+    if (b.level !== 0) trunkOnly = false;
     const spec = species.levels[b.level];
     const lobes = b.baseLobes;
     const shape =

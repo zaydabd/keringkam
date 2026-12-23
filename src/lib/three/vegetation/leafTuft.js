@@ -1,4 +1,4 @@
-// The picture on the far bank trees' and bushes' cards (tree.js foliage `tuft`): one loose, rounded
+// The picture on the far bank bushes' cards (tree.js foliage `tuft`): one loose, rounded
 // spray of flat leaves. A crown of sprays reads as soft painted masses from across the river, where
 // single leaves broke up into dark and light specks, and it takes far fewer cards. No lines inside the
 // leaves (the user, 2026-12-23). An original drawing, sizes by eye. RGB multiplies the tree's tones, A is

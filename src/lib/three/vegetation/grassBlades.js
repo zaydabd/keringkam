@@ -40,7 +40,7 @@ export const GRASS_BLADE = {
   // blade's root-to-tip shade, scaled so only some patches reach the light tone. `strengths` are the
   // two looks tried on the test patch.
   cel: {
-    tones: ['#33612f', '#5a9342', '#9ac261'], // the far trees' greens (plants/treeStudies.js), so the bank is one family
+    tones: ['#33612f', '#5a9342', '#9ac261'], // fresh greens, the far bushes' family (tree.js oakBush)
     paintRef: '#3b6229',
     paintMix: 0.5,
     shadeScale: 0.62,

@@ -40,12 +40,7 @@ const barkOf = (light, dark, base = 0.4) => {
 // bloom as in the user's photo 5 (pink and white forms are planted in Malaysia, FRIM, above).
 // Densities about 0.7× the first version: the same clumps with fewer leaves (user's request).
 const LEAVES = { merge: 1.1, density: 1.0, mask: { curve: 0.04 } };
-// The far bank's crowns (the user's revamp, 2026-12-23): flat pads of leaf sprays in layers, lit on top and
-// shaded under, so each tree keeps its own outline in the row. After the waterfront's own trees
-// (Commons "Kuching, Sarawak, Malaysia 03.jpg").
-const PADS = { merge: 1, density: 1.4, card: 0.9, flat: 0.5, lift: 0.4, tuft: true };
-const KAPOK_LEAVES = { ...PADS, radius: 2.0, tones: ['#447238', '#76aa4a', '#bcd97a'] };
-const CROWN_LEAVES = { ...PADS, radius: 1.8, tones: ['#3a6a35', '#62994a', '#a2ca6a'] };
+const KAPOK_LEAVES = { ...LEAVES, radius: 2.0, card: 0.42, density: 0.85, tones: ['#2d4a1e', '#5f8f37', '#b9d77a'] };
 export const RAIN_LEAVES = {
   ...LEAVES,
   radius: 1.5,
@@ -181,38 +176,36 @@ export const TREE_STUDIES = {
     ],
     foliage: KAPOK_LEAVES,
   },
-  // Photo 4: roadside rain trees, a leaning trunk forking into a few crooked leaders that arch out into a
-  // wide, low umbrella.
+  // Photo 4: roadside rain trees, a leaning trunk forking into a few crooked leaders that arch out.
   rainRoadside: {
     bark: barkOf('#6e675d', '#38332d', 0.3),
     barkPattern: 'plates',
     levels: [
       {
-        length: [4.4, 5],
-        radius: 0.46,
-        tip: 0.32,
-        sections: 7,
-        radial: 10,
+        length: [3.6, 4.2],
+        radius: 0.5,
+        tip: 0.36,
+        sections: 8,
+        radial: 14,
         gnarl: 0.04,
         up: 0.02,
-        lean: 0.08,
+        lean: 0.25,
         base: { flare: 0.4, height: 1.0, lobes: 4, lobe: 0.2 },
         dome: true,
       },
       {
-        count: 6,
-        whorl: 3,
-        emerge: [0.75, 1],
-        angle: [0.85, 1.15],
-        length: [1.5, 1.8],
-        radius: 0.62,
+        count: 4,
+        emerge: [0.7, 1],
+        angle: [0.8, 1.1],
+        length: [2.4, 2.8],
+        radius: 0.7,
         tip: 0.08,
-        sections: 8,
-        radial: 5,
+        sections: 14,
+        radial: 10,
         gnarl: 0.05,
         up: -0.02,
         shorten: 0.1,
-        kink: 0.2,
+        kink: 0.35,
         kinkRate: 0.3,
         flare: 0.45,
       },
@@ -245,8 +238,7 @@ export const TREE_STUDIES = {
         shorten: 0.3,
       },
     ],
-    trunkLevels: 1, // its limbs stay on the far copies, whose crowns stand clear of the trunk
-    foliage: CROWN_LEAVES,
+    foliage: RAIN_LEAVES,
   },
   // Photo 5: trumpet tree, a clear slender trunk, then several slim limbs rising at a steep angle
   // into a tall rounded crown of fine twigs (form after NParks, above). The limbs are about half
@@ -333,7 +325,7 @@ export const TREE_STUDIES = {
 // The trumpet tree with a crown like the rain tree's (its clumps' size, cards and density, in its
 // own pink): far off, its own small clumps thin out to a few pixels and the pink is lost; the rain
 // trees' big dense clumps hold (the user, 2026-12-09: "emulate the green trees").
-// Since 2026-12-23 in the garden pair's flowers and pinks (tabebuiaNear below).
+TREE_STUDIES.tabebuiaDense = { ...TREE_STUDIES.tabebuia, foliage: { ...RAIN_LEAVES, tones: TABEBUIA_LEAVES.tones } };
 
 // The two pink trees by the window (scene/riverside/index.js LEFT_PINK), seen from a few metres: the
 // same limbs, clumps and fullness as the dense one, each card a round bunch of trumpet flowers
@@ -364,24 +356,6 @@ TREE_STUDIES.tabebuiaNear = {
       [1.12, 1.45, 1.2],
     ],
   },
-};
-
-TREE_STUDIES.tabebuiaDense = {
-  ...TREE_STUDIES.tabebuiaNear,
-  foliage: {
-    ...TREE_STUDIES.tabebuiaNear.foliage,
-    radius: 1.6,
-    card: 0.95,
-    density: 1,
-    flat: 0.7,
-    lift: 0.4,
-    tones: ['#c06a97', '#e58fbb', '#fad0e2'],
-  },
-};
-// The rain tree in a fresher, yellower green, so neighbours in the row part from each other.
-TREE_STUDIES.rainFresh = {
-  ...TREE_STUDIES.rainRoadside,
-  foliage: { ...CROWN_LEAVES, tones: ['#47702f', '#7ba645', '#b9d36f'] },
 };
 
 export const plant = {
