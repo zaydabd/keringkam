@@ -12,12 +12,15 @@
 // most of it (the frame sees about 26 m of the embankment), and it stands left of the building's
 // axis for the same reason. It lies on the embankment's slope (banks.js, SITE.far foot..crest),
 // which is straight where it is built, so the slope's height depends on the offset only.
-// Writes slots 'paint' and 'flag' (the flags: two-sided, they move in the wind: scene/wind/).
+// Writes slots 'paint', 'blade' (the planters' leaves and flowers, two-sided) and 'flag' (the flags:
+// two-sided, they move in the wind: scene/wind/).
 
 import { createContract } from './contract.js';
-import { SITE, sampleLine, rgbTable } from '../world/site.js';
+import { SITE, WINDOW_EYE, sampleLine, rgbTable } from '../world/site.js';
 import { OUTSIDE_THEME } from '../themes/index.js';
 import { lerp } from '../../../utils/vec3.js';
+import { mulberry32, range } from '../../../utils/rng.js';
+import { letterQuads } from './signLetters.js';
 import { WIND } from './water.js';
 
 export const FORECOURT = {
@@ -25,26 +28,48 @@ export const FORECOURT = {
   line: 21, // widths are measured along the line this far inland (m)
   // across the bank, left to right: planter, stair, cheek wall, cascade, cheek, stair, planter (m)
   widths: { planter: 3.5, stair: 1.6, cheek: 0.5, cascade: 22 },
-  cascade: { tiers: 12, cell: 0.6, arches: 4, spring: 0.35, apex: 0.92, lift: 0.03, cheek: 0.45 }, // arches: pointed, like the arcade (photo); spring and apex: of the slope's depth
-  planter: { steps: 3, height: 0.7, inset: 0.3, flowers: 0.25 },
+  // arches: slim and pointed, like the arcade (photo); spring and apex: of the slope's depth; line: the pale
+  // lines' width; run: m along the bank per piece of step
+  cascade: {
+    tiers: 12,
+    arches: 6,
+    spring: 0.3,
+    apex: 0.95,
+    line: 0.22,
+    run: 2.2,
+    lift: 0.03,
+    raise: 0.015,
+    cheek: 0.45,
+  },
+  // rim: the white edge round each bed (width, height above the soil); the bed's plants are `leaves` flat
+  // leaves and `flowers` flowers (their length and width) over a low mound `mound` m high
+  planter: {
+    steps: 3,
+    height: 0.6,
+    rim: [0.22, 0.14],
+    mound: 0.55,
+    leaves: 190,
+    leaf: [0.5, 0.27],
+    flowers: 60,
+    flower: [0.3, 0.26],
+  },
   stair: { steps: 18 },
   plinth: {
-    width: 10,
-    height: 2.2,
+    width: 11.4,
+    height: 2.5,
     depth: 0.8,
     offset: 27.6,
-    cell: 0.5,
-    sign: { width: 7.6, height: 1.5, lift: 0.35 },
+    cap: [0.12, 0.14], // the pale top edge: how far it stands out, its height
+    lattice: { cell: 0.55, bar: 0.07 }, // diamonds round the name
+    sign: { width: 10.2, height: 1.75, lift: 0.6 },
   },
-  // The name in letter blocks: too small to read from the window, so a block per letter.
+  // The name in real letters (signLetters.js), one size a line: width, height, from one to the next, stroke (m).
   letters: {
     lines: ['DEWAN UNDANGAN NEGERI', 'SARAWAK'],
-    size: [
-      [0.26, 0.38],
-      [0.3, 0.42],
-    ],
-    pitch: [0.35, 0.42],
-    gap: 0.18,
+    size: [0.33, 0.6],
+    pitch: 0.475,
+    stroke: 0.1,
+    gap: 0.24,
   },
   // flag: m from the pole, m down it; droop: its foot drawn in by this share; grid: cells along it, rows down it (the wind waves them)
   flags: { count: 3, spacing: 3.2, offset: 29.5, height: 12, pole: 0.2, flag: [1.0, 1.6], droop: 0.35, grid: [8, 8] }, // the photo shows three, too small to identify: colours are a design choice
@@ -106,7 +131,14 @@ export function buildForecourt(w, R = FORECOURT) {
   const C = FORECOURT_PAINT;
   const { at, frameAt, total, xRange } = forecourtFrame(R);
   const W = R.widths;
-  const stats = { width: +total.toFixed(1), xRange: xRange.map((v) => +v.toFixed(1)), quads: 0, pale: 0, flipped: 0 };
+  const stats = {
+    width: +total.toFixed(1),
+    xRange: xRange.map((v) => +v.toFixed(1)),
+    quads: 0,
+    pale: 0,
+    leaves: 0,
+    flipped: 0,
+  };
   const contract = createContract('river front');
 
   // A quad that faces `want` (a direction, or 'up'): flipped if its winding says otherwise.
@@ -159,69 +191,83 @@ export function buildForecourt(w, R = FORECOURT) {
     vs = K.spring * depth,
     H = K.apex * depth - vs,
     Rr = (a * a + H * H) / (2 * a);
-  /** Does an arch line cross the cell [u0, u1] x [v0, v1] (u across the cascade, v up its depth)? */
-  const pale = (u0, u1, v0, v1) => {
-    for (let j = 0; j <= 2 * K.arches; j += 2) {
-      const leg = j * a; // the legs, shared by neighbouring arches
-      if (v0 < vs && u0 <= leg && leg <= u1) return true;
-    }
-    for (let j = 0; j < K.arches; j++) {
-      const c = (2 * j + 1) * a;
-      for (const [cx, lo, hi] of [
-        [c + a - Rr, c, c + a],
-        [c - a + Rr, c - a, c],
-      ]) {
-        const s0 = Math.max(lo, u0),
-          s1 = Math.min(hi, u1);
-        if (s0 > s1) continue;
-        const vAt = (u) => vs + Math.sqrt(Math.max(0, Rr * Rr - (u - cx) * (u - cx)));
-        const lo2 = Math.min(vAt(s0), vAt(s1)),
-          hi2 = Math.max(vAt(s0), vAt(s1));
-        if (hi2 >= v0 && lo2 <= v1) return true;
-      }
-    }
-    return false;
+  /** An arch's half-width at v m up the slope: its legs below the spring, a point at the apex. */
+  const archAt = (v) => {
+    const rise = Math.min(H, Math.max(0, v - vs));
+    return a - Rr + Math.sqrt(Rr * Rr - rise * rise);
   };
-  const cells = Math.max(1, Math.round(W.cascade / K.cell));
   const toRiver = (u) => {
     const f = frameAt(u);
     return [-f.nx, 0, -f.nz];
   };
+  const runs = Math.max(1, Math.round(W.cascade / K.run));
+  let paleArea = 0;
   for (let k = 0; k < K.tiers; k++) {
     const o0 = F.foot + k * d,
       o1 = o0 + d,
       y = tierTop(k),
       yLow = k ? tierTop(k - 1) : slopeAt(F.foot) - 0.05;
-    for (let i = 0; i < cells; i++) {
-      const u0 = uCascade + (i * W.cascade) / cells,
-        u1 = uCascade + ((i + 1) * W.cascade) / cells;
-      const p = pale(u0 - uCascade, u1 - uCascade, o0 - F.foot, o1 - F.foot);
-      if (p) stats.pale++;
-      face(at(u0, o0, y), at(u1, o0, y), at(u1, o1, y), at(u0, o1, y), p ? C.pattern : C.cascade, 'up');
-      face(
-        at(u0, o0, yLow),
-        at(u1, o0, yLow),
-        at(u1, o0, y),
-        at(u0, o0, y),
-        p ? C.patternShade : C.cascadeRiser,
-        toRiver(u0),
-      );
+    for (let i = 0; i < runs; i++) {
+      const u0 = uCascade + (i * W.cascade) / runs,
+        u1 = uCascade + ((i + 1) * W.cascade) / runs;
+      face(at(u0, o0, y), at(u1, o0, y), at(u1, o1, y), at(u0, o1, y), C.cascade, 'up');
+      face(at(u0, o0, yLow), at(u1, o0, yLow), at(u1, o0, y), at(u0, o0, y), C.cascadeRiser, toRiver(u0));
     }
+    // The arch lines, a hair (`raise`) off the steps. Over a tread they run straight away from the window
+    // (`away`), and the risers take the rest of their slant: from there the treads are edge-on, and each line
+    // still reads as one.
+    const away = (u) => {
+      const f = frameAt(u),
+        [x, , z] = at(u, o0);
+      const [ex, ez] = [x - WINDOW_EYE[0], z - WINDOW_EYE[2]];
+      return (d * (ez * f.nx - ex * f.nz)) / (ex * f.nx + ez * f.nz); // m along the bank per tread
+    };
+    const rise = y - yLow,
+      top = y + K.raise,
+      f = o0 - K.raise;
+    const halfAt = (kk) => archAt(Math.max(0, kk) * d); // its place on the tread of tier kk - 0.5
+    const widthOf = (shift) => (K.line / 2) * Math.min(2.4, Math.hypot(1, shift / rise));
+    for (let j = 0; j < K.arches; j++)
+      for (const side of [-1, 1]) {
+        // below the spring neighbours share a leg: drawn once; past the apex there is none
+        if ((k + 0.5) * d > vs + H + d / 2 || (side < 0 && j > 0 && (k + 0.5) * d <= vs)) continue;
+        const centre = uCascade + (2 * j + 1) * a;
+        const [h0, h1, h2] = [halfAt(k - 0.5), halfAt(k + 0.5), halfAt(k + 1.5)];
+        const [c1, turn] = [centre + side * h1, away(centre + side * h1)];
+        const c0 = centre + side * h0 + (k ? turn : 0); // where the line over the tread below comes in
+        const [w0, w1] = [widthOf(c1 - c0), widthOf(centre + side * h2 + turn - c1)];
+        face(at(c0 - w0, f, yLow), at(c0 + w0, f, yLow), at(c1 + w1, f, top), at(c1 - w1, f, top), C.patternShade, toRiver(c0)); // prettier-ignore
+        face(
+          at(c1 - w1, f, top),
+          at(c1 + w1, f, top),
+          at(c1 + turn + w1, o1, top),
+          at(c1 + turn - w1, o1, top),
+          C.pattern,
+          'up',
+        );
+        paleArea += 2 * w1 * d;
+      }
   }
+  stats.pale = +(paleArea / (W.cascade * depth)).toFixed(3);
   contract.range('cascade: rise per tier (m)', tierTop(1) - tierTop(0), 0.15, 0.4);
-  contract.range('cascade: share of pale cells (the arch lines)', stats.pale / (cells * K.tiers), 0.08, 0.35);
+  contract.range('cascade: share of its treads under the arch lines', stats.pale, 0.05, 0.25);
   contract.max('cascade: highest tread above the crest (m)', tierTop(K.tiers - 1) - F.crestY, 0.1);
 
-  // --- Cheek walls along both edges, stepping with the tiers ------------------------------------
+  // --- Cheek walls along both edges: one smooth slope each --------------------------------------
   for (const [u0, u1] of [
     [uCheek, uCascade],
     [uCascadeEnd, uCascadeEnd + W.cheek],
-  ]) {
-    for (let k = 0; k < K.tiers; k++) {
-      const o0 = F.foot + k * d;
-      block(u0, u1, o0, o0 + d, slopeAt(o0) - 0.3, tierTop(k) + K.cheek, C.white, C.whiteShade);
-    }
-  }
+  ])
+    block(
+      u0,
+      u1,
+      F.foot,
+      F.crest,
+      slopeAt(F.foot) - 0.3,
+      (u, o) => slopeAt(o) + d * 0.3 + K.cheek,
+      C.white,
+      C.whiteShade,
+    );
 
   // --- Narrow stairs beside the cheeks, then the stepped planters with flowers --------------------
   const S = R.stair,
@@ -240,24 +286,53 @@ export function buildForecourt(w, R = FORECOURT) {
   contract.range('side stairs: rise per step (m)', stats.stair.rise, 0.12, 0.2);
   const P = R.planter,
     dp = depth / P.steps;
+  // A bed's plants: flat leaves with flowers among them over a low mound, each a four-cornered leaf shape,
+  // shaded by the mound so the bed reads as one soft shape. Slot 'blade' (two-sided).
+  const rand = mulberry32(823);
+  const greens = [C.leaves, C.leavesLight, C.leavesDeep];
+  const bed = (u0, u1, o0, o1, y) => {
+    const n = P.leaves + P.flowers;
+    for (let i = 0; i < n; i++) {
+      const flower = i >= P.leaves;
+      const s = range(rand, -0.94, 0.94),
+        t = range(rand, -0.94, 0.94);
+      const h = P.mound * (1 - s ** 4) * (1 - t ** 4) * range(rand, 0.75, 1.1) + (flower ? 0.08 : 0);
+      const c = at(lerp(u0, u1, (s + 1) / 2), lerp(o0, o1, (t + 1) / 2), y + 0.03 + h);
+      const f = frameAt(lerp(u0, u1, (s + 1) / 2));
+      // the mound's own way up there: along the bank (the normal turned a quarter) and inland
+      const lean = [-f.nz * s ** 3 * 0.8 + f.nx * t ** 3 * 0.8, 1, f.nx * s ** 3 * 0.8 + f.nz * t ** 3 * 0.8];
+      const l = Math.hypot(...lean);
+      const N = lean.map((v) => v / l);
+      const a = rand() * Math.PI * 2,
+        tip = range(rand, -0.35, 0.75); // how far it stands up
+      const [L, B] = (flower ? P.flower : P.leaf).map((v) => (v / 2) * range(rand, 0.85, 1.2));
+      const ax = [Math.cos(a) * L, tip * L, Math.sin(a) * L],
+        bx = [-Math.sin(a) * B, 0, Math.cos(a) * B];
+      const p = (i, j) => [0, 1, 2].map((m) => c[m] + ax[m] * i + bx[m] * j);
+      const colour = flower ? (rand() < 0.6 ? C.flowers : C.flowersDeep) : greens[Math.floor(rand() * 3)];
+      w.smoothTri('blade', [p(-1, 0), p(0.1, 1), p(1, 0)], [N, N, N], null, colour);
+      w.smoothTri('blade', [p(-1, 0), p(1, 0), p(0.1, -1)], [N, N, N], null, colour);
+      stats.leaves++;
+    }
+  };
   for (const [u0, u1] of [
     [0, uStair],
     [uCascadeEnd + W.cheek + W.stair, total],
   ]) {
     for (let k = 0; k < P.steps; k++) {
       const o0 = F.foot + k * dp,
-        top = slopeAt(o0 + dp) + P.height;
-      block(u0, u1, o0, o0 + dp, slopeAt(o0) - 0.3, top, C.white, C.whiteShade);
-      block(
-        u0 + P.inset,
-        u1 - P.inset,
-        o0 + P.inset,
-        o0 + dp - P.inset,
-        top - 0.05,
-        top + P.flowers,
-        k % 2 ? C.flowers : C.flowersDeep,
-        C.leaves,
-      );
+        o1 = o0 + dp,
+        top = slopeAt(o1) + P.height;
+      const [rim, lip] = P.rim;
+      block(u0, u1, o0, o1, slopeAt(o0) - 0.3, top, C.leavesDeep, C.whiteShade); // its top is the bed under the plants
+      for (const [ua, ub, oa, ob] of [
+        [u0, u1, o0, o0 + rim],
+        [u0, u1, o1 - rim, o1],
+        [u0, u0 + rim, o0 + rim, o1 - rim],
+        [u1 - rim, u1, o0 + rim, o1 - rim],
+      ])
+        block(ua, ub, oa, ob, top - 0.02, top + lip, C.white);
+      bed(u0 + rim, u1 - rim, o0 + rim, o1 - rim, top);
     }
   }
 
@@ -267,56 +342,60 @@ export function buildForecourt(w, R = FORECOURT) {
     o0 = Q.offset,
     o1 = Q.offset + Q.depth;
   block(uc - Q.width / 2, uc + Q.width / 2, o0, o1, base, base + Q.height + 0.2, C.white, C.whiteShade);
-  // its river face, in cells a hair in front: lattice lines on the diagonals, the panel plain
-  const front = o0 - 0.02,
-    n = Math.round(Q.width / Q.cell),
-    m = Math.round(Q.height / Q.cell);
+  const [capOut, capH] = Q.cap;
+  const plinthTop = base + Q.height + 0.2;
+  block(
+    uc - Q.width / 2 - capOut,
+    uc + Q.width / 2 + capOut,
+    o0 - capOut,
+    o1 + capOut,
+    plinthTop,
+    plinthTop + capH,
+    C.white,
+  );
+  // its river face, a hair in front: a lattice of diamonds round the plain panel with the name
+  const front = o0 - 0.02;
+  const onFront = (quad, lift, colour) =>
+    face(...quad.map(([u, y]) => at(u, front - lift, y)), colour, toRiver(quad[0][0]));
   const signL = uc - Q.sign.width / 2,
     signR = uc + Q.sign.width / 2,
     signB = base + 0.2 + Q.sign.lift,
     signT = signB + Q.sign.height;
-  for (let i = 0; i < n; i++) {
-    for (let j = 0; j < m; j++) {
-      const u0 = uc - Q.width / 2 + i * Q.cell,
-        y0 = base + 0.2 + j * Q.cell;
-      const inSign = u0 + Q.cell > signL && u0 < signR && y0 + Q.cell > signB && y0 < signT;
-      if (inSign || ((i + j) % 3 && (i - j + 300) % 3)) continue; // only the lattice's lines get a cell
-      face(
-        at(u0, front, y0),
-        at(u0 + Q.cell, front, y0),
-        at(u0 + Q.cell, front, y0 + Q.cell),
-        at(u0, front, y0 + Q.cell),
-        C.lattice,
-        toRiver(u0),
-      );
-    }
-  }
-  // the name: a block per letter, centred, two lines
+  const { cell, bar } = Q.lattice;
+  const lattice = (u0, u1, y0, y1) => {
+    const n = Math.max(1, Math.round((u1 - u0) / cell)),
+      m = Math.max(1, Math.round((y1 - y0) / cell));
+    const [cu, cy] = [(u1 - u0) / n, (y1 - y0) / m];
+    for (let i = 0; i < n; i++)
+      for (let j = 0; j < m; j++) {
+        // one bar a cell, turned the other way in the next: together they make diamonds
+        const [ua, ub] = (i + j) % 2 ? [u0 + (i + 1) * cu, u0 + i * cu] : [u0 + i * cu, u0 + (i + 1) * cu];
+        const ya = y0 + j * cy;
+        onFront([[ua - bar / 2, ya], [ua + bar / 2, ya], [ub + bar / 2, ya + cy], [ub - bar / 2, ya + cy]], 0, C.lattice); // prettier-ignore
+      }
+  };
+  lattice(uc - Q.width / 2 + bar, signL, base + 0.25, plinthTop - 0.05);
+  lattice(signR, uc + Q.width / 2 - bar, base + 0.25, plinthTop - 0.05);
+  lattice(signL, signR, base + 0.25, signB);
+  // the name, centred, two lines
   const Lt = R.letters;
+  const [gw, gh] = Lt.size;
   let glyphs = 0;
   Lt.lines.forEach((text, li) => {
-    const [gw, gh] = Lt.size[li],
-      pitch = Lt.pitch[li];
-    const y0 = signT - 0.2 - (li + 1) * gh - li * Lt.gap;
-    const left = uc - (text.length * pitch) / 2;
+    const y0 = signT - 0.15 - (li + 1) * gh - li * Lt.gap;
+    const left = uc - (text.length * Lt.pitch) / 2;
     [...text].forEach((ch, k) => {
       if (ch === ' ') return;
-      const u0 = left + k * pitch + (pitch - gw) / 2;
-      face(
-        at(u0, front - 0.02, y0),
-        at(u0 + gw, front - 0.02, y0),
-        at(u0 + gw, front - 0.02, y0 + gh),
-        at(u0, front - 0.02, y0 + gh),
-        C.sign,
-        toRiver(u0),
-      );
-      glyphs++;
+      const u0 = left + k * Lt.pitch + (Lt.pitch - gw) / 2;
+      const quads = letterQuads(ch, gw, gh, Lt.stroke);
+      for (const quad of quads) onFront(quad.map(([x, y]) => [u0 + x, y0 + y]), 0.02, C.sign); // prettier-ignore
+      if (quads.length) glyphs++;
     });
   });
-  contract.is('name: letter blocks', glyphs, Lt.lines.join('').replace(/ /g, '').length);
+  contract.is('name: letters drawn', glyphs, Lt.lines.join('').replace(/ /g, '').length);
   contract.max(
     'name: widest line within the panel (m)',
-    Math.max(...Lt.lines.map((t, i) => t.length * Lt.pitch[i])) - Q.sign.width,
+    Math.max(...Lt.lines.map((t) => t.length * Lt.pitch)) - Q.sign.width,
     0,
   );
 
@@ -375,7 +454,7 @@ export function buildForecourt(w, R = FORECOURT) {
   const far = at(uc, R.flags.offset + 1);
   contract.min('stands in front of the Assembly kiosks (m)', far[2] - assemblyFront, 10);
   stats.triangles = w.triangles().paint ?? 0;
-  contract.range('triangles (river front)', stats.quads * 2, 2000, 8000);
+  contract.range('triangles (river front)', (stats.quads + stats.leaves) * 2, 2000, 8000);
   return { contract: contract.assert(), stats };
 }
 

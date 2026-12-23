@@ -7,7 +7,7 @@
 import { createTree } from '../tree.js';
 import { TREE_STUDIES } from './treeStudies.js';
 
-export const DESIGN_BY_SEED = ['rainRoadside', 'kapokOld', 'tabebuia', 'rainRoadside', 'kapokTall'];
+export const DESIGN_BY_SEED = ['rainRoadside', 'kapokOld', 'tabebuia', 'rainFresh', 'kapokTall'];
 
 export const plant = {
   id: 'kuchingTree',

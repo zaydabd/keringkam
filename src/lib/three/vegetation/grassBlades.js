@@ -4,10 +4,9 @@
 import * as THREE from 'three';
 import { latticeFbm } from '../../utils/noise.js';
 import { createCelGrassMaterial } from './celFoliage.js';
-import { RAIN_LEAVES } from './plants/treeStudies.js';
 
 export const GRASS_BLADE = {
-  root: 0.38, // vertex colour at a blade's root, multiplied by its instance colour
+  root: 0.62, // vertex colour at a blade's root, multiplied by its instance colour
   // The look the user chose on the test patch (plants/grassPatch.js, variant C, 26 Nov
   // 2026): broad blades combed one way like brush marks, with light tips. Sizes in m at `spacing`
   // m between cells; the bank scales them with its own spacing. `comb`: how far a blade lies over;
@@ -24,7 +23,7 @@ export const GRASS_BLADE = {
     comb: 0.32,
     combSpread: Math.PI,
     tip: 1.35,
-    seg: 3,
+    seg: 2,
     perCell: 2,
     flow: 25,
     flowMin: 4,
@@ -32,7 +31,7 @@ export const GRASS_BLADE = {
     lightMin: 2.2,
   },
   // The user (3 Dec 2026): "stylze the grass bit like the trees follow the guides". The trees'
-  // cel shading (celFoliage.js), carried over to the blades: the rain tree's leaf ramp, each blade
+  // cel shading (celFoliage.js), carried over to the blades: a leaf ramp, each blade
   // lit from the ground under it (tilted by a slow noise, so the bank shades in broad patches)
   // instead of from itself. `proxyWeight`: how much of a blade's light comes from the ground;
   // `tilt`: how far the noise tips the ground's normal; `tiltSize`: m per unit of that noise, as
@@ -41,7 +40,7 @@ export const GRASS_BLADE = {
   // blade's root-to-tip shade, scaled so only some patches reach the light tone. `strengths` are the
   // two looks tried on the test patch.
   cel: {
-    tones: RAIN_LEAVES.tones,
+    tones: ['#33612f', '#5a9342', '#9ac261'], // the far trees' greens (plants/treeStudies.js), so the bank is one family
     paintRef: '#3b6229',
     paintMix: 0.5,
     shadeScale: 0.62,
@@ -64,7 +63,7 @@ export function bladeGeometry({ seg = 4, width = 1, bend = 0.35, tipLight = 1 } 
   for (let i = 0; i <= seg; i++) {
     const t = i / seg;
     const x = bend * t * t; // curved over: the lean grows towards the tip
-    const w = (width / 2) * (1 - t * 0.92);
+    const w = (width / 2) * (1 - t ** 2 * 0.85); // full for most of its length, a rounded end: soft strokes, not spikes
     const c = GRASS_BLADE.root + (tipLight - GRASS_BLADE.root) * Math.pow(t, 0.8);
     pos.push(x, t, -w, x, t, w);
     col.push(c, c, c, c, c, c);

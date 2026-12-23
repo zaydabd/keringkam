@@ -23,6 +23,7 @@ import { CEL_RAMP_GLSL, FOLIAGE_SUN, toneUniforms } from './celFoliage.js';
 import { barkRepeat, createBarkMaterial } from './bark.js';
 import { cutoutMips } from './cutoutMips.js';
 import { createTrumpetBunch } from './trumpetBunch.js';
+import { createLeafTuft } from './leafTuft.js';
 
 import { labelWind } from '../windLabel.js';
 const oakBark = (() => {
@@ -40,18 +41,22 @@ const oakBark = (() => {
 //   radius: clump radius (m); merge: clumps closer than radius*merge become one;
 //   density: how many times the clump's surface is covered by cards (count = density·4πr²/card²);
 //   card: card size (m), about one leaf, as the Substack guide states;
+//   flat (0..1, default 1): a clump's height against its width, for layered crowns;
+//   lift: how far under the clump (in its radii) its light is worked out from, so its top is lit and
+//   its underside shaded;
+//   tuft: a card is a spray of leaves (leafTuft.js), not one leaf;
 //   mask: bend of the leaf-stroke cut-out; tones: cel ramp colours, shadow → mid → light.
 // The numbers are design choices.
 export const TREE_SPECIES = {
   oakBush: {
     bark: oakBark,
     levels: [
-      { length: [0.25, 0.3], radius: 0.07, tip: 0.05, sections: 3, radial: 8, gnarl: 0.05, up: 0.05, lean: 0.05 },
+      { length: [0.25, 0.3], radius: 0.07, tip: 0.05, sections: 3, radial: 5, gnarl: 0.05, up: 0.05, lean: 0.05 },
       {
-        count: 5,
-        emerge: [0.2, 1],
-        angle: [0.5, 0.95],
-        length: [2.6, 3.4],
+        count: 7,
+        emerge: [0, 1], // from the ground up, so the leaves reach it
+        angle: [0.5, 1.45],
+        length: [2.4, 3.1],
         radius: 0.6,
         tip: 0.012,
         sections: 7,
@@ -75,12 +80,14 @@ export const TREE_SPECIES = {
       },
     ],
     foliage: {
-      radius: 0.42,
-      merge: 1.0,
-      density: 1.0,
-      card: 0.1,
-      mask: { curve: 0.04 },
-      tones: ['#1c4a3c', '#3f8656', '#a3dca0'],
+      radius: 0.5,
+      merge: 0.9,
+      density: 1.1,
+      card: 0.27,
+      flat: 0.85,
+      lift: 0.9,
+      tuft: true,
+      tones: ['#3a6a35', '#62994a', '#a2ca6a'],
     },
   },
 };
@@ -540,9 +547,9 @@ function clumpsOf(branches, species) {
 function writeBranches(writer, branches, species, { radial } = {}) {
   const pattern = species.barkPattern ?? 'plates';
   let tris = 0;
-  let trunkOnly = true; // the trunk (level 0) is grown first: its tubes lead the index (writer.trunkEnd)
+  let trunkOnly = true; // the trunk (level 0; its limbs too with `trunkLevels` 1) is grown first: its tubes lead the index (writer.trunkEnd)
   for (const b of branches) {
-    if (b.level !== 0) trunkOnly = false;
+    if (b.level > (species.trunkLevels ?? 0)) trunkOnly = false;
     const spec = species.levels[b.level];
     const lobes = b.baseLobes;
     const shape =
@@ -719,6 +726,8 @@ export function createTree({
     [0.5, 0.5],
     [-0.5, 0.5],
   ];
+  const flat = F.flat ?? 1;
+  const drop = (F.lift ?? 0) * F.radius;
   let cards = 0;
   const NONE = [0, 0, 0, 0];
   for (const { centre: c, branch } of clumps) {
@@ -727,7 +736,7 @@ export function createTree({
     // Scale randomness 0.2, as in the guide; leaves per clump follow its surface area.
     const scale = range(rand, 0.8, 1.2);
     const r = F.radius * scale;
-    const count = Math.max(minCards, Math.round((F.density * 4 * Math.PI * r * r) / (F.card * F.card)));
+    const count = Math.max(minCards, Math.round((F.density * 2 * Math.PI * (1 + flat) * r * r) / (F.card * F.card)));
     const hue = range(rand, 0.92, 1.06);
     // `shades` (a species may leave it out): colours the clumps take, each card a little off its clump's.
     const shade = F.shades && range(rand, 0, F.shades.length - 1);
@@ -748,7 +757,7 @@ export function createTree({
         az = k * GOLDEN_ANGLE + az / count;
       }
       const sn = Math.sqrt(1 - zz * zz);
-      n.set(sn * Math.cos(az), zz, sn * Math.sin(az));
+      n.set(sn * Math.cos(az), zz * flat, sn * Math.sin(az));
       // Most leaves on the shell (a closed silhouette), a sparse fill inside so it never shows through.
       // `tight` (0..1, the Graphics panel's Leaf tightness; not the river's lite copy): the shell
       // pulled in towards SHELL_TIGHT, so the outer cards overlap and none stands off the crown
@@ -772,7 +781,7 @@ export function createTree({
       for (const [u, v] of CORNERS) {
         positions.push(p.x, p.y, p.z);
         corners.push((u * cr - v * sr) * size, (u * sr + v * cr) * size);
-        centreAttr.push(c.x, c.y, c.z);
+        centreAttr.push(c.x, c.y - drop, c.z);
         // Crown normal (blended in the shader with the per-corner clump normal).
         const q = p.clone().sub(crownCentre).divide(half).normalize();
         normals.push(q.x, q.y, q.z);
@@ -809,7 +818,7 @@ export function createTree({
   leafGeometry.setIndex(indices);
   leafGeometry.computeBoundingSphere();
   leafGeometry.boundingSphere.radius += F.card * 1.7;
-  const leafMask = F.bunch ? createTrumpetBunch() : createLeafStrokeMask(F.mask);
+  const leafMask = F.bunch ? createTrumpetBunch() : F.tuft ? createLeafTuft() : createLeafStrokeMask(F.mask);
   const leafMaterial = createClumpMaterial(leafMask, F.tones);
   const leafMesh = new THREE.Mesh(leafGeometry, leafMaterial);
   leafMesh.name = 'leaves';

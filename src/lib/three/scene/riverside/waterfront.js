@@ -41,14 +41,13 @@ export const WATERFRONT = {
     height: 1.05, // the top rail's top above the kerb (U4: about an adult's waist)
     post: 0.08, // its side
     foot: [0.15, 0.1], // the flared foot: side, height
-    cap: [0.12, 0.05], // the moulded cap under the knob: side, height
-    knob: 0.07,
+    cap: [0.13, 0.09], // the cap on its top: side, height (cap and knob in one: they were under 2 px)
     topRail: 0.055, // its thickness
     bottomRail: [0.1, 0.035], // its height above the kerb, thickness
     panel: [0.17, 0.84], // the lattice between these heights
-    bar: 0.022, // the lattice's bars
-    ring: 0.17, // the circles' radius (U3: two full circles a bay, half circles on the frame)
-    segments: 14, // per circle
+    bar: 0.03, // the lattice's bars (thicker than the real ones, so the pattern holds from across the river)
+    ring: 0.23, // the circles' radius (U3: two full circles a bay, half circles on the frame)
+    segments: 12, // per circle
   },
 };
 
@@ -146,10 +145,7 @@ export function buildRailing(
     // the foot (0.1 m) and the bottom rail (0.035 m) are under 1 px tall on the far bank: only with the lattice
     if (lattice) box(add(p, UP, R.foot[1] / 2), R.foot[0] / 2, R.foot[1] / 2, R.foot[0] / 2, along);
     box(add(p, UP, R.height / 2), R.post / 2, R.height / 2, R.post / 2, along);
-    if (lattice) {
-      box(add(p, UP, R.height + R.cap[1] / 2), R.cap[0] / 2, R.cap[1] / 2, R.cap[0] / 2, along);
-      box(add(p, UP, R.height + R.cap[1] + R.knob / 2), R.knob / 2, R.knob / 2, R.knob / 2, along);
-    }
+    if (lattice) box(add(p, UP, R.height + R.cap[1] / 2), R.cap[0] / 2, R.cap[1] / 2, R.cap[0] / 2, along);
   }
   for (let k = 0; k < posts.length - 1; k++) {
     const p = posts[k],

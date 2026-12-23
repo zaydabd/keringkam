@@ -12,7 +12,7 @@ import { plant as kuchingTree } from './plants/kuchingTree.js';
 import { plant as pedada } from './plants/pedada.js';
 import { plant as satinPothos } from './plants/satinPothos.js';
 import { plant as aglaonema } from './plants/aglaonema.js';
-import { plant as bougainvillea } from './plants/bougainvillea.js';
+import { plant as bougainvilleaMound } from './plants/bougainvilleaMound.js';
 import { plant as schismatoglottis } from './plants/schismatoglottis.js';
 import { BRANCH_PX, createTree } from './tree.js';
 import { bakeCopies } from './bakeCopies.js';
@@ -46,6 +46,9 @@ const oakBush = {
     createTree({ seed, kind: 'oakBush', lite, detail, low, tight }),
   switchAt: Infinity,
 };
+
+// The far bank's bougainvillea, under the name the lists by plant know (riverside/unseenPlants.js, style/blend.js).
+const bougainvillea = { ...bougainvilleaMound, id: 'bougainvillea' };
 
 // Layout group → plant. Groups not listed (the rubber plant, trailing markers, grass, fern, the
 // window vines that already exist) get nothing.

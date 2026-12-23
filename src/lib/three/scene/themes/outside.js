@@ -92,13 +92,13 @@ const PLANT = {
   fernLight: '#84b44a',
   // the far bank as grass fur (?flora=stylised, grass.js and fur.js): dark greens like the trees' leaves
   furGround: {
-    path: '#3b5a2a',
-    verge: '#3a5929',
-    lawnFoot: '#3d5e2b',
-    lawn: '#3f612c',
-    terrace: '#3a5a2a',
-    meadow: '#365427',
-    meadowFar: '#334f26',
+    path: '#47713a',
+    verge: '#47713a',
+    lawnFoot: '#4a7639',
+    lawn: '#4d7a3a',
+    terrace: '#47713a',
+    meadow: '#446d38',
+    meadowFar: '#416836',
   },
   furShort: ['#2c4a24', '#355a28', '#3b6229', '#2a4621'],
   furTall: ['#4c7a33', '#5d8a3a', '#46702f'],
@@ -113,7 +113,13 @@ const STREET = {
   swirl: '#a6906f', // the paler bricks of the swirls
   swirlLight: '#b49e7c',
   kerb: '#b49e78', // the concrete strip at the edge
-  edge: '#9a8f7a', // the concrete edge face down to the water
+  edge: '#a89d86', // the concrete edge face down to the water
+  // the far bank's river wall (banks.js riverWall): its pale top edge, its ribs, and the damp foot the tide
+  // leaves, brown over green (Commons "Kuching, Sarawak, Malaysia 03.jpg"; colours by eye)
+  edgeTop: '#d8ccb0',
+  edgeRib: '#bdb198',
+  edgeDamp: '#857960',
+  edgeTide: '#66694a',
   iron: '#1c1a1a', // the cast-iron railing
   wood: '#8a5c38', // the benches' slats (waterfront plan, 2026-12-03: a design choice; the real ones are wooden)
   steps: '#c2b494', // the concrete steps down the bank (design choice, a little paler than the kerb)
@@ -258,6 +264,11 @@ export const OUTSIDE_THEME = {
     meadow: PLANT.meadow,
     meadowFar: PLANT.meadowFar,
     wall: BUILT.riverWall,
+    river: STREET.edge,
+    riverTop: STREET.edgeTop,
+    riverRib: STREET.edgeRib,
+    riverDamp: STREET.edgeDamp,
+    riverTide: STREET.edgeTide,
     tick: PLANT.tick,
   },
 
@@ -265,8 +276,8 @@ export const OUTSIDE_THEME = {
   // CC BY-SA 4.0; backlit, so tuned by eye in the window shot): a dark slate cascade with pale arch
   // lines, white planters and plinth, pink flowers, the name in dark red. Flags: a design choice.
   forecourt: {
-    cascade: '#5c6474',
-    cascadeRiser: '#4a5262',
+    cascade: '#595d64',
+    cascadeRiser: '#43474e',
     pattern: '#d9dde0',
     patternShade: '#b4bac0',
     white: '#f2eee4',
@@ -274,7 +285,9 @@ export const OUTSIDE_THEME = {
     whiteStep: '#e2ddd0',
     flowers: '#e0788c',
     flowersDeep: '#c85a6e',
-    leaves: '#5a7a48',
+    leaves: '#5a9446',
+    leavesLight: '#86b75a',
+    leavesDeep: '#3a6a38',
     lattice: '#a8aaa6',
     sign: '#8a3030',
     pole: '#8a8c8a',

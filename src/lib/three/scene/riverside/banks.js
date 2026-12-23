@@ -53,6 +53,64 @@ function fill(w, slot, contour, y, colour) {
   return faces.length;
 }
 
+/** The river wall's look (m; read off the photo, themes/outside.js STREET.edge): design choices. */
+const RIVER_WALL = {
+  bay: 3.2, // between ribs
+  rib: [0.34, 0.14], // a rib's width, and how far it stands out
+  top: 0.26, // the pale top edge's height
+  damp: [0.75, 1.35], // the damp foot reaches this far above the water in a bay's middle; less at its ribs
+  tide: 0.42, // the green part of it, of the damp's height
+  scallop: 4, // pieces a bay's curved edge is drawn with
+};
+
+/**
+ * The river wall between stations a and b: concrete with ribs, a pale top edge and a scalloped damp foot,
+ * brown over green. The bands share their edges, so no two faces lie in one plane. Returns its triangles.
+ */
+function riverWall(w, a, b, { deep, water, top, rand, C }, R = RIVER_WALL) {
+  const from = w.slot('paint').triangles;
+  const len = Math.hypot(b.x - a.x, b.z - a.z);
+  const n = Math.max(1, Math.round(len / R.bay));
+  const at = (t, y, out = 0) => [
+    lerp(a.x, b.x, t) - lerp(a.nx, b.nx, t) * out,
+    y,
+    lerp(a.z, b.z, t) - lerp(a.nz, b.nz, t) * out,
+  ];
+  const quad = (t0, t1, l0, l1, h0, h1, colour) =>
+    w.quad('paint', at(t0, l0), at(t1, l1), at(t1, h1), at(t0, h0), colour);
+  const lip = top - R.top;
+  quad(0, 1, lip, lip, top, top, C.riverTop);
+  for (let i = 0; i < n; i++) {
+    const [t0, t1] = [i / n, (i + 1) / n];
+    const high = R.damp[0] + (R.damp[1] - R.damp[0]) * rand();
+    const damp = (f) => water + high * (0.55 + 0.45 * Math.sqrt(Math.max(0, 1 - (2 * f - 1) ** 2)));
+    for (let k = 0; k < R.scallop; k++) {
+      const [f0, f1] = [k / R.scallop, (k + 1) / R.scallop];
+      const [s0, s1] = [lerp(t0, t1, f0), lerp(t0, t1, f1)];
+      const [d0, d1] = [damp(f0), damp(f1)];
+      const [g0, g1] = [lerp(water, d0, R.tide), lerp(water, d1, R.tide)];
+      quad(s0, s1, deep, deep, g0, g1, C.riverTide);
+      quad(s0, s1, g0, g1, d0, d1, C.riverDamp);
+      quad(s0, s1, d0, d1, lip, lip, C.river);
+    }
+    // The rib at the bay's start: its front and two sides, up to the top edge, with a sloped shoulder.
+    const h = R.rib[0] / 2 / len,
+      m = Math.min(1 - h, Math.max(h, t0 + h));
+    const [r0, r1, out] = [m - h, m + h, R.rib[1]];
+    const foot = water + high * 0.5;
+    for (const [y0, y1, colour] of [
+      [deep, foot, C.riverDamp],
+      [foot, lip - out, C.riverRib],
+    ]) {
+      w.quad('paint', at(r0, y0, out), at(r1, y0, out), at(r1, y1, out), at(r0, y1, out), colour);
+      w.quad('paint', at(r0, y0), at(r0, y0, out), at(r0, y1, out), at(r0, y1), colour);
+      w.quad('paint', at(r1, y0, out), at(r1, y0), at(r1, y1), at(r1, y1, out), colour);
+    }
+    w.quad('paint', at(r0, lip - out, out), at(r1, lip - out, out), at(r1, lip), at(r0, lip), C.riverRib);
+  }
+  return w.slot('paint').triangles - from;
+}
+
 /**
  * What the sweep must satisfy whatever the numbers: no fold, every face up, no sliver. `slot` is a
  * slot name (faces from index `from`) or a list of [slot, from] pairs.
@@ -133,7 +191,7 @@ export const FAR_RELIEF = {
  * the house the street's edge shadows reach (beyond it they are under a pixel in the window shot),
  * and how thick the far railing is drawn. The street's top is SITE.far.roughY.
  */
-export const FAR_FRONT = { reach: 330, drawn: 0.14 }; // reach: now only the street's edge shadows (farEdges); the railing runs the whole bank // drawn: the far posts and top rail are drawn this thick (real about 0.06-0.08 m), about 1 px at 120-150 m (a stylisation, e11 gate)
+export const FAR_FRONT = { reach: 330, drawn: 0.1 }; // reach: now only the street's edge shadows (farEdges); the railing runs the whole bank // drawn: the far posts and top rail are drawn this thick (real about 0.06-0.08 m), about 1 px at 120-150 m (a stylisation, e11 gate)
 
 /**
  * The far street's edges for the blend's soft edge shadows (scene/style/blend.js, painted into its far
@@ -225,6 +283,7 @@ export function buildFarBank(w, { seed = 0, paint = null } = {}) {
     columns: columns.length,
     quads: 0,
     street: 0,
+    riverWall: 0,
     ticks: 0,
     wall: 0,
     land: 0,
@@ -297,11 +356,12 @@ export function buildFarBank(w, { seed = 0, paint = null } = {}) {
   const K = WATERFRONT.kerb,
     kerbY = top + K.rise;
   const at = (st, o, y) => [st.x + st.nx * o, y, st.z + st.nz * o];
+  const wallRand = mulberry32(431 + seed);
   for (let i = 0; i < stations.length - 1; i++) {
     const a = stations[i],
       b = stations[i + 1];
     const deep = S.water - WATERFRONT.edgeDepth;
-    w.quad('paint', at(a, 0, deep), at(b, 0, deep), at(b, 0, kerbY), at(a, 0, kerbY), FRONT_PAINT.edge); // faces the river
+    stats.riverWall += riverWall(w, a, b, { deep, water: S.water, top: kerbY, rand: wallRand, C });
     w.quad('paint', at(a, 0, kerbY), at(b, 0, kerbY), at(b, K.width, kerbY), at(a, K.width, kerbY), FRONT_PAINT.kerb);
     w.quad(
       'paint',
