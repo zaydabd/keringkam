@@ -13,6 +13,8 @@ export const commonGlsl = (perObject, mode) => /* glsl */ `
 ${windBranches(perObject, mode)}
 uniform float windOn;
 uniform float windClock;
+uniform float windPhase; // the sine's: the share of a push the wind is at now (0..1)
+uniform float windPeriod; // and how long a push takes (s)
 uniform float uWindStrength;
 uniform vec2 uWind;
 uniform float windLean; // the Look panel's Lean slider: how far the plants lean in a full push, times the numbers here
@@ -38,7 +40,7 @@ float windHash(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719)))
 float windIndex(float along, float lag) {
   float i;
   if (windSine < 0.5) i = max((clamp((along - windFrom) / ${f(W.speed)}, 0.0, ${f(W.slider.upTo)}) + lag) * ${f(W.slider.rate)} - windHistFrac, 0.0);
-  else i = fract((windClock - along / ${f(W.speed)} - lag) / ${f(W.breeze.period)}) * ${HIST}.0;
+  else i = fract(windPhase - (along / ${f(W.speed)} + lag) / windPeriod) * ${HIST}.0;
   return i;
 }
 vec2 windRow(float i, int row) {

@@ -341,6 +341,8 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
               strength: looks.windStrength,
               lean: looks.lean,
               pickup: looks.pickup,
+              period: looks.pushEvery,
+              lull: looks.lull,
               curtains: looks.curtains,
             },
           }),
@@ -664,6 +666,8 @@ export function createScene(canvas, { onReady, onShot, onResolution, onFrameRate
         strength: next.windStrength,
         lean: next.lean,
         pickup: next.pickup,
+        period: next.pushEvery,
+        lull: next.lull,
         curtains: next.curtains,
       });
       leafBits?.setAmount(next.wind ? next.leafBits : 0);

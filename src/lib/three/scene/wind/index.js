@@ -69,7 +69,7 @@ export { WIND_LOOK, windRise } from './settings.js';
  * blows; uWindStrength: how hard), shared so both move as one, and `setRiver(strength)`, which
  * the strength drives. `control` is { sine, strength, lean }: pushes that come and go, or a steady wind, at `strength` (0..1);
  * `lean` multiplies how far the plants lean in a full push (the Lean slider); `pickup` (0..1) is the
- * Pick-up slider (how quickly the push builds up); `curtains` (0..2) the Curtains slider.
+ * Pick-up slider (how quickly the push builds up); `period` and `lull` the sine's (clock.js setControl); `curtains` (0..2) the Curtains slider.
  * Returns { stats, update(t), set(on), setControl(control), strengthAt(x, z), way(), window,
  * patchOverrides(materials), addCloth(meshes), dispose() } (strengthAt, way and window: for the
  * leaf bits, leafBits.js).

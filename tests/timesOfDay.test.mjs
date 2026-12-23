@@ -110,3 +110,9 @@ test('brightness is 0 to 100% in the panel, and 5 pm is 20%', () => {
     [75, 80, 80, 50, 20],
   );
 });
+
+test('the sine breeze is on, also for older saves, until it is turned off', () => {
+  assert.equal(normaliseLook().sine, true);
+  assert.equal(normaliseLook(upgradeLook({ v: 4, sine: false, times: {} })).sine, true);
+  assert.equal(normaliseLook(upgradeLook({ v: 5, sine: false, times: {} })).sine, false);
+});

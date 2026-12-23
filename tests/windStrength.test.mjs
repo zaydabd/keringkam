@@ -3,13 +3,13 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { createWindClock } from '../src/lib/three/scene/wind/clock.js';
 
-function strongestPush(sine, strength) {
+function strongestPush(sine, strength, more = {}) {
   const river = { uWind: { value: new THREE.Vector2(1, 0) }, uWindStrength: { value: 0.5 } };
   const clock = createWindClock({
     river,
     setRiver: (s) => (river.uWindStrength.value = s),
     on: true,
-    control: { sine, strength: 0.5, lean: 1, pickup: 0.5, curtains: 1 },
+    control: { sine, strength: 0.5, lean: 1, pickup: 0.5, curtains: 1, ...more },
   });
   clock.setControl({ sine, strength });
   let most = 0;
@@ -29,4 +29,43 @@ test('the wind strength sets how hard the sine breeze pushes', () => {
 
 test('the steady wind holds the strength it is given', () => {
   for (const s of [0.2, 0.85]) assert.ok(Math.abs(strongestPush(false, s) - s) < 0.01);
+});
+
+/** The sine's strength at one place over 60 s, at 30 frames a second, with a change of control half way. */
+function record(first, then) {
+  const river = { uWind: { value: new THREE.Vector2(1, 0) }, uWindStrength: { value: 0.5 } };
+  const setRiver = (s) => (river.uWindStrength.value = s);
+  const control = { sine: true, strength: 0.5, pickup: 0.5, ...first };
+  const clock = createWindClock({ river, setRiver, on: true, control });
+  const seen = [];
+  for (let i = 0; i < 1800; i++) {
+    if (i === 900 && then) clock.setControl({ sine: true, ...then });
+    clock.update(i / 30);
+    seen.push(clock.strengthAt(0, 0));
+  }
+  clock.dispose();
+  return seen;
+}
+/** How many pushes: how often it rises past the middle. */
+const pushes = (seen) => {
+  const middle = (Math.min(...seen) + Math.max(...seen)) / 2;
+  return seen.filter((v, i) => i && v >= middle && seen[i - 1] < middle).length;
+};
+
+test('the sine pushes as often, and rests as much, as the time of day asks', () => {
+  const calm = record({ period: 9, lull: 0.05 });
+  const gusty = record({ period: 4, lull: 0.3 });
+  assert.ok(Math.abs(pushes(calm) - 60 / 9) <= 1);
+  assert.ok(Math.abs(pushes(gusty) - 60 / 4) <= 1);
+  assert.ok(Math.abs(Math.min(...calm) - 0.05) < 0.01 && Math.abs(Math.min(...gusty) - 0.3) < 0.01);
+});
+
+test('changing the time of day never makes the wind jump', () => {
+  const seen = record(
+    { period: 9, lull: 0.05, strength: 0.2, pickup: 0 },
+    { period: 4, lull: 0.3, strength: 0.85, pickup: 0.85 },
+  );
+  const steps = seen.slice(1).map((v, i) => Math.abs(v - seen[i]));
+  const usual = Math.max(...steps.slice(1200)); // the new pushes themselves
+  assert.ok(Math.max(...steps.slice(890, 1000)) <= usual * 1.2);
 });
