@@ -70,6 +70,7 @@ import { settleScene, warmAndFree } from './stage/loadSteps.js';
 import { createViewCull } from './stage/viewCull.js';
 import { createPost } from './post/post.js';
 import { createFlood } from './flood/index.js';
+import { heldAt } from './flood/settings.js';
 import { createRoomLight } from './effects/roomLight.js';
 import { createFabricFloat } from './house/fabricFloat.js';
 export { SHOTS, FABRIC_VIEWS } from './stage/shots.js';
@@ -513,7 +514,7 @@ export function createScene(
       wind,
       day: new THREE.Color(AIR.daylight).multiplyScalar(LIGHT * AIR.skyKey),
       gradientMap,
-      held: num('flood') || null,
+      held: heldAt(params.get('flood')),
     }),
   );
   let windLate = 0; // s the wind's own clock is behind: it runs slower as the room fills
@@ -593,7 +594,7 @@ export function createScene(
     frames.count(now);
     post.setView();
     perf?.section('mirror');
-    if (flood.level < -2) landscape.renderMirror(renderer, scene, camera); // the flood hides the river and,
+    if (flood.outside < -2) landscape.renderMirror(renderer, scene, camera); // the flood hides the river and,
     if (flood.level < 0.5) house.floorMirror?.render(renderer, scene, camera); // deeper, the floor's shine
     perf?.section(debug === 'nopost' ? 'scene' : 'ink-prep');
     if (debug === 'nopost') renderer.render(scene, camera);

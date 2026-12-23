@@ -440,7 +440,7 @@ class School {
   }
 }
 
-/** Returns { group, update(t, level, places), dispose() }. `places`: what they go round ([x, y, z, reach]). */
+/** Returns { group, update(t, level, outside, places), dispose() }: the water's height in the room and out. `places`: what they go round ([x, y, z, reach]). */
 export function createFish({ gradientMap }) {
   const group = new THREE.Group();
   group.name = 'fish';
@@ -485,7 +485,7 @@ export function createFish({ gradientMap }) {
   };
   return {
     group,
-    update(t, level, places) {
+    update(t, level, outside, places) {
       group.visible = level > -0.3;
       if (!group.visible) return;
       // They keep under the water: while it is still shallow they swim low, and squeezed in at the floor they wait outside.
@@ -531,9 +531,9 @@ export function createFish({ gradientMap }) {
       barbs.done();
       const u = (((((t - 2) * 0.55) / crocLength) % 1) + 1) % 1;
       CROC_WAY.getPointAt(u, p);
-      under(p, 0.25);
+      p.y = Math.min(p.y, outside - 0.25);
       CROC_WAY.getTangentAt(u, way);
-      croc.mesh.visible = level > 0.9;
+      croc.mesh.visible = outside > 0.9;
       croc.put(0, p, way, 4.3, t * 1.9, 0.075, 0, 0.85);
       croc.done();
     },

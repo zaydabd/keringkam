@@ -105,6 +105,7 @@ export function createMotes(uniforms) {
   const scene = new THREE.Scene();
   scene.add(points);
   return {
+    scene,
     draw(renderer, camera, height) {
       own.height.value = height;
       const [auto, mask] = [renderer.autoClear, camera.layers.mask];

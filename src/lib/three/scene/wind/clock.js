@@ -48,7 +48,7 @@ export function createWindClock({ river, setRiver, on, control, curtains }) {
     windHistFrac: { value: 0 },
     windTex: { value: tex },
     windCurtains: { value: control.curtains ?? 1 },
-    windFlood: { value: new THREE.Vector2(-100, 0) }, // the flood's height (m) and its own time (scene/flood/)
+    windFlood: { value: new THREE.Vector3(-100, 0, -100) }, // the flood's height in the room (m), its own time, and the river's height outside (scene/flood/)
   };
   const texel = (row, i) => (row * HIST + i) * 4;
   // A spring's step towards strength u (semi-implicit Euler: steady at these small steps).

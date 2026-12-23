@@ -68,10 +68,16 @@ vec3 windCurtain(vec3 p, vec3 w, float gain) {
   goIn = windWithin(goIn, mix(room, ${f(C.most)}, onSide));
   goAlong = windWithin(goAlong, ${f(C.mostAlong)});
   vec3 blown = (into * goIn + along * goAlong + vec3(0.0, lift, 0.0)) * mix(1.0, ${f(C.side)}, onSide);
+  // The flood pouring in pushes the cloth before it, below the river's own height, and shakes it.
+  float ft = windFlood.y;
+  float rush = smoothstep(0.05, 0.5, windFlood.z - windFlood.x) * smoothstep(-0.25, 0.35, windFlood.z - w.y);
+  if (rush > 0.0) {
+    float shake = sin(ft * 8.5 - p.y * 7.0 + a * 5.0) + 0.6 * sin(ft * 13.7 + p.y * 4.0 + a * 9.0);
+    blown += into * rush * windWithin(mix(0.1, 0.24, onSide) * reach * (1.0 + 0.16 * shake), room);
+  }
   // In the flood: slow folds travel down the cloth, and its tail floats out into the room.
   float wet = windWet(w.y);
   if (wet <= 0.0) return blown;
-  float ft = windFlood.y;
   float roll = sin(ft * 0.75 - (top - p.y) * 2.6 + a * 1.4) + 0.5 * sin(ft * 0.47 - (top - p.y) * 4.1 + a * 3.0);
   vec3 afloat = into * windWithin((0.2 + 0.09 * roll) * reach + 0.03 * roll * belly, room)
     + along * 0.07 * sin(ft * 0.58 + p.y * 2.2 + a) * (reach + 0.3 * belly) + vec3(0.0, (0.1 + 0.035 * roll) * tail * tail, 0.0);

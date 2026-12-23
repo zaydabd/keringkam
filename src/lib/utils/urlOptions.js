@@ -12,7 +12,7 @@
 //   quality = low | medium | high      a graphics preset for this load, not saved (quality.js)
 //   view    = seat | window | fabric-<name>     the camera shot to start in
 //   fabrics = which fabric set         eye/yaw/pitch/fov = a free camera; look = x,y; cam = near | far
-//   flood   = on | n                   the river comes in at the start, or is held n m over the floor (scene/flood/)
+//   flood   = on | n                   the river comes in at the start, or is held n m over the floor (n,m: in the room, and outside) (scene/flood/)
 //   live    = 1 | 0                     the Graphics panel's Debug switch for this load, not saved (quality.js loadDebug)
 //   debug   = 1 for stats and the inspection handle, or a named diagnostic view
 //   off, set, seed, t, perf, dpr, aa, stage, shot, maxpx: inspection (see scene/index.js's header)

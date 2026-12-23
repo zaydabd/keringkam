@@ -106,8 +106,11 @@ export function applyWind({
     strengthAt: clock.strengthAt,
     way: clock.way,
     window: clock.window,
-    /** The flood's height (m) and time: the curtains and fabrics under it drift in the water (scene/flood/). */
-    setFlood: (level, t) => void shared.windFlood.value.set(level, t),
+    /**
+     * The flood's height in the room (m), its time and the river's height outside: the curtains and
+     * fabrics under it drift in the water, and what pours in pushes the curtains (scene/flood/).
+     */
+    setFlood: (level, t, outside = level) => void shared.windFlood.value.set(level, t, outside),
     setControl: clock.setControl,
     /**
      * The materials a pass draws every object with (scene.overrideMaterial: the ink's edges and

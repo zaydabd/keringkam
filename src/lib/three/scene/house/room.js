@@ -99,6 +99,33 @@ function boardWall(from, to, top, openings, job, at) {
   }
 }
 
+const backOpenings = () => PLAN.backWindows.map((w) => [w.x0, w.x1, 0, PLAN.window.y1]);
+const sideOpening = () => [PLAN.sideWindow.z0, PLAN.sideWindow.z1, PLAN.sideWindow.y0, PLAN.window.y1];
+
+/**
+ * Where the boards meet (m): `back` along the window wall (x), `side` and `left` along the side walls
+ * (z), `floor` across the floor (x). The flood comes in through them (flood/leaks.js).
+ */
+export function boardSeams() {
+  const { x0, x1, z0, z1 } = PLAN.room;
+  const between = (from, to, openings, job) =>
+    boardRuns(
+      from,
+      to,
+      openings.flatMap((o) => [o[0], o[1]]),
+      job,
+    )
+      .slice(1)
+      .map(([a]) => a)
+      .filter((a) => !openings.some((o) => a > o[0] - 0.1 && a < o[1] + 0.1)); // not behind a window's frame
+  return {
+    back: between(x0, x1, backOpenings(), 'room/walls/back'),
+    side: between(z0, z1, [sideOpening()], 'room/walls/side'),
+    left: between(z0, z1, [], 'room/walls/left'),
+    floor: between(x0, x1, [], 'room/floor'),
+  };
+}
+
 export function buildRoom(b) {
   const { x0, x1, z0, z1, top } = PLAN.room;
   const W = PLAN.window;
@@ -115,13 +142,12 @@ export function buildRoom(b) {
   // A dark sub-floor under the boards, so the gaps between them never show the daylight below.
   b.box('frame', x1 - x0, 0.02, z1 - z0, (x0 + x1) / 2, -0.045, (z0 + z1) / 2, 0, 0, 0, 0);
   // Back wall (the window wall), boards outside the room line so the inner face is at z0.
-  const back = PLAN.backWindows.map((w) => [w.x0, w.x1, 0, W.y1]);
-  boardWall(x0, x1, top, back, 'room/walls/back', (a, y, w, h) =>
+  boardWall(x0, x1, top, backOpenings(), 'room/walls/back', (a, y, w, h) =>
     b.box('wall', w, h, 0.025, a, y, z0 - 0.0125, 0, 0, 0, THEME.wallTint),
   );
   // Right wall, with the window near the camera.
   const s = PLAN.sideWindow;
-  boardWall(z0, z1, top, [[s.z0, s.z1, s.y0, W.y1]], 'room/walls/side', (a, y, w, h) =>
+  boardWall(z0, z1, top, [sideOpening()], 'room/walls/side', (a, y, w, h) =>
     b.box('wall', 0.025, h, w, x1 + 0.0125, y, a, 0, 0, 0, THEME.wallTint),
   );
   // Left and front walls (out of shot: they close the room and cast shadows). Ceiling boards.

@@ -111,6 +111,8 @@ export function createWaves() {
   const black = new THREE.Color(0, 0, 0);
   const was = new THREE.Color();
   return {
+    scenes: [scene],
+    materials: [waveMaterial],
     waves: heights.texture,
     caustics: caustics.texture,
     update(renderer, t) {
