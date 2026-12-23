@@ -3,7 +3,8 @@
 // place or the furniture under it, to the pot plant's paint, or to any shader or graphics preset:
 //   npm run ready-made              everything
 //   npm run ready-made -- shaders   only the shader lists (or: files)
-// The shader lists are read from this PC's own Chrome, one load per preset, side by side.
+// The shader lists are read from the installed Chrome, one load per preset, side by side. They hold the
+// shaders' own text, which is the same on every system, so it does not matter where this runs.
 // tests/readyMade.test.mjs fails when the grass, the fabrics or the paint no longer match what the code makes.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -63,7 +64,7 @@ async function recordPreset(chromium, url, preset) {
   const browser = await chromium.launch({
     channel: 'chrome',
     headless: true,
-    args: ['--ignore-gpu-blocklist', '--use-angle=d3d11'],
+    args: ['--ignore-gpu-blocklist'],
   });
   const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
   await page.addInitScript(() => {

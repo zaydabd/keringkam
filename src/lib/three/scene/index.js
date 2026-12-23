@@ -159,7 +159,7 @@ export function createScene(
   // the screen and keeps it.
   const renderer = own(new THREE.WebGLRenderer({ canvas, antialias: debug === 'nopost' }));
   // Every shader started now, while the rest is built (stage/shadersFirst.js).
-  const shaderList = takeReady('shaders'); // on a first visit (loadReadyMade.js)
+  const shaderList = takeReady('shaders'); // when this visit starts them first (../shaderVisits.js)
   const shaders = shaderList && startShaders(renderer.getContext(), shaderList);
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap; // when each light's shadows are drawn: stage/shadows.js

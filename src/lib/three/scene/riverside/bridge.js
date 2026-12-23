@@ -801,8 +801,8 @@ export function createBridge({
   };
 }
 
-// The loops count to a uniform (FOUR), not to a fixed number: Windows writes fixed ones out in full,
-// 864 hashes, and took 5 s to build this one shader, longer than all the others (2026-12-23).
+// The loops count to a uniform (FOUR), not to a fixed number: a driver may write fixed ones out in
+// full, 864 hashes here, and Direct3D took 5 s over this one shader (2026-12-23).
 const FOUR = 4;
 const NOISE = /* glsl */ `
 uniform int uFour;

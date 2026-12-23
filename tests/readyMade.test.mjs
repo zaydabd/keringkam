@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import sharp from 'sharp';
 import { dropReady, pack, putReady, takeReady, unpack } from '../src/lib/three/readyMade.js';
+import { keepShaderTime, shaderWay } from '../src/lib/three/shaderVisits.js';
 import { drape } from '../src/lib/three/scene/house/drape.js';
 import { PLAN } from '../src/lib/three/scene/world/plan.js';
 import { buildFarBank } from '../src/lib/three/scene/riverside/banks.js';
@@ -123,4 +124,25 @@ test('three gets the started program for a listed shader, and its own for any ot
   const other = link('v\nend', 'g\nend');
   assert.equal(gl.useProgram(other), other);
   assert.deepEqual(shaders.stats, { started: 1, used: 1, missed: 2 });
+});
+
+test('a device times both ways of building its shaders and keeps the faster', () => {
+  const kept = new Map();
+  globalThis.localStorage = { getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, v) };
+  try {
+    const visits = (first, plain, version = 'v1') =>
+      Array.from({ length: 4 }, () => {
+        const way = shaderWay('list', version);
+        keepShaderTime('list', version, way, way === 'first' ? first : plain);
+        return way;
+      });
+    assert.deepEqual(visits(8000, 4000), ['first', 'plain', 'plain', 'plain']); // a browser that keeps them
+    assert.deepEqual(visits(8000, 16000, 'v2'), ['first', 'plain', 'first', 'first']); // one that does not
+    kept.set('keringkam.shaders.list', 'not json');
+    assert.equal(shaderWay('list', 'v2'), 'first');
+    globalThis.localStorage = undefined; // blocked
+    assert.deepEqual(visits(8000, 4000), ['first', 'first', 'first', 'first']);
+  } finally {
+    delete globalThis.localStorage;
+  }
 });

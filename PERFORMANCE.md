@@ -154,11 +154,13 @@ Local release build, High, RX 9070 (2026-12-23), from opening the page to the fi
 
 What made the difference:
 - **Ready-made files** (`src/assets/readymade/`, about 2.7 MB): the far bank's grass, the pot plant's painted leaves, how the fabrics hang, and a list of every shader per preset. `loadReadyMade.js` fetches them; anything late or missing is worked out as before. `?ready=off` loads without them.
-- **Shaders first** (`stage/shadersFirst.js`): on a first visit every listed shader starts building at once, before the scene does. A return visit skips the list, because the browser keeps its shaders and the list only slowed it.
-- **The bridge's paint** counts its loops to a uniform. With fixed counts Windows wrote out 864 hashes and took 5 s over that one shader.
+- **Shaders first** (`stage/shadersFirst.js`): on a first visit every listed shader starts building at once, before the scene does. Whether that also helps later visits depends on the browser and the driver, so each device times one visit each way and keeps the faster (`shaderVisits.js`).
+- **The bridge's paint** counts its loops to a uniform. With fixed counts Direct3D wrote out 864 hashes and took 5 s over that one shader.
 - **The bougainvillea's leaves** are painted once, not once per bush.
 
 **Run `npm run ready-made` after changing a shader, a preset, the far bank's grass or ground, a fabric's place or the pot plant's paint.** The tests catch stale grass, fabrics and paint. They do not catch stale shaders: with `?debug=1` the console's `[shaders] started first` line should say `missed: 0`.
+
+Nothing here is for one system. The lists hold the same text everywhere: Direct3D, OpenGL, Vulkan and Edge used all 116. First visits, with and without the list: Vulkan 4.3 and 7.3 s, OpenGL 23.9 and 21.7 s (that driver builds one shader at a time).
 
 What is left on a first visit is mostly the graphics driver finishing the clouds' and ink's shaders at their first draw (about 2.5 s). Takram's sky tables as files would add about 11 MB for almost no time.
 

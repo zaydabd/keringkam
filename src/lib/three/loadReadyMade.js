@@ -2,6 +2,7 @@
 // beside the page's own work, so they hold up nothing but their own download.
 
 import { putReady, unpack } from './readyMade.js';
+import { keepShaderTime, shaderWay } from './shaderVisits.js';
 import { DEFAULT_THEME, THEME_NAME } from './scene/themes/index.js';
 import { DEFAULT_PRESET, loadQuality, presetOf } from './scene/settings/quality.js';
 import { sceneOptions } from '../utils/urlOptions.js';
@@ -20,36 +21,17 @@ const READ = {
 };
 
 async function fetchReady(name, file, kind) {
-  const url = urlOf(file);
-  if (!url) return;
-  const res = await fetch(url);
-  if (res.ok) putReady(name, await READ[kind](res));
+  const res = await fetch(urlOf(file));
+  if (!res.ok) throw new Error(`${file}: ${res.status}`);
+  putReady(name, await READ[kind](res));
 }
 
-// The browser keeps the shaders it has built, and then starting them all first only holds the room up
-// (a return visit 4.5 s with the list, 3.4 s without). So the list is for a visit with new shaders or a
-// new browser version: this browser remembers the last one it built, by preset.
-const BUILT = 'keringkam.shaders';
-const builtMark = (file) => `${urlOf(file)} ${navigator.userAgent}`;
-let building = null; // the list this load builds from
+let timing = null; // this visit, for keepShaderTime: { file, version, way, from }
 
-function builtBefore(file) {
-  building = file;
-  try {
-    return localStorage.getItem(`${BUILT}.${file}`) === builtMark(file);
-  } catch {
-    return false; // storage blocked
-  }
-}
-
-/** Call once the first picture is shown: its shaders are built and kept by the browser. */
+/** Call once the first picture is shown. A page that was hidden meanwhile says nothing about the time. */
 export function rememberShaders() {
-  if (!building) return;
-  try {
-    localStorage.setItem(`${BUILT}.${building}`, builtMark(building));
-  } catch {
-    // storage blocked: the list is used again next time
-  }
+  if (!timing || timing.hidden) return;
+  keepShaderTime(timing.file, timing.version, timing.way, performance.now() - timing.from);
 }
 
 /** Starts the downloads. Resolves once all are in place, or have failed, or PATIENCE has passed. */
@@ -64,7 +46,15 @@ export function loadReadyMade() {
   ];
   // The shaders differ by preset; settings of the user's own are nearest the default's.
   const shaders = `shaders-${preset === 'custom' ? DEFAULT_PRESET : preset}.bin`;
-  if (THEME_NAME === DEFAULT_THEME && !builtBefore(shaders)) wanted.push(['shaders', shaders, 'text']);
-  const all = Promise.allSettled(wanted.map((w) => fetchReady(...w)));
-  return Promise.race([all, new Promise((resolve) => setTimeout(resolve, PATIENCE))]);
+  const version = `${urlOf(shaders)} ${navigator.userAgent}`;
+  const way = THEME_NAME === DEFAULT_THEME ? shaderWay(shaders, version) : null;
+  let listHere = false;
+  const downloads = wanted.map((w) => fetchReady(...w));
+  if (way === 'first') downloads.push(fetchReady('shaders', shaders, 'text').then(() => (listHere = true)));
+  const patience = new Promise((resolve) => setTimeout(resolve, PATIENCE));
+  return Promise.race([Promise.allSettled(downloads), patience]).then(() => {
+    if (!way || (way === 'first' && !listHere)) return; // a list that came too late was not used
+    timing = { file: shaders, version, way, from: performance.now(), hidden: document.hidden };
+    document.addEventListener('visibilitychange', () => (timing.hidden = true), { once: true });
+  });
 }
