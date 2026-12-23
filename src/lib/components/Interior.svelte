@@ -23,6 +23,13 @@
 
   let canvas;
   let ready = $state(false);
+  // The loading title waits for its font, so it never changes font on screen. If the font can't be
+  // fetched, the title shows in the fallback font.
+  let titleReady = $state(false);
+  document.fonts
+    .load('1em "Instrument Serif"')
+    .catch(() => {})
+    .then(() => (titleReady = true));
   let shot = $state('seat');
   // A fabric's view shows its panel (showcase/fabrics.js) in place of the view menus and the credit.
   const fabric = $derived(FABRIC_SHOWCASE.find((f) => f.shot === shot));
@@ -209,7 +216,7 @@
   {/if}
 
   {#if !ready}
-    <div class="veil" out:fade={{ duration: 1200 }}><span>Keringkam</span></div>
+    <div class="veil" out:fade={{ duration: 1200 }}><span class:waiting={!titleReady}>Keringkam</span></div>
   {/if}
 </div>
 
@@ -316,6 +323,9 @@
   .veil span {
     font-family: var(--serif);
     font-size: clamp(36px, 6vw, 72px);
+  }
+  .veil .waiting {
+    visibility: hidden;
   }
   @media (max-width: 700px) {
     header {

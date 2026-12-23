@@ -8,8 +8,12 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
       rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Figtree:wght@300..500&family=IBM+Plex+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=Fraunces:ital,opsz,wght@0,9..144,400..600;1,9..144,400&family=Work+Sans:wght@400..600&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Figtree:wght@300..500&family=IBM+Plex+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=Fraunces:ital,opsz,wght@0,9..144,400..600;1,9..144,400&family=Work+Sans:wght@400..600&display=block"
     />
+    <!-- Fetch the loading title's and the buttons' fonts now, not when their text is first drawn. -->
+    <script>
+      for (const font of ['Instrument Serif', 'Figtree']) document.fonts.load(`1em "${font}"`).catch(() => {});
+    </script>
     <link rel="preload" href="%BASE_URL%basis/basis_transcoder.wasm" as="fetch" type="application/wasm" crossorigin />
   </head>
   <body>
