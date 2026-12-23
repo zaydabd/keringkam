@@ -19,8 +19,7 @@ export const FAR_FUR = {
   reach: 460, // m from the window's eye
   bearing: 72, // degrees either side of straight out (-z): what the window and the seat can see
   spacing: { rate: 0.003, min: 0.12, max: 1.5 }, // m between cells: distance from the eye times rate (finer far off: the user asked for the far grass "a bit more detailed like the near")
-  height: { from: 60, max: 1.7 }, // (3 until 2026-12-23: from across the river the blades read as big spikes)
-  // blades drawn taller beyond `from` m, up to `max` times
+  height: { from: 60, max: 3 }, // blades drawn taller beyond `from` m, up to `max` times
   short: OUTSIDE_THEME.fur.short, // colours: themes/outside.js
   tall: OUTSIDE_THEME.fur.tall,
   clear: { centre: [SITE.assembly.x, SITE.assembly.z], radius: 46 }, // none under the Assembly building
