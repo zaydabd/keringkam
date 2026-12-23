@@ -22,7 +22,7 @@ import { joinVines } from '../../vegetation/joinVines.js';
 import { joinMeshes, shareColours } from '../../vegetation/joinMeshes.js';
 import { shadeWalls, shadePleats, glossBoards, blockBacklight, buildContactShadows } from './surfaces.js';
 import { loadFabrics } from './fabricLoader.js';
-import { NO_INK_LAYER } from '../shared/layers.js';
+import { NO_INK_LAYER, INK_COVER_LAYER, coverInk } from '../shared/layers.js';
 import { clayMaterial, FLAT_GREY } from '../shared/debugMaterials.js';
 import { labelWind } from '../../windLabel.js';
 import { labelShadow } from '../../shadowLabel.js';
@@ -269,7 +269,9 @@ export function createHouse({
     /** The room's plants joined into fewer meshes (vegetation/joinMeshes.js), once their settings are applied (scene/index.js). */
     prunePlants: () => {
       vineBlockout?.prune();
-      if (garden) stats.garden.vinesJoined = joinVines(garden.group); // the garden's vines: a mesh per part, not per vine
+      if (!garden) return;
+      stats.garden.vinesJoined = joinVines(garden.group); // the garden's vines: a mesh per part, not per vine
+      garden.group.traverse((o) => o.isMesh && o.layers.isEnabled(INK_COVER_LAYER) && coverInk(o)); // the joined ones hide the ink behind them too
     },
     /** The grass round the house (outside only): the scene's mix adjusts it (scene/style/mix.js). */
     outsideGround: clay ? null : shared(materials.ground),

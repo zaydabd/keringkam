@@ -8,66 +8,28 @@ import { LAYOUTS, LAYERS, WALLS } from './layouts.js';
 import { plant as bougainvillea, createBushFoliage } from '../../../vegetation/plants/bougainvillea.js';
 import { mulberry32 } from '../../../../utils/rng.js';
 import { HEDGE, hedgeLumps, createHedgeFoliage } from '../../../vegetation/plants/bougainvilleaHedge.js';
-import { NO_INK_LAYER, CARD_MASK_LAYER } from '../../shared/layers.js';
+import { NO_INK_LAYER, CARD_MASK_LAYER, coverInk } from '../../shared/layers.js';
 // The garden's tree: main's new Kuching tree in its rain-tree design (treeStudies.js rainRoadside).
-import { createVineCurtain, VINE_CURTAIN } from '../../../vegetation/vineCurtain.js';
-import { createHangingVine, HANGING_VINE } from '../../../vegetation/hangingVine.js';
-import { LEAF_SHAPE, HEART_LEAF_SHAPE } from '../../../vegetation/leaf.js';
+import { createGarland, GARLAND } from '../../../vegetation/garland.js';
 import { labelWind } from '../../../windLabel.js';
 import { labelShadow } from '../../../shadowLabel.js';
 
 const GH = HOUSE.ground.y; // the terrace (-0.45)
-// Garden copies of the vines, for the window shot (about 1.5 m off, where a pixel is about
-// 1.4 mm). The generators' tendrils (0.4-1.2 mm) and thin side shoots go below a pixel there and
-// alias into a web of thin lines. So: no tendrils, fewer
-// strands, every stem at least ~2.5 mm thick. ESTIMATED from the lens, not measured.
-const MIN_R = 0.0025;
-const thick = (o) => ({ ...o, radius: Math.max(o.radius, MIN_R), tipRadius: Math.max(o.tipRadius, MIN_R * 0.6) });
-// The strands hang in soft curves from a woody runner with a second stem wound round it, their leaves
-// close enough to overlap and turned every way, small and light at the tips (the user's revamp, 2026-12-23).
-const GARDEN_CURTAIN = {
-  ...VINE_CURTAIN,
-  arch: { ...VINE_CURTAIN.arch, radius: 0.011, tipRadius: 0.004, step: 0.024 },
-  twin: { radius: 0.0055, turns: 9 },
-  strand: { ...thick(VINE_CURTAIN.strand), count: 8, tendril: 0, wander: 0.17, step: 0.034 },
-  shoot: { ...thick(VINE_CURTAIN.shoot), tendril: 0, step: 0.026 },
-  leaf: { ...VINE_CURTAIN.leaf, strandSpacing: 0.05, turn: 0.95, young: 0.75 },
-  leafShape: { ...LEAF_SHAPE, segments: 28, teeth: 14, fold: 0.24, cup: 0.22 },
-  proxyWeight: 0.38,
+// The vines at the windows and under the eaves: leafy ropes in the hedge's own flat leaves and greens
+// (vegetation/garland.js), a wide one and a narrow one, and for the side window, whose curtain is
+// always shut, one of a few big leaves.
+const WIDE = { ...GARLAND, width: 0.62, ropes: 7, crown: { leaves: 52, size: 0.1 } };
+const NARROW = { ...GARLAND, width: 0.3, ropes: 4, crown: { leaves: 28, size: 0.1 } };
+const UNSEEN = {
+  ...WIDE,
+  leaf: { ...GARLAND.leaf, spacing: 0.08, size: [0.16, 0.1] },
+  crown: { leaves: 14, size: 0.16 },
 };
-const GARDEN_HANGING = {
-  ...HANGING_VINE,
-  branch: { ...HANGING_VINE.branch, length: 0.42, radius: 0.014, tipRadius: 0.006 },
-  twin: { radius: 0.0065, turns: 3.5 },
-  strand: { ...thick(HANGING_VINE.strand), count: 7, tendril: 0, wander: 0.17, step: 0.034 },
-  leaf: { ...HANGING_VINE.leaf, spacing: 0.056, turn: 0.95, young: 0.75 },
-  leafShape: { ...HEART_LEAF_SHAPE, segments: 18, fold: 0.24 },
-  proxyWeight: 0.38,
-};
-const GARDEN_VINE_PAINT = {
-  stem: new THREE.Color('#5b4434'),
-  strand: new THREE.Color('#5f6a35'),
-  tendril: new THREE.Color('#8a9a55'),
-  branch: new THREE.Color('#5b4434'),
-};
-// The vine outside the side window, whose curtain is always shut: the fewest sides and steps.
-const UNSEEN_CURTAIN = {
-  ...GARDEN_CURTAIN,
-  arch: { ...GARDEN_CURTAIN.arch, radial: 3, step: 0.06 },
-  strand: { ...GARDEN_CURTAIN.strand, radial: 3, step: 0.09 },
-  shoot: { ...GARDEN_CURTAIN.shoot, radial: 3, step: 0.05 },
-  leafShape: { ...LEAF_SHAPE, segments: 6 },
-};
-// The vine generators made into plants: create({ seed }) -> { group, stats, dispose }.
 const vineCurtain = {
   id: 'vineCurtain',
-  create: ({ seed, unseen }) =>
-    createVineCurtain({ seed, species: unseen ? UNSEEN_CURTAIN : GARDEN_CURTAIN, paint: GARDEN_VINE_PAINT }),
+  create: ({ seed, unseen }) => createGarland({ seed, spec: unseen ? UNSEEN : WIDE }),
 };
-const hangingVine = {
-  id: 'hangingVine',
-  create: ({ seed }) => createHangingVine({ seed, species: GARDEN_HANGING, paint: GARDEN_VINE_PAINT }),
-};
+const hangingVine = { id: 'hangingVine', create: ({ seed }) => createGarland({ seed: seed + 20, spec: NARROW }) };
 const PLANTS = { bougainvillea, vineCurtain, hangingVine };
 
 export const GARDEN = {
@@ -314,7 +276,11 @@ function trim(mesh, sl, grown = GARDEN.grown) {
   return kept.length / Math.max(1, index.length);
 }
 
-/** Places a vine in its hanging panel: scaled to the panel's height, its top centre at the top. */
+const VINE_BACK = 0.02; // m: how far towards the house a vine's leaves may reach from its slot (so none is in the window's trim)
+/**
+ * Places a vine in its hanging panel: scaled to the panel's height, its top centre at the top. One
+ * on the river wall keeps all its leaves off the wall and the windows' trim (VINE_BACK).
+ */
 function hang(vine, sl) {
   const holder = new THREE.Group();
   vine.updateMatrixWorld(true);
@@ -322,7 +288,11 @@ function hang(vine, sl) {
   const size = box.getSize(new THREE.Vector3());
   const k = sl.h / size.y;
   vine.scale.setScalar(k);
-  vine.position.set(-((box.min.x + box.max.x) / 2) * k, -box.max.y * k, -((box.min.z + box.max.z) / 2) * k);
+  vine.position.set(
+    -((box.min.x + box.max.x) / 2) * k,
+    -box.max.y * k,
+    sl.yaw ? -((box.min.z + box.max.z) / 2) * k : VINE_BACK - box.max.z * k,
+  );
   holder.add(vine);
   holder.rotation.y = sl.yaw ?? 0;
   holder.scale.x = sl.sx ?? 1; // `sx`: narrower than grown (fewer strands across), e.g. a thinner curtain
@@ -366,6 +336,12 @@ export function buildGarden({ layout, noVines = false }) {
     if (sl.shape === 'hang') {
       // A vine hangs whole in its panel: scaled to its height, its top at the panel's top, uncut.
       labelShadow(made.group, { lights: sl.unseen ? [] : ['sun'] }); // the unseen one's falls outside the room
+      // drawn without ink, as the hedge's cards, and hiding the ink of what is behind them
+      made.group.traverse((o) => {
+        if (!o.isMesh) return;
+        o.layers.set(NO_INK_LAYER);
+        coverInk(o);
+      });
       group.add(hang(made.group, sl));
       disposables.push(made);
       continue;
