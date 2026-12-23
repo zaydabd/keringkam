@@ -7,8 +7,10 @@
 // depth), and at each step ask whether that point sees the sun. The sum is the lit air in front of
 // the pixel, which is all a shaft is. Here "sees the sun" is the sun's own shadow map (the same one
 // that cuts the patches on the floor), so the window bars, the lattice, the curtains and the plants
-// in the windows cut the beams just as they cut the patches. A jittered start per pixel
-// (interleaved gradient noise) and a small blur when it is added in turn the steps into fine grain.
+// in the windows cut the beams just as they cut the patches. Each pixel starts its
+// steps at one of 16 offsets, laid out in a 4 x 4 square that repeats, and a blur of exactly 4 x 4
+// takes in all 16 at every pixel, so the steps leave no pattern (the user, 2026-12-23: "can you fix
+// the artifact on the ray here?": gradient noise under a thinner blur left diagonal stripes).
 // Painterly touches after Cyanilux's god rays breakdown: soft streaks along the light (noise in the
 // plane across the beam), and the beams fade as they come into the room.
 // Drawn at half size, added in linear light before the watercolour, so the beams take the paper
@@ -43,7 +45,6 @@ export const SUN_RAYS = {
   start: 0.4, // m: no beam this close to the eye (fades in to 1 m)
   inset: 0.03, // m inside the walls, floor and ceiling
   streaks: { amount: 0.85, scale: 7, drift: 0.04 }, // share of the light the streaks take, streaks a metre, m/s they slide
-  blur: 1.5, // the added rays' blur, in march texels
 };
 
 /**
@@ -125,6 +126,10 @@ const MARCH = {
       return 1.0 - streaks.x + streaks.x * smoothstep(0.35, 0.75, n) * 1.8;
     }
 
+    // The 4 x 4 Bayer square: 16 even offsets in 0..1, one a pixel. BLUR averages the whole square.
+    float bayer2(vec2 p) { p = floor(p); return fract(p.x * 0.5 + p.y * p.y * 0.75); }
+    float bayer4(vec2 p) { return bayer2(p * 0.5) * 0.25 + bayer2(p) + 1.0 / 32.0; }
+
     // Henyey-Greenstein (unnormalised; the 1/4pi cancels in the ratio), with an even share.
     float hg(float c, float g) { return (1.0 - g * g) / pow(1.0 + g * g - 2.0 * g * c, 1.5); }
 
@@ -145,7 +150,7 @@ const MARCH = {
       if (b <= a) { gl_FragColor = vec4(0.0); return; }
       float ph = min(mix(hg(dot(rd, toSun), phase.x), 1.0, phase.y) * phase.z, phase.w);
       float dt = (b - a) / float(STEPS);
-      float j = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+      float j = bayer4(gl_FragCoord.xy);
       float sum = 0.0;
       for (int i = 0; i < STEPS; i++) {
         float t = a + (float(i) + j) * dt;
@@ -159,6 +164,22 @@ const MARCH = {
     }`,
 };
 
+// The mean of 4 x 4 march texels, one whole Bayer square: four taps, each between four texels. The
+// square is centred half a texel up and right of the pixel; ADD takes that back.
+const BLUR = {
+  vertexShader: MARCH.vertexShader,
+  fragmentShader: /* glsl */ `
+    uniform sampler2D tRays;
+    uniform vec2 texel; // one march texel in uv
+    varying vec2 vUv;
+    void main() {
+      vec2 a = vUv - 0.5 * texel, b = vUv + 1.5 * texel;
+      float r = texture2D(tRays, a).r + texture2D(tRays, vec2(b.x, a.y)).r
+        + texture2D(tRays, vec2(a.x, b.y)).r + texture2D(tRays, b).r;
+      gl_FragColor = vec4(0.25 * r, 0.0, 0.0, 1.0);
+    }`,
+};
+
 const ADD = {
   vertexShader: /* glsl */ `
     varying vec2 vUv;
@@ -169,16 +190,14 @@ const ADD = {
   fragmentShader: /* glsl */ `
     uniform sampler2D tDiffuse;
     uniform sampler2D tRays;
-    uniform vec2 texel; // the blur's step in uv
+    uniform vec2 texel; // one march texel in uv
     uniform vec3 gold;
     uniform vec3 white;
     uniform vec2 whiteFrom;
     varying vec2 vUv;
     void main() {
       vec4 c = texture2D(tDiffuse, vUv);
-      float r = 0.36 * texture2D(tRays, vUv).r
-        + 0.16 * (texture2D(tRays, vUv + vec2(texel.x, texel.y)).r + texture2D(tRays, vUv + vec2(-texel.x, texel.y)).r
-                + texture2D(tRays, vUv + vec2(texel.x, -texel.y)).r + texture2D(tRays, vUv - texel).r);
+      float r = texture2D(tRays, vUv - 0.5 * texel).r; // BLUR's half texel taken back
       vec3 tint = mix(gold, white, smoothstep(whiteFrom.x, whiteFrom.y, r)); // thin air cream, deep cores white
       gl_FragColor = vec4(c.rgb + tint * r, c.a); // alpha marks the outside and the fabrics for later passes: kept
     }`,
@@ -222,8 +241,18 @@ export function createSunRays(composer, camera, sun) {
   };
   const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: false });
   target.texture.name = 'sun rays';
+  const blurred = target.clone();
+  blurred.texture.name = 'sun rays, blurred';
   const marchMaterial = new THREE.ShaderMaterial({ ...MARCH, uniforms, depthTest: false, depthWrite: false });
   const quad = new FullScreenQuad(marchMaterial);
+  const texel = { value: new THREE.Vector2() };
+  const blurMaterial = new THREE.ShaderMaterial({
+    ...BLUR,
+    uniforms: { tRays: { value: target.texture }, texel },
+    depthTest: false,
+    depthWrite: false,
+  });
+  const blurQuad = new FullScreenQuad(blurMaterial);
   let amount = 0;
 
   class MarchPass extends Pass {
@@ -233,7 +262,8 @@ export function createSunRays(composer, camera, sun) {
     }
     setSize(w, h) {
       target.setSize(Math.max(1, Math.round(w * S.scale)), Math.max(1, Math.round(h * S.scale)));
-      add.uniforms.texel.value.set(S.blur / target.width, S.blur / target.height);
+      blurred.setSize(target.width, target.height);
+      texel.value.set(1 / target.width, 1 / target.height);
     }
     render(renderer, writeBuffer, readBuffer) {
       if (!shadow.update()) return;
@@ -241,6 +271,8 @@ export function createSunRays(composer, camera, sun) {
       renderer.setRenderTarget(target);
       renderer.clear();
       quad.render(renderer);
+      renderer.setRenderTarget(blurred);
+      blurQuad.render(renderer);
     }
   }
   const add = new (class extends Pass {
@@ -248,8 +280,8 @@ export function createSunRays(composer, camera, sun) {
       super();
       this.uniforms = {
         tDiffuse: { value: null },
-        tRays: { value: target.texture },
-        texel: { value: new THREE.Vector2() },
+        tRays: { value: blurred.texture },
+        texel,
         gold: { value: new THREE.Color() },
         white: { value: new THREE.Color() },
         whiteFrom: { value: new THREE.Vector2(...S.whiteFrom) },
@@ -292,8 +324,11 @@ export function createSunRays(composer, camera, sun) {
       stopListening();
       for (const d of depths) d.dispose();
       target.dispose();
+      blurred.dispose();
       marchMaterial.dispose();
       quad.dispose();
+      blurMaterial.dispose();
+      blurQuad.dispose();
       add.material.dispose();
       add.quad.dispose();
     },
