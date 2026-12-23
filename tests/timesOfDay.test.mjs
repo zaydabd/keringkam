@@ -107,7 +107,7 @@ test('brightness is 0 to 100% in the panel, and 5 pm is 20%', () => {
   assert.equal(stopsOf(75), 0); // the exposure as set
   assert.deepEqual(
     Object.values(TIMES).map((t) => percentOf(t.light.brightness)),
-    [75, 80, 80, 50, 20],
+    [75, 80, 90, 50, 20],
   );
 });
 

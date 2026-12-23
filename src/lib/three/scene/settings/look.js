@@ -116,8 +116,8 @@ export const TIMES = {
     label: 'Noon',
     hour: 12,
     light: {
-      brightness: stopsOf(80),
-      clouds: 0.4,
+      brightness: stopsOf(90),
+      clouds: 0.3,
       windStrength: 0.5,
       pushEvery: 7,
       varyGap: 0.6,
