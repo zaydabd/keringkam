@@ -4,6 +4,7 @@
 
 import * as THREE from 'three';
 import { HOUSE } from '../../world/house.js';
+import { PLAN } from '../../world/plan.js';
 import { LAYOUTS, LAYERS, WALLS } from './layouts.js';
 import { plant as bougainvillea, createBushFoliage } from '../../../vegetation/plants/bougainvillea.js';
 import { mulberry32 } from '../../../../utils/rng.js';
@@ -17,7 +18,7 @@ import { labelShadow } from '../../../shadowLabel.js';
 const GH = HOUSE.ground.y; // the terrace (-0.45)
 // The vines at the windows and under the eaves (vegetation/garland.js, the curtain creeper): a wide one
 // and a narrow one, and for the side window, whose curtain is always shut, one of a few big leaves.
-const WIDE = { ...GARLAND, width: 0.62, stems: 9, sprigs: { ...GARLAND.sprigs, count: 18 } };
+const WIDE = { ...GARLAND, width: 0.62, stems: 10, sprigs: { ...GARLAND.sprigs, count: 18 } };
 const NARROW = { ...GARLAND, width: 0.28, stems: 5, sprigs: { ...GARLAND.sprigs, count: 10 } };
 const UNSEEN = {
   ...WIDE,
@@ -26,9 +27,12 @@ const UNSEEN = {
 };
 const vineCurtain = {
   id: 'vineCurtain',
-  create: ({ seed, unseen }) => createGarland({ seed, spec: unseen ? UNSEEN : WIDE }),
+  create: ({ seed, unseen, long }) => createGarland({ seed, spec: { ...(unseen ? UNSEEN : WIDE), long } }),
 };
-const hangingVine = { id: 'hangingVine', create: ({ seed }) => createGarland({ seed: seed + 20, spec: NARROW }) };
+const hangingVine = {
+  id: 'hangingVine',
+  create: ({ seed, long }) => createGarland({ seed: seed + 20, spec: { ...NARROW, long } }),
+};
 const PLANTS = { bougainvillea, vineCurtain, hangingVine };
 
 export const GARDEN = {
@@ -275,6 +279,15 @@ function trim(mesh, sl, grown = GARDEN.grown) {
   return kept.length / Math.max(1, index.length);
 }
 
+const WINDOW_MIDDLES = PLAN.backWindows.map((w) => (w.x0 + w.x1) / 2);
+/** Which end of a vine hangs longest: the one away from the nearest window's middle, so it frames the view. */
+function longEnd(sl) {
+  if (sl.yaw) return 0;
+  const off = WINDOW_MIDDLES.map((x) => sl.at[0] - x).sort((a, b) => Math.abs(a) - Math.abs(b))[0];
+  return Math.sign(off);
+}
+
+const VINE_FILL = 0.96; // how much of its panel's height a vine fills, so its tips swing clear of the hedge
 const VINE_BACK = 0.02; // m: how far towards the house a vine's leaves may reach from its slot (so none is in the window's trim)
 /**
  * Places a vine in its hanging panel: scaled to the panel's height, its top centre at the top. One
@@ -285,7 +298,7 @@ function hang(vine, sl) {
   vine.updateMatrixWorld(true);
   const box = new THREE.Box3().setFromObject(vine);
   const size = box.getSize(new THREE.Vector3());
-  const k = sl.h / size.y;
+  const k = (VINE_FILL * sl.h) / size.y;
   vine.scale.setScalar(k);
   vine.position.set(
     -((box.min.x + box.max.x) / 2) * k,
@@ -331,7 +344,7 @@ export function buildGarden({ layout, noVines = false }) {
       group.add(...bushParts(sl, n, coreMaterial, disposables, stats));
       continue;
     }
-    const made = kind.create({ seed: 1 + (n % 5), lod: 'near', unseen: sl.unseen });
+    const made = kind.create({ seed: 1 + (n % 5), lod: 'near', unseen: sl.unseen, long: longEnd(sl) });
     if (sl.shape === 'hang') {
       // A vine hangs whole in its panel: scaled to its height, its top at the panel's top, uncut.
       labelShadow(made.group, { lights: sl.unseen ? [] : ['sun'] }); // the unseen one's falls outside the room
