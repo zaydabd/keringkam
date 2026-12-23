@@ -44,8 +44,8 @@ vec3 windCurtain(vec3 p, vec3 w, float gain) {
   float belly = sin(${f(Math.PI)} * clamp((top - p.y) / (top - mix(${f(CU.tie)}, bottom, onSide)), 0.0, 1.0));
   float tail = clamp((hold - p.y) / (hold - bottom), 0.0, 1.0);
   // The tie's band holds the cloth in it still.
-  belly *= mix(smoothstep(0.03, 0.16, abs(p.y - ${f(CU.tie)})), 1.0, onSide);
-  tail *= mix(smoothstep(0.03, 0.16, abs(p.y - ${f(CU.tie)})), 1.0, onSide);
+  belly *= mix(smoothstep(0.045, 0.16, abs(p.y - ${f(CU.tie)})), 1.0, onSide);
+  tail *= mix(smoothstep(0.045, 0.16, abs(p.y - ${f(CU.tie)})), 1.0, onSide);
   if (belly + tail <= 0.0) return vec3(0.0);
   vec2 wd2 = normalize(uWind);
   vec3 wd = normalize(windToLocal(modelMatrix, vec3(wd2.x, 0.0, wd2.y)));
