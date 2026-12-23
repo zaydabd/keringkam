@@ -46,7 +46,7 @@
 // painted reflections and water hyacinth, hyacinth.js; the sun's twinkling stars tried then were
 // taken out at the user's word):
 //   - painted reflections: the mirror smeared downward in horizontal brush strokes (as Ghibli and
-//     Shinkai paint water), five taps along the reflected ray's rise, the smear's length varying
+//     Shinkai paint water), nine taps along the reflected ray's rise, the smear's length varying
 //     stroke by stroke; a stylisation, `paint` 0 = the mirror as before;
 // Wind (2026-12-03, evening; the user: "more stylized, more movement", and wind is coming later):
 // one control, WIND { strength 0..1, dir }, that everything on the water reads (setWind):
@@ -93,7 +93,7 @@ export const WIND = { strength: 0.5, dir: [0.87, 0.5] };
 export const FLOW = { dir: [1, 0], speed: 0.35 };
 
 // The painted look, metres unless said (a stylisation, judged in the window, street and pier shots):
-//   shallow: how far from a bank the shallows reach; caustic: the light net's cell (rad per metre);
+//   shallow: how far from a bank the shallows reach; open: from the silt's brown to the open river's blue; caustic: the light net's cell (rad per metre);
 //   shapes: noise scale [along, across the current] per metre, the cutoff where an island starts,
 //           its outline's width (noise units), the distortion, the fill inside;
 //   bank: the edge line's width, rings every `every`, `width` wide, moving out at `speed`, gone by `reach`;
@@ -102,6 +102,7 @@ export const FLOW = { dir: [1, 0], speed: 0.35 };
 //         how round the footprint's corners are (a share of its smaller half size).
 export const STYLE = {
   shallow: 16,
+  open: [4, 26],
   caustic: 0.9,
   shapes: { scale: [0.13, 0.3], cutoff: 0.72, width: 0.04, distort: 0.27, fill: 0.08 },
   bank: { width: 0.9, every: 2.6, ring: 0.22, speed: 0.35, reach: 7 },
@@ -165,6 +166,9 @@ export function createWater({
   bankFoam = OUTSIDE_THEME.water.bankFoam,
   pierFoam = OUTSIDE_THEME.water.pierFoam,
   body = OUTSIDE_THEME.water.body,
+  deep = OUTSIDE_THEME.water.deep,
+  skyTint = OUTSIDE_THEME.water.sky,
+  skyAmount = OUTSIDE_THEME.water.skyAmount,
   film = OUTSIDE_THEME.water.film,
   silt = OUTSIDE_THEME.water.silt,
   filmAmount = OUTSIDE_THEME.water.filmAmount,
@@ -193,6 +197,9 @@ export function createWater({
       uTime: { value: 0 },
       uEta: { value: N_AIR / N_WATER },
       uBody: { value: new THREE.Color(body).multiplyScalar(key) },
+      uDeep: { value: new THREE.Color(deep).multiplyScalar(key) },
+      uSkyTint: { value: new THREE.Color(skyTint) },
+      uSkyAmount: { value: skyAmount },
       uPale: { value: new THREE.Color(pale).multiplyScalar(light) },
       uSun: { value: Math.abs(sun.lengthSq() - 1) < 1e-6 ? sun : sun.clone().normalize() }, // a unit one kept: it follows the sun
       uFilm: { value: new THREE.Color(film) },
@@ -240,7 +247,8 @@ export function createWater({
       uniform sampler2D uMirror;
       uniform mat4 uMirrorMatrix;
       uniform float uSilt, uFilmAmount, uMirrorOn, uTime, uEta, uSunLight, uGain, uShade, uChop, uReach, uFogNear, uFogFar, uView, uStreak, uGlint;
-      uniform vec3 uBody, uFilm, uPale, uSun, uFogColor, uFoam;
+      uniform float uSkyAmount;
+      uniform vec3 uBody, uDeep, uSkyTint, uFilm, uPale, uSun, uFogColor, uFoam;
       uniform float uShallow, uCaustic, uShapes, uBankFoam, uPierFoam, uPiers, uPaint, uWindStrength, uWaveGain, uWindTime;
       uniform vec2 uWind;
       uniform vec2 uFar[${SITE.farLine.length}];
@@ -346,11 +354,11 @@ ${WAVES.map((w) => `        keep = band(p, dpx, dpy, vec2(${f(w.dir[0])}, ${f(w.
           float brush = wN(p * vec2(${f(STYLE.paint.stroke[0])}, ${f(STYLE.paint.stroke[1])})) * 0.7 + wN(p * vec2(${f(2.3 * STYLE.paint.stroke[0])}, ${f(2.1 * STYLE.paint.stroke[1])}) + 9.0) * 0.3;
           float smear = mix(${f(STYLE.paint.smear[0])}, ${f(STYLE.paint.smear[1])}, brush);
           vec3 painted = vec3(0.0);
-          for (int i = 0; i < 5; i++) {
-            float t = float(i) / 4.0;
+          for (int i = 0; i < 9; i++) {
+            float t = float(i) / 8.0;
             painted += mirror(normalize(R - vec3(0.0, smear * t, 0.0))) * (1.0 - 0.6 * t);
           }
-          painted /= 3.0; // the weights' sum: 5 - 0.6 * 2.5
+          painted /= 6.3; // the weights' sum: 9 - 0.6 * 4.5
           painted *= 1.0 + ${f(STYLE.paint.value)} * (brush - 0.5) * 2.0;
           refl = mix(refl, painted, uPaint);
           // Flat painted value: the reflection's lightness stepped into soft bands, its hue kept.
@@ -360,12 +368,17 @@ ${WAVES.map((w) => `        keep = band(p, dpx, dpy, vec2(${f(w.dir[0])}, ${f(w.
           refl = mix(refl, refl * lq / max(lr, 1e-4), ${f(STYLE.posterize.amount)});
         }
         refl = mix(refl, vec3(dot(refl, vec3(0.2126, 0.7152, 0.0722))), uSilt) * mix(vec3(1.0), uFilm, uFilmAmount); // the silt film: keeps the value, takes some of the water's hue
+        // The open sky in it (the bright part) takes the blue from higher up; less under a low sun.
+        float shore = shoreDist(p);
+        float open = smoothstep(${f(STYLE.open[0])}, ${f(STYLE.open[1])}, shore); // 0 at the banks .. 1 out in the river
+        float day = mix(0.55, 1.0, smoothstep(0.3, 0.7, uSun.y));
+        float skyIn = smoothstep(0.35, 0.8, dot(refl, vec3(0.2126, 0.7152, 0.0722)) / max(dot(uPale, vec3(0.2126, 0.7152, 0.0722)), 1e-4));
+        refl = mix(refl, refl * uSkyTint, skyIn * uSkyAmount * day * (0.35 + 0.65 * open));
 
-        vec3 body = uBody * uSunLight * (0.55 + 0.45 * max(dot(n, uSun), 0.0));
+        vec3 body = mix(uBody, uDeep, open * day) * uSunLight * (0.55 + 0.45 * max(dot(n, uSun), 0.0));
         float px = max(length(dpx), length(dpy)); // metres per pixel
         // Shallows (Ghibli): lighter and a touch greener near the banks, in three soft painted
         // bands, with a faint net of light that fades before it is finer than a pixel.
-        float shore = shoreDist(p);
         float sh = 1.0 - smoothstep(0.0, ${f(STYLE.shallow)}, shore);
         float b3 = sh * 3.0;
         float banded = (floor(b3) + smoothstep(0.7, 1.0, fract(b3))) / 3.0;
