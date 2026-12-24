@@ -159,7 +159,7 @@ Since 2026-12-24 the page opens at the window (`stage/windowFirst.js`): the load
 | Direct3D | 5.5 s | none over 0.1 s | 7.7 s |
 | OpenGL | 11.1 s | 0.3 s | 15.9 s |
 
-A return visit shows the window after about 3 s. With the clouds left until the camera had arrived the first picture came at 4.6 s and 9.0-9.8 s, with stops of up to 1.2 s after it; the whole scene at once (`?first=all`) took about 7 s and 22 s. Addresses that ask for a view or a measurement (`view`, `t`, `perf`...) also wait for everything.
+"First picture" is when the loading screen goes. A return visit shows the window after about 3 s on Direct3D. On OpenGL it is about 3 s in a freshly started browser, but 11-14 s when the page is opened again in the same one (cause not known; the version before did the same). With the clouds left until the camera had arrived the first picture came at 4.6 s and 9.0-9.8 s, with stops of up to 1.2 s after it; the whole scene at once (`?first=all`) took about 7 s and 22 s. Addresses that ask for a view or a measurement (`view`, `t`, `perf`...) also wait for everything.
 
 What made the difference:
 - **Ready-made files** (`src/assets/readymade/`, about 2.7 MB): the far bank's grass, the pot plant's painted leaves, how the fabrics hang, and a list of every shader per preset. `loadReadyMade.js` fetches them; anything late or missing is worked out as before. `?ready=off` loads without them.
