@@ -7,6 +7,8 @@ import { gunzipSync } from 'node:zlib';
 import sharp from 'sharp';
 import { dropReady, pack, putReady, takeReady, unpack } from '../src/lib/three/readyMade.js';
 import { keepShaderTime, shaderWay } from '../src/lib/three/shaderVisits.js';
+import * as THREE from 'three';
+import { byMaterial, opensOutside } from '../src/lib/three/scene/stage/outsideFirst.js';
 import { drape } from '../src/lib/three/scene/house/drape.js';
 import { PLAN } from '../src/lib/three/scene/world/plan.js';
 import { buildFarBank } from '../src/lib/three/scene/riverside/banks.js';
@@ -145,4 +147,19 @@ test('a device times both ways of building its shaders and keeps the faster', ()
   } finally {
     delete globalThis.localStorage;
   }
+});
+
+test('the page opens on the outside, except where its address asks for a view or a measurement', () => {
+  const opens = (query) => opensOutside(new URLSearchParams(query));
+  for (const q of ['', 'debug=1', 'quality=low', 'ready=off']) assert.equal(opens(q), true, q);
+  for (const q of ['first=all', 'view=seat', 't=10', 'perf', 'debug=nopost', 'eye=0,1,0', 'off=clouds'])
+    assert.equal(opens(q), false, q);
+});
+
+test('the room is loaded a material at a time', () => {
+  const [wood, cloth] = [new THREE.MeshBasicMaterial(), new THREE.MeshBasicMaterial()];
+  const root = new THREE.Group();
+  const [a, b, c] = [wood, cloth, wood].map((m) => new THREE.Mesh(undefined, m));
+  root.add(a, b, c, new THREE.Group());
+  assert.deepEqual(byMaterial([root]), [[a, c], [b]]);
 });

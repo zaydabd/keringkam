@@ -13,6 +13,7 @@
 //   view    = seat | window | fabric-<name>     the camera shot to start in
 //   fabrics = which fabric set         eye/yaw/pitch/fov = a free camera; look = x,y; cam = near | far
 //   live    = 1 | 0                     the Graphics panel's Debug switch for this load, not saved (quality.js loadDebug)
+//   first   = all                      open on the whole scene, not on the outside alone (stage/outsideFirst.js)
 //   ready   = off                      work everything out instead of using the ready-made files (loadReadyMade.js)
 //   debug   = 1 for stats and the inspection handle, or a named diagnostic view
 //   off, set, seed, t, perf, dpr, aa, stage, shot, maxpx: inspection (see scene/index.js's header)

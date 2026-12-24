@@ -30,13 +30,26 @@ function setUniforms(uniforms, values) {
 
 /**
  * Builds the pass chain. `quality` is the live settings object (quality.js; setQuality changes it
- * in place).
+ * in place). `skyAfter`: createTakramClouds's `after`.
  */
 export function createPost(
   renderer,
   scene,
   camera,
-  { theme, outsideGrade = null, quality: Q, params, off, debug, clay, stage, seed, sun = null, sky = null },
+  {
+    theme,
+    outsideGrade = null,
+    quality: Q,
+    params,
+    off,
+    debug,
+    clay,
+    stage,
+    seed,
+    sun = null,
+    sky = null,
+    skyAfter = null,
+  },
 ) {
   const num = (k) => (params.has(k) ? Number(params.get(k)) || 0 : null);
 
@@ -75,7 +88,7 @@ export function createPost(
   // the rays alone, ?takramview the clouds' shadow length.
   const takram =
     sun && sky?.material?.map && !clay && !stage && !off.has('clouds')
-      ? createTakramClouds(renderer, composer, camera, sun, params.get('takramview'), Q.clouds, sky)
+      ? createTakramClouds(renderer, composer, camera, sun, params.get('takramview'), Q.clouds, sky, skyAfter)
       : null;
   if (takram) {
     composer.addPass(takram.pass);

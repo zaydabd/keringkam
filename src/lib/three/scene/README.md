@@ -9,7 +9,8 @@ hour is one call.
   from its maker's label, `../shadowLabel.js`, and when each light's are drawn), the camera's
   shots and moves (`camera.js`, with `shots.js` and `controls.js`), the resolution and its pacing
   (`resolution.js`) and the frame counter (`frameRate.js`). `loadSteps.js`: what is joined, trimmed and
-  freed before the first frame, in order. `shadersFirst.js`: the shaders started first (a first
+  freed before the first frame, in order. `outsideFirst.js`: the opening, the outside first and the
+  room behind it. `shadersFirst.js`: the shaders started first (a first
   visit, and later ones where that is faster: `../shaderVisits.js`), from a
   ready-made list (`../readyMade.js`, `../loadReadyMade.js`; `npm run ready-made` makes the files).
 - **world/**: the shared layout. `PLAN` (the room), `HOUSE` (its shell), `SITE` and `WINDOW_EYE`

@@ -25,11 +25,33 @@ const TAKES_PROGRAM = [
   'isProgram',
 ];
 
+// What the building of the scene asks the graphics card. Every question waits for the shaders started
+// before it, on a driver that builds one at a time all of them (OpenGL, 4.8 s), so askFirst has them
+// answered before; three keeps the answers.
+const QUESTIONS = [
+  'KHR_parallel_shader_compile',
+  'OES_texture_float_linear',
+  'WEBGL_compressed_texture_astc',
+  'WEBGL_compressed_texture_etc1',
+  'WEBGL_compressed_texture_etc',
+  'WEBGL_compressed_texture_s3tc',
+  'EXT_texture_compression_bptc',
+  'WEBGL_compressed_texture_pvrtc',
+  'WEBKIT_WEBGL_compressed_texture_pvrtc',
+];
+export function askFirst(renderer) {
+  renderer.capabilities.getMaxAnisotropy();
+  for (const name of QUESTIONS) renderer.extensions.has(name);
+}
+
+const A_FRAME = 2; // programs started a frame, once the first picture is shown
+
 /**
- * Starts every program of `list` ({ lines, texts, programs: [vertex, fragment, places] }: a text is its
- * lines by their number in `lines`, a program's shaders their number in `texts`) in `gl`, and hands them
- * to three as it asks for the same ones. Returns
- * { stats: { started, used, missed }, dropUnused() }.
+ * Starts the programs of `list` ({ lines, texts, first, programs: [vertex, fragment, places] }: a text is
+ * its lines by their number in `lines`, a program's shaders their number in `texts`) in `gl`, and hands
+ * them to three as it asks for the same ones: the `first` ones, for the first picture, now, the rest in
+ * startRest(nextFrame), a few a frame, which resolves once they are built where the browser can say so.
+ * Returns { stats: { started, used, missed }, startRest(nextFrame), dropUnused() }.
  */
 export function startShaders(gl, list) {
   const own = Object.fromEntries(
@@ -44,12 +66,13 @@ export function startShaders(gl, list) {
     ].map((name) => [name, gl[name].bind(gl)]),
   );
   const texts = list.texts.map((numbers) => numbers.map((n) => list.lines[n]).join('\n'));
-  const stats = { started: list.programs.length, used: 0, missed: 0 };
+  const stats = { started: 0, used: 0, missed: 0 };
   const waiting = new Map(); // key -> the started programs with it
   const numberOf = new Map(texts.map((text, n) => [text, n]));
   // a program's identity: its shaders' numbers in the list, then the places given to its attributes
   const keyOf = (vertex, fragment, places) => `${vertex} ${fragment} ${places}`;
-  for (const [vertex, fragment, places] of list.programs) {
+  const start = ([vertex, fragment, places]) => {
+    stats.started++;
     const program = gl.createProgram();
     for (const [type, n] of [
       [gl.VERTEX_SHADER, vertex],
@@ -65,7 +88,10 @@ export function startShaders(gl, list) {
     own.linkProgram(program);
     const key = keyOf(vertex, fragment, places);
     waiting.set(key, [...(waiting.get(key) ?? []), program]);
-  }
+    return program;
+  };
+  const first = list.first ?? list.programs.length;
+  list.programs.slice(0, first).forEach(start);
 
   const shaders = new WeakMap(); // three's shader -> its type and text
   const asked = new WeakMap(); // three's program -> its shaders and places
@@ -108,6 +134,17 @@ export function startShaders(gl, list) {
 
   return {
     stats,
+    async startRest(nextFrame) {
+      const rest = list.programs.slice(first);
+      const started = [];
+      while (rest.length) {
+        started.push(...rest.splice(0, A_FRAME).map(start));
+        await nextFrame();
+      }
+      const done = gl.getExtension('KHR_parallel_shader_compile')?.COMPLETION_STATUS_KHR;
+      while (done && !gl.isContextLost() && started.some((p) => own.isProgram(p) && !own.getProgramParameter(p, done)))
+        await nextFrame();
+    },
     /** Frees the started programs nothing asked for. */
     dropUnused() {
       for (const programs of waiting.values()) programs.forEach((p) => own.deleteProgram(p));

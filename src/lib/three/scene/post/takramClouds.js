@@ -125,14 +125,26 @@ const OUT = {
     }`,
 };
 
+const CLOUDS_IN = { after: 400, fade: 1500 }; // ms: worked out unseen first, then faded in
+
 /**
  * Takram's clouds for `camera`, under `sun` (its direction followed), drawn into the composer's
  * scene buffer right after the scene pass. `view`: 'rays' (the rays alone) or any other string (the
  * shadow length), for checks. `mode` (quality.js clouds): 'live' every frame; 'kept' worked out
  * only while the view holds still, then held (TAKRAM_CLOUDS.kept); 'baked' into the sky `dome`
- * (TAKRAM_CLOUDS.baked). Returns { pass, clouds, setCover(k), cover(), dispose() }.
+ * (TAKRAM_CLOUDS.baked). `after`: a promise the sky's tables wait for (stage/outsideFirst.js), or null.
+ * Returns { pass, clouds, setCover(k), cover(), dispose() }.
  */
-export function createTakramClouds(renderer, composer, camera, sun, view = null, mode = 'live', dome = null) {
+export function createTakramClouds(
+  renderer,
+  composer,
+  camera,
+  sun,
+  view = null,
+  mode = 'live',
+  dome = null,
+  after = null,
+) {
   let kept = mode === 'kept'; // setMode
   const baked = mode === 'baked' && !!dome;
   const T = TAKRAM_CLOUDS;
@@ -153,7 +165,7 @@ export function createTakramClouds(renderer, composer, camera, sun, view = null,
   // The atmosphere's tables, worked out on the GPU once.
   const generator = new PrecomputedTexturesGenerator(renderer);
   let tablesReady = false;
-  generator.update().then(
+  (after ? after.then(() => generator.update()) : generator.update()).then(
     () => (tablesReady = true),
     (e) => console.error(e),
   );
@@ -256,6 +268,7 @@ export function createTakramClouds(renderer, composer, camera, sun, view = null,
   const keptView = new Float64Array(35).fill(NaN);
   let settled = 0;
   let heldAt = 0;
+  let readyAt = null; // with `after`: when the clouds start to show
   const viewChanged = () => {
     const e = camera.matrixWorld.elements,
       p = camera.projectionMatrix.elements;
@@ -280,6 +293,18 @@ export function createTakramClouds(renderer, composer, camera, sun, view = null,
     render(renderer, writeBuffer, readBuffer, deltaTime = 0) {
       inkCover.fade.value = 0;
       if (!on) return;
+      // Tables that come after the first picture: the painted sky alone until then (without them the
+      // clouds are black), and live clouds fade in.
+      if (after && !baked) {
+        if (!ready()) return;
+        readyAt ??= performance.now() + CLOUDS_IN.after;
+        if (!kept)
+          overMaterial.uniforms.fade.value = THREE.MathUtils.clamp(
+            (performance.now() - readyAt) / CLOUDS_IN.fade,
+            0,
+            1,
+          );
+      }
       if (kept) {
         if (viewChanged()) {
           settled = 0; // moving: the painted sky alone

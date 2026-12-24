@@ -231,6 +231,12 @@ export function createWindClock({ river, setRiver, on, control, curtains }) {
       const now = THREE.MathUtils.lerp(data[texel(0, i)], data[texel(0, (i + 1) % HIST)], ph * HIST - i);
       return now * (W.gain[0] + W.gain[1] * river.uWindStrength.value);
     },
+    /** A push of the breeze starts at the window now (the opening: stage/outsideFirst.js). A steady wind has none. */
+    gust() {
+      const wd = river.uWind.value;
+      const late = (atWindow.x * wd.x + atWindow.z * wd.y) / Math.hypot(wd.x, wd.y) / W.speed;
+      phase = late / shared.windPeriod.value;
+    },
     /** The way the wind blows (world x, z; a Vector2, live). */
     way: () => river.uWind.value,
     /** The window (the middle of its curtains, world space). */

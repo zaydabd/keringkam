@@ -67,7 +67,8 @@ import { NO_INK_LAYER, MIRROR_LAYER } from './shared/layers.js';
 import { SHOTS } from './stage/shots.js';
 import { createFrameCounter } from './stage/frameRate.js';
 import { settleScene, warmAndFree } from './stage/loadSteps.js';
-import { startShaders } from './stage/shadersFirst.js';
+import { askFirst, startShaders } from './stage/shadersFirst.js';
+import { createOpening, opensOutside } from './stage/outsideFirst.js';
 import { takeReady, dropReady } from '../readyMade.js';
 import { createViewCull } from './stage/viewCull.js';
 import { createPost } from './post/post.js';
@@ -160,6 +161,7 @@ export function createScene(
   const renderer = own(new THREE.WebGLRenderer({ canvas, antialias: debug === 'nopost' }));
   // Every shader started now, while the rest is built (stage/shadersFirst.js).
   const shaderList = takeReady('shaders'); // when this visit starts them first (../shaderVisits.js)
+  if (shaderList) askFirst(renderer);
   const shaders = shaderList && startShaders(renderer.getContext(), shaderList);
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap; // when each light's shadows are drawn: stage/shadows.js
@@ -423,6 +425,12 @@ export function createScene(
   }
   camera.layers.enable(NO_INK_LAYER);
 
+  // The outside first, the room and the sky's tables behind it (stage/outsideFirst.js).
+  const outsideFirst = opensOutside(params) && !clay && landscape.group.visible;
+  let startSky = null;
+  const skyAfter = outsideFirst ? new Promise((resolve) => (startSky = resolve)) : null;
+  if (!outsideFirst) shaders?.startRest(() => Promise.resolve());
+
   // Post-processing (post/post.js).
   const post = own(
     createPost(renderer, scene, camera, {
@@ -437,6 +445,7 @@ export function createScene(
       seed,
       sun,
       sky: landscape.group.getObjectByName('sky'),
+      skyAfter,
     }),
   );
   // The outlines' distance rule (style/inkTrim.js), measured from the window.
@@ -474,6 +483,18 @@ export function createScene(
       off,
     }),
   );
+  const opening = outsideFirst
+    ? own(
+        createOpening({
+          renderer,
+          scene,
+          camera,
+          canvas,
+          parts: [house.group, fabrics.group, leafBits?.group, effects.dust].filter(Boolean),
+          outside: landscape.group,
+        }),
+      )
+    : null;
   const items = [house, landscape, ...(wind ? [wind] : []), ...(leafBits ? [leafBits] : []), ...effects.items]; // each update(t, dt)
   const meter = debug === 'meter' ? own(createMeter(renderer)) : null; // a check only: post/meter.js
   let meterDue = !!meter;
@@ -486,7 +507,7 @@ export function createScene(
       camera,
       params,
       stage,
-      first: stage ? 'window' : SHOTS[params.get('view')] ? params.get('view') : 'seat',
+      first: stage || opening ? 'window' : SHOTS[params.get('view')] ? params.get('view') : 'seat',
       onShot(name) {
         if (SHOTS[name].fabric) fabrics.showFull(SHOTS[name].fabric);
         float.show(SHOTS[name].fabric ?? null);
@@ -539,7 +560,8 @@ export function createScene(
     exposure.step(dt, !!rig.fixedLook);
     post.setExposure(exposure.value);
     camera.updateMatrixWorld();
-    viewCull?.update(camera);
+    if (opening?.bare) post.rays?.setAmount(0); // no walls yet to cut the light into beams (a new time sets it again)
+    viewCull?.update(camera, !opening?.bare);
     float.update(dt); // rides with the camera
     if (float.moving()) post.ao?.refresh(); // in flight while the view may hold still (the AO is worked out only when it moves)
     effects.setView(resolution.height * renderer.getPixelRatio(), camera.fov);
@@ -551,15 +573,19 @@ export function createScene(
     perf?.section(debug === 'nopost' ? 'scene' : 'ink-prep');
     if (debug === 'nopost') renderer.render(scene, camera);
     else post.render(dt);
+    opening?.frame();
     perf?.end(now, performance.now() - t0);
     if (perf && perfLoad.firstFrameMs == null)
       Object.assign(perfLoad, {
         firstFrameMs: +(performance.now() - t0).toFixed(1),
         firstFrameAtMs: Math.round(performance.now()),
       });
-    if (!readyCalled && ((!fabrics.pending && !landscape.pending) || performance.now() - startedAt > 12000)) {
-      // Ready once a frame has been drawn with the fabrics and the bridge's model in place (or
-      // after 12 s without them).
+    if (
+      !readyCalled &&
+      (((opening || !fabrics.pending) && !landscape.pending) || performance.now() - startedAt > 12000)
+    ) {
+      // Ready once a frame has been drawn with the fabrics (the opening: without the room) and the
+      // bridge's model in place (or after 12 s without them).
       readyCalled = true;
       if (perf) perfLoad.readyAtMs = Math.round(performance.now());
       if (inspecting)
@@ -571,11 +597,32 @@ export function createScene(
           'programs',
           renderer.info.programs.length,
         );
-      fabrics.firstPictureShown();
-      shaders?.dropUnused();
+      if (!opening) {
+        fabrics.firstPictureShown();
+        shaders?.dropUnused();
+      }
       dropReady();
       if (inspecting) console.info('[shaders] started first', JSON.stringify(shaders?.stats ?? null));
       onReady?.();
+      opening?.load({
+        shaders,
+        onShaders: startSky,
+        pending: () => fabrics.pending,
+        target: post.composer.readBuffer,
+        overrides: post.outline.overrides,
+        onRoom() {
+          effects.refresh(); // the sun's rays again
+          shadows.redraw();
+          post.ao?.refresh();
+        },
+        gust: () => wind?.gust(),
+        move(name) {
+          rig.setShot(name);
+          fabrics.firstPictureShown();
+          shaders?.dropUnused();
+          if (inspecting) console.info('[opening] the room is in', Math.round(performance.now()));
+        },
+      });
     }
     if (readyCalled) {
       metrics.frame?.({
@@ -660,7 +707,7 @@ export function createScene(
   });
 
   return {
-    setShot: (name, immediate) => void rig.setShot(name, immediate),
+    setShot: (name, immediate) => void (opening?.go(name) || rig.setShot(name, immediate)),
     getShot: () => rig.shot,
     /** The page's room for a fabric view's floating cloth: a DOMRect-like box in CSS pixels (house/fabricFloat.js). */
     setFloatBox: (rect) => float.setBox(rect),

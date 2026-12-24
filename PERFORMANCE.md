@@ -152,15 +152,24 @@ Local release build, High, RX 9070 (2026-12-23), from opening the page to the fi
 | First visit at 20 Mbps | 18.0 s | 8.8 s |
 | Return visit | 6.2-7.0 s | 3.5-4.3 s |
 
+Since 2026-12-24 the page opens on the outside (`stage/outsideFirst.js`): the view out of the window shows as soon as it alone can be drawn, the room is built behind it, then a push of wind and the camera moves to the seat. First visits, High, 1080p, on the same PC:
+
+| | First picture | Longest stop after it | Camera leaves the window |
+|---|---|---|---|
+| Direct3D | 4.0 s | 1.2 s | 11.8 s |
+| OpenGL | 6.8-7.4 s | 1.0 s | 20.3 s |
+
+The whole scene at once (`?first=all`) took about 7 s and 22 s. Addresses that ask for a view or a measurement (`view`, `t`, `perf`...) also wait for everything. The sky's tables and the clouds come after the first picture: a clear sky first, then the clouds fade in.
+
 What made the difference:
 - **Ready-made files** (`src/assets/readymade/`, about 2.7 MB): the far bank's grass, the pot plant's painted leaves, how the fabrics hang, and a list of every shader per preset. `loadReadyMade.js` fetches them; anything late or missing is worked out as before. `?ready=off` loads without them.
-- **Shaders first** (`stage/shadersFirst.js`): on a first visit every listed shader starts building at once, before the scene does. Whether that also helps later visits depends on the browser and the driver, so each device times one visit each way and keeps the faster (`shaderVisits.js`).
+- **Shaders first** (`stage/shadersFirst.js`): on a first visit the shaders of the first picture start building at once, before the scene does, and the rest two a frame after it. What the scene asks the graphics card is asked before that (`askFirst`), or each question waits for the shaders. Whether that also helps later visits depends on the browser and the driver, so each device times one visit each way and keeps the faster (`shaderVisits.js`).
 - **The bridge's paint** counts its loops to a uniform. With fixed counts Direct3D wrote out 864 hashes and took 5 s over that one shader.
 - **The bougainvillea's leaves** are painted once, not once per bush.
 
 **Run `npm run ready-made` after changing a shader, a preset, the far bank's grass or ground, a fabric's place or the pot plant's paint.** The tests catch stale grass, fabrics and paint. They do not catch stale shaders: with `?debug=1` the console's `[shaders] started first` line should say `missed: 0`.
 
-Nothing here is for one system. The lists hold the same text everywhere: Direct3D, OpenGL, Vulkan and Edge used all 116. First visits, with and without the list: Vulkan 4.3 and 7.3 s. This PC's OpenGL builds one shader at a time and builds most again at their first draw, about 0.2 s each in all, so the list does not help there: about 25 s either way until the picture moves smoothly (its first picture comes earlier, then stops), and 22 s since the unseen draw (`vegetation/stylised.js` release) uses the picture's own format. Only fewer shaders before the first picture would bring that below 10 s.
+Nothing here is for one system. The lists hold the same text everywhere: Direct3D, OpenGL, Vulkan and Edge used all 116. First visits, with and without the list: Vulkan 4.3 and 7.3 s. This PC's OpenGL builds one shader at a time and builds most again at their first draw, about 0.2 s each in all, so the list does not help there: about 25 s either way until the picture moves smoothly (its first picture comes earlier, then stops), and 22 s since the unseen draw (`vegetation/stylised.js` release) uses the picture's own format. Fewer shaders before the first picture is what brings that below 10 s: the outside first needs about 50 of the 116.
 
 What is left on a first visit is mostly the graphics driver finishing the clouds' and ink's shaders at their first draw (about 2.5 s). Takram's sky tables as files would add about 11 MB for almost no time.
 

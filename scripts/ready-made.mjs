@@ -59,7 +59,7 @@ async function makeShaderLists() {
   }
 }
 
-/** Every program one load of `preset` links until the room is whole, as { lines, texts, programs } (shadersFirst.js). */
+/** Every program one load of `preset` links until its first picture, as { lines, texts, programs } (shadersFirst.js). */
 async function recordPreset(chromium, url, preset) {
   const browser = await chromium.launch({
     channel: 'chrome',
@@ -87,11 +87,18 @@ async function recordPreset(chromium, url, preset) {
     });
     before('bindAttribLocation', (program, place, name) => made.get(program)?.places.push([place, name]));
     before('linkProgram', (program) => programs.push(made.get(program)));
+    // the ones linked when the loading screen goes
+    addEventListener('DOMContentLoaded', () => {
+      const splash = document.getElementById('splash');
+      new MutationObserver(() => {
+        if (splash.classList.contains('done')) window.__first ??= programs.length;
+      }).observe(splash, { attributes: true });
+    });
   });
   await page.goto(`${url}?quality=${preset}&ready=off`, { waitUntil: 'commit' });
   await page.waitForSelector('#splash.done', { state: 'attached', timeout: 120000 });
-  // The first picture can come before the fabrics on a busy PC (scene/index.js, 12 s), so wait for the
-  // last program: none new for a while.
+  // Then the sky's and the room's, built behind it (stage/outsideFirst.js), until none is new for a while.
+  const first = await (await page.waitForFunction(() => window.__first)).jsonValue();
   let programs = [];
   for (let before = -1; before !== programs.length;) {
     before = programs.length;
@@ -107,11 +114,13 @@ async function recordPreset(chromium, url, preset) {
   const list = {
     lines,
     texts: texts.map((text) => text.split('\n').map((line) => lineNumber.get(line))),
+    first,
     programs: programs.map((p) => [number.get(p.vertex), number.get(p.fragment), p.places]),
   };
-  // the longest fragment shaders first: they take the longest to build
-  list.programs.sort((a, b) => texts[b[1]].length - texts[a[1]].length);
-  console.log(preset, programs.length, 'programs');
+  // the longest fragment shaders first in each part: they take the longest to build
+  const longest = (part) => part.sort((a, b) => texts[b[1]].length - texts[a[1]].length);
+  list.programs = [...longest(list.programs.slice(0, first)), ...longest(list.programs.slice(first))];
+  console.log(preset, programs.length, 'programs,', first, 'for the first picture');
   write(`shaders-${preset}.bin`, zip(JSON.stringify(list)));
 }
 
