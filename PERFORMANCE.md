@@ -152,12 +152,12 @@ Local release build, High, RX 9070 (2026-12-23), from opening the page to the fi
 | First visit at 20 Mbps | 18.0 s | 8.8 s |
 | Return visit | 6.2-7.0 s | 3.5-4.3 s |
 
-Since 2026-12-24 the page opens at the window (`stage/windowFirst.js`). The loading screen takes everything: when the room is in too, it is drawn once from the seat and once from the window, so no first draw is left for later. Then, from the window, the clouds gather (the Clouds slider from 0 up; a baked sky fades in whole), the river and the far bank fade in, then the plants. A push of wind blows in and the camera moves to the seat. The fade lays the picture from before over the new one, so it needs no other shaders. First visits, High, 1080p, on the same PC:
+Since 2026-12-24 the page opens at the window (`stage/windowFirst.js`). The loading screen takes everything: when the room is in too, it is drawn once from the seat and once from the window, so no first draw is left for later. Then, from the window, the clouds gather (the Clouds slider from 0 up; a baked sky fades in whole), the river and the far bank fade in, then the plants. One whole push of wind blows through (4.5 s; 1 s for a visitor who presses something) and the camera moves to the seat. The fade lays the picture from before over the new one, so it needs no other shaders. First visits, High, 1080p, on the same PC:
 
 | | Loading screen goes | Wind | Camera leaves the window | Longest stop after loading |
 |---|---|---|---|---|
-| Direct3D | 5.6-6.0 s | 8.6-9.0 s | 9.6-10.0 s | under 0.05 s |
-| OpenGL | 13.1-14.0 s | 16.1-17.0 s | 17.1-18.0 s | 0.05 s |
+| Direct3D | 5.6-6.0 s | 8.6-9.0 s | 13.1-13.5 s | under 0.05 s |
+| OpenGL | 13.1-14.0 s | 16.1-17.0 s | 20.6-21.5 s | 0.05 s |
 
 The other presets take 6.1-6.4 s on Direct3D and 12.5-19 s on OpenGL (Medium the longest, 16.7-19 s). Return visits: 3.5-4.4 s on Direct3D; on OpenGL 3.8 s, but 12-15 s on some (cause not known; the versions before did the same). For its first 5 s or more after loading OpenGL draws an even 32 frames a second on every preset, with the page and the card nearly idle, then 60: the same in the version before, and a rest does not end it (cause not known).
 

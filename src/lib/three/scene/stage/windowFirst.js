@@ -2,8 +2,8 @@
 // stutters... then when we finish the loading screen we fade in the window view", "then wind bursts in then
 // the camera changes to the original chair view"). Behind the loading screen everything is drawn once, from
 // the seat and from the window. Then, from the window: the frame and the curtains are there; the clouds gather
-// (or a baked sky fades in), the river and the far bank fade in, then the plants; a push of wind comes in, and
-// the camera moves back to the seat.
+// (or a baked sky fades in), the river and the far bank fade in, then the plants; a push of wind blows through,
+// and only then the camera moves back to the seat ("it should blow the wind for a bit then it goes back to the seat").
 // ?first=all opens at the seat instead, as do the addresses that ask for a view or a measurement.
 
 import * as THREE from 'three';
@@ -16,7 +16,10 @@ const BEFORE = 800; // ms the window stands alone, while the loading screen fade
 const FADE = 1300; // ms each part takes to come in
 const NEXT = 900; // ms from one part's start to the next's
 const HURRY = 250; // ms the rest takes once a view is asked for
-const GUST = 1000; // ms the push of wind is watched from the window before the camera moves
+// ms the wind is watched from the window before the camera moves: one whole push at any time of day, built up in
+// 0.7-1.2 s and eased off in 2.5 times that (wind/settings.js), and the curtains swinging back.
+const GUST = 4500;
+const SHORT_GUST = 1000; // ms of it for a visitor who pressed something: the push at its height
 const LONGEST = 50; // ms a frame counts for at most, so a slow one does not skip a part of the fade
 const ASKS_FOR_ALL = ['view', 'stage', 'perf', 't', 'shot', 'off', 'eye', 'cam', 'yaw', 'pitch', 'fov', 'look'];
 
@@ -99,7 +102,7 @@ export function createOpening({ renderer, canvas, parts, gather, changed, gust, 
     fade = { from: at, ms };
   };
   const rush = () => (hurry = true);
-  canvas.addEventListener('pointerdown', rush); // a drag turns the view: not while it stands still
+  canvas.addEventListener('pointerdown', rush); // a drag turns the view: not until the camera is at the seat
   window.addEventListener('keydown', rush);
   const listenNoMore = () => {
     canvas.removeEventListener('pointerdown', rush);
@@ -157,13 +160,13 @@ export function createOpening({ renderer, canvas, parts, gather, changed, gust, 
           gather(1);
           state = 'wind';
           at = 0;
-          listenNoMore();
           gust();
           return;
         }
         if (!hurry) gather(ease(Math.min(1, Math.max(0, (at - BEFORE) / (length - BEFORE)))));
-      } else if (at >= GUST || asked) {
+      } else if (at >= (hurry ? SHORT_GUST : GUST) || asked) {
         state = 'over';
+        listenNoMore();
         held.dispose();
         move(want);
       }
