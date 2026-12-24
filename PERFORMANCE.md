@@ -160,7 +160,7 @@ What made the difference:
 
 **Run `npm run ready-made` after changing a shader, a preset, the far bank's grass or ground, a fabric's place or the pot plant's paint.** The tests catch stale grass, fabrics and paint. They do not catch stale shaders: with `?debug=1` the console's `[shaders] started first` line should say `missed: 0`.
 
-Nothing here is for one system. The lists hold the same text everywhere: Direct3D, OpenGL, Vulkan and Edge used all 116. First visits, with and without the list: Vulkan 4.3 and 7.3 s, OpenGL 23.9 and 21.7 s (that driver builds one shader at a time).
+Nothing here is for one system. The lists hold the same text everywhere: Direct3D, OpenGL, Vulkan and Edge used all 116. First visits, with and without the list: Vulkan 4.3 and 7.3 s. This PC's OpenGL builds one shader at a time and builds most again at their first draw, about 0.2 s each in all, so the list does not help there: about 25 s either way until the picture moves smoothly (its first picture comes earlier, then stops), and 22 s since the unseen draw (`vegetation/stylised.js` release) uses the picture's own format. Only fewer shaders before the first picture would bring that below 10 s.
 
 What is left on a first visit is mostly the graphics driver finishing the clouds' and ink's shaders at their first draw (about 2.5 s). Takram's sky tables as files would add about 11 MB for almost no time.
 

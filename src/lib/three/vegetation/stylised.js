@@ -617,7 +617,8 @@ export function buildFloraStylised(
       released = true;
       if (draw) {
         const { renderer, scene, camera } = draw;
-        const target = new THREE.WebGLRenderTarget(1, 1);
+        // the format of the picture's own target: a driver builds a shader again for another one
+        const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType });
         const cam = camera.clone();
         cam.layers.enableAll();
         const culled = [];
