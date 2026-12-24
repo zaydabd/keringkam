@@ -1,16 +1,17 @@
 // The opening (the user, 2026-12-24: "we enter the look from window first which then blows wind.. then
 // it goes to the room view.. this would allow the room to load while the window is showing", and "what's
 // supposed to load is the window view original"): the page opens on the view out of the window as soon as
-// that can be drawn. What it does not see (the furniture's cloths, the pot plants) is got ready behind
-// it, a little a frame. Then a push of wind comes in, and the camera moves back to the seat.
+// that can be drawn, with a push of wind coming in. What it does not see (the furniture's cloths, the
+// pot plants) is got ready meanwhile, a little a frame; then the camera moves back to the seat.
 // ?first=all waits for everything instead, as do the addresses that ask for a view or a measurement.
 
 import * as THREE from 'three';
 import { warmShaders } from './warmShaders.js';
 
 const AT_ONCE = 4; // materials whose shaders are built side by side meanwhile
-const SETTLE_FRAMES = 4; // frames drawn with everything in before the wind
-const GUST = 2400; // ms the push of wind is watched from the window before the camera moves
+const SETTLE_FRAMES = 4; // frames drawn with everything in before the camera moves
+const GUST = 1500; // ms the push of wind is watched from the window, at least, while the rest loads
+const LEFTOVERS = 10000; // ms after the clouds' tables start before the started shaders nothing asked for are freed
 const UNSEEN_LAYER = 30; // drawUnseen's own
 const ASKS_FOR_ALL = ['view', 'stage', 'perf', 't', 'shot', 'off', 'eye', 'cam', 'yaw', 'pitch', 'fov', 'look'];
 
@@ -85,15 +86,17 @@ export function createOpening({ renderer, scene, camera, parts }) {
     },
     /**
      * Gets the parts ready and brings them in. `shaders`: the started ones (shadersFirst.js),
-     * `onShaders()` when the rest of them are built; `pending()`: whether some part is still on its
+     * `pending()`: whether some part is still on its
      * way; `target` and `overrides`: warmShaders's; `onWhole()`: the parts are in the scene, before
-     * their first frame; `gust()`; `move(name)`: to the view asked for.
+     * their first frame; `gust()`; `move(name)`: to the view asked for, `moving()`: whether it
+     * is on its way; `startSky()`: the clouds' tables, worked out once it has arrived.
      */
-    async load({ shaders, onShaders, pending, target: into, overrides, onWhole, gust, move }) {
+    async load({ shaders, pending, target: into, overrides, onWhole, gust, move, moving, startSky }) {
       await nextFrame();
+      gust();
+      const watched = performance.now() + GUST;
       // Building ahead only saves stops: the parts come in whether it worked or not.
       await shaders?.startRest(nextFrame).catch(console.error);
-      onShaders();
       while (pending() && !gone) await nextFrame();
       parts.forEach((p, i) => {
         p.visible = false;
@@ -118,13 +121,20 @@ export function createOpening({ renderer, scene, camera, parts }) {
       for (let i = 0; i < SETTLE_FRAMES && !gone; i++) await nextFrame();
       target.dispose();
       if (gone) return;
-      gust();
       // the seat after the wind; another view the visitor asked for at once
-      const until = performance.now() + GUST;
-      while (want === 'seat' && performance.now() < until && !gone) await nextFrame();
+      while (want === 'seat' && performance.now() < watched && !gone) await nextFrame();
       if (gone) return;
       whole = true;
       move(want);
+      // The clouds last: working out their tables stops the picture for about a second.
+      do await nextFrame();
+      while (moving() && !gone);
+      await shaders?.restBuilt(nextFrame).catch(console.error);
+      if (gone) return;
+      startSky();
+      const late = performance.now() + LEFTOVERS;
+      while (performance.now() < late && !gone) await nextFrame();
+      if (!gone) shaders?.dropUnused();
     },
     dispose() {
       gone = true;

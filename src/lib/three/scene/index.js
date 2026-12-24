@@ -596,7 +596,6 @@ export function createScene(
       onReady?.();
       opening?.load({
         shaders,
-        onShaders: startSky,
         pending: () => fabrics.pending,
         target: post.composer.readBuffer,
         overrides: post.outline.overrides,
@@ -605,10 +604,13 @@ export function createScene(
           post.ao?.refresh();
         },
         gust: () => wind?.gust(),
+        moving: () => rig.moving(),
+        startSky() {
+          startSky();
+          fabrics.firstPictureShown();
+        },
         move(name) {
           rig.setShot(name);
-          fabrics.firstPictureShown();
-          shaders?.dropUnused();
           if (inspecting) console.info('[opening] the room is in', Math.round(performance.now()));
         },
       });

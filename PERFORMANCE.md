@@ -152,14 +152,14 @@ Local release build, High, RX 9070 (2026-12-23), from opening the page to the fi
 | First visit at 20 Mbps | 18.0 s | 8.8 s |
 | Return visit | 6.2-7.0 s | 3.5-4.3 s |
 
-Since 2026-12-24 the page opens at the window (`stage/windowFirst.js`): the view out of it shows as soon as it can be drawn, what it does not see (the furniture's cloths, the pot plants) is got ready behind it, then a push of wind and the camera moves to the seat. First visits, High, 1080p, on the same PC:
+Since 2026-12-24 the page opens at the window (`stage/windowFirst.js`): the view out of it shows as soon as it can be drawn, what it does not see (the furniture's cloths, the pot plants) is got ready while a push of wind blows in, then the camera moves to the seat (about 2 s). First visits, High, 1080p, on the same PC:
 
 | | First picture | Longest stop after it | Camera leaves the window |
 |---|---|---|---|
-| Direct3D | 4.5 s | 1.1 s | 11 s |
-| OpenGL | 9.6 s | 1.1 s | 18 s |
+| Direct3D | 4.6 s | 1.2 s | 6.3-6.6 s |
+| OpenGL | 9.0-9.8 s | 1.0 s | 15 s |
 
-The whole scene at once (`?first=all`) took about 7 s and 22 s. Addresses that ask for a view or a measurement (`view`, `t`, `perf`...) also wait for everything. The sky's tables and the clouds come after the first picture: a clear sky first, then the clouds fade in.
+The whole scene at once (`?first=all`) took about 7 s and 22 s. Addresses that ask for a view or a measurement (`view`, `t`, `perf`...) also wait for everything. The sky's tables and the clouds come once the camera has arrived, as working them out stops the picture for about a second: a clear sky first, then the clouds fade in. In between, the camera first left at 11 s on Direct3D: 2.4 s of that was a wait for the wind after everything was ready, and the rest mostly the clouds' share of the shaders and tables, ahead of the room.
 
 What made the difference:
 - **Ready-made files** (`src/assets/readymade/`, about 2.7 MB): the far bank's grass, the pot plant's painted leaves, how the fabrics hang, and a list of every shader per preset. `loadReadyMade.js` fetches them; anything late or missing is worked out as before. `?ready=off` loads without them.

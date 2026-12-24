@@ -50,8 +50,9 @@ const A_FRAME = 2; // programs started a frame, once the first picture is shown
  * Starts the programs of `list` ({ lines, texts, first, programs: [vertex, fragment, places] }: a text is
  * its lines by their number in `lines`, a program's shaders their number in `texts`) in `gl`, and hands
  * them to three as it asks for the same ones: the `first` ones, for the first picture, now, the rest in
- * startRest(nextFrame), a few a frame, which resolves once they are built where the browser can say so.
- * Returns { stats: { started, used, missed }, startRest(nextFrame), dropUnused() }.
+ * startRest(nextFrame), a few a frame; restBuilt(nextFrame) resolves once those are built, where the
+ * browser can say so.
+ * Returns { stats: { started, used, missed }, startRest(nextFrame), restBuilt(nextFrame), dropUnused() }.
  */
 export function startShaders(gl, list) {
   const own = Object.fromEntries(
@@ -92,6 +93,7 @@ export function startShaders(gl, list) {
   };
   const first = list.first ?? list.programs.length;
   list.programs.slice(0, first).forEach(start);
+  const restStarted = [];
 
   const shaders = new WeakMap(); // three's shader -> its type and text
   const asked = new WeakMap(); // three's program -> its shaders and places
@@ -136,13 +138,18 @@ export function startShaders(gl, list) {
     stats,
     async startRest(nextFrame) {
       const rest = list.programs.slice(first);
-      const started = [];
       while (rest.length) {
-        started.push(...rest.splice(0, A_FRAME).map(start));
+        restStarted.push(...rest.splice(0, A_FRAME).map(start));
         await nextFrame();
       }
+    },
+    async restBuilt(nextFrame) {
       const done = gl.getExtension('KHR_parallel_shader_compile')?.COMPLETION_STATUS_KHR;
-      while (done && !gl.isContextLost() && started.some((p) => own.isProgram(p) && !own.getProgramParameter(p, done)))
+      while (
+        done &&
+        !gl.isContextLost() &&
+        restStarted.some((p) => own.isProgram(p) && !own.getProgramParameter(p, done))
+      )
         await nextFrame();
     },
     /** Frees the started programs nothing asked for. */
