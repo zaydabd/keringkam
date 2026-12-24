@@ -100,6 +100,19 @@ function keptLines(geometry, place) {
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   return g;
 }
+/**
+ * An empty geometry with the attributes ({ name: size }) the real one will have. The shaders are built
+ * before the model arrives, and three makes another one for a mesh without a normal: for a plain empty
+ * geometry they were all built twice.
+ */
+function placeholder(attributes) {
+  const g = new THREE.BufferGeometry();
+  for (const [name, size] of Object.entries(attributes))
+    g.setAttribute(name, new THREE.BufferAttribute(new Float32Array(0), size));
+  return g;
+}
+const LIT = { position: 3, normal: 3, color: 3, uv: 2 }; // bridgeGeometry's and flagGeometry's
+
 const SPLASH = {
   spacing: 4.2,
   width: 3.6,
@@ -619,8 +632,8 @@ export function createBridge({
   if (painted) paintBridge(material, { water, sun });
   const group = new THREE.Group();
   group.name = 'bridge';
-  const make = (name, mat, layers) => {
-    const mesh = new THREE.Mesh(new THREE.BufferGeometry(), mat);
+  const make = (name, mat, layers, attributes = LIT) => {
+    const mesh = new THREE.Mesh(placeholder(attributes), mat);
     mesh.name = name;
     mesh.frustumCulled = false; // until the geometry arrives
     mesh.layers.set(layers[0]);
@@ -631,13 +644,15 @@ export function createBridge({
   const inked = make('bridge', material, [0, MIRROR_LAYER]);
   const soft = make('bridge-soft', material, [NO_INK_LAYER, SOFT_INK_LAYER, MIRROR_LAYER]);
   const splashMat = painted && splash ? splashMaterial(splash.time, splash.color, splash.wind) : null;
-  const splashes = splashMat ? coverInk(make('bridge-splashes', splashMat, [NO_INK_LAYER])) : null; // hides the ink behind it (toon.js)
+  const splashes = splashMat
+    ? coverInk(make('bridge-splashes', splashMat, [NO_INK_LAYER], { position: 3, uv: 2, phase: 1 }))
+    : null; // hides the ink behind it (toon.js)
   const flags =
     painted && flagMaterial
       ? make('bridge-flags', labelWind(flagMaterial, 'banner'), [NO_INK_LAYER, MIRROR_LAYER])
       : null;
   const lineMaterial = cableMaterial(colors.cableLine);
-  const lines = new THREE.Mesh(new THREE.BufferGeometry(), lineMaterial);
+  const lines = new THREE.Mesh(placeholder({ position: 3, along: 3, side: 1 }), lineMaterial);
   const size = new THREE.Vector2();
   lines.onBeforeRender = (renderer) => {
     lineMaterial.uniforms.uHeight.value = renderer.getRenderTarget()?.height ?? renderer.getDrawingBufferSize(size).y;

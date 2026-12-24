@@ -59,7 +59,7 @@ async function makeShaderLists() {
   }
 }
 
-/** Every program one load of `preset` links until its first picture, as { lines, texts, programs } (shadersFirst.js). */
+/** Every program one load of `preset` links, as { lines, texts, programs } (shadersFirst.js). */
 async function recordPreset(chromium, url, preset) {
   const browser = await chromium.launch({
     channel: 'chrome',
@@ -87,18 +87,26 @@ async function recordPreset(chromium, url, preset) {
     });
     before('bindAttribLocation', (program, place, name) => made.get(program)?.places.push([place, name]));
     before('linkProgram', (program) => programs.push(made.get(program)));
-    // the ones linked when the loading screen goes
-    addEventListener('DOMContentLoaded', () => {
-      const splash = document.getElementById('splash');
-      new MutationObserver(() => {
-        if (splash.classList.contains('done')) window.__first ??= programs.length;
-      }).observe(splash, { attributes: true });
+    // how many pictures each one draws into at once, at its first draw
+    const outputs = new WeakMap(); // frame buffer -> its count
+    let target = null;
+    let current = null;
+    before('bindFramebuffer', function (which, buffer) {
+      if (which !== this.READ_FRAMEBUFFER) target = buffer;
     });
+    before('drawBuffers', function (buffers) {
+      if (target) outputs.set(target, buffers.filter((b) => b !== this.NONE).length);
+    });
+    before('useProgram', (program) => (current = program));
+    for (const name of ['drawArrays', 'drawElements', 'drawArraysInstanced', 'drawElementsInstanced'])
+      before(name, () => {
+        const made_ = made.get(current);
+        if (made_) made_.outputs ??= outputs.get(target) ?? 1;
+      });
   });
   await page.goto(`${url}?quality=${preset}&ready=off`, { waitUntil: 'commit' });
   await page.waitForSelector('#splash.done', { state: 'attached', timeout: 120000 });
-  // Then the sky's and the room's, built behind it (stage/windowFirst.js), until none is new for a while.
-  const first = await (await page.waitForFunction(() => window.__first)).jsonValue();
+  // Then the room's, asked for behind the window view (stage/windowFirst.js), until none is new for a while.
   let programs = [];
   for (let before = -1; before !== programs.length;) {
     before = programs.length;
@@ -114,13 +122,11 @@ async function recordPreset(chromium, url, preset) {
   const list = {
     lines,
     texts: texts.map((text) => text.split('\n').map((line) => lineNumber.get(line))),
-    first,
-    programs: programs.map((p) => [number.get(p.vertex), number.get(p.fragment), p.places]),
+    programs: programs.map((p) => [number.get(p.vertex), number.get(p.fragment), p.places, p.outputs ?? 1]),
   };
-  // the longest fragment shaders first in each part: they take the longest to build
-  const longest = (part) => part.sort((a, b) => texts[b[1]].length - texts[a[1]].length);
-  list.programs = [...longest(list.programs.slice(0, first)), ...longest(list.programs.slice(first))];
-  console.log(preset, programs.length, 'programs,', first, 'for the first picture');
+  // the longest fragment shaders first: they take the longest to build
+  list.programs.sort((a, b) => texts[b[1]].length - texts[a[1]].length);
+  console.log(preset, programs.length, 'programs');
   write(`shaders-${preset}.bin`, zip(JSON.stringify(list)));
 }
 

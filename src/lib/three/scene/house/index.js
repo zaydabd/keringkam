@@ -36,7 +36,6 @@ import { labelShadow } from '../../shadowLabel.js';
 export function createHouse({
   renderer,
   scene,
-  camera,
   theme: THEME,
   params,
   debug,
@@ -49,6 +48,8 @@ export function createHouse({
   gradientMap,
   light: LIGHT,
   sky,
+  fabricsAfter,
+  warmFabrics,
   onFabricsMade,
   onFabricsPlaced,
   onFabricsFull,
@@ -218,18 +219,18 @@ export function createHouse({
   shell.visible = !stage && !off.has('house');
   group.add(shell);
 
-  // The fabrics (house/fabricLoader.js). The first frame waits for them (see tick), so they do
-  // not pop in. Low texture detail or ?fabrics=preview keeps their 512 px previews.
+  // The fabrics (house/fabricLoader.js). They are in place before the room is seen, so they do not pop in. Low texture detail or ?fabrics=preview keeps their 512 px previews.
   const fabrics = own(
     loadFabrics({
       renderer,
       scene,
-      camera,
       theme: THEME,
       clay,
       flat: debug === 'flat',
       stage,
       previewsOnly: (params.get('fabrics') ?? TX.fabrics) === 'preview',
+      after: fabricsAfter,
+      warm: warmFabrics,
       onMade: onFabricsMade,
       onPlaced: onFabricsPlaced,
       onFull: onFabricsFull,

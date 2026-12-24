@@ -1,6 +1,8 @@
 // The scene's render layers (three.js Layers), in one place: every module that puts a mesh on a
 // layer, or draws or casts shadows by layer, imports them from here.
 
+import { NormalBlending, CustomBlending, OneFactor, ZeroFactor } from 'three';
+
 export const INK_LAYER = 0; // drawn, and outlined by the ink pass (toon.js createOutline)
 export const NO_INK_LAYER = 1; // drawn, with no ink outline: cut-outs, the sky, painted shadows
 export const MIRROR_LAYER = 2; // seen in the river's mirror (riverside/water.js)
@@ -30,6 +32,11 @@ export const OVER_CLOUDS = new Set();
 export const INK_COVERS = new Set();
 /** Puts `mesh` in the ink's cover buffer (INK_COVER_LAYER). */
 export function coverInk(mesh) {
+  // A solid thing (a vine's stem) writes over what is behind it, said as a blending: the cover's own
+  // blending would otherwise make another shader of it (three writes "solid" into the shader).
+  const m = mesh.material;
+  if (!m.transparent && m.blending === NormalBlending)
+    Object.assign(m, { blending: CustomBlending, blendSrc: OneFactor, blendDst: ZeroFactor });
   mesh.layers.enable(INK_COVER_LAYER);
   INK_COVERS.add(mesh);
   return mesh;

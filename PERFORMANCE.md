@@ -152,26 +152,29 @@ Local release build, High, RX 9070 (2026-12-23), from opening the page to the fi
 | First visit at 20 Mbps | 18.0 s | 8.8 s |
 | Return visit | 6.2-7.0 s | 3.5-4.3 s |
 
-Since 2026-12-24 the page opens at the window (`stage/windowFirst.js`): the view out of it shows as soon as it can be drawn, what it does not see (the furniture's cloths, the pot plants) is got ready while a push of wind blows in, then the camera moves to the seat (about 2 s). First visits, High, 1080p, on the same PC:
+Since 2026-12-24 the page opens at the window (`stage/windowFirst.js`): the loading screen waits for the view out of it, its clouds too, and for nothing else. What that view does not see (the furniture's cloths, the pot plants) is got ready behind it, one small step a frame, then a push of wind blows in and the camera moves to the seat (about 2 s). First visits, High, 1080p, on the same PC:
 
 | | First picture | Longest stop after it | Camera leaves the window |
 |---|---|---|---|
-| Direct3D | 4.6 s | 1.2 s | 6.3-6.6 s |
-| OpenGL | 9.0-9.8 s | 1.0 s | 15 s |
+| Direct3D | 5.5 s | none over 0.1 s | 7.7 s |
+| OpenGL | 11.1 s | 0.3 s | 15.9 s |
 
-The whole scene at once (`?first=all`) took about 7 s and 22 s. Addresses that ask for a view or a measurement (`view`, `t`, `perf`...) also wait for everything. The sky's tables and the clouds come once the camera has arrived, as working them out stops the picture for about a second: a clear sky first, then the clouds fade in. In between, the camera first left at 11 s on Direct3D: 2.4 s of that was a wait for the wind after everything was ready, and the rest mostly the clouds' share of the shaders and tables, ahead of the room.
+A return visit shows the window after about 3 s. With the clouds left until the camera had arrived the first picture came at 4.6 s and 9.0-9.8 s, with stops of up to 1.2 s after it; the whole scene at once (`?first=all`) took about 7 s and 22 s. Addresses that ask for a view or a measurement (`view`, `t`, `perf`...) also wait for everything.
 
 What made the difference:
 - **Ready-made files** (`src/assets/readymade/`, about 2.7 MB): the far bank's grass, the pot plant's painted leaves, how the fabrics hang, and a list of every shader per preset. `loadReadyMade.js` fetches them; anything late or missing is worked out as before. `?ready=off` loads without them.
-- **Shaders first** (`stage/shadersFirst.js`): on a first visit the shaders of the first picture start building at once, before the scene does, and the rest two a frame after it. What the scene asks the graphics card is asked before that (`askFirst`), or each question waits for the shaders. Whether that also helps later visits depends on the browser and the driver, so each device times one visit each way and keeps the faster (`shaderVisits.js`).
+- **Shaders first** (`stage/shadersFirst.js`): all shaders start building at once, before the scene does. What the scene asks the graphics card is asked before that (`askFirst`), or each question waits for the shaders; so does a change of the canvas's size, so `stage/resolution.js` sets it first. Return visits gain from it too (Direct3D 3.2 s against 5.1 s, Vulkan 3.0 against 5.3).
+- **No shader made twice.** 118 programs became 96. three makes another program when a mesh's attributes, layer's lights, fog or blending differ, so what is built ahead must match what is drawn: `stage/warmShaders.js` `waysDrawn` lists the ways each mesh is drawn, and a mesh whose model comes later has the model's attributes from the start (`riverside/bridge.js` `placeholder`).
+- **No shader built again at its first draw** (Direct3D, through ANGLE): it does that for a shader with several outputs, drawn ahead of time unseen (`drawAhead`: the clouds' 1 s), and for bytes read as floats without `normalized` (the ink's `windCode` and `kind`, 0.7 s).
+- **Nothing waits for a shader while the scene is built**: the painted shadows outside are drawn just before the first frame (`style/blend.js` `repaint`).
 - **The bridge's paint** counts its loops to a uniform. With fixed counts Direct3D wrote out 864 hashes and took 5 s over that one shader.
 - **The bougainvillea's leaves** are painted once, not once per bush.
 
 **Run `npm run ready-made` after changing a shader, a preset, the far bank's grass or ground, a fabric's place or the pot plant's paint.** The tests catch stale grass, fabrics and paint. They do not catch stale shaders: with `?debug=1` the console's `[shaders] started first` line should say `missed: 0`.
 
-Nothing here is for one system. The lists hold the same text everywhere: Direct3D, OpenGL, Vulkan and Edge used all 116. First visits, with and without the list: Vulkan 4.3 and 7.3 s. This PC's OpenGL builds one shader at a time and builds most again at their first draw, about 0.2 s each in all, so the list does not help there: about 25 s either way until the picture moves smoothly (its first picture comes earlier, then stops), and 22 s since the unseen draw (`vegetation/stylised.js` release) uses the picture's own format. Fewer shaders before the first picture is what brings that below 10 s: the window view needs about 80 of the 117, and nothing waits for them meanwhile (`askFirst`).
+Nothing here is for one system. The lists hold the same text everywhere, and the loading screen goes when the graphics card says it is through with the first picture (`stage/cardDone.js`). OpenGL is slower because its driver builds one shader at a time, about 0.05 s each, and most again at their first real draw, another 0.05-0.4 s: about 10 s of the first visit for 96 shaders. Drawing them once with nothing real bound did not spare the second build. So only fewer shaders before the first picture makes it faster there: each is worth about 0.1 s.
 
-What is left on a first visit is mostly the graphics driver finishing the clouds' and ink's shaders at their first draw (about 2.5 s). Takram's sky tables as files would add about 11 MB for almost no time.
+What is left on Direct3D is building the scene (about 3 s of the page's own work) and the clouds' shaders. Takram's sky tables as files would add about 11 MB for almost no time.
 
 Earlier, on the dev server:
 From opening the page to the first picture, on the dev server (2026-12-22): 19-21 s on High, 17 s on Lightest. The goal is 6 s. On High about 4.6 s goes to building the scene on

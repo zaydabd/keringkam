@@ -2,7 +2,6 @@
 // beside the page's own work, so they hold up nothing but their own download.
 
 import { putReady, unpack } from './readyMade.js';
-import { keepShaderTime, shaderWay } from './shaderVisits.js';
 import { DEFAULT_THEME, THEME_NAME } from './scene/themes/index.js';
 import { DEFAULT_PRESET, loadQuality, presetOf } from './scene/settings/quality.js';
 import { sceneOptions } from '../utils/urlOptions.js';
@@ -26,14 +25,6 @@ async function fetchReady(name, file, kind) {
   putReady(name, await READ[kind](res));
 }
 
-let timing = null; // this visit, for keepShaderTime: { file, version, way, from }
-
-/** Call once the first picture is shown. A page that was hidden meanwhile says nothing about the time. */
-export function rememberShaders() {
-  if (!timing || timing.hidden) return;
-  keepShaderTime(timing.file, timing.version, timing.way, performance.now() - timing.from);
-}
-
 /** Starts the downloads. Resolves once all are in place, or have failed, or PATIENCE has passed. */
 export function loadReadyMade() {
   if (sceneOptions().get('ready') === 'off') return Promise.resolve();
@@ -46,15 +37,7 @@ export function loadReadyMade() {
   ];
   // The shaders differ by preset; settings of the user's own are nearest the default's.
   const shaders = `shaders-${preset === 'custom' ? DEFAULT_PRESET : preset}.bin`;
-  const version = `${urlOf(shaders)} ${navigator.userAgent}`;
-  const way = THEME_NAME === DEFAULT_THEME ? shaderWay(shaders, version) : null;
-  let listHere = false;
-  const downloads = wanted.map((w) => fetchReady(...w));
-  if (way === 'first') downloads.push(fetchReady('shaders', shaders, 'text').then(() => (listHere = true)));
+  const files = THEME_NAME === DEFAULT_THEME ? [...wanted, ['shaders', shaders, 'text']] : wanted;
   const patience = new Promise((resolve) => setTimeout(resolve, PATIENCE));
-  return Promise.race([Promise.allSettled(downloads), patience]).then(() => {
-    if (!way || (way === 'first' && !listHere)) return; // a list that came too late was not used
-    timing = { file: shaders, version, way, from: performance.now(), hidden: document.hidden };
-    document.addEventListener('visibilitychange', () => (timing.hidden = true), { once: true });
-  });
+  return Promise.race([Promise.allSettled(files.map((file) => fetchReady(...file))), patience]);
 }

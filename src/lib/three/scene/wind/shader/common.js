@@ -8,9 +8,13 @@ import { windBranches } from './branches.js';
 const G = W.gust;
 const IN = W.indoor;
 
-/** The uniforms, attributes and helpers (`mode`, `perObject`: windBranches). */
+/** The uniforms, attributes and helpers (`mode`, `perObject`: index.js windGlsl). */
 export const commonGlsl = (perObject, mode) => /* glsl */ `
-${windBranches(perObject, mode)}
+${
+  perObject
+    ? `#ifdef USE_INSTANCING\n${windBranches(perObject.instanced)}\n#else\n${windBranches(perObject.plain)}\n#endif`
+    : windBranches([mode])
+}
 uniform float windOn;
 uniform float windClock;
 uniform float windPhase; // the sine's: the share of its round of pushes the wind is at now (0..1)

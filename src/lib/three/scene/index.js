@@ -63,10 +63,12 @@ import { createShadows } from './stage/shadows.js';
 import { createResolution, movementOf } from './stage/resolution.js';
 import { createCameraRig } from './stage/camera.js';
 import { createTimeOfDay } from './settings/timeOfDay.js';
-import { NO_INK_LAYER, MIRROR_LAYER } from './shared/layers.js';
+import { NO_INK_LAYER, MIRROR_LAYER, INK_COVER_LAYER } from './shared/layers.js';
 import { SHOTS } from './stage/shots.js';
 import { createFrameCounter } from './stage/frameRate.js';
+import { cardDone } from './stage/cardDone.js';
 import { settleScene, warmAndFree } from './stage/loadSteps.js';
+import { warmShaders } from './stage/warmShaders.js';
 import { askFirst, startShaders } from './stage/shadersFirst.js';
 import { createOpening, opensAtWindow } from './stage/windowFirst.js';
 import { takeReady, dropReady } from '../readyMade.js';
@@ -85,6 +87,8 @@ const NEAR_CULL_MARGIN = 0.5;
 // The outer leaves pulled into each clump (tree.js createTree `tight`, 1 the most), so none float
 // off the crown (the user, 2026-12-16). Was the Leaf tightness slider, 100 on every preset.
 const LEAF_TIGHT = 1;
+// ms the first picture waits for what is still on its way (the bridge's model, the clouds' textures).
+const PATIENCE = 30000;
 
 /** `onWarm`: called once the shaders are built; the first frame waits for the promise it returns. */
 export function createScene(
@@ -159,10 +163,6 @@ export function createScene(
   // would smooth nothing and still cost its memory and resolve. ?debug=nopost draws straight to
   // the screen and keeps it.
   const renderer = own(new THREE.WebGLRenderer({ canvas, antialias: debug === 'nopost' }));
-  // Every shader started now, while the rest is built (stage/shadersFirst.js).
-  const shaderList = takeReady('shaders'); // when this visit starts them first (../shaderVisits.js)
-  if (shaderList) askFirst(renderer);
-  const shaders = shaderList && startShaders(renderer.getContext(), shaderList);
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap; // when each light's shadows are drawn: stage/shadows.js
   // Tone mapping belongs to the finish pass. The renderer's own setting only matters for
@@ -198,6 +198,10 @@ export function createScene(
       },
     }),
   );
+  // Every shader started now, while the rest is built (stage/shadersFirst.js).
+  const shaderList = takeReady('shaders');
+  if (shaderList) askFirst(renderer);
+  const shaders = shaderList && startShaders(renderer.getContext(), shaderList);
   const metrics = createMetrics({ renderer, params, inspecting });
 
   const scene = new THREE.Scene();
@@ -226,12 +230,16 @@ export function createScene(
   if (clay) scene.background = new THREE.Color(CLAY_LOOK.colour).multiplyScalar(LIGHT);
 
   const gradientMap = own(toonGradient(THEME.shading.bands, { smooth: THEME.shading.smooth }));
+  // The window view first, what it does not see behind it (stage/windowFirst.js).
+  const windowFirst = opensAtWindow(params) && !clay && !off.has('outside');
+  let firstPictureShown;
+  const firstPicture = new Promise((resolve) => (firstPictureShown = resolve));
+
   // The house (house/index.js): the room, its fabrics, the shell and the garden.
   const house = own(
     createHouse({
       renderer,
       scene,
-      camera,
       theme: THEME,
       params,
       debug,
@@ -264,9 +272,19 @@ export function createScene(
         float.retry(); // a fabric's view chosen before they were settled
       },
       onFabricsFull: () => (metrics.values.fabricsFull = true),
+      fabricsAfter: windowFirst ? firstPicture : null,
+      warmFabrics: windowFirst // else the opening builds their shaders
+        ? null
+        : (group) =>
+            warmShaders(renderer, group, camera, {
+              target: post.composer.readBuffer,
+              overrides: post.outline.overrides,
+              lit: scene,
+            }),
     }),
   );
   const fabrics = house.fabrics;
+  shaders?.drawAhead();
   scene.add(house.group);
   // A fabric's view lifts its cloth off the furniture and hangs it from a pole on the left of the screen (house/fabricFloat.js).
   // A fabric's view: where its cloth hangs is laid out from its shot (stage/shots.js).
@@ -312,6 +330,7 @@ export function createScene(
     }),
   );
   const outsideMs = performance.now() - outsideAt;
+  shaders?.drawAhead();
   if (clay) scene.fog = null; // no haze
   landscape.group.visible = !off.has('outside');
   if (params.has('wind')) landscape.setWind(num('wind')); // ?wind=0..1: the wind on the river (riverside setWind); the plants' wind (?gust=) sets it instead when there is one
@@ -399,7 +418,9 @@ export function createScene(
     scene.add(leafBits.group);
     console.info('[leaf bits]', JSON.stringify(leafBits.stats));
   }
-  scene.traverse((o) => o.isLight && o.layers.enable(MIRROR_LAYER)); // the river's mirror is lit like the view itself
+  // The river's mirror is lit like the view itself; so is the ink's cover (toon.js): it only takes how much
+  // things hide, but without the lights three makes each of them a second shader.
+  scene.traverse((o) => o.isLight && [MIRROR_LAYER, INK_COVER_LAYER].forEach((layer) => o.layers.enable(layer)));
   landscape.group.userData.noAO = true; // the view outside is too far for AO, and it moves
   scene.add(landscape.group);
   // What is outside the room, drawn only where the camera sees it: the far bank's plants, the
@@ -425,12 +446,7 @@ export function createScene(
   }
   camera.layers.enable(NO_INK_LAYER);
 
-  // The window view first; the clouds and what it does not see behind it (stage/windowFirst.js).
-  const windowFirst = opensAtWindow(params) && !clay && landscape.group.visible;
-  let startSky = null;
-  const skyAfter = windowFirst ? new Promise((resolve) => (startSky = resolve)) : null;
-  if (!windowFirst) shaders?.startRest(() => Promise.resolve());
-
+  shaders?.drawAhead();
   // Post-processing (post/post.js).
   const post = own(
     createPost(renderer, scene, camera, {
@@ -445,7 +461,6 @@ export function createScene(
       seed,
       sun,
       sky: landscape.group.getObjectByName('sky'),
-      skyAfter,
     }),
   );
   // The outlines' distance rule (style/inkTrim.js), measured from the window.
@@ -463,6 +478,7 @@ export function createScene(
     wind,
     outline: post.outline,
   });
+  shaders?.drawAhead();
   // The sun's effects (effects/index.js): dust in the beams, the curtains' glow, the floor's
   // bounce, the sun's disc and the clouds' shade.
   const effects = own(
@@ -534,6 +550,8 @@ export function createScene(
   let frame = 0;
   const frames = own(createFrameCounter(onFrameRate)); // the settings panel's counter (stage/frameRate.js)
   let readyCalled = false;
+  let complete = false; // the first picture has everything it needs
+  const done = cardDone(renderer.getContext());
   function tick(now) {
     frame = requestAnimationFrame(tick);
     timer.update(now);
@@ -570,12 +588,16 @@ export function createScene(
         firstFrameMs: +(performance.now() - t0).toFixed(1),
         firstFrameAtMs: Math.round(performance.now()),
       });
+    // Ready once a frame has been drawn with the fabrics (the opening: without them), the bridge's model and
+    // the clouds in place, and the graphics card is through with it (or after PATIENCE without them).
+    const late = performance.now() - startedAt > PATIENCE;
     if (
-      !readyCalled &&
-      (((opening || !fabrics.pending) && !landscape.pending) || performance.now() - startedAt > 12000)
+      !complete &&
+      (late || ((opening || !fabrics.pending) && !landscape.pending && (post.takram?.shown() ?? true)))
     ) {
-      // Ready once a frame has been drawn with the fabrics (the opening: without them) and the
-      // bridge's model in place (or after 12 s without them).
+      complete = true;
+    }
+    if (!readyCalled && complete && (done() || late)) {
       readyCalled = true;
       if (perf) perfLoad.readyAtMs = Math.round(performance.now());
       if (inspecting)
@@ -588,12 +610,13 @@ export function createScene(
           renderer.info.programs.length,
         );
       if (!opening) {
-        fabrics.firstPictureShown();
+        fabrics.roomShown();
         shaders?.dropUnused();
       }
       dropReady();
       if (inspecting) console.info('[shaders] started first', JSON.stringify(shaders?.stats ?? null));
       onReady?.();
+      firstPictureShown();
       opening?.load({
         shaders,
         pending: () => fabrics.pending,
@@ -605,10 +628,7 @@ export function createScene(
         },
         gust: () => wind?.gust(),
         moving: () => rig.moving(),
-        startSky() {
-          startSky();
-          fabrics.firstPictureShown();
-        },
+        onArrived: () => fabrics.roomShown(),
         move(name) {
           rig.setShot(name);
           if (inspecting) console.info('[opening] the room is in', Math.round(performance.now()));
@@ -694,6 +714,8 @@ export function createScene(
     await onWarm?.();
     if (destroyed) return;
     resolution.resize();
+    outside.repaint();
+    if (outside.stats()) console.info('[blend]', JSON.stringify(outside.stats()));
     frame = requestAnimationFrame(tick);
   });
 

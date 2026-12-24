@@ -35,7 +35,9 @@ export function createResolution({ canvas, renderer, quality, params, onSize }) 
     if (fixed) return fixed;
     return !max || !w || !h ? deviceRatio : Math.max(MIN_PIXEL_RATIO, Math.min(deviceRatio, Math.sqrt(max / (w * h))));
   };
+  // The canvas at its size before the first shader is started: changing it later waits for all of them.
   renderer.setPixelRatio(ratioFor(canvas.clientWidth, canvas.clientHeight));
+  if (canvas.clientWidth && canvas.clientHeight) renderer.setSize(canvas.clientWidth, canvas.clientHeight, false);
 
   const size = { width: 0, height: 0, ratio: renderer.getPixelRatio() };
   function resize(force = false) {

@@ -192,7 +192,7 @@ export const ROOTED = new Set(Object.keys(PLANT));
 /** Kinds that move so little they stay in the room's AO (the rest leave it: see applyWind). */
 export const KEEP_AO = new Set(['room', 'roomLeaf', 'valance']);
 
-// The kinds by number, for the ink's per-vertex code (windCode: 0 is still): every kind a label
+// The kinds by number, for the ink's per-vertex code (windCode, a byte read as 0..1: 0 is still): every kind a label
 // can give (windLabel.js), then the room's plants' own two.
 export const CODES = [...WIND_KINDS.filter((k) => k !== 'still'), 'room', 'roomLeaf'];
 

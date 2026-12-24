@@ -10,8 +10,7 @@ hour is one call.
   shots and moves (`camera.js`, with `shots.js` and `controls.js`), the resolution and its pacing
   (`resolution.js`) and the frame counter (`frameRate.js`). `loadSteps.js`: what is joined, trimmed and
   freed before the first frame, in order. `windowFirst.js`: the opening, the window view first and the
-  room behind it. `shadersFirst.js`: the shaders started first (a first
-  visit, and later ones where that is faster: `../shaderVisits.js`), from a
+  room behind it. `shadersFirst.js`: the shaders started first, from a
   ready-made list (`../readyMade.js`, `../loadReadyMade.js`; `npm run ready-made` makes the files).
 - **world/**: the shared layout. `PLAN` (the room), `HOUSE` (its shell), `SITE` and `WINDOW_EYE`
   (the riverside).

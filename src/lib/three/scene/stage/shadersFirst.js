@@ -44,15 +44,24 @@ export function askFirst(renderer) {
   for (const name of QUESTIONS) renderer.extensions.has(name);
 }
 
-const A_FRAME = 2; // programs started a frame, once the first picture is shown
+const SAMPLERS = [
+  'SAMPLER_2D',
+  'SAMPLER_3D',
+  'SAMPLER_CUBE',
+  'SAMPLER_2D_SHADOW',
+  'SAMPLER_2D_ARRAY',
+  'SAMPLER_2D_ARRAY_SHADOW',
+  'SAMPLER_CUBE_SHADOW',
+];
 
 /**
- * Starts the programs of `list` ({ lines, texts, first, programs: [vertex, fragment, places] }: a text is
- * its lines by their number in `lines`, a program's shaders their number in `texts`) in `gl`, and hands
- * them to three as it asks for the same ones: the `first` ones, for the first picture, now, the rest in
- * startRest(nextFrame), a few a frame; restBuilt(nextFrame) resolves once those are built, where the
- * browser can say so.
- * Returns { stats: { started, used, missed }, startRest(nextFrame), restBuilt(nextFrame), dropUnused() }.
+ * Starts the programs of `list` ({ lines, texts, programs: [vertex, fragment, places, outputs] }: a text is
+ * its lines by their number in `lines`, a program's shaders their number in `texts`, `outputs` how many
+ * pictures it draws into at once) in `gl`, and hands them to three as it asks for the same ones.
+ * drawAhead(), called now and then while the scene is built, draws the ones with several outputs once,
+ * unseen: Direct3D takes a shader to have one until it is drawn, and then builds it again (the clouds': 1 s,
+ * ANGLE). It does nothing until all are built, so it never waits.
+ * Returns { stats: { started, used, missed }, drawAhead(), dropUnused() }.
  */
 export function startShaders(gl, list) {
   const own = Object.fromEntries(
@@ -91,9 +100,10 @@ export function startShaders(gl, list) {
     waiting.set(key, [...(waiting.get(key) ?? []), program]);
     return program;
   };
-  const first = list.first ?? list.programs.length;
-  list.programs.slice(0, first).forEach(start);
-  const restStarted = [];
+  const outputsOf = new Map(list.programs.map((entry) => [start(entry), entry[3] ?? 1]));
+  let building = [...outputsOf.keys()];
+  let ahead = building.filter((program) => outputsOf.get(program) > 1);
+  const DONE = gl.getExtension('KHR_parallel_shader_compile')?.COMPLETION_STATUS_KHR;
 
   const shaders = new WeakMap(); // three's shader -> its type and text
   const asked = new WeakMap(); // three's program -> its shaders and places
@@ -134,23 +144,62 @@ export function startShaders(gl, list) {
   for (const name of TAKES_PROGRAM)
     gl[name] = (program, ...rest) => own[name](inPlace.get(program) ?? program, ...rest);
 
+  /** Draws each of `some` once into one-pixel pictures; what was bound is put back. */
+  function drawOnce(some) {
+    if (!some.length) return;
+    const was = {
+      program: gl.getParameter(gl.CURRENT_PROGRAM),
+      frame: gl.getParameter(gl.FRAMEBUFFER_BINDING),
+      texture: gl.getParameter(gl.TEXTURE_BINDING_2D),
+      vertices: gl.getParameter(gl.VERTEX_ARRAY_BINDING),
+    };
+    // Textures of different kinds may not share a place: each its own. For all of them before the first
+    // draw: a question after it would wait for it.
+    for (const program of some) {
+      own.useProgram(program);
+      let place = 0;
+      for (let i = own.getProgramParameter(program, gl.ACTIVE_UNIFORMS) - 1; i >= 0; i--) {
+        const { name, type, size } = own.getActiveUniform(program, i);
+        if (!SAMPLERS.some((kind) => gl[kind] === type)) continue;
+        const places = Array.from({ length: size }, () => place++);
+        gl.uniform1iv(own.getUniformLocation(program, name), places);
+      }
+    }
+    const frame = gl.createFramebuffer();
+    const vertices = gl.createVertexArray();
+    const pictures = [];
+    gl.bindFramebuffer(gl.FRAMEBUFFER, frame);
+    gl.bindVertexArray(vertices);
+    const places = Array.from({ length: Math.max(...some.map((program) => outputsOf.get(program))) }, (_, k) => {
+      pictures.push(gl.createTexture());
+      gl.bindTexture(gl.TEXTURE_2D, pictures[k]);
+      gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA16F, 1, 1);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0 + k, gl.TEXTURE_2D, pictures[k], 0);
+      return gl.COLOR_ATTACHMENT0 + k;
+    });
+    gl.bindTexture(gl.TEXTURE_2D, was.texture);
+    for (const program of some) {
+      own.useProgram(program);
+      gl.drawBuffers(places.map((p, k) => (k < outputsOf.get(program) ? p : gl.NONE)));
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    }
+    own.useProgram(was.program);
+    gl.bindVertexArray(was.vertices);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, was.frame);
+    gl.deleteFramebuffer(frame);
+    gl.deleteVertexArray(vertices);
+    pictures.forEach((picture) => gl.deleteTexture(picture));
+  }
+
   return {
     stats,
-    async startRest(nextFrame) {
-      const rest = list.programs.slice(first);
-      while (rest.length) {
-        restStarted.push(...rest.splice(0, A_FRAME).map(start));
-        await nextFrame();
-      }
-    },
-    async restBuilt(nextFrame) {
-      const done = gl.getExtension('KHR_parallel_shader_compile')?.COMPLETION_STATUS_KHR;
-      while (
-        done &&
-        !gl.isContextLost() &&
-        restStarted.some((p) => own.isProgram(p) && !own.getProgramParameter(p, done))
-      )
-        await nextFrame();
+    drawAhead() {
+      if (!DONE || !ahead.length) return;
+      building = building.filter((p) => !own.getProgramParameter(p, DONE));
+      if (building.length) return;
+      drawOnce(ahead);
+      ahead = [];
+      stats.ahead = Math.round(performance.now()); // when
     },
     /** Frees the started programs nothing asked for. */
     dropUnused() {

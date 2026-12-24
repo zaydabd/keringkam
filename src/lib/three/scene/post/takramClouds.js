@@ -41,9 +41,9 @@ export const TAKRAM_CLOUDS = {
   // Baked clouds (the Clouds setting's "Baked", the Lightest preset): takram is drawn from the eye
   // into the six faces of a cube (`face` px a side, `settle` frames each for its march to fill in;
   // the face below the horizon without clouds), `perFrame` of those frames each frame so the page
-  // does not stop, and the sky dome then shows the cube: no clouds are worked out after that until
+  // does not stop (`loading` of them the first time, behind the loading screen), and the sky dome then shows the cube: no clouds are worked out after that until
   // the time of day or the cloud cover changes (the user, 2026-12-16: "for low laptops bake in the sky").
-  baked: { face: 512, settle: 12, perFrame: 1 },
+  baked: { face: 512, settle: 12, perFrame: 1, loading: 6 },
 };
 
 const BASE = import.meta.env?.BASE_URL ?? '/';
@@ -125,26 +125,18 @@ const OUT = {
     }`,
 };
 
-const CLOUDS_IN = { after: 400, fade: 1500 }; // ms: worked out unseen first, then faded in
+const FIRST_FRAMES = 3; // live clouds drawn before they count as shown: the first ones wait for their shaders
 
 /**
  * Takram's clouds for `camera`, under `sun` (its direction followed), drawn into the composer's
  * scene buffer right after the scene pass. `view`: 'rays' (the rays alone) or any other string (the
  * shadow length), for checks. `mode` (quality.js clouds): 'live' every frame; 'kept' worked out
  * only while the view holds still, then held (TAKRAM_CLOUDS.kept); 'baked' into the sky `dome`
- * (TAKRAM_CLOUDS.baked). `after`: a promise the sky's tables wait for (stage/windowFirst.js), or null.
- * Returns { pass, clouds, setCover(k), cover(), dispose() }.
+ * (TAKRAM_CLOUDS.baked).
+ * Returns { pass, clouds, shown(), setCover(k), cover(), dispose() }; shown(): whether the first clouds are in
+ * the picture (the loading screen waits for them: scene/index.js).
  */
-export function createTakramClouds(
-  renderer,
-  composer,
-  camera,
-  sun,
-  view = null,
-  mode = 'live',
-  dome = null,
-  after = null,
-) {
+export function createTakramClouds(renderer, composer, camera, sun, view = null, mode = 'live', dome = null) {
   let kept = mode === 'kept'; // setMode
   const baked = mode === 'baked' && !!dome;
   const T = TAKRAM_CLOUDS;
@@ -165,9 +157,13 @@ export function createTakramClouds(
   // The atmosphere's tables, worked out on the GPU once.
   const generator = new PrecomputedTexturesGenerator(renderer);
   let tablesReady = false;
-  (after ? after.then(() => generator.update()) : generator.update()).then(
+  let failed = false;
+  generator.update().then(
     () => (tablesReady = true),
-    (e) => console.error(e),
+    (e) => {
+      failed = true;
+      console.error(e);
+    },
   );
   const tables = generator.textures;
 
@@ -268,7 +264,7 @@ export function createTakramClouds(
   const keptView = new Float64Array(35).fill(NaN);
   let settled = 0;
   let heldAt = 0;
-  let readyAt = null; // with `after`: when the clouds start to show
+  let worked = 0; // frames worked out since the tables were ready
   const viewChanged = () => {
     const e = camera.matrixWorld.elements,
       p = camera.projectionMatrix.elements;
@@ -292,19 +288,7 @@ export function createTakramClouds(
     }
     render(renderer, writeBuffer, readBuffer, deltaTime = 0) {
       inkCover.fade.value = 0;
-      if (!on) return;
-      // Tables that come after the first picture: the painted sky alone until then (without them the
-      // clouds are black), and live clouds fade in.
-      if (after && !baked) {
-        if (!ready()) return;
-        readyAt ??= performance.now() + CLOUDS_IN.after;
-        if (!kept)
-          overMaterial.uniforms.fade.value = THREE.MathUtils.clamp(
-            (performance.now() - readyAt) / CLOUDS_IN.fade,
-            0,
-            1,
-          );
-      }
+      if (!on || (!baked && !ready())) return; // without the tables the clouds are black
       if (kept) {
         if (viewChanged()) {
           settled = 0; // moving: the painted sky alone
@@ -325,12 +309,14 @@ export function createTakramClouds(
           renderer.autoClear = autoClear;
           return;
         }
-        if (++settled === T.kept.settle) heldAt = performance.now();
+        // the first ones show at once: the loading screen waits for them
+        if (++settled === T.kept.settle) heldAt = worked < T.kept.settle ? -Infinity : performance.now();
       }
       if (baked) {
         bakeStep(renderer);
         return;
       }
+      worked++;
       drawClouds(renderer, readBuffer, deltaTime, true);
     }
   }
@@ -471,7 +457,7 @@ export function createTakramClouds(
     k.domeCopy.matrix.copy(dome.matrixWorld);
     k.domeCopy.matrixWorld.copy(dome.matrixWorld);
     overMaterial.uniforms.fade.value = 1;
-    for (let n = 0; n < B.perFrame && k.face >= 0; n++) {
+    for (let n = 0; n < (k.shown < 0 ? B.loading : B.perFrame) && k.face >= 0; n++) {
       const fc = k.cubeCamera.children[k.face];
       fc.matrixWorld.decompose(camera.position, camera.quaternion, new THREE.Vector3());
       camera.fov = -90; // as three's CubeCamera: the picture turned half round, as a cube face is read
@@ -515,6 +501,7 @@ export function createTakramClouds(
     inkCover,
     clouds,
     bake, // baked clouds: their cubes (for checks)
+    shown: () => failed || !on || (baked ? bake.shown >= 0 : worked >= (kept ? T.kept.settle : FIRST_FRAMES)),
     /** The Clouds setting, between 'live' and 'kept' (quality.js clouds); 'baked' is made at load. */
     setMode(m) {
       if (baked || m === 'baked' || kept === (m === 'kept')) return;

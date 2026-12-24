@@ -53,11 +53,13 @@
 // vertex shader, in pieces). This file puts them together.
 
 import { chainCompile } from '../shared/shaderPatch.js';
-import { NOWHERE } from './settings.js';
+import { INK_LAYER } from '../shared/layers.js';
+import { NOWHERE, settings } from './settings.js';
 import { createWindClock } from './clock.js';
 import { gatherMovers, handed, fnv } from './movers.js';
 import { addCloth } from './cloth.js';
 import { patchVertex } from './shader/index.js';
+import { EVERY_MODE } from './shader/branches.js';
 
 export { WIND_LOOK, windRise, windGaps } from './settings.js';
 
@@ -71,7 +73,7 @@ export { WIND_LOOK, windRise, windGaps } from './settings.js';
  * `lean` multiplies how far the plants lean in a full push (the Lean slider); `pickup` (0..1) is the
  * Pick-up slider (how quickly the push builds up); `period`, `lull`, `vary` and `varyGap` the sine's (clock.js setControl); `curtains` (0..2) the Curtains slider.
  * Returns { stats, update(t), set(on), setControl(control), strengthAt(x, z), way(), window,
- * patchOverrides(materials), addCloth(meshes), dispose() } (strengthAt, way and window: for the
+ * patchOverrides(overrides), addCloth(meshes), dispose() } (strengthAt, way and window: for the
  * leaf bits, leafBits.js).
  */
 export function applyWind({
@@ -112,11 +114,28 @@ export function applyWind({
      * The materials a pass draws every object with (scene.overrideMaterial: the ink's edges and
      * masks, toon.js): each takes the move of the object it is drawing, from its geometry.
      */
-    patchOverrides(materials) {
-      for (const m of materials) {
-        chainCompile(m, 'wind-any', (shader) => {
+    patchOverrides(overrides) {
+      // The meshes joined since the movers were found, too (below).
+      const joined = [];
+      for (const r of [...roots, room]) r?.traverse((o) => o.isMesh && o.userData.windKind && joined.push(o));
+      const drawn = [...new Set([...movers, ...joined])];
+      for (const { material: m, layer } of overrides) {
+        // Only the movements of what it draws: the edges' shader with all of them takes the driver
+        // about 0.4 s to build, and it is another shader for instanced meshes (which here stay still).
+        const modesOf = (instanced) => [
+          ...new Set(
+            drawn
+              .filter((o) => !!o.isInstancedMesh === instanced && o.layers.mask & (1 << layer))
+              .map((o) => settings(o.userData.windKind)[0]),
+          ),
+        ];
+        const moves = {
+          plain: layer === INK_LAYER ? EVERY_MODE : modesOf(false), // the room's fabrics come later (addCloth)
+          instanced: modesOf(true),
+        };
+        chainCompile(m, `wind-any ${moves.plain}|${moves.instanced}`, (shader) => {
           Object.assign(shader.uniforms, shared);
-          patchVertex(shader, true, 0, at);
+          patchVertex(shader, moves, 0, at);
         });
         // Still objects lack the attributes: they read these, code 0 (no move).
         m.defaultAttributeValues = { ...m.defaultAttributeValues, windCode: [0], ...defaults };
@@ -130,7 +149,7 @@ export function applyWind({
       // without their own code the ink drew their edges and masks still while the leaves swayed,
       // outlines left behind the leaves, a ghost (the user, 2026-12-17: "check the outlines ... it
       // should follow the leaves").
-      for (const r of [...roots, room]) r?.traverse((o) => o.isMesh && o.userData.windKind && code(o));
+      joined.forEach(code);
       overridesPatched = true;
     },
     /**

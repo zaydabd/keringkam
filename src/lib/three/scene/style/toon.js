@@ -49,13 +49,15 @@ function coverBlend(mat) {
 // them only when it first binds a geometry to a program, and the value of a missing attribute is the
 // GL context's, which any other program changes after; so a still wall read another mesh's windCode
 // and its lines swayed out over the curtain in front of it, and the lattice's mask read another
-// mesh's corner and was drawn across the walls. 1-byte buffers: a few bytes a vertex.
+// mesh's corner and was drawn across the walls. 1-byte buffers: a few bytes a vertex; normalised, as
+// Direct3D has no other way to read a byte as a float: ANGLE then builds the shader a second time, at its
+// first draw, with the conversion in it (0.7 s over the ink's).
 const FILLS = {
-  color: () => [3, Uint8Array, 0, true],
-  windCode: () => [1, Uint8Array, 0, false],
-  kind: () => [1, Uint8Array, 0, false],
-  corner: () => [2, Int8Array, 0, false],
-  spin: () => [2, Int8Array, [127, 0], true], // (1, 0): no turn
+  color: () => [3, Uint8Array, 0],
+  windCode: () => [1, Uint8Array, 0],
+  kind: () => [1, Uint8Array, 0],
+  corner: () => [2, Int8Array, 0],
+  spin: () => [2, Int8Array, [127, 0]], // (1, 0): no turn
 };
 const filled = new WeakSet();
 function fillAttributes(mesh) {
@@ -65,10 +67,10 @@ function fillAttributes(mesh) {
   for (const [name, fill] of Object.entries(FILLS)) {
     if (geometry.attributes[name]) continue;
     if (name === 'windCode' && mesh.userData.windKind) continue; // a mover: the wind gives it its own
-    const [size, Type, value, normalized] = fill();
+    const [size, Type, value] = fill();
     const array = new Type(n * size);
     if (Array.isArray(value)) for (let i = 0; i < n; i++) array.set(value, i * size);
-    geometry.setAttribute(name, new THREE.BufferAttribute(array, size, normalized));
+    geometry.setAttribute(name, new THREE.BufferAttribute(array, size, true));
   }
   filled.add(geometry);
 }
@@ -431,8 +433,8 @@ export function createOutline(
   let size = [1, 1];
   return {
     material,
-    /** The materials it draws every object with (scene.overrideMaterial): the edges and the masks (the wind, scene/wind/, moves them). */
-    overrides: [edgeMaterial, ...masks.map((m) => m.material)],
+    /** The materials it draws every object of a layer with (scene.overrideMaterial), as [{ material, layer }]: the edges and the masks (the wind, scene/wind/, moves them). */
+    overrides: [{ material: edgeMaterial, layer }, ...masks],
     /**
      * Meshes left out of the edge buffer (hidden while it is drawn): the far trees when the view
      * outside gets no ink (quality.js OUTLINES light, farInk 0), so they cost no second draw.

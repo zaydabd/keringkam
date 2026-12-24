@@ -534,7 +534,8 @@ function tintOf(c, amount) {
  *   sun        the sun (stage/lights.js): the shadows are painted again when it moves (the time
  *              of day; they listen, timeOfDay.js onSun)
  *   look       the Look switches (look.js loadLook)
- * Returns { stats, set(look), dispose() }: set switches shadows and bounce at once.
+ * Returns { stats, set(look), repaint(), dispose() }: set switches shadows and bounce at once; the shadows
+ * are there from the first repaint().
  */
 export function applyBlend({ renderer, casters, ground, roots, materials = [], lawn, sun, look }) {
   const toSun = sun.userData.toSun; // where the sun is now (changed in place as it moves)
@@ -556,16 +557,15 @@ export function applyBlend({ renderer, casters, ground, roots, materials = [], l
     );
     return shapes;
   };
-  const shapes = paint(toSun);
   const none = new THREE.DataTexture(new Uint8Array([0, 0, 0, 0]), 1, 1, THREE.RedFormat, THREE.UnsignedByteType);
   none.unpackAlignment = 1;
   none.needsUpdate = true;
   const empty = new THREE.Vector4(0, 0, 0, 0); // uv stays 0: outside the map
   const shadowUniforms = {
-    blendShadowNear: { value: near?.texture ?? none },
-    blendShadowFar: { value: far?.texture ?? none },
-    blendRectNear: { value: near?.rect ?? empty },
-    blendRectFar: { value: far?.rect ?? empty },
+    blendShadowNear: { value: none },
+    blendShadowFar: { value: none },
+    blendRectNear: { value: empty },
+    blendRectFar: { value: empty },
     blendShade: { value: 0 },
     blendCel: { value: 0 },
   };
@@ -577,13 +577,9 @@ export function applyBlend({ renderer, casters, ground, roots, materials = [], l
   };
 
   const traced = tracedShadows(casters);
-  traced.set(toSun);
   Object.assign(shadowUniforms, traced.uniforms);
   const stats = {
     casters: casters.length,
-    shapes: shapes.length,
-    near: near && { size: near.size, texel: near.texel },
-    far: far && { size: far.size, texel: far.texel },
     traced: traced.parts,
     shadowed: 0,
     bounced: 0,
@@ -604,7 +600,10 @@ export function applyBlend({ renderer, casters, ground, roots, materials = [], l
   set(look);
   // The sun moved (the time of day): paint again, on the graphics card (about a millisecond, shadowPaint.js).
   const repaint = () => {
-    paint(toSun);
+    const shapes = paint(toSun);
+    stats.shapes = shapes.length;
+    stats.near = near && { size: near.size, texel: near.texel };
+    stats.far = far && { size: far.size, texel: far.texel };
     shadowUniforms.blendShadowNear.value = near?.texture ?? none;
     shadowUniforms.blendShadowFar.value = far?.texture ?? none;
     shadowUniforms.blendRectNear.value = near?.rect ?? empty;
@@ -615,7 +614,10 @@ export function applyBlend({ renderer, casters, ground, roots, materials = [], l
   return {
     stats,
     set,
-    /** Paints the shadows again: a caster was hidden or shown (its `hidden`). */
+    /**
+     * Paints the shadows. To be called before the first frame, not here: the painting waits for its shader,
+     * and the rest of the scene can be made meanwhile (1 s at load). Again when a caster was hidden or shown.
+     */
     repaint,
     dispose() {
       stopListening();

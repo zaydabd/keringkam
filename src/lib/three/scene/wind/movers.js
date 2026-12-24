@@ -111,7 +111,7 @@ export function gatherMovers({ roots, room, curtains, valances, shared, at }) {
     // The move alone, also for the part's shadow (stage/shadows.js draws it with its own material).
     m.userData.windPatch = (shader) => {
       Object.assign(shader.uniforms, shared, own);
-      patchVertex(shader, false, mode, at);
+      patchVertex(shader, null, mode, at);
     };
     m.userData.windKey = `wind-${mode}`;
     chainCompile(m, `wind-${mode}`, (shader) => {
@@ -190,6 +190,7 @@ export function gatherMovers({ roots, room, curtains, valances, shared, at }) {
       new THREE.Uint8BufferAttribute(
         new Uint8Array(g.attributes.position.count).fill(CODES.indexOf(o.userData.windKind) + 1),
         1,
+        true, // normalised: toon.js FILLS
       ),
     );
   };

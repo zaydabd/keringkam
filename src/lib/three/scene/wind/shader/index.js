@@ -20,9 +20,12 @@ const LOOKUP_GLSL = CODES.map((kind, i) => {
 const moveGlsl = (perObject) => /* glsl */ `vec3 windMove(vec3 p) {
   windTurn = 0.0;
   windFlip = 0.0;
+  #if !WIND_ANY
+  return vec3(0.0); // nothing this shader draws moves
+  #endif
   ${
     perObject
-      ? `int c = int(windCode + 0.5);
+      ? `int c = int(windCode * 255.0 + 0.5);
   if (c == 0) return vec3(0.0); // a still object: most of what the ink draws
   windMode = 0.0;
   windKind = vec4(0.0);
@@ -53,8 +56,9 @@ ${LOOKUP_GLSL}`
  * GLSL: `vec3 windMove(vec3 p)`, the object-space move of an object-space point `p`, and
  * `vec2 windCornerOf(vec2 corner)`, a leaf card's corner turned on its stalk (after windMove).
  * How the object moves (windMode, windKind, windParts) is a uniform of its material, or, in a
- * material that draws every object (`perObject`: the ink's), an attribute of the object's geometry.
- * `mode`: the material's (windBranches).
+ * material that draws every object of a layer (`perObject`: the ink's), an attribute of the object's
+ * geometry; `perObject` is then { plain, instanced }: the modes those objects have, instanced meshes
+ * apart. `mode`: the material's (windBranches).
  */
 export const windGlsl = (perObject, mode = 0, at = NOWHERE) =>
   commonGlsl(perObject, mode) +
@@ -72,9 +76,9 @@ export const windGlsl = (perObject, mode = 0, at = NOWHERE) =>
 /**
  * Patches a shader's main(): `position` (and the cards' `centre`) moved by windMove, and the
  * cards' `corner` turned on its stalk. In a built material (MeshStandardMaterial,
- * MeshToonMaterial) `transformed` is moved instead. `mode`: the material's (or every one: `perObject`).
+ * MeshToonMaterial) `transformed` is moved instead. `mode`, `perObject`: windGlsl's.
  */
-export function patchVertex(shader, perObject = false, mode = 0, at = NOWHERE) {
+export function patchVertex(shader, perObject = null, mode = 0, at = NOWHERE) {
   const WIND_GLSL = windGlsl(perObject, mode, at);
   const [before, main] = shader.vertexShader.split('void main() {');
   if (shader.vertexShader.includes('#include <begin_vertex>')) {

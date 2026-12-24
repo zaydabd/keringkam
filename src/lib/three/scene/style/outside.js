@@ -14,7 +14,7 @@ import { applyTones } from './tones.js';
 
 /**
  * The outside's look over `landscape` (riverside/index.js) and `house` (its garden and outside
- * ground). Returns { set(look), dispose() }.
+ * ground). Returns { set(look), repaint(), stats(), dispose() }.
  */
 export function applyOutsideLook({ renderer, landscape, house, sun, look, params, clay, debug }) {
   const roots = [landscape.group, house.outsidePlants];
@@ -39,7 +39,6 @@ export function applyOutsideLook({ renderer, landscape, house, sun, look, params
         sun, // painted again when it moves (it listens: timeOfDay.js onSun)
         look,
       });
-  if (blend) console.info('[blend]', JSON.stringify(blend.stats));
   const tones = plain ? null : applyTones({ roots, on: look.tones });
   if (tones) console.info('[tones]', JSON.stringify(tones.stats));
   return {
@@ -48,10 +47,11 @@ export function applyOutsideLook({ renderer, landscape, house, sun, look, params
       blend?.set(l);
       tones?.set(l.tones);
     },
-    /** Paints the shadows under things again, after casters were hidden or shown (blend.js repaint). */
+    /** Paints the shadows under things: before the first frame, and after casters were hidden or shown (blend.js repaint). */
     repaint() {
       blend?.repaint();
     },
+    stats: () => blend?.stats ?? null,
     dispose() {
       tones?.dispose?.();
       blend?.dispose();

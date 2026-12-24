@@ -1,7 +1,7 @@
 // The fabrics in the room (scene/index.js, after house/fabrics.js): settled in Workers while the
 // rest loads, then placed with their 512 px photos. A fabric's 2048 px photo loads when its view
-// is chosen (showFull), and every one after the first picture (firstPictureShown) unless only
-// previews are wanted: before it, unpacking them held that picture up.
+// is chosen (showFull), and every one once the room is shown (roomShown) unless only previews are
+// wanted: before it, unpacking them held the picture up.
 
 import * as THREE from 'three';
 import { toonGradient } from '../../../utils/three.js';
@@ -15,21 +15,23 @@ import { clothHang } from './clothHang.js';
 
 /**
  * Starts settling the fabrics and adds their group to `scene`. `onMade(meshes)` is called once they
- * are made, before their shaders are compiled (the wind patches them then: scene/wind/);
+ * are made, before their shaders are built (the wind patches them then: scene/wind/), then
+ * `warm(group)` builds those (a promise; it may be left out); `after`: a promise to wait for first, or null;
  * `onPlaced(stats)` once they are in the room (or with null if that failed); `onFull()` once
  * every full photo is shown.
- * Returns { group, pending, showFull(name), firstPictureShown(), mesh(name), dispose() }: mesh() is a fabric's settled
+ * Returns { group, pending, showFull(name), roomShown(), mesh(name), dispose() }: mesh() is a fabric's settled
  * mesh once it is in the room (house/fabricFloat.js lifts a copy of it).
  */
 export function loadFabrics({
   renderer,
   scene,
-  camera,
   theme,
   clay,
   flat,
   stage,
   previewsOnly,
+  after = null,
+  warm = null,
   onMade,
   onPlaced,
   onFull,
@@ -45,11 +47,15 @@ export function loadFabrics({
   let pending = true;
   let destroyed = false;
   const at = performance.now();
-  let firstPictureShown;
-  const firstPicture = new Promise((resolve) => (firstPictureShown = resolve));
+  let roomShown;
+  const room = new Promise((resolve) => (roomShown = resolve));
 
-  drapeAll()
-    .then(async (results) => {
+  // With the window view on screen (`after`), a cloth at a time: together they stopped it for 0.3 s.
+  const pause = () => (after ? new Promise((resolve) => requestAnimationFrame(resolve)) : null);
+
+  const settling = drapeAll();
+  Promise.all([settling, after])
+    .then(async ([results]) => {
       if (destroyed) return;
       const settledMs = performance.now() - at;
       const maps = clay ? [] : await Promise.all(PLAN.fabrics.map((f) => store.get(fabricIndex(f.fabric), 'preview')));
@@ -59,7 +65,9 @@ export function loadFabrics({
         theme.shading.bands.map((b) => Array(3).fill((b[0] + b[1] + b[2]) / 3)),
         { smooth: theme.shading.smooth },
       );
-      PLAN.fabrics.forEach((f, k) => {
+      for (const [k, f] of PLAN.fabrics.entries()) {
+        await pause();
+        if (destroyed) return;
         const g = fabricGeometry(results[k], FABRIC_PHOTOS[fabricIndex(f.fabric)].crop, f);
         partColour(g, k);
         const material = clay
@@ -83,11 +91,15 @@ export function loadFabrics({
               blendDstAlpha: THREE.ZeroFactor,
             });
         // It moves in the wind (scene/wind/cloth.js) where it hangs free of its piece (clothHang,
-        // worked out only if the wind asks); over the window rail, only on the room's side.
+        // worked out when the wind asks); over the window rail, only on the room's side.
+        let hangs = null;
+        const hang = () => (hangs ??= clothHang(g, f.on));
+        await pause();
+        if (after) hang();
         labelWind(material, 'cloth', {
           name: f.name,
           onWindow: f.on.startsWith('window'),
-          hang: () => clothHang(g, f.on),
+          hang,
         });
         const mesh = new THREE.Mesh(g, material);
         mesh.name = `fabric-${f.name}`;
@@ -96,12 +108,13 @@ export function loadFabrics({
         mesh.userData.aoBothSides = true; // seen from its back, the AO showed the chair behind through it (post/ao.js)
         staged.add(mesh);
         meshes.set(f.name, mesh);
-      });
+      }
+      await pause();
+      if (destroyed) return;
       onMade?.([...meshes.values()]);
-      // Their shaders are compiled off the frame (in parallel where the driver can) before they
-      // join the room: compiled inside a frame, they held the first exposure reading back.
+      // Their shaders are built off the frame (in parallel where the driver can) before they join the room.
       const compileAt = performance.now();
-      await renderer.compileAsync(staged, camera, scene).catch(() => {});
+      await warm?.(staged).catch(console.error);
       if (destroyed) return;
       const compileMs = performance.now() - compileAt;
       group.add(...staged.children);
@@ -117,7 +130,7 @@ export function loadFabrics({
       // (the 512 px previews blur at a laptop's 2x).
       if (!previewsOnly)
         (async () => {
-          await firstPicture;
+          await room;
           for (const name of meshes.keys()) if (!destroyed) await showFull(name);
           onFull?.();
         })();
@@ -143,7 +156,7 @@ export function loadFabrics({
   return {
     group,
     showFull,
-    firstPictureShown,
+    roomShown,
     mesh: (name) => (pending ? null : (meshes.get(name) ?? null)),
     get pending() {
       return pending;

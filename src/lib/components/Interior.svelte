@@ -19,7 +19,7 @@
   import { LOOK, pickTime, loadLook } from '../three/scene/settings/look.js';
   import { applySettings, settingsFromFile, SETTINGS_FILE } from '../three/scene/settings/profile.js';
   import { reloadWithOption } from '../utils/urlOptions.js';
-  import { loadReadyMade, rememberShaders } from '../three/loadReadyMade.js';
+  import { loadReadyMade } from '../three/loadReadyMade.js';
   import { splashStep, painted, finishSplash } from '../utils/splash.js';
 
   let canvas;
@@ -121,7 +121,6 @@
         },
         onReady() {
           finishSplash();
-          rememberShaders();
         },
         onShot: (name) => (shot = name),
         onResolution: (r) => (drawn = r),
