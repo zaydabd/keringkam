@@ -68,7 +68,7 @@ import { SHOTS } from './stage/shots.js';
 import { createFrameCounter } from './stage/frameRate.js';
 import { settleScene, warmAndFree } from './stage/loadSteps.js';
 import { askFirst, startShaders } from './stage/shadersFirst.js';
-import { createOpening, opensOutside } from './stage/outsideFirst.js';
+import { createOpening, opensAtWindow } from './stage/windowFirst.js';
 import { takeReady, dropReady } from '../readyMade.js';
 import { createViewCull } from './stage/viewCull.js';
 import { createPost } from './post/post.js';
@@ -425,11 +425,11 @@ export function createScene(
   }
   camera.layers.enable(NO_INK_LAYER);
 
-  // The outside first, the room and the sky's tables behind it (stage/outsideFirst.js).
-  const outsideFirst = opensOutside(params) && !clay && landscape.group.visible;
+  // The window view first; the clouds and what it does not see behind it (stage/windowFirst.js).
+  const windowFirst = opensAtWindow(params) && !clay && landscape.group.visible;
   let startSky = null;
-  const skyAfter = outsideFirst ? new Promise((resolve) => (startSky = resolve)) : null;
-  if (!outsideFirst) shaders?.startRest(() => Promise.resolve());
+  const skyAfter = windowFirst ? new Promise((resolve) => (startSky = resolve)) : null;
+  if (!windowFirst) shaders?.startRest(() => Promise.resolve());
 
   // Post-processing (post/post.js).
   const post = own(
@@ -483,17 +483,8 @@ export function createScene(
       off,
     }),
   );
-  const opening = outsideFirst
-    ? own(
-        createOpening({
-          renderer,
-          scene,
-          camera,
-          canvas,
-          parts: [house.group, fabrics.group, leafBits?.group, effects.dust].filter(Boolean),
-          outside: landscape.group,
-        }),
-      )
+  const opening = windowFirst
+    ? own(createOpening({ renderer, scene, camera, parts: [fabrics.group, house.roomPlants].filter(Boolean) }))
     : null;
   const items = [house, landscape, ...(wind ? [wind] : []), ...(leafBits ? [leafBits] : []), ...effects.items]; // each update(t, dt)
   const meter = debug === 'meter' ? own(createMeter(renderer)) : null; // a check only: post/meter.js
@@ -560,8 +551,7 @@ export function createScene(
     exposure.step(dt, !!rig.fixedLook);
     post.setExposure(exposure.value);
     camera.updateMatrixWorld();
-    if (opening?.bare) post.rays?.setAmount(0); // no walls yet to cut the light into beams (a new time sets it again)
-    viewCull?.update(camera, !opening?.bare);
+    viewCull?.update(camera);
     float.update(dt); // rides with the camera
     if (float.moving()) post.ao?.refresh(); // in flight while the view may hold still (the AO is worked out only when it moves)
     effects.setView(resolution.height * renderer.getPixelRatio(), camera.fov);
@@ -584,7 +574,7 @@ export function createScene(
       !readyCalled &&
       (((opening || !fabrics.pending) && !landscape.pending) || performance.now() - startedAt > 12000)
     ) {
-      // Ready once a frame has been drawn with the fabrics (the opening: without the room) and the
+      // Ready once a frame has been drawn with the fabrics (the opening: without them) and the
       // bridge's model in place (or after 12 s without them).
       readyCalled = true;
       if (perf) perfLoad.readyAtMs = Math.round(performance.now());
@@ -610,8 +600,7 @@ export function createScene(
         pending: () => fabrics.pending,
         target: post.composer.readBuffer,
         overrides: post.outline.overrides,
-        onRoom() {
-          effects.refresh(); // the sun's rays again
+        onWhole() {
           shadows.redraw();
           post.ao?.refresh();
         },

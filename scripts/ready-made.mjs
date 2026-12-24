@@ -97,7 +97,7 @@ async function recordPreset(chromium, url, preset) {
   });
   await page.goto(`${url}?quality=${preset}&ready=off`, { waitUntil: 'commit' });
   await page.waitForSelector('#splash.done', { state: 'attached', timeout: 120000 });
-  // Then the sky's and the room's, built behind it (stage/outsideFirst.js), until none is new for a while.
+  // Then the sky's and the room's, built behind it (stage/windowFirst.js), until none is new for a while.
   const first = await (await page.waitForFunction(() => window.__first)).jsonValue();
   let programs = [];
   for (let before = -1; before !== programs.length;) {

@@ -8,7 +8,7 @@ import sharp from 'sharp';
 import { dropReady, pack, putReady, takeReady, unpack } from '../src/lib/three/readyMade.js';
 import { keepShaderTime, shaderWay } from '../src/lib/three/shaderVisits.js';
 import * as THREE from 'three';
-import { byMaterial, opensOutside } from '../src/lib/three/scene/stage/outsideFirst.js';
+import { byMaterial, opensAtWindow } from '../src/lib/three/scene/stage/windowFirst.js';
 import { drape } from '../src/lib/three/scene/house/drape.js';
 import { PLAN } from '../src/lib/three/scene/world/plan.js';
 import { buildFarBank } from '../src/lib/three/scene/riverside/banks.js';
@@ -149,8 +149,8 @@ test('a device times both ways of building its shaders and keeps the faster', ()
   }
 });
 
-test('the page opens on the outside, except where its address asks for a view or a measurement', () => {
-  const opens = (query) => opensOutside(new URLSearchParams(query));
+test('the page opens at the window, except where its address asks for a view or a measurement', () => {
+  const opens = (query) => opensAtWindow(new URLSearchParams(query));
   for (const q of ['', 'debug=1', 'quality=low', 'ready=off']) assert.equal(opens(q), true, q);
   for (const q of ['first=all', 'view=seat', 't=10', 'perf', 'debug=nopost', 'eye=0,1,0', 'off=clouds'])
     assert.equal(opens(q), false, q);

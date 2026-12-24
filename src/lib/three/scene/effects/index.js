@@ -92,8 +92,6 @@ export function createSunEffects({
 
   return {
     items,
-    /** The dust in the room's beams (null without the rays). */
-    dust: dust?.group ?? null,
     setLook,
     /** The look again, after a Graphics change it depends on (Sun rays: the dust). */
     refresh: () => setLook(current),

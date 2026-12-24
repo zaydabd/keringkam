@@ -74,8 +74,8 @@ export function portalFrustum(eye, corners) {
 /**
  * `roots`: the groups whose meshes are tested (they stand still: their boxes are measured once),
  * each a group or [group, box margin in metres].
- * Call update(camera, walls) each frame after the camera moves; it works only when the eye has moved or
- * turned. `walls` false: the room is not drawn yet (stage/outsideFirst.js), so nothing is hidden by it. Returns { update, stats, dispose }; stats: { meshes, hidden }.
+ * Call update(camera) each frame after the camera moves; it works only when the eye has moved or
+ * turned. Returns { update, stats, dispose }; stats: { meshes, hidden }.
  */
 export function createViewCull({ roots, plan = PLAN }) {
   const meshes = [];
@@ -103,13 +103,11 @@ export function createViewCull({ roots, plan = PLAN }) {
   const stats = { meshes: meshes.length, hidden: 0 };
   // The portals depend on the eye only (not where it looks): three.js's own culling handles the
   // view's edges. So the test runs again only when the eye moves.
-  let walled = true;
-  function update(camera, walls = true) {
+  function update(camera) {
     eye.setFromMatrixPosition(camera.matrixWorld);
-    if (eye.equals(last) && walls === walled) return;
+    if (eye.equals(last)) return;
     last.copy(eye);
-    walled = walls;
-    const inside = walls && insideRoom(eye, plan);
+    const inside = insideRoom(eye, plan);
     const portals = inside ? openings.map((q) => portalFrustum(eye, q)) : [];
     stats.hidden = 0;
     for (const { mesh, box } of meshes) {

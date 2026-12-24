@@ -132,7 +132,7 @@ const CLOUDS_IN = { after: 400, fade: 1500 }; // ms: worked out unseen first, th
  * scene buffer right after the scene pass. `view`: 'rays' (the rays alone) or any other string (the
  * shadow length), for checks. `mode` (quality.js clouds): 'live' every frame; 'kept' worked out
  * only while the view holds still, then held (TAKRAM_CLOUDS.kept); 'baked' into the sky `dome`
- * (TAKRAM_CLOUDS.baked). `after`: a promise the sky's tables wait for (stage/outsideFirst.js), or null.
+ * (TAKRAM_CLOUDS.baked). `after`: a promise the sky's tables wait for (stage/windowFirst.js), or null.
  * Returns { pass, clouds, setCover(k), cover(), dispose() }.
  */
 export function createTakramClouds(
