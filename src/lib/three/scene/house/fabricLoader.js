@@ -16,7 +16,7 @@ import { clothHang } from './clothHang.js';
 /**
  * Starts settling the fabrics and adds their group to `scene`. `onMade(meshes)` is called once they
  * are made, before their shaders are built (the wind patches them then: scene/wind/), then
- * `warm(group)` builds those (a promise; it may be left out); `after`: a promise to wait for first, or null;
+ * `warm(group)` builds those (a promise);
  * `onPlaced(stats)` once they are in the room (or with null if that failed); `onFull()` once
  * every full photo is shown.
  * Returns { group, pending, showFull(name), roomShown(), mesh(name), dispose() }: mesh() is a fabric's settled
@@ -30,8 +30,7 @@ export function loadFabrics({
   flat,
   stage,
   previewsOnly,
-  after = null,
-  warm = null,
+  warm,
   onMade,
   onPlaced,
   onFull,
@@ -50,12 +49,8 @@ export function loadFabrics({
   let roomShown;
   const room = new Promise((resolve) => (roomShown = resolve));
 
-  // With the window view on screen (`after`), a cloth at a time: together they stopped it for 0.3 s.
-  const pause = () => (after ? new Promise((resolve) => requestAnimationFrame(resolve)) : null);
-
-  const settling = drapeAll();
-  Promise.all([settling, after])
-    .then(async ([results]) => {
+  drapeAll()
+    .then(async (results) => {
       if (destroyed) return;
       const settledMs = performance.now() - at;
       const maps = clay ? [] : await Promise.all(PLAN.fabrics.map((f) => store.get(fabricIndex(f.fabric), 'preview')));
@@ -66,8 +61,6 @@ export function loadFabrics({
         { smooth: theme.shading.smooth },
       );
       for (const [k, f] of PLAN.fabrics.entries()) {
-        await pause();
-        if (destroyed) return;
         const g = fabricGeometry(results[k], FABRIC_PHOTOS[fabricIndex(f.fabric)].crop, f);
         partColour(g, k);
         const material = clay
@@ -94,8 +87,6 @@ export function loadFabrics({
         // worked out when the wind asks); over the window rail, only on the room's side.
         let hangs = null;
         const hang = () => (hangs ??= clothHang(g, f.on));
-        await pause();
-        if (after) hang();
         labelWind(material, 'cloth', {
           name: f.name,
           onWindow: f.on.startsWith('window'),
@@ -109,12 +100,10 @@ export function loadFabrics({
         staged.add(mesh);
         meshes.set(f.name, mesh);
       }
-      await pause();
-      if (destroyed) return;
       onMade?.([...meshes.values()]);
       // Their shaders are built off the frame (in parallel where the driver can) before they join the room.
       const compileAt = performance.now();
-      await warm?.(staged).catch(console.error);
+      await warm(staged).catch(console.error);
       if (destroyed) return;
       const compileMs = performance.now() - compileAt;
       group.add(...staged.children);

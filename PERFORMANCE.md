@@ -152,14 +152,18 @@ Local release build, High, RX 9070 (2026-12-23), from opening the page to the fi
 | First visit at 20 Mbps | 18.0 s | 8.8 s |
 | Return visit | 6.2-7.0 s | 3.5-4.3 s |
 
-Since 2026-12-24 the page opens at the window (`stage/windowFirst.js`): the loading screen waits for the view out of it, its clouds too, and for nothing else. What that view does not see (the furniture's cloths, the pot plants) is got ready behind it, one small step a frame, then a push of wind blows in and the camera moves to the seat (about 2 s). First visits, High, 1080p, on the same PC:
+Since 2026-12-24 the page opens at the window (`stage/windowFirst.js`). The loading screen takes everything: when the room is in too, it is drawn once from the seat and once from the window, so no first draw is left for later. Then, from the window, the clouds gather (the Clouds slider from 0 up; a baked sky fades in whole), the river and the far bank fade in, then the plants. A push of wind blows in and the camera moves to the seat. The fade lays the picture from before over the new one, so it needs no other shaders. First visits, High, 1080p, on the same PC:
 
-| | First picture | Longest stop after it | Camera leaves the window |
-|---|---|---|---|
-| Direct3D | 5.5 s | none over 0.1 s | 7.7 s |
-| OpenGL | 11.1 s | 0.3 s | 15.9 s |
+| | Loading screen goes | Wind | Camera leaves the window | Longest stop after loading |
+|---|---|---|---|---|
+| Direct3D | 5.6-6.0 s | 8.6-9.0 s | 9.6-10.0 s | under 0.05 s |
+| OpenGL | 13.1-14.0 s | 16.1-17.0 s | 17.1-18.0 s | 0.05 s |
 
-"First picture" is when the loading screen goes. A return visit shows the window after about 3 s on Direct3D. On OpenGL it is about 3 s in a freshly started browser, but 11-14 s when the page is opened again in the same one (cause not known; the version before did the same). With the clouds left until the camera had arrived the first picture came at 4.6 s and 9.0-9.8 s, with stops of up to 1.2 s after it; the whole scene at once (`?first=all`) took about 7 s and 22 s. Addresses that ask for a view or a measurement (`view`, `t`, `perf`...) also wait for everything.
+The other presets take 6.1-6.4 s on Direct3D and 12.5-19 s on OpenGL (Medium the longest, 16.7-19 s). Return visits: 3.5-4.4 s on Direct3D; on OpenGL 3.8 s, but 12-15 s on some (cause not known; the versions before did the same). For its first 5 s or more after loading OpenGL draws an even 32 frames a second on every preset, with the page and the card nearly idle, then 60: the same in the version before, and a rest does not end it (cause not known).
+
+**The preset for a new visitor** (`settings/device.js`): by the graphics card's name when that says enough (clearly weak: Lightest; clearly strong: High), else by a short drawing test (0.1-0.25 s here) against this PC's time for it: the best preset that should reach about 40 frames a second. The limits are an estimate until weaker devices are tried. The pick is kept in the browser; saved Graphics settings win.
+
+**A steady 30** (`stage/steady.js`): a device that misses a quarter of its frames at 60 is held at an even 30, and tries again after 30 s. When more than 1 in 100 frames takes over 45 ms, the next visit starts one preset lower (only for a preset picked for it).
 
 What made the difference:
 - **Ready-made files** (`src/assets/readymade/`, about 2.7 MB): the far bank's grass, the pot plant's painted leaves, how the fabrics hang, and a list of every shader per preset. `loadReadyMade.js` fetches them; anything late or missing is worked out as before. `?ready=off` loads without them.

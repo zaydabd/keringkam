@@ -618,6 +618,14 @@ export function createRiverside({
     get pending() {
       return bridgePending;
     },
+    /** What the opening fades in (stage/windowFirst.js): { sky, land (the river and the far bank), plants }, lists of objects. */
+    openingParts() {
+      const sky = group.children.filter((o) => o.name === 'sky' || o === sunDisc?.group);
+      const plants = stylised ? [stylised.group] : [];
+      return { sky, plants, land: group.children.filter((o) => !sky.includes(o) && !plants.includes(o)) };
+    },
+    /** Draws a kept reflection again on the next frame. */
+    redrawMirror: () => water.redraw?.(),
     /** The sun's disc (sunDisc.js; its update(light) each frame), or null. */
     sunDisc,
     /** ?flora=stylised: the plants' group (baked per FLORA_CHUNK square), or null: the view's culling (stage/viewCull.js). */

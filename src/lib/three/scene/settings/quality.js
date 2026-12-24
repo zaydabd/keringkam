@@ -5,6 +5,7 @@
 // ?aa, ?paint, ?fabrics) still win over these. Measured costs: research/INTERIOR-NOTES.md, pass p1.
 
 import { sceneOptions } from '../../../utils/urlOptions.js';
+import { devicePreset } from './device.js';
 
 /**
  * The resolution: the most pixels a frame draws, whatever the screen, like a game's render
@@ -28,9 +29,9 @@ export const MIN_PIXEL_RATIO = 0.5;
 /**
  * Stepping the resolution down while frames come slowly (scene/index.js paceResolution): measured on
  * frames where the view moved, `frames` of them with a median over `slowMs` step to the next ratio
- * in `steps`; an interval over `hiddenMs` is a hidden tab, not a pace.
+ * in `steps` (over `heldSlowMs` once the pace is held at 30: stage/steady.js); an interval over `hiddenMs` is a hidden tab, not a pace.
  */
-export const PACE = { steps: [2], frames: 60, slowMs: 24, hiddenMs: 1000 };
+export const PACE = { steps: [2], frames: 60, slowMs: 24, heldSlowMs: 40, hiddenMs: 1000 };
 
 /**
  * Ambient occlusion (ao.js): the AO buffer's size against the drawing buffer, at most one AO pixel
@@ -357,17 +358,19 @@ export function normalise(settings = {}) {
 }
 
 /**
- * The saved settings (this browser only), or the default preset. Storage can be blocked: then the
- * default. ?quality=low|medium|high picks a preset for this page load without saving it (captures).
+ * The saved settings (this browser only), or the preset for this device (device.js). Storage can be blocked: then
+ * the device's. ?quality=low|medium|high picks a preset for this page load without saving it (captures).
  */
 export function loadQuality() {
   const asked = sceneOptions().get('quality');
   if (asked in PRESETS) return presetSettings(asked);
   try {
-    return normalise(JSON.parse(localStorage.getItem(STORE) ?? '{}'));
+    const saved = JSON.parse(localStorage.getItem(STORE));
+    if (saved) return normalise(saved);
   } catch {
-    return normalise();
+    // storage blocked, or not settings
   }
+  return presetSettings(devicePreset());
 }
 
 export function saveQuality(settings) {

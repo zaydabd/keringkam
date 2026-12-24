@@ -1,18 +1,23 @@
-// The opening (the user, 2026-12-24: "we enter the look from window first which then blows wind.. then
-// it goes to the room view.. this would allow the room to load while the window is showing", and "what's
-// supposed to load is the window view original"): the page opens on the view out of the window as soon as
-// that can be drawn, its clouds too. What it does not see (the furniture's cloths, the pot plants) is got
-// ready meanwhile, a little a frame. With nothing left to do a push of wind comes in, and the camera moves
-// back to the seat.
-// ?first=all waits for everything instead, as do the addresses that ask for a view or a measurement.
+// The opening (the user, 2026-12-24: "loading screen loads ... the window view and loadings to get rid of
+// stutters... then when we finish the loading screen we fade in the window view", "then wind bursts in then
+// the camera changes to the original chair view"). Behind the loading screen everything is drawn once, from
+// the seat and from the window. Then, from the window: the frame and the curtains are there; the clouds gather
+// (or a baked sky fades in), the river and the far bank fade in, then the plants; a push of wind comes in, and
+// the camera moves back to the seat.
+// ?first=all opens at the seat instead, as do the addresses that ask for a view or a measurement.
 
 import * as THREE from 'three';
-import { drawn, warmShaders, waysDrawn } from './warmShaders.js';
+import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 
-const AT_ONCE = 4; // materials whose shaders are built side by side meanwhile
-const SETTLE_FRAMES = 4; // frames drawn with everything in before the camera moves
+// The views drawn behind the loading screen once everything is in: whatever a first draw costs is paid there.
+// The last ones let the clouds and the corner shading settle at the window again.
+const VIEWS = ['seat', 'seat', ...Array(8).fill('window')];
+const BEFORE = 800; // ms the window stands alone, while the loading screen fades
+const FADE = 1300; // ms each part takes to come in
+const NEXT = 900; // ms from one part's start to the next's
+const HURRY = 250; // ms the rest takes once a view is asked for
 const GUST = 1000; // ms the push of wind is watched from the window before the camera moves
-const UNSEEN_LAYER = 30; // drawUnseen's own
+const LONGEST = 50; // ms a frame counts for at most, so a slow one does not skip a part of the fade
 const ASKS_FOR_ALL = ['view', 'stage', 'perf', 't', 'shot', 'off', 'eye', 'cam', 'yaw', 'pitch', 'fov', 'look'];
 
 /** Whether an address (its options) opens at the window. */
@@ -21,126 +26,157 @@ export const opensAtWindow = (params) =>
   !ASKS_FOR_ALL.some((k) => params.has(k)) &&
   ['1', null].includes(params.get('debug'));
 
-/** The things drawn under `roots`, together by material. */
-export function byMaterial(roots) {
-  const groups = new Map();
-  for (const root of roots)
-    root.traverse((o) => {
-      if (!drawn(o)) return;
-      const key = Array.isArray(o.material) ? o.material[0] : o.material;
-      groups.set(key, [...(groups.get(key) ?? []), o]);
-    });
-  return [...groups.values()];
+const ease = (k) => k * k * (3 - 2 * k);
+
+/** The picture as it was, laid over the one just drawn: { keep(), lay(share), dispose() }. */
+function createHeldPicture(renderer) {
+  const size = new THREE.Vector2();
+  let texture = null;
+  const quad = new FullScreenQuad(
+    new THREE.ShaderMaterial({
+      uniforms: { was: { value: null }, share: { value: 1 } },
+      vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+      fragmentShader: `uniform sampler2D was; uniform float share; varying vec2 vUv;
+        void main() { gl_FragColor = vec4(texture2D(was, vUv).rgb, share); }`,
+      transparent: true,
+      depthTest: false,
+      depthWrite: false,
+      toneMapped: false,
+    }),
+  );
+  return {
+    keep() {
+      renderer.getDrawingBufferSize(size);
+      if (texture?.image.width !== size.x || texture.image.height !== size.y) {
+        texture?.dispose();
+        texture = new THREE.FramebufferTexture(size.x, size.y);
+        quad.material.uniforms.was.value = texture;
+      }
+      renderer.setRenderTarget(null);
+      renderer.copyFramebufferToTexture(texture);
+    },
+    lay(share) {
+      const autoClear = renderer.autoClear;
+      renderer.autoClear = false;
+      renderer.setRenderTarget(null);
+      quad.material.uniforms.share.value = share;
+      quad.render(renderer);
+      renderer.autoClear = autoClear;
+    },
+    dispose() {
+      texture?.dispose();
+      quad.material.dispose();
+      quad.dispose();
+    },
+  };
 }
 
 /**
- * Takes `parts` (groups the window view does not see) out of `scene` at once. Returns
- * { frame(), load({...}), go(name), dispose() }: frame() after each drawn frame; load() once the window
- * view is on screen; go() keeps a view asked for meanwhile, and says whether it did.
+ * `parts()`: what fades in, a list of lists of objects in order, asked for once all are made; `gather(share)`: the
+ * clouds at a share (0..1) of their own; `changed()`: a part came in; `gust()`: the push of wind starts; `move(name)`:
+ * to that view.
+ * Returns { view, still, hidden, running, prepare(), begin(), frame(ms), go(name), dispose() }. `view`: where to draw the next frame
+ * from while loading, or null; prepare(): once a frame when everything is in, true when the window stands alone as
+ * it opens; begin(): the loading screen goes; frame(): after each drawn frame; `still`: the wind waits;
+ * `hidden`: parts are out of the picture, so the shadows and the camera wait too; go() keeps a view asked for meanwhile, and says whether it did.
  */
-export function createOpening({ renderer, scene, camera, parts }) {
-  let gone = false;
-  let whole = false; // the parts are in the picture
+export function createOpening({ renderer, canvas, parts, gather, changed, gust, move }) {
+  const held = createHeldPicture(renderer);
+  let state = 'loading'; // then 'fading', 'wind', 'over'
+  let drawn = 0; // of VIEWS
+  let waiting = []; // the parts to come, each a list of its objects
+  let length = 0; // ms the whole fade takes
+  let at = 0; // ms into the state
+  let fade = null; // { from, ms }: the held picture going
+  let hurry = false;
   let want = 'seat';
-  let waiting = [];
-  const homes = parts.map((p) => p.parent);
-  for (const p of parts) p.removeFromParent();
+  let asked = false; // by the visitor: at once, without the wind's moment
 
-  const nextFrame = () => new Promise((resolve) => waiting.push(resolve));
-
-  // Draws `batch` alone, unseen, in one of the ways it will be drawn: its buffers and textures go to the
-  // graphics card, and a driver that finishes a shader only at its first draw (OpenGL's) does it now.
-  const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType });
-  const lights = [];
-  scene.traverse((o) => o.isLight && lights.push(o));
-  function drawUnseen(batch, eye) {
-    const shining = lights.filter((light) => light.layers.test(eye.layers));
-    eye.layers.set(UNSEEN_LAYER);
-    const was = batch.map((o) => o.frustumCulled);
-    for (const o of batch) o.frustumCulled = false;
-    for (const o of [...shining, ...batch]) o.layers.enable(UNSEEN_LAYER);
-    for (const p of parts) p.visible = true;
-    const shadowsAuto = renderer.shadowMap.autoUpdate;
-    renderer.shadowMap.autoUpdate = false; // the shadows are drawn with the picture, not here
-    const to = renderer.getRenderTarget();
-    renderer.setRenderTarget(target);
-    renderer.render(scene, eye);
-    renderer.setRenderTarget(to);
-    renderer.shadowMap.autoUpdate = shadowsAuto;
-    for (const p of parts) p.visible = false;
-    for (const o of [...shining, ...batch]) o.layers.disable(UNSEEN_LAYER);
-    batch.forEach((o, i) => (o.frustumCulled = was[i]));
-  }
+  const show = (ms) => {
+    held.keep();
+    for (const o of waiting.shift()) o.visible = true;
+    changed();
+    fade = { from: at, ms };
+  };
+  const rush = () => (hurry = true);
+  canvas.addEventListener('pointerdown', rush); // a drag turns the view: not while it stands still
+  window.addEventListener('keydown', rush);
+  const listenNoMore = () => {
+    canvas.removeEventListener('pointerdown', rush);
+    window.removeEventListener('keydown', rush);
+  };
 
   return {
-    frame() {
-      const now = waiting;
-      waiting = [];
-      for (const resolve of now) resolve();
+    get view() {
+      return state === 'loading' ? (VIEWS[drawn] ?? 'window') : null;
+    },
+    get still() {
+      return state === 'fading' || (state === 'loading' && drawn >= VIEWS.length - 3);
+    },
+    get hidden() {
+      return state === 'fading' || (state === 'loading' && drawn >= VIEWS.length);
+    },
+    get running() {
+      return state !== 'over';
+    },
+    prepare() {
+      drawn++;
+      if (drawn < VIEWS.length) return false;
+      if (drawn === VIEWS.length) {
+        held.keep();
+        held.lay(1); // its first draw, over the same picture
+        // hidden only now: the shadows and the corner shading stay as they are with everything in
+        waiting = parts()
+          .map((part) => part.filter((o) => o.visible))
+          .filter((part) => part.length);
+        for (const o of waiting.flat()) o.visible = false;
+        length = BEFORE + NEXT * Math.max(0, waiting.length - 1) + FADE;
+        gather(0);
+        changed();
+        return false;
+      }
+      return true;
+    },
+    begin() {
+      state = 'fading';
+    },
+    frame(ms) {
+      if (state === 'loading' || state === 'over') return;
+      at += Math.min(ms, LONGEST);
+      if (state === 'fading') {
+        const k = fade ? Math.min(1, (at - fade.from) / fade.ms) : 1;
+        if (k < 1) held.lay(1 - ease(k));
+        if (hurry && waiting.length) {
+          waiting = [waiting.flat()];
+          show(HURRY);
+          gather(1);
+        } else if (waiting.length) {
+          const shown = Math.round((length - BEFORE - FADE) / NEXT) + 1 - waiting.length;
+          if (at >= BEFORE + NEXT * shown) show(FADE);
+        } else if (k === 1) {
+          gather(1);
+          state = 'wind';
+          at = 0;
+          listenNoMore();
+          gust();
+          return;
+        }
+        if (!hurry) gather(ease(Math.min(1, Math.max(0, (at - BEFORE) / (length - BEFORE)))));
+      } else if (at >= GUST || asked) {
+        state = 'over';
+        held.dispose();
+        move(want);
+      }
     },
     go(name) {
-      if (!whole) want = name;
-      return !whole;
-    },
-    /**
-     * Gets the parts ready and brings them in. `shaders`: the started ones (shadersFirst.js),
-     * `pending()`: whether some part is still on its way; `target` and `overrides`: warmShaders's; `onWhole()`: the parts are in the scene, before
-     * their first frame; `gust()`; `move(name)`: to the view asked for, `moving()`: whether it
-     * is on its way; `onArrived()`: it has got there.
-     */
-    async load({ shaders, pending, target: into, overrides, onWhole, gust, move, moving, onArrived }) {
-      await nextFrame();
-      while (pending() && !gone) await nextFrame();
-      parts.forEach((p, i) => {
-        p.visible = false;
-        homes[i].add(p);
-      });
-      const batches = byMaterial(parts);
-      for (let i = 0; i < batches.length && !gone; i += AT_ONCE) {
-        const some = batches.slice(i, i + AT_ONCE);
-        const few = { traverse: (visit) => some.flat().forEach(visit) };
-        // building ahead only saves stops: the parts come in whether it worked or not
-        await warmShaders(renderer, few, camera, { target: into, overrides, lit: scene }).catch(console.error);
-        await nextFrame();
-      }
-      const eye = camera.clone();
-      for (const batch of batches)
-        for (const run of waysDrawn(batch, eye, { overrides, lit: scene })) {
-          if (gone) return;
-          run((objects) => drawUnseen(objects, eye));
-          await nextFrame();
-        }
-      if (gone) return;
-      // In the picture one after another: each brings its shadows, a stop for all of them together (OpenGL's
-      // driver: 0.5 s).
-      const shown = batches.flat().filter((o) => o.visible);
-      for (const o of shown) o.visible = false;
-      for (const p of parts) p.visible = true;
-      for (const batch of batches) {
-        for (const o of batch) o.visible = shown.includes(o);
-        await nextFrame();
-      }
-      if (gone) return;
-      onWhole();
-      for (let i = 0; i < SETTLE_FRAMES && !gone; i++) await nextFrame();
-      target.dispose();
-      if (gone) return;
-      // the seat after the wind; another view the visitor asked for at once
-      gust();
-      const watched = performance.now() + GUST;
-      while (want === 'seat' && performance.now() < watched && !gone) await nextFrame();
-      if (gone) return;
-      whole = true;
-      move(want);
-      do await nextFrame();
-      while (moving() && !gone);
-      if (gone) return;
-      onArrived();
-      shaders?.dropUnused();
+      if (state === 'over') return false;
+      want = name;
+      asked = hurry = true;
+      return true;
     },
     dispose() {
-      gone = true;
-      target.dispose();
+      listenNoMore();
+      held.dispose();
     },
   };
 }

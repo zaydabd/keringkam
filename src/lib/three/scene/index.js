@@ -67,6 +67,8 @@ import { NO_INK_LAYER, MIRROR_LAYER, INK_COVER_LAYER } from './shared/layers.js'
 import { SHOTS } from './stage/shots.js';
 import { createFrameCounter } from './stage/frameRate.js';
 import { cardDone } from './stage/cardDone.js';
+import { createSteady } from './stage/steady.js';
+import { checkCard, startLower } from './settings/device.js';
 import { settleScene, warmAndFree } from './stage/loadSteps.js';
 import { warmShaders } from './stage/warmShaders.js';
 import { askFirst, startShaders } from './stage/shadersFirst.js';
@@ -89,6 +91,8 @@ const NEAR_CULL_MARGIN = 0.5;
 const LEAF_TIGHT = 1;
 // ms the first picture waits for what is still on its way (the bridge's model, the clouds' textures).
 const PATIENCE = 30000;
+// The opening's clouds are laid over the sky in full by a third of the way, still thin: none pops in.
+const GATHERED = 3;
 
 /** `onWarm`: called once the shaders are built; the first frame waits for the promise it returns. */
 export function createScene(
@@ -163,6 +167,7 @@ export function createScene(
   // would smooth nothing and still cost its memory and resolve. ?debug=nopost draws straight to
   // the screen and keeps it.
   const renderer = own(new THREE.WebGLRenderer({ canvas, antialias: debug === 'nopost' }));
+  checkCard(renderer.getContext());
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap; // when each light's shadows are drawn: stage/shadows.js
   // Tone mapping belongs to the finish pass. The renderer's own setting only matters for
@@ -230,10 +235,8 @@ export function createScene(
   if (clay) scene.background = new THREE.Color(CLAY_LOOK.colour).multiplyScalar(LIGHT);
 
   const gradientMap = own(toonGradient(THEME.shading.bands, { smooth: THEME.shading.smooth }));
-  // The window view first, what it does not see behind it (stage/windowFirst.js).
+  // The window view first, then the seat (stage/windowFirst.js).
   const windowFirst = opensAtWindow(params) && !clay && !off.has('outside');
-  let firstPictureShown;
-  const firstPicture = new Promise((resolve) => (firstPictureShown = resolve));
 
   // The house (house/index.js): the room, its fabrics, the shell and the garden.
   const house = own(
@@ -272,15 +275,12 @@ export function createScene(
         float.retry(); // a fabric's view chosen before they were settled
       },
       onFabricsFull: () => (metrics.values.fabricsFull = true),
-      fabricsAfter: windowFirst ? firstPicture : null,
-      warmFabrics: windowFirst // else the opening builds their shaders
-        ? null
-        : (group) =>
-            warmShaders(renderer, group, camera, {
-              target: post.composer.readBuffer,
-              overrides: post.outline.overrides,
-              lit: scene,
-            }),
+      warmFabrics: (group) =>
+        warmShaders(renderer, group, camera, {
+          target: post.composer.readBuffer,
+          overrides: post.outline.overrides,
+          lit: scene,
+        }),
     }),
   );
   const fabrics = house.fabrics;
@@ -500,9 +500,38 @@ export function createScene(
     }),
   );
   const opening = windowFirst
-    ? own(createOpening({ renderer, scene, camera, parts: [fabrics.group, house.roomPlants].filter(Boolean) }))
+    ? own(
+        createOpening({
+          renderer,
+          canvas,
+          parts() {
+            const { sky: dome, land, plants } = landscape.openingParts();
+            return [Q.clouds === 'baked' ? dome : [], land, [...plants, house.outsidePlants].filter(Boolean)];
+          },
+          // live clouds grow with the Clouds slider; a baked sky fades in whole
+          gather: (share) =>
+            Q.clouds === 'live' && post.takram?.setCover(current.clouds * share, Math.min(1, share * GATHERED)),
+          changed: () => landscape.redrawMirror(),
+          gust: () => inspecting && console.info('[opening] wind', Math.round(performance.now())),
+          move(name) {
+            rig.setShot(name);
+            if (inspecting) console.info('[opening] moves', Math.round(performance.now()));
+          },
+        }),
+      )
     : null;
-  const items = [house, landscape, ...(wind ? [wind] : []), ...(leafBits ? [leafBits] : []), ...effects.items]; // each update(t, dt)
+  // The wind's own clock: it waits at the start of a push while the opening stands still.
+  let windWaits = 0;
+  const windItem = wind && {
+    update(t, dt) {
+      if (opening?.still) {
+        if (!windWaits) wind.gust();
+        windWaits += dt;
+      }
+      wind.update(t - windWaits, dt);
+    },
+  };
+  const items = [house, landscape, ...(wind ? [windItem] : []), ...(leafBits ? [leafBits] : []), ...effects.items]; // each update(t, dt)
   const meter = debug === 'meter' ? own(createMeter(renderer)) : null; // a check only: post/meter.js
   let meterDue = !!meter;
   let current = looks; // the Look panel as last set
@@ -544,6 +573,13 @@ export function createScene(
     meter.log(scene, meterCam, name, exposure.target);
   }
 
+  /** The camera at a shot at once (the opening, behind the loading screen). */
+  function lookFrom(name) {
+    rig.pose(name, camera);
+    camera.fov = rig.fovOf(name);
+    camera.updateProjectionMatrix();
+  }
+
   const moved = movementOf(camera);
 
   const timer = new THREE.Timer();
@@ -552,16 +588,24 @@ export function createScene(
   let readyCalled = false;
   let complete = false; // the first picture has everything it needs
   const done = cardDone(renderer.getContext());
+  // At least a steady 30 frames a second (stage/steady.js); a timed run draws every frame.
+  const steady =
+    params.has('perf') || clockParam !== null
+      ? null
+      : createSteady({ watching: () => readyCalled && !opening?.running, onDips: startLower });
   function tick(now) {
     frame = requestAnimationFrame(tick);
+    if (steady && !steady.draws(now)) return;
     timer.update(now);
     renderer.info.reset();
     const t0 = perf || metrics.frame ? performance.now() : 0;
     perf?.begin();
     const dt = Math.min(timer.getDelta(), 0.1);
     for (const item of items) item.update(clockParam ?? timer.getElapsed(), dt); // the scene's items (house/, riverside/)
-    shadows.update(); // the lights whose shadows move this frame (only their moving parts drawn)
-    rig.step(dt, resolution.height);
+    const hidden = !!opening?.hidden; // the opening fades the view in: nothing else moves
+    if (!hidden) shadows.update(); // the lights whose shadows move this frame (only their moving parts drawn)
+    if (complete && opening?.view) lookFrom(opening.view);
+    else if (!hidden) rig.step(dt, resolution.height);
     if (meterDue && resolution.width) {
       meterDue = false;
       checkMeter(rig.shot);
@@ -573,7 +617,7 @@ export function createScene(
     float.update(dt); // rides with the camera
     if (float.moving()) post.ao?.refresh(); // in flight while the view may hold still (the AO is worked out only when it moves)
     effects.setView(resolution.height * renderer.getPixelRatio(), camera.fov);
-    resolution.pace(now, moved(), readyCalled);
+    resolution.pace(now, moved(), readyCalled, steady?.held);
     frames.count(now);
     post.setView();
     perf?.section('mirror');
@@ -581,23 +625,20 @@ export function createScene(
     perf?.section(debug === 'nopost' ? 'scene' : 'ink-prep');
     if (debug === 'nopost') renderer.render(scene, camera);
     else post.render(dt);
-    opening?.frame();
+    opening?.frame(dt * 1000);
     perf?.end(now, performance.now() - t0);
     if (perf && perfLoad.firstFrameMs == null)
       Object.assign(perfLoad, {
         firstFrameMs: +(performance.now() - t0).toFixed(1),
         firstFrameAtMs: Math.round(performance.now()),
       });
-    // Ready once a frame has been drawn with the fabrics (the opening: without them), the bridge's model and
-    // the clouds in place, and the graphics card is through with it (or after PATIENCE without them).
+    // Ready once a frame has been drawn with the fabrics, the bridge's model and the clouds in place (the
+    // opening: from the seat and the window), and the graphics card is through with it (or after PATIENCE
+    // without them).
     const late = performance.now() - startedAt > PATIENCE;
-    if (
-      !complete &&
-      (late || ((opening || !fabrics.pending) && !landscape.pending && (post.takram?.shown() ?? true)))
-    ) {
-      complete = true;
-    }
-    if (!readyCalled && complete && (done() || late)) {
+    const prepared = complete && !readyCalled && (opening?.prepare() ?? true);
+    complete ||= late || (!fabrics.pending && !landscape.pending && (post.takram?.shown() ?? true));
+    if (prepared && (done() || late)) {
       readyCalled = true;
       if (perf) perfLoad.readyAtMs = Math.round(performance.now());
       if (inspecting)
@@ -609,31 +650,12 @@ export function createScene(
           'programs',
           renderer.info.programs.length,
         );
-      if (!opening) {
-        fabrics.roomShown();
-        shaders?.dropUnused();
-      }
+      fabrics.roomShown();
+      shaders?.dropUnused();
       dropReady();
       if (inspecting) console.info('[shaders] started first', JSON.stringify(shaders?.stats ?? null));
       onReady?.();
-      firstPictureShown();
-      opening?.load({
-        shaders,
-        pending: () => fabrics.pending,
-        target: post.composer.readBuffer,
-        overrides: post.outline.overrides,
-        onWhole() {
-          shadows.redraw();
-          post.ao?.refresh();
-        },
-        gust: () => wind?.gust(),
-        moving: () => rig.moving(),
-        onArrived: () => fabrics.roomShown(),
-        move(name) {
-          rig.setShot(name);
-          if (inspecting) console.info('[opening] the room is in', Math.round(performance.now()));
-        },
-      });
+      opening?.begin();
     }
     if (readyCalled) {
       metrics.frame?.({

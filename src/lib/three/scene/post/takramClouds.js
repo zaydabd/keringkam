@@ -509,8 +509,9 @@ export function createTakramClouds(renderer, composer, camera, sun, view = null,
       settled = 0;
       overMaterial.uniforms.fade.value = 1;
     },
-    /** The Clouds slider (0 clear .. 1). */
-    setCover(k) {
+    /** The Clouds slider (0 clear .. 1). `laid`: how strongly live clouds are laid over the sky (the opening's: stage/windowFirst.js). */
+    setCover(k, laid = 1) {
+      if (!kept) overMaterial.uniforms.fade.value = laid;
       const c = THREE.MathUtils.clamp(k, 0, 1);
       if (bake && Math.abs(c - (bake.cover ?? -1)) < 1e-6) return; // the same cover: nothing to bake again
       if (bake) bake.cover = c;

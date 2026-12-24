@@ -22,7 +22,7 @@ import { RESOLUTIONS, MAX_PIXEL_RATIO, MIN_PIXEL_RATIO, PACE } from '../settings
  * The resolution of `renderer` drawing into `canvas`, for the graphics settings `quality` (read
  * each time: setQuality changes it in place). `onSize(width, height, ratio)` runs when the canvas's
  * size or the ratio changes, before anything is drawn at it. Returns { resize(force?), pace(now,
- * moved, ready), width, height, ratio, dispose() }: resize() sizes again if the canvas changed
+ * moved, ready, held), width, height, ratio, dispose() }: resize() sizes again if the canvas changed
  * (force: whatever it is, after a settings change); pace() once a frame.
  */
 export function createResolution({ canvas, renderer, quality, params, onSize }) {
@@ -58,8 +58,8 @@ export function createResolution({ canvas, renderer, quality, params, onSize }) 
     last: 0,
     samples: [],
   };
-  /** Once a frame: `moved`, whether the view moved; `ready`, whether the first frame is ready. */
-  function paceFrame(now, moved, ready) {
+  /** Once a frame: `moved`, whether the view moved; `ready`, whether the first frame is ready; `held`: at 30 a second. */
+  function paceFrame(now, moved, ready, held) {
     const interval = now - pace.last;
     pace.last = now;
     if (!ready || !pace.steps.length || !moved || interval > PACE.hiddenMs) return; // a hidden tab, not a pace
@@ -67,7 +67,7 @@ export function createResolution({ canvas, renderer, quality, params, onSize }) 
     if (pace.samples.length < PACE.frames) return;
     const median = pace.samples.sort((a, b) => a - b)[PACE.frames >> 1];
     pace.samples = [];
-    if (median <= PACE.slowMs) return;
+    if (median <= (held ? PACE.heldSlowMs : PACE.slowMs)) return;
     deviceRatio = pace.steps.shift();
     resize(true); // every pass again at the new ratio
     console.info(`interior: frames took ${median.toFixed(1)} ms while moving; drawing at pixel ratio ${size.ratio}`);
