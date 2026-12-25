@@ -12,7 +12,8 @@
 import * as THREE from 'three';
 import { PLAN } from '../world/plan.js';
 import { V } from '../../../utils/three.js';
-import { SHOTS, SHOT_MOVE_SECONDS } from './shots.js';
+import { SHOTS } from './shots.js';
+import { shotMove } from './shotMove.js';
 
 /**
  * The shots of `camera`. `stage`: the ?stage view (the window shot, free); `first`:
@@ -36,7 +37,11 @@ export function createCameraRig({ camera, params, stage, first, onShot }) {
   if (eyeGiven) eye.set(...eyeParam);
 
   let shot = first;
-  const move = { t: 1, from: { position: new THREE.Vector3(), quaternion: new THREE.Quaternion(), fov: C.fov } };
+  const move = {
+    t: 1,
+    way: shotMove(first, first),
+    from: { position: new THREE.Vector3(), quaternion: new THREE.Quaternion(), fov: C.fov },
+  };
   const target = new THREE.Vector3();
   const posed = new THREE.PerspectiveCamera();
 
@@ -89,6 +94,7 @@ export function createCameraRig({ camera, params, stage, first, onShot }) {
     move.from.position.copy(camera.position);
     move.from.quaternion.copy(camera.quaternion);
     move.from.fov = camera.fov;
+    move.way = shotMove(shot, name);
     shot = name;
     move.t = immediate ? 1 : 0;
     onShot?.(name);
@@ -100,8 +106,8 @@ export function createCameraRig({ camera, params, stage, first, onShot }) {
     pose(shot, posed);
     if (move.t < 1) {
       // A move between shots is one interpolation and nothing else: no second smoother on top.
-      move.t = Math.min(1, move.t + dt / SHOT_MOVE_SECONDS);
-      const e = 1 - (1 - move.t) ** 1.8;
+      move.t = Math.min(1, move.t + dt / move.way.seconds);
+      const e = move.way.along(move.t);
       camera.position.lerpVectors(move.from.position, posed.position, e);
       camera.quaternion.slerpQuaternions(move.from.quaternion, posed.quaternion, e);
       camera.fov = THREE.MathUtils.lerp(move.from.fov, fovOf(shot), e);

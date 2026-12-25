@@ -36,5 +36,3 @@ export const FABRIC_VIEWS = PLAN.fabrics.map((f) => {
     fabric: `${words.replace(/^./, (c) => c.toUpperCase())}, no. ${Number(photo.name.split('-').pop())}`,
   };
 });
-
-export const SHOT_MOVE_SECONDS = 2.2;
