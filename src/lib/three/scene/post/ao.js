@@ -45,9 +45,9 @@ function backTwin(mesh) {
 }
 
 class StillAOPass extends GTAOPass {
-  constructor(scene, camera, look, { bufferScale, samples } = {}) {
+  constructor(scene, camera, look, { bufferScale } = {}) {
     super(scene, camera, 1, 1);
-    samples ||= AO.samples; // also when the caller passes null (no ?aosamples)
+    const { samples } = AO;
     this.bufferScale = bufferScale; // (moving) => the AO buffer's size relative to the drawing buffer, while the view moves or holds still
     this.size = [1, 1]; // the drawing buffer's
     this.scale = null; // the AO buffer's, now
@@ -236,8 +236,8 @@ function keepToSeen(material) {
 }
 
 /** The AO pass for the room, with the theme's look (themes/interior.js light.ao). view 'ao' shows the AO alone. */
-export function createAO(scene, camera, look, { view = false, bufferScale, samples } = {}) {
-  const pass = new StillAOPass(scene, camera, look, { bufferScale, samples });
+export function createAO(scene, camera, look, { view = false, bufferScale } = {}) {
+  const pass = new StillAOPass(scene, camera, look, { bufferScale });
   if (view) pass.output = GTAOPass.OUTPUT.Denoise;
   keepToSeen(pass.blendMaterial);
   return pass;

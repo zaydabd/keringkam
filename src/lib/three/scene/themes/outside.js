@@ -16,7 +16,6 @@
 // [from, by] is random, from `from` up to `from + by`.
 
 import { LUMA } from '../../../utils/three.js';
-import { sceneOptions } from '../../../utils/urlOptions.js';
 import { OUTSIDE } from '../settings/exposure.js';
 
 // --- 1. Swatches and marks ----------------------------------------------------------------------
@@ -92,7 +91,7 @@ const PLANT = {
   seedHead: '#a89058', // the grasses' seed heads (design choice; R3 shows none this small)
   fern: '#5c9638',
   fernLight: '#84b44a',
-  // the far bank as grass fur (?flora=stylised, grass.js and fur.js): dark greens like the trees' leaves
+  // the far bank as grass fur (grass.js and fur.js): dark greens like the trees' leaves
   furGround: {
     path: '#3b5a2a',
     verge: '#3a5929',
@@ -128,18 +127,12 @@ const STREET = {
   stepCheek: '#e6ddc9', // the steps' plastered side walls, pale like the house's trim (design choice)
 };
 
-// Pass e16: three stylized looks for the Assembly, picked with ?asm=c|d|cd for a side-by-side
-// comparison. C after Annie Xiao's Ghibli-style house (80.lv): a
+// Pass e16: three stylized looks for the Assembly were tried side by side. C after Annie Xiao's Ghibli-style house (80.lv): a
 // watercolour wash, light and shadow painted in, saturation pushed. D after Abhishek Maity's
 // hand-painted warm environment (80.lv): brush dabs, lighter soft edges, warm light. CD: both at
 // about half. Technique only; nothing copied (research/CREDITS.md).
-export const ASSEMBLY_STYLES = ['c', 'd', 'cd'];
-// D is the default since pass e16b (the user picked it); ?asm=none gives the plain e15c paint.
-export const ASSEMBLY_STYLE = (() => {
-  const asked = sceneOptions().get('asm');
-  if (asked === 'none') return null;
-  return ASSEMBLY_STYLES.includes(asked) ? asked : 'd';
-})();
+// D since pass e16b (the user picked it).
+export const ASSEMBLY_STYLE = 'd';
 /** A linear colour with its saturation scaled by k round its own luminance, kept in 0..1. */
 const saturate = (rgb, k) => {
   const l = rgb.reduce((a, v, i) => a + v * LUMA[i], 0);
@@ -215,7 +208,7 @@ export const OUTSIDE_THEME = {
   // paintSoftSky; its horizon is air.daylight. style picks one of the two looks below.
   sky: {
     style: 'watercolour',
-    // The sky's own seed, added to ?seed (a per-job seed, like Blender's Random Seed field), so the
+    // The sky's own seed (a per-job seed, like Blender's Random Seed field), so the
     // sky can be picked without moving the banks, trees or room. 1 = the take picked from the e6 gate.
     seed: 1,
     gain: 1.3, // the dome's brightness on top of air.skyKey: R4's blue and paper white come through the room's grade (pass e6)
@@ -368,7 +361,7 @@ export const OUTSIDE_THEME = {
         joints: 4, // faint horizontal formwork joints
       },
     },
-    // Pass e16 (?asm=c|d|cd): the stylized brushwork (paint.js paintStylized), laid on the gold's
+    // Pass e16: the stylized brushwork (paint.js paintStylized), laid on the gold's
     // own map and over both halves of the Assembly's map. Near white with room above it: `base` is
     // the paper (sRGB 0-255) and the material is brightened by its inverse, so light strokes show.
     // Sizes in px of a 256 px tile (one roof facet or one quad). All values estimated.
@@ -420,7 +413,7 @@ export const OUTSIDE_THEME = {
     ['#1e1a18', 0.18],
   ],
 
-  // The far bank's grass fur (?flora=stylised): the ground under it (grass.js) and its blades (fur.js).
+  // The far bank's grass fur: the ground under it (grass.js) and its blades (fur.js).
   fur: { ground: PLANT.furGround, short: PLANT.furShort, tall: PLANT.furTall },
 
   // The outside's own grade, after the tone map (post/watercolour.js FINISH_SHADER), on the

@@ -14,7 +14,6 @@
 // morning and the upper left in the late afternoon, and it stands high above the window's frame
 // at noon (where it was placed by design: the patches on the floor then are as they were). Its
 // way is a few points (path) joined by straight lines; the room's patches of sun follow it.
-// ?sunpath=fixed keeps it where it stands at noon.
 // Everything the sun lights reads its colour from the light (the beams, the dust, the curtains'
 // glow, the floor's bounce, the sun's disc and takram's clouds); sunTint() gives the change from the theme's own sun
 // colour, for those whose colours were designed against it. Every number is a design choice.
@@ -122,11 +121,11 @@ const sunChanged = (sun, moved) => {
 
 /**
  * The time of day for the room's lights (stage/lights.js: the sun and the sky's two lights). The
- * sun moves along its way (sunAt) unless `move` is false; everything that follows it reads
+ * sun moves along its way (sunAt); everything that follows it reads
  * sun.userData.toSun (the direction to it, unit, changed in place) and hears of each change
  * through onSun. Returns { set(hour), setShade(s), shade() }.
  */
-export function createTimeOfDay({ sun, sky, side, move = true }) {
+export function createTimeOfDay({ sun, sky, side }) {
   const T = TIME_OF_DAY;
   const base = { sun: sun.intensity };
   const reach = sun.position.distanceTo(sun.target.position);
@@ -136,15 +135,13 @@ export function createTimeOfDay({ sun, sky, side, move = true }) {
   return {
     set(hour) {
       const k = sunKelvin(hour);
-      if (move) {
-        sunAt(hour, sun.userData.toSun);
-        sun.position.copy(sun.target.position).addScaledVector(sun.userData.toSun, reach);
-      }
+      sunAt(hour, sun.userData.toSun);
+      sun.position.copy(sun.target.position).addScaledVector(sun.userData.toSun, reach);
       kelvinColour(k, sun.color);
       level = THREE.MathUtils.lerp(T.dim, 1, THREE.MathUtils.smoothstep(sunHeight(hour), 0.1, 0.6));
       for (const l of [sky, side]) kelvinColour(k + T.sky, l.color);
       apply();
-      sunChanged(sun, move);
+      sunChanged(sun, true);
     },
     /** A cloud over the sun (post/takramClouds.js cover, scene/index.js): the share of its light left (1 clear). */
     setShade(s) {

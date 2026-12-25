@@ -32,13 +32,13 @@ Steps 3 to 5 run once, before the first frame, in the order written in
 **`stage/loadSteps.js`** (`tests/loadSteps.test.mjs` checks it). Building the shaders side by side
 (`stage/warmShaders.js`) is part of it too.
 
-**Debug** (the last checkbox in the panel; in test mode `?live=1` or `?live=0` for one load) skips steps 3 and 5:
+**Debug** (the last checkbox in the panel; a script's `live=1` or `live=0`) skips steps 3 and 5:
 - **Off**, the default and what visitors get: a change waits for **Save and reload**.
 - **On**: a change applies at once. Texture detail and Baked clouds
   reload the page for it. Memory and draw calls are higher than the site's, so **measure with Debug off**.
 
-Address options work only in **test mode**, with `?test` in the address (`?test&quality=high&hour=17`):
-for visitors the settings panels are the only thing that sets anything. `?quality=lightest|low|phone|medium|high` picks a preset for one load and wins over the saved settings.
+An address sets nothing: the settings panels are the only thing that does. The measuring scripts hand the page
+their options another way (`src/lib/utils/testOptions.js`), such as `--q=quality=high`, which wins over the saved settings.
 
 ## Where a frame goes
 
@@ -185,7 +185,7 @@ What made the difference:
 - **The bridge's paint** counts its loops to a uniform. With fixed counts Direct3D wrote out 864 hashes and took 5 s over that one shader. Since 2026-12-26 the strokes are painted once into a picture (`riverside/bridgeStrokes.js`): on every frame they had cost 0.27 ms of the RX 9070's time, the bridge now 0.06.
 - **The bougainvillea's leaves** are painted once, not once per bush.
 
-**Run `npm run ready-made` after changing a shader, a preset, a time of day, the clouds or the painted sky, the far bank's grass or ground, a fabric's place or the pot plant's paint.** The tests catch stale grass, fabrics and paint, and skies whose hour or cloud amount moved. They do not catch stale shaders: with `?debug=1` the console's `[shaders] started first` line should say `missed: 0`.
+**Run `npm run ready-made` after changing a shader, a preset, a time of day, the clouds or the painted sky, the far bank's grass or ground, a fabric's place or the pot plant's paint.** The tests catch stale grass, fabrics and paint, and skies whose hour or cloud amount moved. They do not catch stale shaders: with `--q=debug=1` the console's `[shaders] started first` line should say `missed: 0`.
 
 Nothing here is for one system. The lists hold the same text everywhere, and the loading screen goes when the graphics card says it is through with the first picture (`stage/cardDone.js`). OpenGL is slower because its driver builds one shader at a time, about 0.05 s each, and most again at their first real draw, another 0.05-0.4 s: about 10 s of the first visit for 96 shaders. Drawing them once with nothing real bound did not spare the second build. So only fewer shaders before the first picture makes it faster there: each is worth about 0.1 s.
 
@@ -207,7 +207,7 @@ rebuild things at load, so they cost nothing per frame afterwards.
 - **Trust pass medians, not frame totals.** The GPU timer's frame total jumps 1–2 ms at random.
 
 ## How to measure
-- `?test&debug=1` shows stats with the live rendering settings. Add `&sway=off` to stop the wind.
+- `--q=debug=1` shows stats with the live rendering settings. Add `&sway=off` to stop the wind.
 The scripts are in `scripts/measure/`; its README has every option.
 - **Per-pass GPU times:** `node scripts/measure/gpu-times.cjs out.json --gl=default --url=http://localhost:5174 --q=quality=high`
 - **Window shot:** `node scripts/measure/window-shot.mjs out.png --q=quality=lightest` (takes `--w --h --dpr --t`).

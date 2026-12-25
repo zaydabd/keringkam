@@ -1,6 +1,5 @@
 // Planting round the house: the bougainvillea layout (layouts.js), each plant cut back to
-// its slot with some growth left past the cut (`grown`). On by default; ?garden=off leaves it
-// out. research/tools/garden-plans.mjs draws the layout as a plan.
+// its slot with some growth left past the cut (`grown`). research/tools/garden-plans.mjs draws the layout as a plan.
 
 import * as THREE from 'three';
 import { HOUSE } from '../../world/house.js';
@@ -71,14 +70,8 @@ function lumpUnseen(sl, { x, y, z }) {
 
 const baseOf = (sl) => sl.base ?? GH; // where a slot stands
 
-/**
- * The garden's layout (the user's choice, 25 Nov 2026), or null for ?garden=off. ?off=vines leaves
- * out the vines hanging from the window heads and the eaves, to see the bougainvillea behind them.
- */
-export function gardenChoice(params) {
-  const off = new Set((params.get('off') ?? '').split(','));
-  return params.get('garden') === 'off' ? null : { layout: LAYOUTS.bougainvillea, noVines: off.has('vines') };
-}
+/** The garden's layout (the user's choice, 25 Nov 2026). */
+export const GARDEN_LAYOUT = LAYOUTS.bougainvillea;
 
 const VINE_LAYERS = new Set(['curtain', 'hanging']);
 
@@ -317,7 +310,7 @@ function hang(vine, sl) {
  * blend's shadow casters, scene/style/blend.js);
  * the beds go into the house's builder (buildBeds).
  */
-export function buildGarden({ layout, noVines = false }) {
+export function buildGarden({ layout }) {
   const group = new THREE.Group();
   group.name = 'garden';
   const disposables = [];
@@ -327,7 +320,6 @@ export function buildGarden({ layout, noVines = false }) {
   disposables.push(coreMaterial);
   const casters = []; // the blend's painted shadows (scene/style/blend.js): the hedges as boxes, the bushes as crowns
   for (const [n, sl] of slots.entries()) {
-    if (noVines && VINE_LAYERS.has(sl.layer)) continue;
     if (sl.shape === 'box')
       casters.push({ kind: 'box', at: [sl.at[0], baseOf(sl), sl.at[1]], hx: sl.w / 2, hz: sl.d / 2, h0: 0, h1: sl.h });
     else if (sl.shape !== 'hang' && !VINE_LAYERS.has(sl.layer))

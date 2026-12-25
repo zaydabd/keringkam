@@ -30,7 +30,7 @@ hour is one call.
   (`sunRays.js`), takram's clouds (`takramClouds.js`, `takramWeather.js`), AO (`ao.js`), the ink,
   the watercolour pigment (`watercolour.js`), the sun rays added in, the glow (`bloom.js`), the
   finish (exposure, tone map, grade) and anti-aliasing. `meter.js` is a light meter for
-  checking only (`?debug=meter`).
+  checking only (`debug=meter`).
 - **style/**: the hand-painted look. `toon.js` (the ink outline; the toon ramp is utils/three.js toonGradient), and the look
   outside: passes that run once, after the items are made, over the outside's
   materials (the room is never touched). Each returns its stats, and blend and tones also
@@ -55,8 +55,7 @@ hour is one call.
     `cloth.js` (the fabrics), `shader/` (the vertex shader in pieces: common, plants, vines, grass,
     curtains, cloth, flags; `index.js` puts them together and patches a material). The ink draws
     every mover with its kind's default numbers (CODES), so a plant with its own numbers needs its
-    own code there too. `?windcensus=s` logs every moving part after s seconds (the check for
-    refactors).
+    own code there too.
   - `effects/leafBits.js`: small leaf bits blown off the plants in a strong push, and petals off the pink tree by the house.
   - `effects/index.js` (`createSunEffects`): the sun's effects below, the sun's disc and the
     clouds' shade, with their Look sliders.
@@ -73,7 +72,7 @@ Shared by all of them:
 - `shared/`: `layers.js` (render layers), `shaderPatch.js` (patching a built material's shader),
   `metrics.js` (the inspection metrics, `window.__interiorMetrics`),
   `stableShadows.js` (the sun's soft shadows, steady when the view turns), `perf.js` (the
-  performance run, `?perf`), `debugMaterials.js` (the clay and flat looks)
+  performance run, `perf`), `debugMaterials.js` (the clay and flat looks)
 - `paint/core.js`: the brush tools
 - `../common.js` and `../textures.js`: the fabric photos and their texture store
 - `../vegetation/`: the plants, and `stylised.js`, the plant builder both items use

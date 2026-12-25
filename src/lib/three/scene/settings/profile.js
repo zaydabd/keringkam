@@ -1,4 +1,3 @@
-import { reloadWithOptions } from '../../../utils/urlOptions.js';
 import { mergeLook, saveLook } from './look.js';
 import { normalise, saveQuality } from './quality.js';
 
@@ -14,14 +13,13 @@ export function settingsFromFile(data, current) {
 }
 
 /** Saves the whole change before applying it live or reloading once. */
-export function applySettings({ look, quality, reloadMix }, { scene, liveDebug, reload = reloadWithOptions }) {
+export function applySettings(
+  { look, quality, reloadMix },
+  { scene, liveDebug, reload = () => window.location.reload() },
+) {
   if (look) saveLook(look);
   if (quality) saveQuality(quality);
 
-  const options = {};
-  if (reloadMix) options.mix = null;
-  // A preset in the URL would win over the saved Graphics values on reload.
-  if (quality && (reloadMix || !liveDebug || !scene || scene.setQuality(quality).reload)) options.quality = null;
-  if (Object.keys(options).length) reload(options);
+  if (reloadMix || (quality && (!liveDebug || !scene || scene.setQuality(quality).reload))) reload();
   else if (look) scene?.setLook(look);
 }

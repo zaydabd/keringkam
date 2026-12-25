@@ -56,7 +56,7 @@ import { chainCompile } from '../shared/shaderPatch.js';
 import { INK_LAYER } from '../shared/layers.js';
 import { NOWHERE, settings } from './settings.js';
 import { createWindClock } from './clock.js';
-import { gatherMovers, handed, fnv } from './movers.js';
+import { gatherMovers, handed } from './movers.js';
 import { addCloth } from './cloth.js';
 import { patchVertex } from './shader/index.js';
 import { EVERY_MODE } from './shader/branches.js';
@@ -98,7 +98,7 @@ export function applyWind({
     curtain: { ...NOWHERE.curtain, ...handed(curtains?.material) },
   };
   const found = gatherMovers({ roots, room, curtains, valances, shared, at });
-  const { movers, seen, stats, code, defaults } = found;
+  const { movers, stats, code, defaults } = found;
   let overridesPatched = false;
 
   return {
@@ -158,32 +158,6 @@ export function applyWind({
      * compiled: each stirs where it hangs free (cloth.js). Returns { name: m at most }.
      */
     addCloth: (meshes) => addCloth(meshes, found, overridesPatched),
-    /**
-     * Every moving part (`?windcensus`, scene/index.js): its name path, kind, numbers, a hash of
-     * its wind attributes and of its compiled vertex shader. Two builds that move the same give
-     * the same list (the check for refactors of the wind).
-     */
-    census() {
-      const rows = [];
-      for (const o of movers) {
-        let path = '';
-        for (let a = o; a; a = a.parent) path = `${a.name || a.type}/${path}`;
-        const m = [o.material].flat()[0];
-        const g = o.geometry?.attributes ?? {};
-        const attrs = ['windRoot', 'windLimb', 'windTwig', 'windFree', 'windCode']
-          .map((k) =>
-            g[k]
-              ? `${k}:${g[k].array ? fnv(Array.from(g[k].array, (v) => v.toFixed(4)).join()) : 'on the GPU only'}`
-              : '',
-          )
-          .filter(Boolean)
-          .join(' ');
-        rows.push(
-          `${path} | ${o.userData.windKind} | ${JSON.stringify(seen.get(m))} | ${attrs} | shader ${m.userData.windShader ?? '-'} | noAO ${!!o.userData.noAO}`,
-        );
-      }
-      return rows.sort();
-    },
     dispose: clock.dispose, // the patched materials are the scene's
   };
 }

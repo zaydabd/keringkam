@@ -1,4 +1,4 @@
-// The far bank's grass as fur (?flora=stylised only), the user's ask: "it is supposed to cover the
+// The far bank's grass as fur, the user's ask: "it is supposed to cover the
 // entire thing.. like fully like fur". One InstancedMesh of broad blades combed one way like brush
 // marks (the blades and their look: vegetation/grassBlades.js), packed so close that neighbours
 // overlap and no ground shows between them. Cells further from

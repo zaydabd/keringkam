@@ -7,34 +7,19 @@
 //
 // Structure (after .claude/skills/threejs-procedural-architecture): PLAN holds every size in
 // metres and can be serialised; the build* functions turn it into parts; the Builder merges the
-// parts into one mesh per material. Debug views: ?debug=nopost (no ink pass) or ?debug=flat
-// (no textures), e.g. /?debug=flat#/interior. Both log the triangle count.
+// parts into one mesh per material.
 // Look: watercolour, after R2 (a painting of the same room; see watercolour.js). Layout and items
 // stay as in R1.
 //
 // Pass graph (each has one owner and a way to switch it off; see research/INTERIOR-NOTES.md):
 //   scene (linear HDR) -> ink (toon.js) -> pigment (watercolour.js) -> finish (exposure from
 //   settings/exposure.js, the one tone map, sRGB, grade) -> anti-aliasing (SMAA).
-// Inspection, all as URL parameters before the #, in test mode only (?test&debug=1; utils/urlOptions.js):
-//   debug = 1 (inspect the live scene) or a diagnostic view (see utils/urlOptions.js)
-//   off   = ink, pigment, grade, aa, outside, ao, contact, gloss (comma-separated: switches those off),
-//           the lights: sun, sky, side, bounce, and skyshadow (the sky light casts no shadow)
-//   cam   = design (default) | near | far      look = x,y (turns the view, -1..1)
-//   view  = seat (default) | window | fabric-<name> (start in that camera shot; SHOTS below)
-//   seed  = n (moves the pigment field and the painted textures)
-//   t     = seconds (stops the clock of the view outside, so two captures match pixel for pixel)
-//   eye = x,y,z   yaw = deg   pitch = deg   fov = deg   (a free camera, for close-ups)
-//   perf  (or perf=n: n seconds per shot) a timed run from the seat to the window (perf.js)
-//   dpr   = n (draws at this pixel ratio and never steps it down; default: the device's, up to 3)
-//   plantsun = old (the plants outside keep their own light, not the scene's sun)
-//   theme = original (default) | detailed | clay: the theme (themes/index.js). clay is the clay render, the
-//           scene without its look (themes/clay.js); theme=off still means clay. The theme
-//           picker in Interior.svelte sets it.
+// What a measuring script may ask for: utils/testOptions.js.
 
 import * as THREE from 'three';
 import './shared/stableShadows.js'; // soft shadow edges dithered on the world, not the screen
 import { toonGradient } from '../../utils/three.js';
-import { createRiverside, LEFT_PINK, OBJECTS } from './riverside/index.js';
+import { createRiverside, LEFT_PINK } from './riverside/index.js';
 import { createHouse } from './house/index.js';
 import { createMeter } from './post/meter.js';
 import { createExposure } from './settings/exposure.js';
@@ -45,7 +30,6 @@ import { createPerfRun } from './shared/perf.js';
 import { createMetrics } from './shared/metrics.js';
 import { INTERIOR_THEME, OUTSIDE_THEME, CLAY_LOOK } from './themes/index.js';
 import { PLAN } from './world/plan.js';
-import { floraMode } from '../vegetation/stylised.js';
 import { applyOutsideLook } from './style/outside.js';
 import { createInkTrim } from './style/inkTrim.js';
 import { WINDOW_EYE } from './world/site.js';
@@ -53,7 +37,7 @@ import { loadLook } from './settings/look.js';
 import { applyWind } from './wind/index.js';
 import { createLeafBits } from './effects/leafBits.js';
 import { createSunEffects } from './effects/index.js';
-import { debugOptions, sceneOptions } from '../../utils/urlOptions.js';
+import { debugOptions, testOptions } from '../../utils/testOptions.js';
 import { createLights } from './stage/lights.js';
 import { createShadows } from './stage/shadows.js';
 import { createResolution, movementOf } from './stage/resolution.js';
@@ -137,37 +121,25 @@ export function createScene(
     if (inspecting) console.info('[trees]', JSON.stringify(drawn));
   }
   const startedAt = performance.now();
-  const params = sceneOptions();
+  const params = testOptions();
   const { inspecting, view: debug } = debugOptions(params);
   const clay = CLAY_LOOK !== null; // the clay theme: the look switched off (themes/clay.js)
   const off = new Set((params.get('off') ?? '').split(',').filter(Boolean));
-  const seed = Number(params.get('seed') ?? 0) || 0;
-  const num = (k) => (params.has(k) ? Number(params.get(k)) || 0 : null);
-  const clockParam = num('t');
-  // ?stage=farbank,trees,... shows only those objects of the view outside (riverside/index.js
-  // OBJECTS), without the room, from the window shot's eye; yaw, pitch, fov and eye then apply to
-  // it, and its exposure. ?exposure=n sets the exposure outright (settings/exposure.js).
-  const stage =
-    params
-      .get('stage')
-      ?.split(',')
-      .filter((n) => OBJECTS.includes(n)) ?? null;
-  // The stylised plants (vegetation/stylised.js) are on by default; ?flora=off leaves them out.
-  const flora = floraMode(params);
+  const clockParam = params.has('t') ? Number(params.get('t')) || 0 : null; // a stopped clock
   // Everything with a dispose() that destroy() must free, in the order made: destroy() frees it
   // in reverse, so the renderer goes last.
   const owned = [];
   const own = (x) => (x && owned.push(x), x);
   // No MSAA on the screen under post-processing: the scene is drawn into the composer's own
   // (single-sample) buffers and only the last full-screen pass reaches the screen, so screen MSAA
-  // would smooth nothing and still cost its memory and resolve. ?debug=nopost draws straight to
+  // would smooth nothing and still cost its memory and resolve. debug=nopost draws straight to
   // the screen and keeps it.
   const renderer = own(new THREE.WebGLRenderer({ canvas, antialias: debug === 'nopost' }));
   checkCard(renderer.getContext());
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap; // when each light's shadows are drawn: stage/shadows.js
   // Tone mapping belongs to the finish pass. The renderer's own setting only matters for
-  // ?debug=nopost (drawn straight to the screen); it gets the same exposure.
+  // debug=nopost (drawn straight to the screen); it gets the same exposure.
   renderer.toneMapping = THREE.NeutralToneMapping;
   renderer.info.autoReset = false; // count draw calls over all passes of a frame
   // The resolution (stage/resolution.js): the setting's pixels, stepped down while frames come
@@ -225,7 +197,7 @@ export function createScene(
   // The time of day (timeOfDay.js): the sun's and the sky's colours, from the Look panel's slider.
   // Set before anything that reads the sun's colour is made. Not in the clay theme (grey lights).
   // What follows the sun listens for it (timeOfDay.js onSun).
-  const time = clay ? null : createTimeOfDay({ sun, sky, side, move: params.get('sunpath') !== 'fixed' });
+  const time = clay ? null : createTimeOfDay({ sun, sky, side });
   let hour = looks.hour;
   time?.set(hour);
   if (clay) scene.background = new THREE.Color(CLAY_LOOK.colour).multiplyScalar(LIGHT);
@@ -240,13 +212,9 @@ export function createScene(
       renderer,
       scene,
       theme: THEME,
-      params,
       debug,
       clay,
       off,
-      seed,
-      stage,
-      flora,
       TX: TEXTURES[Q.textures],
       gradientMap,
       light: LIGHT,
@@ -294,8 +262,8 @@ export function createScene(
     createFabricFloat({ scene, canvas, fabrics, wood: house.group.getObjectByName('wood')?.material, frameOf }),
   );
   const room = house.group.getObjectByName('room');
-  // Outside: the Sarawak River at Kuching (riverside/index.js). ?off=outside hides it (the windows
-  // then show plain daylight). ?debug=flat and ?debug=silhouette also apply to it.
+  // Outside: the Sarawak River at Kuching (riverside/index.js). off=outside hides it (the windows
+  // then show plain daylight). debug=flat and debug=silhouette also apply to it.
   const outsideAt = performance.now();
   // The lower details' leaf rules (tree.js LOW_CARDS: bigger cards than the full tree's, spread evenly
   // and pulled into their clumps, made for the lowest details), on when the back group goes to the
@@ -312,24 +280,18 @@ export function createScene(
       leafGrow: lowTrees ? cardGrowth(treeDetailOf(Q.treeFurthest)) ** 2 : 1,
       keepMirror: Q.reflection,
       gradientMap,
-      seed,
       fog: scene.fog,
       haze: AIR.daylight,
       light: LIGHT,
       key: AIR.key,
       sun: sun.userData.toSun,
       mode: clay ? 'clay' : debug === 'flat' || debug === 'silhouette' ? debug : undefined,
-      stage,
-      flora,
-      layout: params.get('layout'),
-      grass: params.get('grass'),
     }),
   );
   const outsideMs = performance.now() - outsideAt;
   shaders?.drawAhead();
   if (clay) scene.fog = null; // no haze
   landscape.group.visible = !off.has('outside');
-  if (params.has('wind')) landscape.setWind(num('wind')); // ?wind=0..1: the wind on the river (riverside setWind); the plants' wind (?gust=) sets it instead when there is one
   landscape.setWaterView(
     {
       'water-normal': 1,
@@ -345,7 +307,7 @@ export function createScene(
   );
   // The outside's look (style/outside.js): the scene's sun on its plants, the mix, the painted
   // shadows and bounce, the in-between tones.
-  const outside = own(applyOutsideLook({ renderer, landscape, house, sun, look: looks, params, clay, debug }));
+  const outside = own(applyOutsideLook({ renderer, landscape, house, sun, look: looks, clay, debug }));
   // The wind (wind/): the river's breeze in the outside's plants, the room's plants, curtains and
   // valances (and its fabrics, once draped: onFabricsMade). Not in clay or debug (the debug views
   // compare still frames).
@@ -390,26 +352,16 @@ export function createScene(
   onSun(sun, () => landscape.redrawMirror?.()); // the river shows the new light at once
   applyGrass(Q);
   console.info('[shadows]', JSON.stringify(shadows.stats));
-  // ?windcensus: every moving part, a few seconds in (after the fabrics and the first compiles).
   let destroyed = false;
-  if (wind && params.has('windcensus'))
-    setTimeout(
-      () => !destroyed && console.info('[windcensus]', JSON.stringify(wind.census())),
-      1000 * (Number(params.get('windcensus')) || 6),
-    ); // ?windcensus=s
-  // A few leaf bits off the plants in a strong push, and petals off the pink tree (leafBits.js). ?bits=off for captures.
-  const leafBits =
-    wind && params.get('bits') !== 'off'
-      ? createLeafBits({
-          wind,
-          plants: house.outsidePlants,
-          tree:
-            flora && (!stage || stage.includes('waterfront'))
-              ? { ...LEFT_PINK, tones: TREE_STUDIES.tabebuiaNear.foliage.tones.slice(1) }
-              : null,
-          amount: looks.wind ? looks.leafBits : 0,
-        })
-      : null;
+  // A few leaf bits off the plants in a strong push, and petals off the pink tree (leafBits.js).
+  const leafBits = wind
+    ? createLeafBits({
+        wind,
+        plants: house.outsidePlants,
+        tree: { ...LEFT_PINK, tones: TREE_STUDIES.tabebuiaNear.foliage.tones.slice(1) },
+        amount: looks.wind ? looks.leafBits : 0,
+      })
+    : null;
   if (leafBits) {
     own(leafBits);
     scene.add(leafBits.group);
@@ -422,16 +374,15 @@ export function createScene(
   scene.add(landscape.group);
   // What is outside the room, drawn only where the camera sees it: the far bank's plants, the
   // garden and the house's outside; the room's walls hide most of them from inside
-  // (stage/viewCull.js). ?cull=off draws them all, to compare.
+  // (stage/viewCull.js).
   scene.updateMatrixWorld();
   const cullRoots = [
     landscape.flora,
     house.outsidePlants && [house.outsidePlants, NEAR_CULL_MARGIN],
     house.outsideShell && [house.outsideShell, NEAR_CULL_MARGIN],
   ].filter(Boolean);
-  const viewCull = cullRoots.length && params.get('cull') !== 'off' ? own(createViewCull({ roots: cullRoots })) : null;
-  if (flora === 'stylised')
-    console.info('[flora] stylised', JSON.stringify({ outside: landscape.floraStats, room: house.stats.plants }));
+  const viewCull = own(createViewCull({ roots: cullRoots }));
+  console.info('[flora] stylised', JSON.stringify({ outside: landscape.floraStats, room: house.stats.plants }));
   if (house.stats.garden) console.info('[garden]', JSON.stringify(house.stats.garden));
   if (inspecting) {
     console.info('outside', JSON.stringify(landscape.stats));
@@ -454,8 +405,6 @@ export function createScene(
       off,
       debug,
       clay,
-      stage,
-      seed,
       sun,
       sky: landscape.group.getObjectByName('sky'),
     }),
@@ -547,8 +496,7 @@ export function createScene(
   const rig = createCameraRig({
     camera,
     params,
-    stage,
-    first: stage || opening ? 'window' : SHOTS[params.get('view')] ? params.get('view') : 'seat',
+    first: opening ? 'window' : SHOTS[params.get('view')] ? params.get('view') : 'seat',
     onShot(name) {
       if (SHOTS[name].fabric) fabrics.showFull(SHOTS[name].fabric);
       float.show(SHOTS[name].fabric ?? null);
@@ -557,22 +505,22 @@ export function createScene(
       onShot?.(name);
     },
   });
-  float.show(SHOTS[rig.shot].fabric ?? null); // ?view=fabric-<name>: lifted once the fabrics are settled
+  float.show(SHOTS[rig.shot].fabric ?? null); // lifted once the fabrics are settled
   // The exposure (settings/exposure.js): fixed by hand, with the shot's stops and the Brightness
   // slider's on top. The one in use eases to a new target.
-  const exposure = createExposure({ fixed: num('exposure'), ev: SHOTS[rig.shot].ev, stops: looks.brightness ?? 0 });
+  const exposure = createExposure({ ev: SHOTS[rig.shot].ev, stops: looks.brightness ?? 0 });
   function aimExposure() {
     exposure.aim(SHOTS[rig.shot].ev, current.brightness ?? 0);
     metrics.values.exposure = exposure.target;
   }
   metrics.values.exposure = exposure.value;
-  /** ?debug=meter: logs what a meter reads from a shot's own framing (post/meter.js); it sets nothing. */
+  /** debug=meter: logs what a meter reads from a shot's own framing (post/meter.js); it sets nothing. */
   const meterCam = new THREE.PerspectiveCamera();
   function checkMeter(name) {
     meterCam.copy(camera);
     meterCam.fov = rig.fovOf(name);
     meterCam.updateProjectionMatrix();
-    rig.pose(name, meterCam, false);
+    rig.pose(name, meterCam);
     meterCam.updateMatrixWorld();
     meter.log(scene, meterCam, name, exposure.target);
   }
@@ -614,7 +562,7 @@ export function createScene(
       meterDue = false;
       checkMeter(rig.shot);
     }
-    exposure.step(dt, params.has('look'));
+    exposure.step(dt);
     post.setExposure(exposure.value);
     camera.updateMatrixWorld();
     viewCull?.update(camera);
@@ -676,8 +624,8 @@ export function createScene(
       });
     }
   }
-  // ?perf: the timed run from the seat to the window (perf.js). It starts from the seat whatever
-  // ?view says, so every run covers the same path.
+  // perf: the timed run from the seat to the window (perf.js). It starts from the seat whatever
+  // view says, so every run covers the same path.
   const perfLoad = { buildMs: +(performance.now() - startedAt).toFixed(1), outsideMs: +outsideMs.toFixed(1) };
   const perf = params.has('perf')
     ? own(
@@ -694,7 +642,7 @@ export function createScene(
     // Time each composer pass on its own (scene, ao, ink, pigment, finish, aa).
     for (const pass of post.composer.passes) perf.wrap(pass, post.passName(pass));
   }
-  // Inspection handle for profiling scripts (?perf or ?debug only): stop the loop, draw one frame.
+  // Inspection handle for profiling scripts (perf or debug only): stop the loop, draw one frame.
   if (perf || inspecting) {
     window.__interior = {
       renderer,

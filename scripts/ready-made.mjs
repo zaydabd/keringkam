@@ -14,6 +14,7 @@ import path from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import * as THREE from 'three';
+import { setOptions } from './measure/options.mjs';
 
 const OUT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../src/assets/readymade');
 const only = process.argv[2];
@@ -77,7 +78,8 @@ async function makeSkies() {
   const one = async (browser, url, name) => {
     const page = await browser.newPage({ viewport: { width: 640, height: 480 } });
     const { hour } = TIMES[name];
-    await page.goto(`${url}?test&quality=medium&ready=off&debug=1&live=0&hour=${hour}`, { waitUntil: 'commit' });
+    await setOptions(page, `quality=medium&ready=off&debug=1&live=0&hour=${hour}`);
+    await page.goto(url, { waitUntil: 'commit' });
     await page.waitForFunction(
       () => window.__interior?.takram?.bake?.shown >= 0 && !window.__interior.takram.bake.due,
       null,
@@ -163,7 +165,8 @@ async function recordPreset(chromium, url, preset) {
         if (made_) made_.outputs ??= outputs.get(target) ?? 1;
       });
   });
-  await page.goto(`${url}?test&quality=${preset}&ready=skies`, { waitUntil: 'commit' });
+  await setOptions(page, `quality=${preset}&ready=skies`);
+  await page.goto(url, { waitUntil: 'commit' });
   await page.waitForSelector('#splash.done', { state: 'attached', timeout: 120000 });
   // Then the room's, asked for behind the window view (stage/windowFirst.js), until none is new for a while.
   let programs = [];

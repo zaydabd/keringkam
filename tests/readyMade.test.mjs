@@ -126,9 +126,9 @@ test('three gets the started program for a listed shader, and its own for any ot
   assert.deepEqual(shaders.stats, { started: 1, used: 1, missed: 2 });
 });
 
-test('the page opens at the window, except where its address asks for a view or a measurement', () => {
+test('the page opens at the window, except where a script asks for a view or a measurement', () => {
   const opens = (query) => opensAtWindow(new URLSearchParams(query));
   for (const q of ['', 'debug=1', 'quality=low', 'ready=off']) assert.equal(opens(q), true, q);
-  for (const q of ['first=all', 'view=seat', 't=10', 'perf', 'debug=nopost', 'eye=0,1,0', 'off=clouds'])
+  for (const q of ['view=seat', 't=10', 'perf', 'debug=nopost', 'eye=0,1,0', 'off=clouds'])
     assert.equal(opens(q), false, q);
 });

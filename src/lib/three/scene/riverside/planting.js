@@ -1,7 +1,6 @@
 // The far bank's planting as the site draws it: the one list of what stands where, for the scene
 // (riverside/index.js) and for the tests that check the lists tied to those places
-// (tests/unseenPlants.test.mjs). ?layout=plan and the marker-only flora keep the older layout,
-// which riverside/index.js works out itself.
+// (tests/unseenPlants.test.mjs).
 
 import { mulberry32 } from '../../../utils/rng.js';
 import { bankRow } from './bankRow.js';

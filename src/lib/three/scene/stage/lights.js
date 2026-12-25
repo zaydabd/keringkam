@@ -21,8 +21,8 @@ import { V, neutral } from '../../../utils/three.js';
 
 /**
  * Adds the four lights to `scene`. `L` is the theme's light section, `level` its overall level,
- * `size` the shadow map sizes ({ sun, sky, side }). ?off=sun,sky,side,bounce (`off`) switches
- * lights off; `clay` turns their colours grey. Returns { sun, sky, side, bounce }.
+ * `size` the shadow map sizes ({ sun, sky, side }). `off` (a script's: testOptions.js) switches
+ * lights off by name; `clay` turns their colours grey. Returns { sun, sky, side, bounce }.
  */
 export function createLights(scene, { L, level, size, off, clay }) {
   const sun = new THREE.DirectionalLight(L.sun.color, L.sun.intensity * level);

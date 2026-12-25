@@ -12,8 +12,7 @@
 //   - OUTSIDE: how bright the view outside is against the room. The room is exposed for its shade,
 //     so the sunlit paint and the sky outside are keyed down by this, as a painter would, to keep
 //     their colour (themes/outside.js air.key, air.skyKey).
-// ?exposure=n sets the exposure outright (no shot or slider stops), for comparing pictures.
-// ?debug=meter prints what an automatic meter would pick for each view (post/meter.js); it sets nothing.
+// debug=meter prints what an automatic meter would pick for each view (post/meter.js); it sets nothing.
 
 export const EXPOSURE = {
   // The seat's exposure: what the old meter picked there at midday (1.48; 1.5 to 1.7 by the hour, 2026-12-07).
@@ -34,21 +33,21 @@ export function exposureFor(ev = 0, stops = 0) {
 }
 
 /**
- * The exposure in use (scene/index.js): `fixed` (?exposure=n) or the shot's and the slider's,
- * easing to each new target. Returns { aim(ev, stops), step(dt, snap), value, target }: aim sets
- * the target; step eases toward it once a frame (`snap`: go there at once).
+ * The exposure in use (scene/index.js): the shot's and the slider's,
+ * easing to each new target. Returns { aim(ev, stops), step(dt), value, target }: aim sets
+ * the target; step eases toward it once a frame.
  */
-export function createExposure({ fixed = null, ev = 0, stops = 0 } = {}) {
-  let target = fixed ?? exposureFor(ev, stops);
+export function createExposure({ ev = 0, stops = 0 } = {}) {
+  let target = exposureFor(ev, stops);
   let value = target;
   return {
     aim(ev, stops) {
-      target = fixed ?? exposureFor(ev, stops);
+      target = exposureFor(ev, stops);
     },
-    step(dt, snap = false) {
+    step(dt) {
       if (value === target) return;
       value += (target - value) * (1 - Math.exp(-dt * EXPOSURE.ease));
-      if (Math.abs(value - target) < 0.002 || snap) value = target;
+      if (Math.abs(value - target) < 0.002) value = target;
     },
     get value() {
       return value;

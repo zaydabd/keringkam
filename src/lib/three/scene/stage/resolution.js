@@ -5,12 +5,12 @@
 // 1080p setting; a 2x laptop or a 4K monitor at about 1920 x 1080 pixels, stretched to fill it
 // (the user's choice, 2026-11-18): MDN's "rendering to a smaller back buffer, and upscaling the
 // result" (WebGL best practices). Pixels go with the ratio squared, so the ratio is
-// sqrt(budget / CSS pixels). ?maxpx=n sets the budget (0: none), ?dpr=n fixes the ratio.
+// sqrt(budget / CSS pixels). A script's dpr fixes the ratio.
 //
 // Steps the resolution down while frames come too slowly. Measured only on frames where the view
 // moved (the AO is worked out again then: the dearest frames), after the first frame is ready:
 // PACE.frames such frames with a median interval over PACE.slowMs (24 ms: under about 40 a second)
-// step the device ratio down once, then it measures again. ?dpr=n fixes the ratio; a timed ?perf
+// step the device ratio down once, then it measures again. A script's dpr or timed
 // run keeps it too. It never goes below 2: a 3x phone may step to 2, a 2x laptop keeps 2 (at 1.5
 // the picture lost a quarter of its sharpness, measured; the user asked not to lower the
 // resolution). Never once the visitor has saved graphics settings: those are drawn as chosen (the user, 2026-12-26). The resolution setting still caps the pixels drawn.
@@ -26,10 +26,9 @@ import { hasSavedQuality, RESOLUTIONS, MAX_PIXEL_RATIO, MIN_PIXEL_RATIO, PACE } 
  * (force: whatever it is, after a settings change); pace() once a frame.
  */
 export function createResolution({ canvas, renderer, quality, params, onSize }) {
-  const num = (k) => (params.has(k) ? Number(params.get(k)) || 0 : null);
-  const fixed = num('dpr');
+  const fixed = Number(params.get('dpr')) || null; // a script's (testOptions.js)
   let deviceRatio = Math.min(window.devicePixelRatio, MAX_PIXEL_RATIO);
-  const budget = () => (params.has('maxpx') ? num('maxpx') : RESOLUTIONS[quality.resolution].pixels);
+  const budget = () => RESOLUTIONS[quality.resolution].pixels;
   const ratioFor = (w, h) => {
     const max = budget();
     if (fixed) return fixed;

@@ -1,5 +1,5 @@
 // Performance run for #/interior (after .claude/skills/threejs-performance), switched on with
-// ?perf (or ?perf=n to hold each shot n seconds; default 3). It runs the same path a visitor takes:
+// a script's perf=n (utils/testOptions.js: each shot held n seconds; default 3). It runs the same path a visitor takes:
 // the seat shot, the button's move to the window (setShot, 2.2 s), then the window shot, and
 // records every frame:
 //   intervalMs  time between frames (rAF timestamps): what the visitor sees on a real GPU; never

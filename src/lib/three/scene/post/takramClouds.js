@@ -102,16 +102,9 @@ const OVER = {
         float lit = exp(-len * air.x); // 1 all lit .. 0 all shaded
         keep = 1.0 - air.y * near * (1.0 - lit);
         add = sunColor * (air.z * near * lit);
-        #ifdef SHOW_RAYS
-        gl_FragColor = vec4(vec3(near * lit), 0.0);
-        return;
-        #endif
       }
       gl_FragColor = vec4(c.rgb * scale * keep + add, (1.0 - c.a) * keep);
       gl_FragColor = vec4(gl_FragColor.rgb * fade, mix(1.0, gl_FragColor.a, fade));
-      #ifdef SHOW_LENGTH
-      gl_FragColor = vec4(hasShadowLength ? vec3(texture2D(tShadowLength, vUv).r / 4.0) : vec3(1.0, 0.0, 1.0), 0.0);
-      #endif
     }`,
 };
 
@@ -135,23 +128,13 @@ const FIRST_FRAMES = 3; // live clouds drawn before they count as shown: the fir
 
 /**
  * Takram's clouds for `camera`, under `sun` (its direction followed), drawn into the composer's
- * scene buffer right after the scene pass. `view`: 'rays' (the rays alone) or any other string (the
- * shadow length), for checks. `mode` (quality.js clouds): 'live' every frame; 'kept' worked out
+ * scene buffer right after the scene pass. `mode` (quality.js clouds): 'live' every frame; 'kept' worked out
  * only while the view holds still, then held (TAKRAM_CLOUDS.kept); 'baked' into the sky `dome`
  * (TAKRAM_CLOUDS.baked). `still`: live clouds do not drift (a stopped clock).
  * Returns { pass, clouds, shown(), setCover(k), cover(), dispose() }; shown(): whether the first clouds are in
  * the picture (the loading screen waits for them: scene/index.js).
  */
-export function createTakramClouds(
-  renderer,
-  composer,
-  camera,
-  sun,
-  view = null,
-  mode = 'live',
-  dome = null,
-  still = false,
-) {
+export function createTakramClouds(renderer, composer, camera, sun, mode = 'live', dome = null, still = false) {
   let kept = mode === 'kept'; // setMode
   const baked = mode === 'baked' && !!dome;
   const T = TAKRAM_CLOUDS;
@@ -249,7 +232,6 @@ export function createTakramClouds(
       projectionInverse: { value: camera.projectionMatrixInverse },
       cameraWorld: { value: camera.matrixWorld },
     },
-    defines: view === 'rays' ? { SHOW_RAYS: 1 } : view != null ? { SHOW_LENGTH: 1 } : {},
     depthTest: false,
     depthWrite: false,
     transparent: true,

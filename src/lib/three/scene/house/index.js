@@ -17,7 +17,7 @@ import { buildHangings } from './hangings.js';
 import { buildPots } from './pots.js';
 import { roomPlantsProposal, floorPots } from './garden/plants.js';
 import { buildFloraStylised } from '../../vegetation/stylised.js';
-import { gardenChoice, buildGarden, buildBeds } from './garden/garden.js';
+import { GARDEN_LAYOUT, buildGarden, buildBeds } from './garden/garden.js';
 import { joinVines } from '../../vegetation/joinVines.js';
 import { joinMeshes, shareColours } from '../../vegetation/joinMeshes.js';
 import { shadeWalls, shadePleats, glossBoards, blockBacklight, buildContactShadows } from './surfaces.js';
@@ -37,13 +37,9 @@ export function createHouse({
   renderer,
   scene,
   theme: THEME,
-  params,
   debug,
   clay,
   off,
-  seed,
-  stage,
-  flora,
   TX,
   gradientMap,
   light: LIGHT,
@@ -55,7 +51,6 @@ export function createHouse({
 }) {
   const owned = [];
   const own = (x) => (x && owned.push(x), x);
-  const num = (k) => (params.has(k) ? Number(params.get(k)) || 0 : null);
   const L = THEME.light;
   const group = new THREE.Group();
   group.name = 'house';
@@ -64,14 +59,14 @@ export function createHouse({
   // The room's painted textures at twice their size on a drawing buffer of ratio 1.5 or more (the
   // texture detail setting, quality.js TEXTURES): seen from the seat, a plank texel covered about
   // 1.3-2.7 screen pixels at 2x (512 texels a metre), so the grain was magnified into blur.
-  // ?paint=1 keeps the designed size. Made at load: changing the setting reloads the page.
-  const paintWas = setPaintDetail(num('paint') ?? (renderer.getPixelRatio() >= TX.paintDetailFrom ? 2 : 1));
+  // Made at load: changing the setting reloads the page.
+  const paintWas = setPaintDetail(renderer.getPixelRatio() >= TX.paintDetailFrom ? 2 : 1);
   const textures = {
-    planks: paintPlanks(1 + seed, T.planks.boards),
-    floor: paintPlanks(9 + seed, T.planks.floor),
-    wall: paintPlanks(5 + seed, T.planks.wall),
-    valance: paintCurtain(12 + seed, T.curtains.valance),
-    sheer: paintCurtain(16 + seed, T.curtains.drape),
+    planks: paintPlanks(1, T.planks.boards),
+    floor: paintPlanks(9, T.planks.floor),
+    wall: paintPlanks(5, T.planks.wall),
+    valance: paintCurtain(12, T.curtains.valance),
+    sheer: paintCurtain(16, T.curtains.drape),
     decor: paintDecor(14, T.decor),
     blob: paintGlow('round'),
     footBlob: paintGlow('contact'),
@@ -167,7 +162,7 @@ export function createHouse({
   const overlaps = furnitureOverlaps();
   if (overlaps.length) console.warn('furniture overlaps:', overlaps.join('; '));
   buildHangings(b.as('hangings'));
-  const plants = flora === 'stylised' ? roomPlantsProposal(PLAN) : [];
+  const plants = roomPlantsProposal(PLAN);
   buildPots(b.as('pots'), plants);
   const room = new THREE.Group();
   room.name = 'room';
@@ -190,18 +185,16 @@ export function createHouse({
     textures.blob,
     sky.target.position.clone().sub(sky.position),
     textures.footBlob,
-    flora === 'stylised' ? floorPots(PLAN) : [],
+    floorPots(PLAN),
   ); // they fall the way the sky's light travels
   group.add(contact.group);
   (own(contact.mat), own(contact.core), own(contact.foot));
-  room.visible = contact.group.visible = !stage;
 
   // The house outside the room (house/exterior.js): its own builder, so it can be shown or
-  // hidden as one (?off=house). Seen only from outside: the room's views do not change.
+  // hidden as one (a script's off=house). Seen only from outside: the room's views do not change.
   const hb = new Builder();
   buildExterior(hb.as('house'));
-  const gardenPick = gardenChoice(params);
-  if (gardenPick) buildBeds(hb.as('garden beds'), gardenPick.layout);
+  buildBeds(hb.as('garden beds'), GARDEN_LAYOUT);
   const shell = new THREE.Group();
   shell.name = 'shell';
   shell.add(...hb.build(materials));
@@ -215,10 +208,10 @@ export function createHouse({
   for (const m of new Set(swapped.values())) own(m);
   const shared = (m) => swapped.get(m) ?? m;
   stats.shellJoined = joinMeshes(shell);
-  shell.visible = !stage && !off.has('house');
+  shell.visible = !off.has('house');
   group.add(shell);
 
-  // The fabrics (house/fabricLoader.js). They are in place before the room is seen, so they do not pop in. Low texture detail or ?fabrics=preview keeps their 512 px previews.
+  // The fabrics (house/fabricLoader.js). They are in place before the room is seen, so they do not pop in. Low texture detail keeps their 512 px previews.
   const fabrics = own(
     loadFabrics({
       renderer,
@@ -226,8 +219,7 @@ export function createHouse({
       theme: THEME,
       clay,
       flat: debug === 'flat',
-      stage,
-      previewsOnly: (params.get('fabrics') ?? TX.fabrics) === 'preview',
+      previewsOnly: TX.fabrics === 'preview',
       warm: warmFabrics,
       onMade: onFabricsMade,
       onPlaced: onFabricsPlaced,
@@ -237,25 +229,19 @@ export function createHouse({
   if (off.has('contact')) contact.group.visible = false;
   if (clay) contact.group.visible = false; // painted shadows: the clay render shows only the sun's
 
-  let vineBlockout = null;
-  if (flora === 'stylised') {
-    vineBlockout = own(
-      buildFloraStylised(plants, {
-        shadow: { lights: ['sun'] },
-        palette: true,
-      }),
-    ); // their shadows in the sun patches
-    vineBlockout.group.visible = !stage;
-    group.add(vineBlockout.group);
-    stats.plants = vineBlockout.stats;
-  }
-  // Planting round the house (garden.js); ?garden=off leaves it out.
-  const garden = gardenPick ? own(buildGarden(gardenPick)) : null;
-  if (garden) {
-    garden.group.visible = !stage && !off.has('house');
-    group.add(garden.group);
-    stats.garden = garden.stats;
-  }
+  const vineBlockout = own(
+    buildFloraStylised(plants, {
+      shadow: { lights: ['sun'] },
+      palette: true,
+    }),
+  ); // their shadows in the sun patches
+  group.add(vineBlockout.group);
+  stats.plants = vineBlockout.stats;
+  // Planting round the house (garden.js).
+  const garden = own(buildGarden({ layout: GARDEN_LAYOUT }));
+  garden.group.visible = !off.has('house');
+  group.add(garden.group);
+  stats.garden = garden.stats;
   return {
     group,
     fabrics,

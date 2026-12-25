@@ -3,16 +3,13 @@
 
 import skies from '../../assets/readymade/skies.json';
 import { DEFAULT_THEME, THEME_NAME } from './scene/themes/index.js';
-import { sceneOptions } from '../utils/urlOptions.js';
+import { testOptions } from '../utils/testOptions.js';
 
 const urls = import.meta.glob('../../assets/readymade/sky-*.webp', { eager: true, query: '?url', import: 'default' });
 const asked = new Map(); // name -> { sky } once it is in: null when it could not be had
 
-/** Whether this page may use them: they are the default theme's, with the sky turned as designed. */
-const usable = () => {
-  const options = sceneOptions();
-  return options.get('ready') !== 'off' && !options.has('seed') && THEME_NAME === DEFAULT_THEME;
-};
+/** Whether this page may use them: they are the default theme's. */
+const usable = () => testOptions().get('ready') !== 'off' && THEME_NAME === DEFAULT_THEME;
 
 async function download(name) {
   const res = await fetch(urls[`../../assets/readymade/sky-${name}.webp`]);

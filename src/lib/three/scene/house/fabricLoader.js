@@ -22,21 +22,8 @@ import { clothHang } from './clothHang.js';
  * Returns { group, pending, showFull(name), roomShown(), mesh(name), dispose() }: mesh() is a fabric's settled
  * mesh once it is in the room (house/fabricFloat.js lifts a copy of it).
  */
-export function loadFabrics({
-  renderer,
-  scene,
-  theme,
-  clay,
-  flat,
-  stage,
-  previewsOnly,
-  warm,
-  onMade,
-  onPlaced,
-  onFull,
-}) {
+export function loadFabrics({ renderer, scene, theme, clay, flat, previewsOnly, warm, onMade, onPlaced, onFull }) {
   const group = new THREE.Group();
-  group.visible = !stage;
   scene.add(group);
   const store = clay ? null : createTextureStore(renderer);
   const meshes = new Map();

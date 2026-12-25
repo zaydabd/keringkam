@@ -9,7 +9,7 @@
 //        in the page's localStorage before it loads; settings not given come from their preset
 // --gl=swiftshader (default) is the software renderer: it always works headless, but its frame
 // times are CPU times, not a real GPU's. On a machine with a GPU, use --gl=default and compare.
-// Numbers from a real device: open /?test&perf#/interior there with Show FPS on (Graphics); the result shows in a panel.
+// On a real device: Show FPS in the Graphics panel.
 const { chromium: _c } = require('playwright-core');
 const chromium = { launch: (o) => _c.launch({ ...o, channel: 'chrome' }) };
 const fs = require('fs');
@@ -29,7 +29,6 @@ const [w, h] = SIZES[args.size ?? 'wide'] ?? (args.size ?? '').split('x').map(Nu
 const dpr = Number(args.dpr ?? 1);
 const url = args.url ?? 'http://localhost:5173';
 const query = new URLSearchParams({
-  test: '1',
   perf: args.hold ?? '3',
   ...(args.seed ? { seed: args.seed } : {}),
   ...(args.theme ? { theme: args.theme } : {}),
@@ -47,7 +46,8 @@ const glArgs =
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
   if (process.env.LS) await page.addInitScript((v) => localStorage.setItem('keringkam.graphics', v), process.env.LS);
-  await page.goto(`${url}/?${query}#/interior`, { waitUntil: 'domcontentloaded' });
+  await page.addInitScript((q) => (window.__test = q), String(query));
+  await page.goto(`${url}/`, { waitUntil: 'domcontentloaded' });
   const ok = await page
     .waitForFunction(() => window.__perf?.done, null, { timeout: 900000, polling: 500 })
     .then(
@@ -141,7 +141,7 @@ const glArgs =
     });
   if (args.shot) await page.screenshot({ path: args.shot });
   await browser.close();
-  r.run = { size: [w, h], dpr, gl: args.gl ?? 'swiftshader', url: `/?${query}#/interior` };
+  r.run = { size: [w, h], dpr, gl: args.gl ?? 'swiftshader', options: String(query) };
   if (out) fs.writeFileSync(out, JSON.stringify(r, null, 1));
 
   const f = (s) => (s ? `${s.median}/${s.p95}/${s.max}` : 'n/a');

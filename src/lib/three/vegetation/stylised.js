@@ -1,4 +1,4 @@
-// `?flora=stylised`: the approved stylised plants (vegetation/plants/*.js) stand at the proposed
+// The approved stylised plants (vegetation/plants/*.js) stand at the proposed
 // layout entries (house/garden/plants.js and riverside/plants.js) instead of the markers. Each entry gets one copy of its plant,
 // based at the entry's `at`, turned by its `yaw` and scaled so its height matches the entry's
 // (satin pothos, the table's Schismatoglottis and the bougainvillea keep their modelled size).
@@ -20,15 +20,6 @@ import { FOLIAGE_SUN } from './celFoliage.js';
 import { trianglesOf } from './leafInstances.js';
 import { joinMeshes } from './joinMeshes.js';
 import { labelShadow } from '../shadowLabel.js';
-
-/**
- * The `?flora=` flag: 'stylised' (the stylised plants, vegetation/stylised.js; the default, the user's
- * choice, 25 Nov 2026) or null (?flora=off).
- */
-export function floraMode(params) {
-  const f = params.get('flora') ?? 'stylised';
-  return f === 'stylised' ? f : null;
-}
 
 // The oak bush preset (vegetation/tree.js) as a plant: one level of detail, used near and far.
 /** A copy's place in the mirror's thinning (setMirrorAmount): 0..1, from where it stands. */

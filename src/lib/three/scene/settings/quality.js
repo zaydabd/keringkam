@@ -1,10 +1,9 @@
 // Graphics settings: every number that trades picture for speed, in one place, and the presets the
 // settings panel offers (components/Interior.svelte). createScene takes the settings at load. How a
 // change applies is the Debug switch's (LIVE_DEBUG, below): off, on Save, which reloads the page;
-// on, at once (scene/index.js setQuality for the `live` ones, a reload for the rest). The debug query switches (?dpr, ?maxpx, ?aores, ?aosamples,
-// ?aa, ?paint, ?fabrics) still win over these. Measured costs: research/INTERIOR-NOTES.md, pass p1.
+// on, at once (scene/index.js setQuality for the `live` ones, a reload for the rest). A script's options (testOptions.js) win over these. Measured costs: research/INTERIOR-NOTES.md, pass p1.
 
-import { sceneOptions } from '../../../utils/urlOptions.js';
+import { testOptions } from '../../../utils/testOptions.js';
 import { devicePreset, isPhone } from './device.js';
 
 /**
@@ -378,10 +377,10 @@ export function normalise(settings = {}) {
 
 /**
  * The saved settings (this browser only), or the preset for this device (device.js). Storage can be blocked: then
- * the device's. In test mode ?quality=lightest|low|phone|medium|high picks a preset for this page load without saving it (captures).
+ * the device's. A script may ask for a preset without saving it (testOptions.js).
  */
 export function loadQuality() {
-  const asked = sceneOptions().get('quality');
+  const asked = testOptions().get('quality');
   if (asked in PRESETS) return presetSettings(asked);
   try {
     const saved = JSON.parse(localStorage.getItem(STORE));
@@ -428,8 +427,7 @@ export function saveShowFps(on) {
 }
 
 /**
- * The Debug switch (the Graphics panel's checkbox, kept in this browser; in test mode ?live=1 or ?live=0 for one
- * load). It decides how the settings apply (the user, 2026-12-18: "for the debug... it is supposed
+ * The Debug switch (the Graphics panel's checkbox, kept in this browser). It decides how the settings apply (the user, 2026-12-18: "for the debug... it is supposed
  * to be the one deciding if there is save and reload or not"):
  *   - off (the default, what visitors get): the panel's Save and reload applies them, and the
  *     speed-ups after load run (scene/index.js: landscape.prune and release, house.prunePlants;
@@ -442,7 +440,7 @@ export function saveShowFps(on) {
 const DEBUG = 'keringkam.debug';
 export function loadDebug() {
   try {
-    const q = sceneOptions().get('live');
+    const q = testOptions().get('live');
     if (q === '1' || q === '0') return q === '1';
     return localStorage.getItem(DEBUG) === '1';
   } catch {

@@ -36,10 +36,8 @@ export function createPost(
   renderer,
   scene,
   camera,
-  { theme, outsideGrade = null, quality: Q, params, off, debug, clay, stage, seed, sun = null, sky = null },
+  { theme, outsideGrade = null, quality: Q, params, off, debug, clay, sun = null, sky = null },
 ) {
-  const num = (k) => (params.has(k) ? Number(params.get(k)) || 0 : null);
-
   const { color: ink, lineWidth, ...inkLook } = theme.ink;
   // The bougainvillea's leaf and bract cards mask the ink behind them by their atlas (a copy of it).
   const cardAtlas = createAtlas();
@@ -60,10 +58,10 @@ export function createPost(
   composer.addPass(new RenderPass(scene, camera));
   // The sun rays (sunRays.js): beams in the room's air, worked out from the scene's depth right
   // after it is drawn, added in after the watercolour's pigment. Not with the Sun rays setting off
-  // (quality.js sunRays), in the clay theme, the stage or with ?off=rays.
+  // (quality.js sunRays), in the clay theme or with off=rays.
   // With LIVE_DEBUG (quality.js) they are made even when off, so the setting switches them live.
   const sunRays =
-    sun && (LIVE_DEBUG || Q.sunRays !== 'off') && !clay && !stage && !off.has('rays')
+    sun && (LIVE_DEBUG || Q.sunRays !== 'off') && !clay && !off.has('rays')
       ? createSunRays(composer, camera, sun)
       : null;
   let raysAmount = 1; // the Look panel's Sun rays slider (effects/index.js)
@@ -71,11 +69,10 @@ export function createPost(
   const rays = sunRays && { ...sunRays, setAmount: (a) => ((raysAmount = a), showRays()) };
   if (rays) composer.addPass(rays.march);
   // Takram's clouds and their rays (takramClouds.js), over the painted sky (`sky`, the dome). Not in
-  // the clay theme, the stage, without the painted sky or with ?off=clouds. ?takramview=rays shows
-  // the rays alone, ?takramview the clouds' shadow length.
+  // the clay theme, without the painted sky or with off=clouds.
   const takram =
-    sun && sky?.material?.map && !clay && !stage && !off.has('clouds')
-      ? createTakramClouds(renderer, composer, camera, sun, params.get('takramview'), Q.clouds, sky, params.has('t'))
+    sun && sky?.material?.map && !clay && !off.has('clouds')
+      ? createTakramClouds(renderer, composer, camera, sun, Q.clouds, sky, params.has('t'))
       : null;
   if (takram) {
     composer.addPass(takram.pass);
@@ -99,20 +96,14 @@ export function createPost(
   // Ambient occlusion (ao.js): darkens under the furniture and in the corners.
   // The AO setting (quality.js AO): full is at most one AO pixel a CSS pixel, half is half that a
   // side, auto is half while the view moves and full when it holds still, off skips the pass.
-  // ?aores=k: the AO buffer at k times the drawing buffer; ?aosamples=n (debug,
-  // research/INTERIOR-NOTES.md, passes p1 and p2).
-  const aoRes = num('aores');
   const aoScale = (moving = false) =>
-    aoRes ??
     (moving ? (AO.moving[Q.ao] ?? AO.scale[Q.ao]) : AO.scale[Q.ao]) * Math.min(1, 1 / renderer.getPixelRatio());
-  const ao =
-    off.has('ao') || stage
-      ? null
-      : createAO(scene, camera, theme.light.ao, {
-          view: debug === 'ao',
-          bufferScale: aoScale,
-          samples: num('aosamples'),
-        });
+  const ao = off.has('ao')
+    ? null
+    : createAO(scene, camera, theme.light.ao, {
+        view: debug === 'ao',
+        bufferScale: aoScale,
+      });
   if (ao) {
     composer.addPass(ao);
     // ao.js keepToSeen: the scene's own depth, so it is the same with the Outlines setting off.
@@ -137,17 +128,16 @@ export function createPost(
   const paintView = { 'paint-pigment': 1, 'paint-edge': 2, 'paint-bleed': 3 }[debug] ?? 0;
   pigment.uniforms.view.value = paintView;
   const pigmentField = createPigmentField(renderer, pigment.uniforms, { detail: paintDetail });
-  pigmentField.update(seed);
   if (!off.has('pigment') && !clay) composer.addPass(pigment);
   // The room's sun rays join after the pigment (the user: the beams "still look brown"; the
   // pigment's warm wash tinted them), before the glow and the tone map.
   if (rays) composer.addPass(rays.add);
   // Glow on the bright parts (bloom.js), in linear light before the tone map. Not in the clay
-  // theme, the stage or ?off=bloom.
+  // theme or with off=bloom.
   // With LIVE_DEBUG (quality.js) both glows are made and the Glow setting picks one, live.
   const glowOf = (steps) => createBloom({ step: steps === 'quarters' ? 4 : 2 });
   const blooms =
-    clay || stage || off.has('bloom')
+    clay || off.has('bloom')
       ? null
       : LIVE_DEBUG
         ? { halves: glowOf('halves'), quarters: glowOf('quarters') }
@@ -165,10 +155,8 @@ export function createPost(
     setExposure: (e) => Object.values(blooms).forEach((b) => b.setExposure(e)),
   };
   // No grade over the screen for now (the user, 2026-12-03: "i dont want a blanket grade on the
-  // entire screen"): tone map and encode only. ?grade=on brings back the room's grade and the
-  // outside's own (themes/outside.js grade).
-  const gradeOn = params.get('grade') === 'on' && !off.has('grade');
-  finish.uniforms.view.value = debug === 'fabric-mask' ? 2 : !gradeOn || paintView || clay ? 1 : 0; // 1: tone map and encode only, no grade; 2: the fabric mask
+  // entire screen"): tone map and encode only.
+  finish.uniforms.view.value = debug === 'fabric-mask' ? 2 : 1; // 1: tone map and encode only, no grade; 2: the fabric mask
   // The fabrics keep most of their photo (theme.fabric; their material marks them with alpha 0).
   outline.material.uniforms.fabricKeep.value =
     pigment.uniforms.fabricKeep.value =
@@ -176,20 +164,12 @@ export function createPost(
       theme.fabric.keep;
   outline.material.uniforms.fabricInk.value = theme.fabric.ink;
   composer.addPass(finish);
-  // ?set=pass.uniform:value,... (debug): overrides a post uniform, e.g. set=pigment.bleed:0 or set=ink.wobble:0.
-  const overrides = [];
-  for (const kv of (params.get('set') ?? '').split(',').filter(Boolean)) {
-    const [path, v] = kv.split(':');
-    const [pass, name] = path.split('.');
-    const u = { ink: outline.material.uniforms, pigment: pigment.uniforms, finish: finish.uniforms }[pass]?.[name];
-    if (u && typeof u.value === 'number') overrides.push([u, Number(v)]);
-  }
   // Anti-aliasing (SMAA) on the finished, encoded image, where its edge thresholds were set: it
   // smooths the 1 px ink lines and geometry edges, which otherwise crawl as the view turns.
-  // ?off=aa leaves it out. The anti-aliasing setting (quality.js): on, off, or auto: skipped at a
+  // off=aa leaves it out. The anti-aliasing setting (quality.js): on, off, or auto: skipped at a
   // pixel ratio of 2 or more (setSize), where the lines are 2 device pixels wide and SMAA took 8%
   // of the sharpness (34% of the fine detail) at 2x, measured (research/INTERIOR-NOTES.md,
-  // "Sharpness"). ?aa=1 keeps it at any ratio.
+  // "Sharpness").
   const smaa = off.has('aa') ? null : new SMAAPass();
   if (smaa) {
     // Switched off, it keeps its two buffers (edges and blend weights) at one pixel instead of a
@@ -200,15 +180,14 @@ export function createPost(
   }
 
   /**
-   * The outlines and AO settings, then the ?set overrides over them. Outlines off also skips the
+   * The outlines and AO settings. Outlines off also skips the
    * edge buffer (a second draw of the room).
    */
   function applyQuality() {
     const f = OUTLINES[Q.outlines];
     outline.setLines(inkPass && !!f);
     if (f) for (const k in f) outline.material.uniforms[k].value = inkBase[k] * f[k];
-    for (const [u, v] of overrides) u.value = v;
-    if (ao) ao.enabled = Q.ao !== 'off' || aoRes !== null;
+    if (ao) ao.enabled = Q.ao !== 'off';
     showRays(); // Sun rays
     showGlow(); // Glow
     takram?.setMode(Q.clouds); // Clouds, between Every frame and Kept (Baked is made at load)
@@ -230,7 +209,7 @@ export function createPost(
     /** Sizes every pass for a canvas of w x h CSS pixels at the renderer's pixel ratio. */
     setSize(w, h) {
       const px = renderer.getPixelRatio();
-      if (smaa) smaa.enabled = params.get('aa') === '1' || Q.aa === 'on' || (Q.aa === 'auto' && px < 2);
+      if (smaa) smaa.enabled = Q.aa === 'on' || (Q.aa === 'auto' && px < 2);
       composer.setSize(w, h);
       outline.setSize(w, h, px);
       pigment.uniforms.resolution.value.set(w * px, h * px);
@@ -258,7 +237,7 @@ export function createPost(
       }
       composer.render(dt);
     },
-    /** A pass's name for the ?perf timings. */
+    /** A pass's name for the timed run (shared/perf.js). */
     passName: (pass) =>
       pass === pigment
         ? 'pigment'

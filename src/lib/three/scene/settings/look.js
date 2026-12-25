@@ -3,7 +3,7 @@
 // kept in this browser. Read once at the top (components/Interior.svelte) and passed into the
 // scene (scene/index.js createScene's `lookSwitches`).
 
-import { sceneOptions } from '../../../utils/urlOptions.js';
+import { testOptions } from '../../../utils/testOptions.js';
 import { TIME_OF_DAY } from './timeOfDay.js';
 
 /**
@@ -291,13 +291,7 @@ export function normaliseLook(saved = {}) {
   return atTime(look, time);
 }
 
-/**
- * The switches: all on, as saved in this browser, and
- * the slider's `windStrength`. For captures,
- * ?mix=off, ?sway=off (the wind), ?breeze=sine | slider, ?gust=0..1 (the slider), ?lean=1..4, ?pickup=0..1, ?curtains=0..2, ?bits=0..1, ?rays=0..1, ?glow=0..1, ?sunbounce=0..1, ?bloom=0..1, ?brightness=-1.2..0.4, ?clouds=0..1, ?hour=7..18, ?shade=0..1 and ?blend=none | on | shadows,bounce (the blend switches named are
- * on, the rest off)
- * win over the saved ones without saving.
- */
+/** The look as saved in this browser; a script's hour and still wind (testOptions.js) win, without saving. */
 export function loadLook() {
   let saved = {};
   try {
@@ -306,33 +300,13 @@ export function loadLook() {
     // storage blocked or not there (tools under Node): the defaults
   }
   const look = normaliseLook(upgradeLook(saved));
-  const p = sceneOptions();
+  const p = testOptions();
   if (p.has('hour')) {
-    // ?hour=7..18: any hour, for captures, with the light of the time nearest it
+    // any hour, with the light of the time nearest it
     const hour = hourIn(Number(p.get('hour')) || TIME_OF_DAY.start);
     Object.assign(look, atTime(look, timeNear(hour)), { hour });
   }
-  if (p.get('mix') === 'off') look.mix = false;
   if (p.get('sway') === 'off') look.wind = false;
-  if (p.has('breeze')) look.sine = p.get('breeze') === 'sine'; // ?breeze=sine | slider
-  if (p.has('lean')) look.lean = Math.min(LEAN.max, Math.max(LEAN.min, Number(p.get('lean')) || LEAN.start)); // ?lean=1..4
-  if (p.has('pickup')) look.pickup = Math.min(1, Math.max(0, Number(p.get('pickup')) || 0)); // ?pickup=0..1
-  if (p.has('curtains')) look.curtains = Math.min(CURTAINS.max, Math.max(CURTAINS.min, Number(p.get('curtains')) || 0)); // ?curtains=0..2
-  if (p.has('bits')) look.leafBits = Math.min(1, Math.max(0, Number(p.get('bits')) || 0)); // ?bits=0..1 (off: none made)
-  if (p.has('rays')) look.rays = Math.min(1, Math.max(0, Number(p.get('rays')) || 0)); // ?rays=0..1 (?off=rays: not made)
-  if (p.has('glow')) look.curtainGlow = Math.min(1, Math.max(0, Number(p.get('glow')) || 0)); // ?glow=0..1 (?off=glow: not made)
-  if (p.has('sunbounce')) look.sunBounce = Math.min(1, Math.max(0, Number(p.get('sunbounce')) || 0)); // ?sunbounce=0..1 (?off=sunbounce: not made)
-  if (p.has('bloom')) look.bloom = Math.min(1, Math.max(0, Number(p.get('bloom')) || 0)); // ?bloom=0..1 (?off=bloom: not made)
-  if (p.has('brightness'))
-    look.brightness = Math.min(BRIGHTNESS.max, Math.max(BRIGHTNESS.min, Number(p.get('brightness')) || 0)); // ?brightness=-1.2..0.4 (stops)
-  if (p.has('clouds')) look.clouds = Math.min(1, Math.max(0, Number(p.get('clouds')) || 0)); // ?clouds=0..1 (?off=clouds: not made)
-  if (p.has('shade')) look.cloudShade = Math.min(1, Math.max(0, Number(p.get('shade')) || 0)); // ?shade=0..1
-  if (p.has('gust')) look.windStrength = Math.min(1, Math.max(0, Number(p.get('gust')) || 0)); // ?gust=0..1: the slider
-  const blend = p.get('blend');
-  if (blend != null) {
-    const on = new Set(blend.split(','));
-    for (const k of KEYS) if (k !== 'mix' && k !== 'wind' && k !== 'sine') look[k] = blend === 'on' || on.has(k);
-  }
   return look;
 }
 

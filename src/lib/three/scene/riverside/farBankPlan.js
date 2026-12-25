@@ -1,5 +1,5 @@
 // The far bank planting plan (research/far-bank-plan/FAR-BANK-PLAN-DETAIL.md), as spots, for the
-// ?layout=plan placeholders and for the planted scene (the user's OKs, 2026-12-03). Only what the house window shows: each plant
+// planted scene (the user's OKs, 2026-12-03). Only what the house window shows: each plant
 // was checked against the window shot (see the plan). Worked out on the scene's ground, bridge and
 // building as they stand after the bridge moved (2026-12-03), with rain trees and old kapoks only
 // (the user found the trumpet and the tall kapok bare). A snapshot: if the bridge or the bank moves,
@@ -103,27 +103,6 @@ export const FAR_BANK_PLAN = [
   ['rain', -80.5, -278.3, 10.5, 9.0, '8'], // 161 parkland
   ['rain', -38.7, -236.3, 10.3, 9.0, '8'], // 162 parkland
 ];
-
-/** Today's trees the plan takes out ([x, z]): they stand in the view to the Assembly. */
-export const FAR_BANK_PLAN_REMOVE = [
-  [30.9, -145.0],
-  [27.7, -133.8],
-];
-
-/** The plan as placeholder entries for buildLayoutPlaceholders: on the ground at `groundAt(x, z)`. */
-export function farBankPlanEntries(groundAt, plan = FAR_BANK_PLAN) {
-  return plan.map(([role, x, z, height, width, zone]) => ({
-    role,
-    zone,
-    at: [x, groundAt(x, z) - 0.05, z],
-    height,
-    width,
-  }));
-}
-
-/** True for a tree entry the plan takes out (within 1 m of a FAR_BANK_PLAN_REMOVE spot). */
-export const plannedOut = (e, remove = FAR_BANK_PLAN_REMOVE) =>
-  remove.some(([x, z]) => Math.hypot(e.at[0] - x, e.at[2] - z) < 1);
 
 // How each role is planted: [group (vegetation/stylised.js PLANT_OF), kind, Kuching tree seeds
 // (kuchingTree.js DESIGN_BY_SEED: 1 and 4 rain tree, 2 old kapok)]. The trees use the detailed

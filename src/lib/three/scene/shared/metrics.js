@@ -1,6 +1,6 @@
 // Inspection metrics for scripts (scene/index.js): window.__interiorMetrics, from the first ready
-// frame when the page was opened for inspection (`inspecting`: a ?debug view; ?cam, ?off, ?seed, ?theme, ?look or
-// ?shot). After 15 warm-up frames it averages 30: cpuMs is the time spent in the frame function
+// frame when the page was opened for inspection (`inspecting`, or a script's `off` or
+// `theme`: utils/testOptions.js). After 15 warm-up frames it averages 30: cpuMs is the time spent in the frame function
 // (not the GPU's own work), frameMs the time between frames. Inspection scripts wait on .frames
 // and .done.
 
@@ -11,7 +11,7 @@
  */
 export function createMetrics({ renderer, params, inspecting }) {
   const values = { frames: 0, cpuMs: 0, frameMs: 0 };
-  const inspectingFrame = inspecting || ['cam', 'off', 'seed', 'theme', 'look', 'shot'].some((k) => params.has(k));
+  const inspectingFrame = inspecting || ['off', 'theme'].some((k) => params.has(k));
   function frame({ cpuMs, frameMs, camera, clouds, targets }) {
     window.__interiorMetrics = values;
     values.frames++;

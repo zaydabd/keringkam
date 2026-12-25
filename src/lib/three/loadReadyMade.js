@@ -8,7 +8,7 @@ import { loadLook } from './scene/settings/look.js';
 import { sunAt } from './scene/settings/timeOfDay.js';
 import { skyAt } from './scene/post/bakedSkies.js';
 import { readySky } from './loadSkies.js';
-import { sceneOptions } from '../utils/urlOptions.js';
+import { testOptions } from '../utils/testOptions.js';
 
 const urls = import.meta.glob('../../assets/readymade/*.{bin,png}', { eager: true, query: '?url', import: 'default' });
 const urlOf = (file) => urls[`../../assets/readymade/${file}`];
@@ -37,7 +37,7 @@ export function loadReadyMade() {
     const { hour, clouds } = loadLook();
     readySky(skyAt(sunAt(hour), clouds));
   }
-  if (sceneOptions().has('ready')) return Promise.resolve();
+  if (testOptions().has('ready')) return Promise.resolve();
   const preset = presetOf(quality);
   const wanted = [
     ['pot-plant', 'pot-plant.png', 'picture'],

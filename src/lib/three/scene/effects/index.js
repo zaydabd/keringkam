@@ -6,7 +6,7 @@
 //   clouds   a cloud over the sun dims it (post/takramClouds.js cover, the Look panel's Cloud shade)
 // and the sun's disc in the sky (riverside/sunDisc.js). Each follows the sun's colour and strength
 // itself (timeOfDay.js onSun); the sliders set how much of it each shows (setLook).
-// Not in the clay theme or the debug views; ?off=glow and ?off=sunbounce leave those out.
+// Not in the clay theme or the debug views; a script's off=glow and off=sunbounce (utils/testOptions.js) leave those out.
 
 import { applyCurtainGlow } from './curtainGlow.js';
 import { createSunBounce } from './sunBounce.js';

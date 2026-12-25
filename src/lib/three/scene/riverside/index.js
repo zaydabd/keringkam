@@ -19,7 +19,6 @@
 //   skyline: removed in pass e7 (the user's far-bank renders and the river-front photo show trees there).
 //   trees: the far bank's trees, palms and bushes (trees.js), removed in pass e14 (the user found them
 //     ugly; see git history before that pass).
-// `stage` (a list of the names above, plus 'sky') builds only those, to look at one object alone.
 // The solids are on layer 0, so the ink pass outlines them like the room; the sky is on layer 1.
 // All solids share one flat paint material: a part is one colour, and the ink pass draws a seam
 // where two colours meet (toon.js). The haze is the scene fog.
@@ -31,18 +30,15 @@ import { createSunDisc } from './sunDisc.js';
 import { SlotWriter, createContract } from './contract.js';
 import { SITE, WINDOW_EYE } from '../world/site.js';
 import { mulberry32 } from '../../../utils/rng.js';
-import { buildForecourt, forecourtFrame, FORECOURT } from './forecourt.js';
+import { buildForecourt, FORECOURT } from './forecourt.js';
 import { OUTSIDE_THEME } from '../themes/index.js';
 import { ASSEMBLY_STYLE } from '../themes/outside.js';
 import { buildFarBank, BANK_PAINT } from './banks.js';
 import { FAR_GRASS_GROUND } from './grass.js';
 import { buildFarFur, FAR_FUR } from './fur.js';
 import { createGrassBladeMaterial } from '../../vegetation/grassBlades.js';
-import { bladePatches, farBankShoreRow, rainTreesAtStairs, SHORE_ROW, bareKapokToRainAndTrumpet } from './plants.js';
-import { BRIDGE, bridgePoint, bridgeClash, underBridge } from './bridgePlace.js';
-import { farBankPlanting, proposal } from './planting.js';
-import { buildLayoutPlaceholders } from './landscapePlan.js';
-import { farBankPlanEntries, farBankPlanFlora, plannedOut } from './farBankPlan.js';
+import { bladePatches } from './plants.js';
+import { farBankPlanting } from './planting.js';
 import { buildFloraStylised } from '../../vegetation/stylised.js';
 import { isGone } from './unseenPlants.js';
 import { groupOf, isCut } from './treeView.js';
@@ -57,8 +53,6 @@ import { createMirrorTrim } from '../style/mirrorTrim.js';
 import { clayMaterial, FLAT_GREY } from '../shared/debugMaterials.js';
 import { labelWind } from '../../windLabel.js';
 
-// metres a tree under the bridge's landing tries stepping away from it (design choice)
-const BRIDGE_STEPS = [3, 6, 9, 12, 15, 18, 21];
 // m: the outside's plants are baked per square this size (vegetation/stylised.js `chunk`), so the
 // view and the room's walls skip most squares (stage/viewCull.js). Measured 2026-12-08 at the seat:
 // 30 m squares GPU 9.8 ms, CPU most; 60 m GPU 9.5 ms, CPU 6.7 ms (one mesh: 17.2 and 4.5 ms);
@@ -77,8 +71,6 @@ export const LEFT_PINK_SIDE = { ...LEFT_PINK, at: [-11.3, SITE.ground, -8.6], ya
 
 const NEAR_PINK = 'proposed: rain tree (pink, left window)'; // these two trees' group: they take their own design (treeStudies.js tabebuiaNear)
 
-export const OBJECTS = ['farbank', 'forecourt', 'waterfront', 'river', 'assembly', 'bridge', 'sky'];
-
 // The sky is keyed down like the rest of the outdoors, so its blue survives an exposure set for
 // the shaded room (themes/outside.js air.skyKey).
 const SKY_KEY = OUTSIDE_THEME.air.skyKey;
@@ -88,8 +80,7 @@ const SKY_KEY = OUTSIDE_THEME.air.skyKey;
  * water use its colour too); `light` scales what gives off its own light, to match the scene's
  * lamps; `key` darkens the outdoor paint so it keeps its colour next to a room exposed for
  * shade; `mode` 'flat' or 'silhouette' are the checks the geometry skill asks for, 'clay' the
- * clay render of the clay theme (plain grey, no painted textures, no water shader); `stage` lists
- * the objects to build (default: all).
+ * clay render of the clay theme (plain grey, no painted textures, no water shader).
  */
 // m from the window where the far trees' leaf clumps start to grow, the step and the most (a
 // factor on the entry's own `leaves`): judged in the window view (2026-12-09).
@@ -116,17 +107,12 @@ export function createRiverside({
   key = 1,
   sun,
   mode,
-  stage,
-  flora = null,
-  layout = null,
-  grass = null,
 }) {
   const group = new THREE.Group();
   const disposables = [];
   const S = SITE;
   const reports = {};
   const w = new SlotWriter();
-  const want = (name) => !stage || stage.includes(name);
   const copy = (from, to, dx = 0, dy = 0, dz = 0) => {
     const dst = w.slot(to);
     for (let i = 0; i < from.position.length; i += 3)
@@ -140,97 +126,38 @@ export function createRiverside({
   };
 
   // --- The banks (banks.js) ---------------------------------------------------------------------
-  // ?flora=stylised (the default; house/garden/plants.js and riverside/plants.js): the entries where the stylised plants stand.
+  // Where the stylised plants stand (house/garden/plants.js and riverside/plants.js).
   const floraEntries = [];
   const bladeFrom = w.slot('blade').triangles;
-  if (want('farbank'))
-    reports.farbank = buildFarBank(w, { seed, paint: flora === 'stylised' ? FAR_GRASS_GROUND : null });
-  if (flora && want('farbank')) {
-    const ticks = { 'far slope ticks': BANK_PAINT.tick };
-    floraEntries.push(...bladePatches(w.slot('blade'), bladeFrom, ticks));
-  }
-  // Proposed far-bank planting (house/garden/plants.js and riverside/plants.js): markers only, a composition to judge.
-  if (flora && want('farbank')) {
-    if (layout !== 'plan' && flora === 'stylised') {
-      floraEntries.push(...farBankPlanting(reports.farbank, { seed })); // planting.js
-    } else {
-      const { place } = reports.farbank;
-      const forecourt = forecourtFrame().xRange;
-      floraEntries.push(...proposal(reports.farbank, { seed, stepPlanting: flora === 'stylised' }));
-      // Each tree keeps the design its place in the list gave it (vegetation/stylised.js: seed 1 +
-      // index mod 5), pinned here so trees moved or left out below do not change the others.
-      floraEntries.forEach((e, i) => {
-        if (e.kind === 'tree' && e.seed == null) e.seed = 1 + (i % 5);
-      });
-      // A tree whose crown would reach into the bridge's far landing (the user saw some poking
-      // through its ramps) steps away from the nearest deck, BRIDGE_STEPS metres at a time, onto the
-      // ground there; one that finds no clear place is left out. SHORE_ROW.crown: the share of the
-      // crown kept clear.
-      const { groundAt } = reports.farbank;
-      const clash = (e, x, z) => bridgeClash([x, z], (e.width * SHORE_ROW.crown) / 2, e.height);
-      for (let i = floraEntries.length - 1; i >= 0; i--) {
-        const e = floraEntries[i];
-        const hit = e.kind === 'tree' && clash(e, e.at[0], e.at[2]);
-        if (!hit) continue;
-        const dx = e.at[0] - hit[0],
-          dz = e.at[2] - hit[1],
-          n = Math.hypot(dx, dz) || 1;
-        const step = BRIDGE_STEPS.map((d) => [e.at[0] + (dx / n) * d, e.at[2] + (dz / n) * d]).find(
-          ([x, z]) => !clash(e, x, z),
-        );
-        if (step) e.at = [step[0], groundAt(step[0], step[1]) - 0.05, step[1]];
-        else floraEntries.splice(i, 1);
-      }
-      // The shore tree row (plants.js), clear of the trees above, with two trees at the bridge's far
-      // ramp foot (the model's first end; BRIDGE.model.ends).
-      const avoid = floraEntries.filter((e) => e.kind === 'tree').map((e) => [e.at[0], e.at[2]]);
-      floraEntries.push(
-        ...farBankShoreRow({
-          place,
-          forecourt,
-          avoid,
-          bridgeFoot: bridgePoint(BRIDGE.model.ends[0], S.bridge),
-          underBridge,
-        }),
-      );
-      rainTreesAtStairs(floraEntries, { place, forecourt });
-      bareKapokToRainAndTrumpet(floraEntries, { place, forecourt, free: (e) => !clash(e, e.at[0], e.at[2]) });
-      // The far bank planting plan (farBankPlan.js, the user's OK 2026-12-03): the trees it takes out
-      // go, and its plants go in. Under ?layout=plan the plan is drawn as placeholders instead.
-      if (layout !== 'plan') {
-        for (let i = floraEntries.length - 1; i >= 0; i--)
-          if (floraEntries[i].kind === 'tree' && plannedOut(floraEntries[i])) floraEntries.splice(i, 1);
-        floraEntries.push(...farBankPlanFlora(groundAt, { leaves: SHORE_ROW.leaves }));
-      }
-    }
-  }
-  if (want('forecourt')) reports.forecourt = buildForecourt(w); // the Assembly's river front on the embankment (pass e7)
-  if (want('waterfront')) reports.waterfront = buildNearWaterfront(w); // our side: the waterfront's street and railing (pass e11)
+  reports.farbank = buildFarBank(w, { seed, paint: FAR_GRASS_GROUND });
+  floraEntries.push(...bladePatches(w.slot('blade'), bladeFrom, { 'far slope ticks': BANK_PAINT.tick }));
+  floraEntries.push(...farBankPlanting(reports.farbank, { seed })); // planting.js
+  reports.forecourt = buildForecourt(w); // the Assembly's river front on the embankment (pass e7)
+  reports.waterfront = buildNearWaterfront(w); // our side: the waterfront's street and railing (pass e11)
   // Our side's planting (verge trees, bank shrubs, the belt behind the house) was deleted on 2026-12-18 (the user: 'get rid of the trees too at our side').
   // Two pink trumpet trees on our bank (the second: LEFT_PINK_SIDE). The first has its crown in the left window's view
   // from the seat, over the bridge's cut end (the user,
   // 2026-12-18: 'i need a fully detailed pink tree on the left window to cover the empty bridge'). Seed 3: the trumpet
   // tree's design (kuchingTree.js DESIGN_BY_SEED); full detail at any distance, as every pink tree (nearAlways below).
-  if (flora && want('waterfront'))
-    for (const tree of [LEFT_PINK, LEFT_PINK_SIDE])
-      floraEntries.push({
-        group: NEAR_PINK,
-        kind: 'tree',
-        ...tree,
-        squash: 1,
-        seed: 3,
-        lod: 'near',
-      });
+  for (const tree of [LEFT_PINK, LEFT_PINK_SIDE])
+    floraEntries.push({
+      group: NEAR_PINK,
+      kind: 'tree',
+      ...tree,
+      squash: 1,
+      seed: 3,
+      lod: 'near',
+    });
 
   // --- Assembly building (planned, then compiled; measured on the user's Sketchfab model) -------
-  if (want('assembly')) {
+  {
     const building = new SlotWriter();
     reports.assembly = compileAssembly(planAssembly(), building);
     // Scene materials by role. Since pass e15 the concrete and glass have their own painted map
     // (paint.js paintAssembly): each quad's 0..1 uv goes into the left half (glass) or the right
     // (concrete), inset so the halves do not bleed into each other.
     const slotOf = { gold: 'gold', rib: 'assembly', glass: 'assembly', stone: 'assembly' };
-    // Pass e16 (?asm=c|cd): light painted in, as in a Ghibli background: darker at the foot, lighter
+    // Pass e16: light painted in, as in a Ghibli background: darker at the foot, lighter
     // to the top, over the whole building (the glass keeps its colour).
     const lit = ASSEMBLY_STYLE && OUTSIDE_THEME.textures.assemblyStyle.light[ASSEMBLY_STYLE];
     if (lit && lit[0] !== lit[1]) {
@@ -292,7 +219,7 @@ export function createRiverside({
   const asmStyle = OUTSIDE_THEME.textures.assemblyStyle;
   if (w.slots.has('assembly'))
     textures.assembly = paintAssembly(71, OUTSIDE_THEME.textures.assembly, ASSEMBLY_STYLE, asmStyle); // the Assembly's glass and concrete (pass e15)
-  if (ASSEMBLY_STYLE && w.slots.has('gold')) textures.gold = paintStylized(73, ASSEMBLY_STYLE, asmStyle); // ?asm=c|d|cd (pass e16)
+  if (ASSEMBLY_STYLE && w.slots.has('gold')) textures.gold = paintStylized(73, ASSEMBLY_STYLE, asmStyle); // pass e16
   disposables.push(...Object.values(textures));
   const toon = ({ map, side = THREE.FrontSide } = {}) => {
     let m;
@@ -319,7 +246,7 @@ export function createRiverside({
   if (textures.paving) materials.paving = toon({ map: mode ? null : textures.paving });
   // The Assembly's concrete and glass (pass e15): vertex colours times the painted map.
   if (textures.assembly) materials.assembly = toon({ map: mode ? null : textures.assembly });
-  // Pass e16 (?asm=c|d|cd): the gold gets its brushwork map, and both are brightened by the
+  // Pass e16: the gold gets its brushwork map, and both are brightened by the
   // paper's inverse so the light strokes can rise above the plain colour.
   if (ASSEMBLY_STYLE && !mode) {
     if (textures.gold) {
@@ -363,8 +290,8 @@ export function createRiverside({
   disposables.push(water);
   const wind = { strength: WIND.strength, dir: [...WIND.dir] }; // the one wind control (setWind below)
   water.setWind(wind.strength, wind.dir);
-  const hasRiver = want('river') && mode !== 'silhouette' && mode !== 'clay'; // the plain river mirrors nothing
-  if (want('river')) {
+  const hasRiver = mode !== 'silhouette' && mode !== 'clay'; // the plain river mirrors nothing
+  {
     const river = new THREE.PlaneGeometry(E.x1 - E.x0, E.z1 - E.z0, 1, 1)
       .rotateX(-Math.PI / 2)
       .translate((E.x0 + E.x1) / 2, S.water, (E.z0 + E.z1) / 2);
@@ -414,7 +341,7 @@ export function createRiverside({
   // and the sun's disc (sunDisc.js). The clouds are takram's (post/takramClouds.js).
   let sunDisc = null;
   let skyMesh = null;
-  if (want('sky')) {
+  {
     const skyMat = new THREE.MeshBasicMaterial({
       map: mode === 'silhouette' || mode === 'clay' ? null : textures.sky,
       color: '#ffffff',
@@ -461,7 +388,7 @@ export function createRiverside({
   let bridgePending = false;
   let setBridgeHidden = null; // the bridge's setHidden (bridge.js)
   let paintBridge = null; // the bridge's paint
-  if (want('bridge')) {
+  {
     const splash = {
       time: water.material.uniforms.uTime,
       wind: water.material.uniforms.uWindStrength,
@@ -496,27 +423,16 @@ export function createRiverside({
 
   // Floating water hyacinth drifting down the river (hyacinth.js), also after the budget: two
   // instanced meshes, moved each frame.
-  const hyacinth = want('river')
-    ? createHyacinth({ level: S.water, material: toon(), rand: mulberry32(907 + seed), layers: [MIRROR_LAYER] })
-    : null;
-  if (hyacinth) {
-    disposables.push(hyacinth);
-    group.add(hyacinth.mesh);
-    reports.hyacinth = hyacinth.report;
-  }
+  const hyacinth = createHyacinth({
+    level: S.water,
+    material: toon(),
+    rand: mulberry32(907 + seed),
+    layers: [MIRROR_LAYER],
+  });
+  disposables.push(hyacinth);
+  group.add(hyacinth.mesh);
+  reports.hyacinth = hyacinth.report;
 
-  // ?flora=stylised: the approved plants at the same entries (vegetation/stylised.js), also after the budget.
-  // ?layout=plan: the far bank planting plan (farBankPlan.js) and today's trees as placeholders
-  // coloured by role, in place of the detailed trees; the trees the plan takes out are left out.
-  if (layout === 'plan' && reports.farbank) {
-    const trees = floraEntries.filter((e) => e.kind === 'tree' && !plannedOut(e));
-    const plan = farBankPlanEntries(reports.farbank.groundAt);
-    const marks = buildLayoutPlaceholders(trees, plan);
-    disposables.push(marks);
-    group.add(marks.group);
-    reports.layout = marks.counts;
-    for (let i = floraEntries.length - 1; i >= 0; i--) if (floraEntries[i].kind === 'tree') floraEntries.splice(i, 1);
-  }
   // Far detailed Kuching trees take bigger leaf clumps by their distance from the window (the
   // user, 2026-12-09: "some of the trees still look bare bones ... make it as good as the other
   // trees"): past FAR_LEAVES.from metres a crown's cards shrink below a pixel or two and its
@@ -531,51 +447,46 @@ export function createRiverside({
     );
     if (grow > 1) e.leaves = (e.leaves ?? 1) * grow;
   }
-  const stylised =
-    flora === 'stylised'
-      ? buildFloraStylised(floraEntries, {
-          eye: WINDOW_EYE,
-          layer: MIRROR_LAYER,
-          chunk: FLORA_CHUNK,
-          leafGrow,
-          leafTight,
-          low,
-          removed: (c) => isGone(c) || isCut(c),
-          branchReach: BRANCH_REACH,
-          // The pink trumpet trees are the full detailed tree at any distance (the
-          // user, 2026-12-09: "putting the pink tree as normal trees ... dont reduce the detail"); the
-          // river shows their lite copy, as for every near tree. Not the belt behind the house (never seen).
-          // Their crowns like the rain trees' (treeStudies.js tabebuiaDense), so the pink holds far off.
-          // The trees inside the user's circle are left out (treeView.js isCut).
-          nearAlways: (c, seed) =>
-            c.plant.id === 'kuchingTree' &&
-            DESIGN_BY_SEED[(seed - 1) % DESIGN_BY_SEED.length] === 'tabebuia' &&
-            !/behind the house/.test(c.group) && { variant: c.group === NEAR_PINK ? 'tabebuiaNear' : 'tabebuiaDense' },
-          // The Graphics panel's tree detail (setTrees): every tree and bush in a band by its place in the
-          // window view (treeView.js groupOf); the trees by the stairs and our side's verge trees with the
-          // hero. The far pink ones above are in the bands with the rest (the user, 2026-12-10: "include
-          // them with the other trees in the sliders").
-          trees: {
-            ids: ['kuchingTree'],
-            bushes: ['oakBush'],
-            from: [WINDOW_EYE[0], WINDOW_EYE[2]],
-            keep: (c) => /by the stairs|near verge/.test(c.group),
-            group: (c) => groupOf(c, { kept: /by the stairs|near verge/.test(c.group) }),
-          },
-        })
-      : null;
-  if (stylised) group.add(stylised.group);
-  // ?flora=stylised: the far bank covered in grass like fur (fur.js), over its dark-green ground
+  const stylised = buildFloraStylised(floraEntries, {
+    eye: WINDOW_EYE,
+    layer: MIRROR_LAYER,
+    chunk: FLORA_CHUNK,
+    leafGrow,
+    leafTight,
+    low,
+    removed: (c) => isGone(c) || isCut(c),
+    branchReach: BRANCH_REACH,
+    // The pink trumpet trees are the full detailed tree at any distance (the
+    // user, 2026-12-09: "putting the pink tree as normal trees ... dont reduce the detail"); the
+    // river shows their lite copy, as for every near tree. Not the belt behind the house (never seen).
+    // Their crowns like the rain trees' (treeStudies.js tabebuiaDense), so the pink holds far off.
+    // The trees inside the user's circle are left out (treeView.js isCut).
+    nearAlways: (c, seed) =>
+      c.plant.id === 'kuchingTree' &&
+      DESIGN_BY_SEED[(seed - 1) % DESIGN_BY_SEED.length] === 'tabebuia' &&
+      !/behind the house/.test(c.group) && { variant: c.group === NEAR_PINK ? 'tabebuiaNear' : 'tabebuiaDense' },
+    // The Graphics panel's tree detail (setTrees): every tree and bush in a band by its place in the
+    // window view (treeView.js groupOf); the trees by the stairs and our side's verge trees with the
+    // hero. The far pink ones above are in the bands with the rest (the user, 2026-12-10: "include
+    // them with the other trees in the sliders").
+    trees: {
+      ids: ['kuchingTree'],
+      bushes: ['oakBush'],
+      from: [WINDOW_EYE[0], WINDOW_EYE[2]],
+      keep: (c) => /by the stairs|near verge/.test(c.group),
+      group: (c) => groupOf(c, { kept: /by the stairs|near verge/.test(c.group) }),
+    },
+  });
+  group.add(stylised.group);
+  // The far bank covered in grass like fur (fur.js), over its dark-green ground
   // (grass.js FAR_GRASS_GROUND). One instanced draw, after the budget like the plants. Layer 1: the
   // ink pass would outline every blade.
-  let furMaterial = null;
-  let furMirror = null; // the far grass's mirror copy (fur.js mirrorFur): setReflection
-  let setFurGrass = null; // the far grass's Graphics settings (fur.js farFurGrass): setGrass
-  if (flora === 'stylised' && want('farbank')) {
+  // furMirror: the far grass's mirror copy (fur.js mirrorFur, setReflection). setFurGrass: its Graphics settings (setGrass).
+  let furMaterial, furMirror, setFurGrass;
+  {
     // The blades in the trees' cel shading (FAR_FUR.cel), strong by default (the user's OK, 3 Dec
-    // 2026); ?grass=soft for the softer one, ?grass=off for the plain toon blades.
-    const pick = grass ?? FAR_FUR.cel.default;
-    const cel = !mode && FAR_FUR.cel.strengths[pick] ? pick : null;
+    // 2026); the checks' plain looks take toon blades.
+    const cel = mode ? null : FAR_FUR.cel.default;
     furMaterial = cel ? createGrassBladeMaterial(cel) : toon({ side: THREE.DoubleSide });
     if (cel) disposables.push(furMaterial);
     const fur = buildFarFur(reports.farbank, { seed, material: furMaterial, cel });
@@ -591,7 +502,7 @@ export function createRiverside({
   // What casts the blend's shadows (scene/style/blend.js): each part says its own (a builder's
   // report's `shadows`: the far bank's street edges, the near waterfront's benches, railing, steps
   // and edges; the plants where they stand), and the paint that takes them.
-  const casters = [...(stylised?.placed ?? []), ...Object.values(reports).flatMap((r) => r?.shadows ?? [])];
+  const casters = [...(stylised.placed ?? []), ...Object.values(reports).flatMap((r) => r?.shadows ?? [])];
   const ground = mode
     ? { toon: [], toonUp: [], cel: [] }
     : {
@@ -626,18 +537,18 @@ export function createRiverside({
     /** What the opening fades in (stage/windowFirst.js): { sky, land (the river and the far bank), plants }, lists of objects. */
     openingParts() {
       const sky = group.children.filter((o) => o.name === 'sky' || o === sunDisc?.group);
-      const plants = stylised ? [stylised.group] : [];
+      const plants = [stylised.group];
       return { sky, plants, land: group.children.filter((o) => !sky.includes(o) && !plants.includes(o)) };
     },
     /** Draws a kept reflection again on the next frame (what it shows changed, or the light did). */
     redrawMirror: () => water.redraw?.(),
     /** The sun's disc (sunDisc.js; its update(light) each frame), or null. */
     sunDisc,
-    /** ?flora=stylised: the plants' group (baked per FLORA_CHUNK square), or null: the view's culling (stage/viewCull.js). */
-    flora: stylised?.group ?? null,
-    floraPlaced: stylised?.placed ?? [], // where each outside plant stands (research/memory/treemap.mjs)
-    /** ?flora=stylised: { copies, triangles, meshes } of the plants, or null. */
-    floraStats: stylised?.stats ?? null,
+    /** The plants' group (baked per FLORA_CHUNK square): the view's culling (stage/viewCull.js). */
+    flora: stylised.group ?? null,
+    floraPlaced: stylised.placed ?? [], // where each outside plant stands (research/memory/treemap.mjs)
+    /** { copies, triangles, meshes } of the plants. */
+    floraStats: stylised.stats ?? null,
     /**
      * How much of the river's reflection is drawn (the Graphics panel, quality.js): `trees` the lite
      * trees and bushes, `grass` the far bank's grass, each 0 (none) .. 1 (all); `detail` the share
@@ -646,7 +557,7 @@ export function createRiverside({
     /** The River reflection setting (water.js setKeep). */
     setMirrorKept: (how) => water.setKeep(how),
     setReflection({ trees = 1, grass = 1, detail = 1 } = {}) {
-      stylised?.setMirrorAmount(trees);
+      stylised.setMirrorAmount(trees);
       furMirror?.userData.setAmount(grass * detail);
       mirrorTrim.set(detail);
       mirrorTrim.dirty();
@@ -669,15 +580,15 @@ export function createRiverside({
      * before release; the order: scene/stage/loadSteps.js.
      */
     prune() {
-      stylised?.prune();
+      stylised.prune();
     },
     release(draw) {
       mirrorTrim.dirty();
       mirrorTrim.update();
-      stylised?.release(draw);
+      stylised.release(draw);
     },
     setTrees(settings) {
-      const drawn = stylised?.setTrees(settings) ?? null;
+      const drawn = stylised.setTrees(settings) ?? null;
       // The reflection's trim shares the old geometries' vertex data, now freed: it is worked out again.
       if (drawn?.rebuilt) mirrorTrim.dirty();
       return drawn;
@@ -757,7 +668,7 @@ export function createRiverside({
     dispose() {
       mirrorTrim.dispose();
       for (const d of disposables) d.dispose();
-      stylised?.dispose();
+      stylised.dispose();
     },
   };
 }

@@ -2,12 +2,9 @@
 // and the eased move from one shot to the next. Nothing else moves it: no walking, no dragging, no
 // turning with the pointer (the user, 2026-12-25: "a user cannot look around").
 //
-// Inspection, as URL parameters:
-//   cam = design (default) | near | far   the seat's eye, 1.4 m nearer or 0.9 m further back
-//   eye = x,y,z  yaw = deg  pitch = deg  fov = deg   a free camera (yaw and pitch added to the
-//         design view; positive yaw turns right, positive pitch looks up; fov vertical, e.g. 20
-//         for a close-up). They apply to the seat, and to the ?stage view.
-//   look = x,y   the view turned by a share (-1..1) of the shot's `look`
+// A script may set a free camera for the seat (testOptions.js): eye = x,y,z  yaw = deg  pitch = deg  fov = deg
+// (yaw and pitch added to the design view; positive yaw turns right, positive pitch looks up; fov vertical, e.g. 20
+// for a close-up).
 
 import * as THREE from 'three';
 import { PLAN } from '../world/plan.js';
@@ -16,25 +13,20 @@ import { SHOTS } from './shots.js';
 import { shotMove } from './shotMove.js';
 
 /**
- * The shots of `camera`. `stage`: the ?stage view (the window shot, free); `first`:
- * the shot to start in; `onShot(name)`: after a move to another shot starts. Returns { shot,
- * setShot(name, immediate?), moving(), step(dt), pose(name, into, turned?), fovOf(name) }:
+ * The shots of `camera`. `first`: the shot to start in; `onShot(name)`: after a move to another shot starts. Returns { shot,
+ * setShot(name, immediate?), moving(), step(dt), pose(name, into), fovOf(name) }:
  * step() once a frame moves the camera (not its matrices).
  */
-export function createCameraRig({ camera, params, stage, first, onShot }) {
+export function createCameraRig({ camera, params, first, onShot }) {
   const C = PLAN.camera;
   const num = (k) => (params.has(k) ? Number(params.get(k)) || 0 : null);
-  const camOffset = { near: -1.4, far: 0.9 }[params.get('cam')] ?? 0; // camera bookmarks for validation
   const eyeParam = params.get('eye')?.split(',').map(Number);
   const yawParam = THREE.MathUtils.degToRad(num('yaw') ?? 0);
   const pitchParam = THREE.MathUtils.degToRad(num('pitch') ?? 0);
   const fovParam = num('fov');
 
-  const [lookX, lookY] = (params.get('look') ?? '').split(',').map((v) => Number(v) || 0);
   const eye = V(...C.eye);
-  eye.z += camOffset;
-  const eyeGiven = eyeParam?.length === 3 && eyeParam.every(Number.isFinite);
-  if (eyeGiven) eye.set(...eyeParam);
+  if (eyeParam?.length === 3 && eyeParam.every(Number.isFinite)) eye.set(...eyeParam);
 
   let shot = first;
   const move = {
@@ -57,17 +49,14 @@ export function createCameraRig({ camera, params, stage, first, onShot }) {
           : Math.min(80, THREE.MathUtils.radToDeg(2 * Math.atan(hTan / camera.aspect))))
       );
     }
-    if (stage && fovParam) return fovParam;
     return camera.aspect >= 1 ? SHOTS[name].fov : Math.min(80, SHOTS[name].fov + 14); // a little wider on tall screens
   }
 
-  // Where a shot puts the camera `into`, turned by ?look= inside that shot's limits
-  // (`turned` false: without it, the shot's own framing, for ?debug=meter).
-  function pose(name, into, turned = true) {
+  /** Where a shot puts the camera `into`. */
+  function pose(name, into) {
     const sh = SHOTS[name];
     const seat = name === 'seat';
-    const free = seat || !!stage; // the inspection camera's parameters apply
-    const at = seat || (stage && eyeGiven) ? eye : V(...sh.eye);
+    const at = seat ? eye : V(...sh.eye);
     // A shot aims either by its pitch (and faces -z) or at a point (`at`).
     const aim = sh.at
       ? [
@@ -75,10 +64,8 @@ export function createCameraRig({ camera, params, stage, first, onShot }) {
           Math.atan2(sh.at[1] - at.y, Math.hypot(sh.at[0] - at.x, sh.at[2] - at.z)),
         ]
       : [0, THREE.MathUtils.degToRad(seat ? C.pitch : sh.pitch)];
-    const lx = turned ? lookX : 0;
-    const ly = turned ? (lookY ?? 0) : 0;
-    const yaw = aim[0] + (free ? yawParam : 0) - lx * sh.look[0];
-    const pitch = THREE.MathUtils.clamp(aim[1] + (free ? pitchParam : 0) - ly * sh.look[1], -1.4, 1.4);
+    const yaw = aim[0] + (seat ? yawParam : 0);
+    const pitch = THREE.MathUtils.clamp(aim[1] + (seat ? pitchParam : 0), -1.4, 1.4);
     into.position.copy(at);
     target.set(
       into.position.x + Math.sin(yaw) * Math.cos(pitch),

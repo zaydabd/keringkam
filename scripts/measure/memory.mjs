@@ -2,6 +2,7 @@
 // node scripts/measure/memory.mjs <out.json> [--url=http://localhost:5174]
 import { chromium } from 'playwright-core';
 import fs from 'node:fs';
+import { setOptions } from './options.mjs';
 const argv = process.argv.slice(2);
 const args = Object.fromEntries(
   argv
@@ -19,7 +20,8 @@ const browser = await chromium.launch({
   args: ['--enable-precise-memory-info', '--ignore-gpu-blocklist', '--use-angle=d3d11', '--js-flags=--expose-gc'],
 });
 const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
-await page.goto(`${base}/?test&debug=1&${args.q ?? 'quality=high'}`, { waitUntil: 'domcontentloaded' });
+await setOptions(page, `debug=1&${args.q ?? 'quality=high'}`);
+await page.goto(base, { waitUntil: 'domcontentloaded' });
 await page.waitForFunction(() => window.__interior && !document.querySelector('.veil'), null, {
   timeout: 600000,
   polling: 500,

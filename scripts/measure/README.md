@@ -6,7 +6,7 @@ The scripts we use again and again to check a change. Each drives this PC's own 
 
 | Script | What it gives | Example |
 |---|---|---|
-| `window-shot.mjs` | The window shot with every pass, the clock stopped, for before/after pictures. Takes `--q=` (any query, such as `quality=high`), `--w --h --dpr --t --wait`. | `node scripts/measure/window-shot.mjs out.png --q=quality=high` |
+| `window-shot.mjs` | The window shot with every pass, the clock stopped, for before/after pictures. Takes `--q=` (any test options, such as `quality=high`), `--w --h --dpr --t --wait`. | `node scripts/measure/window-shot.mjs out.png --q=quality=high` |
 | `visitor-shot.mjs` | Opens the window through the menu with the clock running. Use it to check for outlines that stand still while leaves sway. | `node scripts/measure/visitor-shot.mjs out.png --q=quality=high` |
 | `diff.mjs` | The share of pixels that differ between two same-size PNGs, and a picture of where (red). About 1.5% is noise. | `node scripts/measure/diff.mjs a.png b.png diff.png` |
 | `crossings.mjs` | Where two shapes pass through each other, triangle by triangle. A module, not a command. | `node --test tests/roomClearance.test.mjs` uses it |
@@ -18,8 +18,8 @@ The scripts we use again and again to check a change. Each drives this PC's own 
 | `settings.mjs` | A preset's graphics settings with changes, as JSON for `LS=...`. | `LS=$(PRESET=high node scripts/measure/settings.mjs ao=full) node scripts/measure/window-shot.mjs out.png` |
 
 Rules learned (PERFORMANCE.md has the full list):
-- The address options work only with `?test` in the address; the scripts add it to `--q=` themselves.
-- `?test&debug=1` enables inspection with the visitor's rendering settings. Use `--q=quality=high&sway=off` in quotes for a wind-free shot.
+- An address sets nothing. `--q=` hands the page its test options (`src/lib/utils/testOptions.js` lists them all).
+- `debug=1` enables inspection with the visitor's rendering settings. Use `--q=quality=high&sway=off` in quotes for a wind-free shot.
 - Trust a pass's median, not the frame total: the GPU timer's total jumps 1 to 2 ms at random.
 
 `scripts/shot.mjs` (`npm run shot`) is the general screenshot from any eye or shot.

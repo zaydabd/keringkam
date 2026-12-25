@@ -1,7 +1,7 @@
 // The mix: the pass that makes the outside read as one painting (2026-12-03, the user's ask after
 // all the layers landed). Every mix setting lives here; the layers keep their own colours and this
 // pass adjusts what they built, once, after the scene is made (scene/index.js calls applyMix).
-// Off in the Look panel (look.js LOOK) or with ?mix=off, to compare: scene/index.js calls it only
+// Off in the Look panel (look.js LOOK): scene/index.js calls it only
 // when the switch is on.
 //
 // The user's rules for it (2026-12-03):

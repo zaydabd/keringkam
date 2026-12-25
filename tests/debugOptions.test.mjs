@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { debugOptions } from '../src/lib/utils/urlOptions.js';
+import { debugOptions } from '../src/lib/utils/testOptions.js';
 
 test('plain inspection uses the visitor render with either Graphics Debug setting', () => {
   for (const live of ['0', '1']) {

@@ -1,5 +1,5 @@
-// The debug looks' materials, in one place: the clay render (?theme=clay, themes/clay.js) and the
-// flat grey (?debug=flat / ?outside=flat) that shows shapes without their paint.
+// The debug looks' materials, in one place: the clay render (themes/clay.js) and the
+// flat grey (debug=flat: utils/testOptions.js) that shows shapes without their paint.
 
 import * as THREE from 'three';
 import { CLAY } from '../themes/clay.js';

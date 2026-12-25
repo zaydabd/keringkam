@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import * as THREE from 'three';
-import { buildGarden, gardenChoice } from '../src/lib/three/scene/house/garden/garden.js';
+import { buildGarden, GARDEN_LAYOUT } from '../src/lib/three/scene/house/garden/garden.js';
 import { SUN_SHADOW_LAYER } from '../src/lib/three/scene/shared/layers.js';
 import { createShadows } from '../src/lib/three/scene/stage/shadows.js';
 import { joinVines } from '../src/lib/three/vegetation/joinVines.js';
@@ -52,7 +52,7 @@ function stemLines(attributes) {
 }
 
 test('joined garden vines cast for the sun and each leaf sits on the stem it swings with', (t) => {
-  const { layout } = gardenChoice(new URLSearchParams());
+  const layout = GARDEN_LAYOUT;
   const slots = layout.slots.filter((s) => s.shape === 'hang');
   const garden = buildGarden({ layout: { ...layout, slots } });
   const shadows = createShadows({ shadowMap: { render() {} } }, { sun: new THREE.DirectionalLight() });

@@ -116,7 +116,6 @@ export function gatherMovers({ roots, room, curtains, valances, shared, at }) {
     m.userData.windKey = `wind-${mode}`;
     chainCompile(m, `wind-${mode}`, (shader) => {
       m.userData.windPatch(shader);
-      m.userData.windShader = fnv(shader.vertexShader); // for census()
     });
     m.defaultAttributeValues = { ...m.defaultAttributeValues, ...defaults };
     stats.materials++;
@@ -195,11 +194,4 @@ export function gatherMovers({ roots, room, curtains, valances, shared, at }) {
     );
   };
   return { movers, seen, kinds, stats, patch, remember, code, defaults };
-}
-
-/** A short hash of a string (FNV-1a, 32 bit), for census(). */
-export function fnv(text) {
-  let h = 0x811c9dc5;
-  for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 0x01000193);
-  return (h >>> 0).toString(16);
 }

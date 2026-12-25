@@ -10,7 +10,6 @@
   import LookPanel from './interior/LookPanel.svelte';
   import { LOOK, pickTime, loadLook } from '../three/scene/settings/look.js';
   import { applySettings, settingsFromFile, SETTINGS_FILE } from '../three/scene/settings/profile.js';
-  import { reloadWithOption } from '../utils/urlOptions.js';
   import { loadReadyMade } from '../three/loadReadyMade.js';
   import { splashStep, painted, finishSplash } from '../utils/splash.js';
 
@@ -34,7 +33,7 @@
     if (!on) frameRate = null;
   }
   // The Look panel (scene/settings/look.js): the outside's colour mix, shadows, bounce and tones, kept in this
-  // browser. The mix changes colours once, at load, so it reloads (dropping any ?mix= in the address).
+  // browser. The mix changes colours once, at load, so it reloads.
   let look = $state(loadLook());
   let lookOpen = $state(false);
   // Phones: Look and Graphics fold into one Menu button, so the top keeps clear.
@@ -170,7 +169,7 @@
     debug={LIVE_DEBUG}
     onapply={applyQuality}
     ontogglefps={toggleFps}
-    ondebug={(on) => (saveDebug(on), reloadWithOption('live', null))}
+    ondebug={(on) => (saveDebug(on), window.location.reload())}
   />
 
   {#if fabric}

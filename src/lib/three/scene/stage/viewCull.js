@@ -7,7 +7,7 @@
 // of them is taken off the drawn layer until the camera moves again. The test is on boxes, so it
 // only ever keeps too much, never too little: nothing that would show is left out. The river's
 // mirror keeps every plant (its own layer, untouched), as its camera stands outside the room.
-// With the eye outside the room (?eye=, the street views) every mesh stays drawn.
+// With the eye outside the room (a script's own eye) every mesh stays drawn.
 // After .claude/skills/threejs-performance (culling what the camera cannot see).
 
 import * as THREE from 'three';

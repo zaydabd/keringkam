@@ -8,8 +8,8 @@ import { EXPOSURE } from '../settings/exposure.js';
 //      granulation, the wet-edge darkening and the bleed, so the effects agree with each other.
 //   2. finish: exposure, the one tone map, sRGB encoding, then the grade (lifted warm blacks,
 //      lower saturation, cream highlights; the outside has its own, themes/outside.js grade).
-// Debug: ?debug=paint-pigment | paint-edge | paint-bleed shows a field in grey; ?off=pigment or
-// ?off=grade switches a stage off. The wash blotches and the paper tooth are read at each pixel's
+// Checks (utils/testOptions.js): debug = paint-pigment | paint-edge | paint-bleed shows a field in grey; off=pigment
+// leaves it out. The wash blotches and the paper tooth are read at each pixel's
 // direction in the world, so they stay on the room when the view turns instead of the room sliding
 // under them. Their noise (toon.js FIELD_NOISE) does not repeat within a screen.
 
@@ -24,7 +24,6 @@ export const PIGMENT_SHADER = {
     tNoise: { value: null }, // the random lattice of the wash and tooth noise (toon.js fieldNoiseTexture)
     viewRotation: { value: new THREE.Matrix3() }, // the camera's rotation and focal length (createPigmentField.setView):
     focal: { value: 1000 }, // the wash is read at each pixel's direction in the world (VIEW_FIELD)
-    fieldShift: { value: new THREE.Vector2() }, // ?seed: moves the wash, in field units
     detail: { value: 1 }, // field units per screen pixel / scale (the theme's paint.detail)
     resolution: { value: new THREE.Vector2(1, 1) },
     scale: { value: 1 }, // device pixel ratio: keeps the field the same size on screen
@@ -44,7 +43,7 @@ export const PIGMENT_SHADER = {
   vertexShader: VERTEX,
   fragmentShader: /* glsl */ `
     uniform sampler2D tDiffuse;
-    uniform vec2 resolution, fieldShift;
+    uniform vec2 resolution;
     uniform mat3 viewRotation;
     uniform float focal, detail, scale, washVariation, granulation, edgeDarkening, bleed, bleedRadius, edgeRadius, shadowTintAmount, view, exposure, fabricKeep;
     uniform vec3 shadowTint;
@@ -63,7 +62,7 @@ export const PIGMENT_SHADER = {
       // CSS px, read at whole drawing-buffer pixels so the fine grain does not blur and sharpen as
       // it moves. Both kept on the world as the view turns.
       vec2 at = viewField(gl_FragCoord.xy, resolution, viewRotation, focal);
-      vec2 d = at / scale * detail + fieldShift;
+      vec2 d = at / scale * detail;
       vec2 w = fbm4(d / 256.0).xy - 0.5;
       float pigment = fbm4(d / 192.0 + w * 1.6).x * 0.7 + fbm4(d / 48.0 + w).y * 0.3;
       vec2 g = (floor(at) + 0.5) / scale;
@@ -116,20 +115,13 @@ export const PIGMENT_SHADER = {
   `,
 };
 
-// The wash's shift per seed wraps at this many px: the noise lattice repeats every 512 cells, 4096 px (toon.js).
-const FIELD_WRAP = 4096;
-
-/** Wires the pigment pass's noise into its uniforms. Call setView() each frame; seed moves the wash
- * (?seed=n), for seed sweeps. detail scales how fine the wash blotches are (the theme's
+/** Wires the pigment pass's noise into its uniforms. Call setView() each frame.
+ * detail scales how fine the wash blotches are (the theme's
  * paint.detail: 1 as drawn, 2 twice as fine). */
 export function createPigmentField(renderer, uniforms, { detail = 1 } = {}) {
   uniforms.tNoise.value = fieldNoiseTexture();
   uniforms.detail.value = detail;
   return {
-    /** seed moves the wash (?seed=n). */
-    update(seed) {
-      uniforms.fieldShift.value.set((613 * seed * detail) % FIELD_WRAP, (271 * seed * detail) % FIELD_WRAP);
-    },
     /** Keeps the wash on the world: call each frame after the camera moves. */
     setView(camera) {
       setViewField(uniforms, camera, uniforms.resolution.value.y);
@@ -226,7 +218,7 @@ export const FINISH_SHADER = {
         float blue = smoothstep(0.05, 0.11, plain.g - plain.r) * smoothstep(0.0, 0.04, plain.b - plain.g);
         c = mix(c, plain, blue * mix(blueKeep, oBlueKeep, outside) * (1.0 - fabric * fabricKeep));
       }
-      if (view > 1.5) c = vec3(fabric); // ?debug=fabric-mask
+      if (view > 1.5) c = vec3(fabric); // debug=fabric-mask
       gl_FragColor = vec4(c, 1.0);
     }
   `,

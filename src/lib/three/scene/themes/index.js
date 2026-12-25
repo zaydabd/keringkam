@@ -1,4 +1,4 @@
-// The themes the scene can be shown in, and the one in use. ?theme=<name> picks it when the page
+// The themes the scene can be shown in, and the one in use: the theme picker's, read when the page
 // loads (switching reloads the page: the painted textures and materials are made once, at load).
 // Every module imports its theme from here, never from a theme file, so all of them follow the
 // pick. To add a theme: make its interior and outside files (copies of interior.js and outside.js
@@ -8,7 +8,7 @@ import { INTERIOR_THEME as ORIGINAL_INTERIOR } from './interior.js';
 import { INTERIOR_THEME as DETAILED_INTERIOR } from './interiorDetailed.js';
 import { OUTSIDE_THEME as ORIGINAL_OUTSIDE } from './outside.js';
 import { CLAY } from './clay.js';
-import { sceneOptions } from '../../../utils/urlOptions.js';
+import { testOptions } from '../../../utils/testOptions.js';
 
 /**
  * Each theme: its name in the picker, the room's look, the view outside's look, and `clay` (null,
@@ -21,15 +21,6 @@ export const THEMES = {
 };
 
 export const DEFAULT_THEME = 'original';
-
-const ALIASES = { off: 'clay' }; // ?theme=off, the earlier "Theme off" links
-
-/** The theme a URL's query string asks for: a name in THEMES (or an alias), else the default. */
-export function themeFromSearch(search) {
-  const asked = new URLSearchParams(search).get('theme');
-  const name = ALIASES[asked] ?? asked;
-  return Object.hasOwn(THEMES, name) ? name : DEFAULT_THEME;
-}
 
 // The theme picker's choice, kept in this browser.
 const STORE = 'keringkam.theme';
@@ -50,9 +41,9 @@ export function saveTheme(name) {
 }
 
 // Picked once, when the page loads (no window under Node: tools that import the scene modules
-// get the default). In test mode ?theme= wins.
-const options = sceneOptions();
-export const THEME_NAME = options.has('theme') ? themeFromSearch(options.toString()) : savedTheme();
+// get the default). A script's own (testOptions.js) wins.
+const asked = testOptions().get('theme');
+export const THEME_NAME = Object.hasOwn(THEMES, asked) ? asked : savedTheme();
 
 const active = THEMES[THEME_NAME];
 export const INTERIOR_THEME = active.interior;

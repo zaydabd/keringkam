@@ -39,10 +39,10 @@ function importProfile(t, data, { currentLook, liveDebug = true, graphicsReload 
         return { reload: graphicsReload };
       },
     },
-    reload(options) {
+    reload() {
       assert.ok(stored.has('keringkam.look'));
       assert.ok(stored.has('keringkam.graphics'));
-      calls.push(['reload', options]);
+      calls.push(['reload']);
     },
   });
   return { calls, stored };
@@ -61,7 +61,7 @@ test('a mixed import applies both Look and live Graphics settings in Debug', (t)
   assert.equal(stored.get('keringkam.graphics').reflectTrees, 45);
 });
 
-test('a mixed import that changes colour mix reloads once and drops both URL overrides', (t) => {
+test('a mixed import that changes colour mix reloads once', (t) => {
   const { calls, stored } = importProfile(
     t,
     {
@@ -70,7 +70,7 @@ test('a mixed import that changes colour mix reloads once and drops both URL ove
     },
     { currentLook: { mix: false } },
   );
-  assert.deepEqual(calls, [['reload', { mix: null, quality: null }]]);
+  assert.deepEqual(calls, [['reload']]);
   assert.equal(stored.get('keringkam.look').mix, true);
 });
 
@@ -83,7 +83,7 @@ test('without Debug a mixed import saves both sections and reloads once', (t) =>
     },
     { liveDebug: false },
   );
-  assert.deepEqual(calls, [['reload', { quality: null }]]);
+  assert.deepEqual(calls, [['reload']]);
 });
 
 test('a Graphics change that needs a scene rebuild reloads without applying Look live', (t) => {
@@ -95,8 +95,5 @@ test('a Graphics change that needs a scene rebuild reloads without applying Look
     },
     { graphicsReload: true },
   );
-  assert.deepEqual(calls, [
-    ['graphics', 100],
-    ['reload', { quality: null }],
-  ]);
+  assert.deepEqual(calls, [['graphics', 100], ['reload']]);
 });

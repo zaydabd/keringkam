@@ -1,4 +1,4 @@
-// The far bank's ground under the grass fur (?flora=stylised only; the fur itself is fur.js): the
+// The far bank's ground under the grass fur (the fur itself is fur.js): the
 // bank's ground paint swapped to dark greens like the trees' leaves (banks.js `paint`), so any
 // gap in the fur still reads as grass. Design choices, not measurements.
 

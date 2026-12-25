@@ -4,7 +4,7 @@
 // the seat and from the window. Then, from the window: the frame and the curtains are there; the clouds gather
 // (or a baked sky fades in), the river and the far bank fade in, then the plants; a push of wind blows through
 // and dies down, and only then the camera moves back to the seat ("lets the wind blow then die like the sine").
-// ?first=all opens at the seat instead, as do the addresses that ask for a view or a measurement.
+// A script that asks for a view or a measurement opens at the seat instead.
 
 import * as THREE from 'three';
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
@@ -21,13 +21,11 @@ const HURRY = 250; // ms the rest takes once a view is asked for
 const GUST = 5500;
 const SHORT_GUST = 1000; // ms of it for a visitor who pressed something: the push at its height
 const LONGEST = 50; // ms a frame counts for at most, so a slow one does not skip a part of the fade
-const ASKS_FOR_ALL = ['view', 'stage', 'perf', 't', 'shot', 'off', 'eye', 'cam', 'yaw', 'pitch', 'fov', 'look'];
+const ASKS_FOR_ALL = ['view', 'perf', 't', 'off', 'eye', 'yaw', 'pitch', 'fov'];
 
-/** Whether an address (its options) opens at the window. */
+/** Whether the page (a script's options: testOptions.js) opens at the window. */
 export const opensAtWindow = (params) =>
-  params.get('first') !== 'all' &&
-  !ASKS_FOR_ALL.some((k) => params.has(k)) &&
-  ['1', null].includes(params.get('debug'));
+  !ASKS_FOR_ALL.some((k) => params.has(k)) && ['1', null].includes(params.get('debug'));
 
 const ease = (k) => k * k * (3 - 2 * k);
 

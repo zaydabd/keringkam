@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 
-// A light meter for checking only (?debug=meter): it never sets the exposure, which is fixed by
+// A light meter for checking only (debug=meter: utils/testOptions.js): it never sets the exposure, which is fixed by
 // hand (settings/exposure.js). After .claude/skills/threejs-exposure-color-grading: the scene is
 // drawn once into a 64 x 36 linear HDR target, its luminance is encoded as L / (L + 1) (16 bits
 // over two byte channels) and read back, and the CPU takes a weighted log-average. An automatic

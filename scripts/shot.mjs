@@ -4,12 +4,13 @@
 // veil is gone, then saves the shot and prints how long each step took.
 //   npm run shot -- [out.png] [--q=eye=0,1.2,-11&yaw=180&pitch=-6&fov=60] [--window]
 //                   [--size=800x580] [--url=http://localhost:5173] [--settle=1] [--headed]
-// --q      query parameters for the page (the free camera, debug=nopost, garden=off ...)
+// --q      the page's test options (src/lib/utils/testOptions.js) (the free camera, debug=nopost, garden=off ...)
 // --window press "Look out of the window" once loaded, and shoot that view
 // --settle seconds to wait after the veil is gone (the veil fades for 1.2 s), default 1.5
 // --url=...#/vegetation?plant=id  a hash route (the plant preview) is used as it is
 // --console=text  print the page's console lines that contain `text` (e.g. --console=[garden])
 import { chromium } from 'playwright-core';
+import { setOptions } from './measure/options.mjs';
 
 const t0 = Date.now();
 const times = [];
@@ -29,9 +30,7 @@ const args = Object.fromEntries(
 );
 const out = argv.find((a) => !a.startsWith('--')) ?? 'shot.png';
 const [width, height] = (args.size ?? '800x580').split('x').map(Number);
-const url = args.url?.includes('#')
-  ? args.url
-  : `${args.url ?? 'http://localhost:5173'}/${args.q ? `?test&${args.q}` : ''}`;
+const url = args.url?.includes('#') ? args.url : `${args.url ?? 'http://localhost:5173'}/`;
 const settle = Number(args.settle ?? 1.5) * 1000;
 
 const browser = await chromium.launch({
@@ -55,6 +54,7 @@ const logs = [];
 if (args.console) page.on('console', (m) => m.text().includes(args.console) && logs.push(m.text()));
 mark('start browser');
 
+if (args.q) await setOptions(page, args.q);
 await page.goto(url, { waitUntil: 'domcontentloaded' });
 await page.waitForFunction(() => document.querySelector('canvas') && !document.querySelector('.veil'), null, {
   timeout: 300000,
