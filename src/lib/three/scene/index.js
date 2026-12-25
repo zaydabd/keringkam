@@ -58,7 +58,7 @@ import { createLights } from './stage/lights.js';
 import { createShadows } from './stage/shadows.js';
 import { createResolution, movementOf } from './stage/resolution.js';
 import { createCameraRig } from './stage/camera.js';
-import { createTimeOfDay } from './settings/timeOfDay.js';
+import { createTimeOfDay, onSun } from './settings/timeOfDay.js';
 import { NO_INK_LAYER, MIRROR_LAYER, INK_COVER_LAYER } from './shared/layers.js';
 import { SHOTS } from './stage/shots.js';
 import { createFrameCounter } from './stage/frameRate.js';
@@ -310,7 +310,7 @@ export function createScene(
       leafTight: LEAF_TIGHT,
       low: lowTrees,
       leafGrow: lowTrees ? cardGrowth(treeDetailOf(Q.treeFurthest)) ** 2 : 1,
-      keepMirror: Q.reflection === 'kept',
+      keepMirror: Q.reflection,
       gradientMap,
       seed,
       fog: scene.fog,
@@ -387,6 +387,7 @@ export function createScene(
     grass: Q.reflectGrass / 100,
     detail: Q.reflectDetail / 100,
   }); // Graphics: the reflection's sliders (quality.js SLIDERS)
+  onSun(sun, () => landscape.redrawMirror?.()); // the river shows the new light at once
   applyGrass(Q);
   console.info('[shadows]', JSON.stringify(shadows.stats));
   // ?windcensus: every moving part, a few seconds in (after the fabrics and the first compiles).
@@ -810,7 +811,7 @@ export function createScene(
       if (changed.includes('movingShadows')) shadows.setMoving(Q.movingShadows === 'on');
       if (['outlines', 'ao', 'sunRays', 'glowSteps', 'clouds'].some((k) => changed.includes(k))) post.applyQuality();
       if (changed.includes('sunRays')) effects.refresh(); // the dust in the beams
-      if (changed.includes('reflection')) landscape.setMirrorKept?.(Q.reflection === 'kept');
+      if (changed.includes('reflection')) landscape.setMirrorKept?.(Q.reflection);
       if (changed.includes('grassDetail') || changed.includes('grassDensity')) applyGrass(Q);
       // With LIVE_DEBUG: the trees, the ink on them and the reflection (quality.js debugLive).
       if (changed.some((k) => /^(outlines|keptTrees|bushDetail|treeFurthest)$/.test(k))) applyTrees(Q);

@@ -37,7 +37,7 @@ Steps 3 to 5 run once, before the first frame, in the order written in
 - **On**: a change applies at once. Texture detail and Baked clouds
   reload the page for it. Memory and draw calls are higher than the site's, so **measure with Debug off**.
 
-`?quality=lightest|low|medium|high` picks a preset for one load and wins over the saved settings.
+`?quality=lightest|low|phone|medium|high` picks a preset for one load and wins over the saved settings.
 
 ## Where a frame goes
 
@@ -83,14 +83,14 @@ The costs in these tables are from 2026-12-16, before the trees and the bridge c
 |---|---|---|
 | Shadows (Low / High) | ~0 measured | Shadow sharpness. |
 | Moving shadows (Off / On) | Shadow redraws each frame | Off: shadows stand still while the plants sway. |
-| Clouds (Every frame / Kept while still / Baked) | Up to ~1.4 ms | Kept: plain sky while moving. Baked: drawn into the sky once, with the time of day limited to 5 hours. |
+| Clouds (Every frame / Kept while still / Baked) | Up to ~1.4 ms | Kept: plain sky while moving. Baked: a sky made ahead for each of the 5 times of day. |
 | Sun rays (Off / On) | ~0.15 ms, two passes | The beams in the room's air. |
 | Glow (Fine / Fewer passes) | 12 → 6 draws | Slightly coarser bloom. |
 
 ### River
 | Setting | Cost | Look |
 |---|---|---|
-| River reflection (Every frame / Kept) | ~0.4 ms while still | Kept: redrawn only when the view moves. |
+| River reflection (Every frame / Kept while still / Kept until the view changes) | ~0.4 ms while still | Kept: redrawn when the view or the light changes and every 5 s; the last choice without the 5 s. |
 | Reflected trees, grass (sliders) | Triangles in the mirror draw | Fewer things in the river. |
 | Reflection detail (slider) | Triangles | The insides and backs of clumps go first, solid pieces and tree trunks stay. 15% at the least. |
 
@@ -143,6 +143,15 @@ its far model past its `switchAt` distance (the pedada's thinner crown; the Kuch
 Baked clouds limit the time of day to five hours, so only High has the free slider.
 Medium and High are the design. Lightest and Low trade some of the look for speed.
 
+**Medium on a phone** (`PRESETS.phone`, 2026-12-26; the panel calls it Medium there) is Medium at 720p, without the sun rays and anti-aliasing, its river picture redrawn only when the view or the light changes. The trees, grass, shadows and lines are Medium's. The aim is 30 frames a second on an iPhone in Low Power Mode, which draws about 15 times slower than the RX 9070 (worked out from the frame rates on both). Graphics time at 5 pm on the RX 9070, a 393 x 655 page at 3x:
+
+| | Window | Seat |
+|---|---|---|
+| High, what phones got before | 5.9 ms | 5.2 ms |
+| Phone Medium | 1.6 ms | 1.7 ms |
+
+By the same factor that is about 24-25 ms a frame on that iPhone, under the 33 ms of 30 frames. Not yet tried on one.
+
 ## Load time
 Local release build, High, RX 9070 (2026-12-23), from opening the page to the first picture:
 
@@ -161,20 +170,21 @@ Since 2026-12-24 the page opens at the window (`stage/windowFirst.js`). The load
 
 The other presets take 6.1-6.4 s on Direct3D and 12.5-19 s on OpenGL (Medium the longest, 16.7-19 s). Return visits: 3.5-4.4 s on Direct3D; on OpenGL 3.8 s, but 12-15 s on some (cause not known; the versions before did the same). For its first 5 s or more after loading OpenGL draws an even 32 frames a second on every preset, with the page and the card nearly idle, then 60: the same in the version before, and a rest does not end it (cause not known).
 
-**The preset for a new visitor** (`settings/device.js`): by the graphics card's name when that says enough (clearly weak: Lightest; clearly strong: High), else by a short drawing test (0.1-0.25 s here) against this PC's time for it: the best preset that should reach about 40 frames a second. The limits are an estimate until weaker devices are tried. The pick is kept in the browser; saved Graphics settings win.
+**The preset for a new visitor** (`settings/device.js`): a phone starts on its Medium, or on Lightest when its card is known to be weak or the drawing test takes over 30 times this PC's. Any other device: by the graphics card's name when that says enough (clearly weak: Lightest; clearly strong: High), else by a short drawing test (0.1-0.25 s here) against this PC's time for it: the best preset that should reach about 40 frames a second. The limits are an estimate until weaker devices are tried. Each draw of the test is blended with the one before: without that a phone's card may paint only the last of them, which is probably why iPhones were given High. The pick is kept in the browser; saved Graphics settings win.
 
-**A steady 30** (`stage/steady.js`): a device that misses a quarter of its frames at 60 is held at an even 30, and tries again after 30 s. When more than 1 in 100 frames takes over 45 ms, the next visit starts one preset lower (only for a preset picked for it).
+**A steady 30** (`stage/steady.js`): a device that misses a quarter of its frames at 60 is held at an even 30, and tries again after 30 s. When more than 1 in 100 frames takes over 45 ms, the next visit starts one preset lower (only for a preset picked for it, and not on a phone's Medium: Low is hardly lighter).
 
 What made the difference:
-- **Ready-made files** (`src/assets/readymade/`, about 2.7 MB): the far bank's grass, the pot plant's painted leaves, how the fabrics hang, and a list of every shader per preset. `loadReadyMade.js` fetches them; anything late or missing is worked out as before. `?ready=off` loads without them.
+- **Ready-made files** (`src/assets/readymade/`, about 2.7 MB, and 0.1 MB a sky): the far bank's grass, the pot plant's painted leaves, how the fabrics hang, a list of every shader per preset, and the baked skies. `loadReadyMade.js` fetches them; anything late or missing is worked out as before. `?ready=off` loads without them.
+- **Baked skies** (`post/bakedSkies.js`, `loadSkies.js`): one picture for each time of day, the page's own first and the rest after loading. Picking a time used to paint the sky on the visitor's card, 61 frames with 1.4 ms more each on the RX 9070; now it is laid in within one frame. Baked presets also no longer need the clouds' 3 MB of files, tables and shaders (Medium: 80 programs, 96 before). When the Clouds slider is moved off a time's own amount, or in another theme, the sky is painted here as before.
 - **Shaders first** (`stage/shadersFirst.js`): all shaders start building at once, before the scene does. What the scene asks the graphics card is asked before that (`askFirst`), or each question waits for the shaders; so does a change of the canvas's size, so `stage/resolution.js` sets it first. Return visits gain from it too (Direct3D 3.2 s against 5.1 s, Vulkan 3.0 against 5.3).
 - **No shader made twice.** 118 programs became 96. three makes another program when a mesh's attributes, layer's lights, fog or blending differ, so what is built ahead must match what is drawn: `stage/warmShaders.js` `waysDrawn` lists the ways each mesh is drawn, and a mesh whose model comes later has the model's attributes from the start (`riverside/bridge.js` `placeholder`).
 - **No shader built again at its first draw** (Direct3D, through ANGLE): it does that for a shader with several outputs, drawn ahead of time unseen (`drawAhead`: the clouds' 1 s), and for bytes read as floats without `normalized` (the ink's `windCode` and `kind`, 0.7 s).
 - **Nothing waits for a shader while the scene is built**: the painted shadows outside are drawn just before the first frame (`style/blend.js` `repaint`).
-- **The bridge's paint** counts its loops to a uniform. With fixed counts Direct3D wrote out 864 hashes and took 5 s over that one shader.
+- **The bridge's paint** counts its loops to a uniform. With fixed counts Direct3D wrote out 864 hashes and took 5 s over that one shader. Since 2026-12-26 the strokes are painted once into a picture (`riverside/bridgeStrokes.js`): on every frame they had cost 0.27 ms of the RX 9070's time, the bridge now 0.06.
 - **The bougainvillea's leaves** are painted once, not once per bush.
 
-**Run `npm run ready-made` after changing a shader, a preset, the far bank's grass or ground, a fabric's place or the pot plant's paint.** The tests catch stale grass, fabrics and paint. They do not catch stale shaders: with `?debug=1` the console's `[shaders] started first` line should say `missed: 0`.
+**Run `npm run ready-made` after changing a shader, a preset, a time of day, the clouds or the painted sky, the far bank's grass or ground, a fabric's place or the pot plant's paint.** The tests catch stale grass, fabrics and paint, and skies whose hour or cloud amount moved. They do not catch stale shaders: with `?debug=1` the console's `[shaders] started first` line should say `missed: 0`.
 
 Nothing here is for one system. The lists hold the same text everywhere, and the loading screen goes when the graphics card says it is through with the first picture (`stage/cardDone.js`). OpenGL is slower because its driver builds one shader at a time, about 0.05 s each, and most again at their first real draw, another 0.05-0.4 s: about 10 s of the first visit for 96 shaders. Drawing them once with nothing real bound did not spare the second build. So only fewer shaders before the first picture makes it faster there: each is worth about 0.1 s.
 

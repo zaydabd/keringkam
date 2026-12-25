@@ -151,11 +151,12 @@ const f = (n) => n.toFixed(5);
 const GLARE = { low: 0.35, high: 0.7, across: 250, along: 0.5, strength: 7 };
 // A kept mirror image (`keep`, the River reflection setting's "Kept while still") is drawn again
 // when the view moves, when redraw() is called, and at least this often (s), so slow changes (the
-// time of day, the plants' sway) still reach the river. A design choice.
+// time of day, the plants' sway) still reach the river. A design choice. 'still' leaves that last one
+// out: on a phone the extra picture is a dropped frame every 5 s (the user, 2026-12-26: phones at 30).
 const KEPT_REFRESH_S = 5;
 
 export function createWater({
-  keep = false,
+  keep = 'live',
   level,
   layer = 2,
   paint = OUTSIDE_THEME.water.paint,
@@ -481,10 +482,10 @@ ${WAVES.map((w) => `        keep = band(p, dpx, dpy, vec2(${f(w.dir[0])}, ${f(w.
   const size = new THREE.Vector2();
   const reflectAbout = (v) => v.sub(point).reflect(up).add(point);
 
-  let keepOn = keep; // setKeep
+  let keepOn = keep; // 'live', 'kept' or 'still' (setKeep)
   const run = { value: 1 }; // how much of the wind's run there is (the wind's clock: none while the opening fades in)
   return {
-    /** The River reflection setting: kept while still (true) or drawn every frame. */
+    /** The River reflection setting (quality.js reflection): 'live', drawn every frame, 'kept' or 'still' (KEPT_REFRESH_S). */
     setKeep(on) {
       keepOn = on;
       keptAt = -Infinity;
@@ -534,12 +535,12 @@ ${WAVES.map((w) => `        keep = band(p, dpx, dpy, vec2(${f(w.dir[0])}, ${f(w.
       }
 
       camera.updateMatrixWorld();
-      if (keepOn) {
+      if (keepOn !== 'live') {
         const now = performance.now() / 1000;
         const same = keptView.every(
           (v, i) => v === (i < 16 ? camera.matrixWorld.elements[i] : camera.projectionMatrix.elements[i - 16]),
         );
-        if (same && now - keptAt < KEPT_REFRESH_S) {
+        if (same && (keepOn === 'still' ? keptAt > -Infinity : now - keptAt < KEPT_REFRESH_S)) {
           material.uniforms.uMirrorOn.value = 1;
           return;
         }

@@ -12,6 +12,7 @@
     PRESETS,
     SLIDERS,
     isLive,
+    presetNames,
     presetOf,
     presetSettings,
   } from '../../three/scene/settings/quality.js';
@@ -39,8 +40,8 @@
     <label>
       Preset
       <select value={preset} onchange={(e) => set(presetSettings(e.currentTarget.value))}>
-        {#each Object.entries(PRESETS) as [name, p] (name)}
-          <option value={name}>{p.label}</option>
+        {#each presetNames(preset) as name (name)}
+          <option value={name}>{PRESETS[name].label}</option>
         {/each}
         {#if preset === 'custom'}<option value="custom" disabled>Custom</option>{/if}
       </select>

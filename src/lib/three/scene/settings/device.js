@@ -1,10 +1,12 @@
 // The preset a new visitor starts on (the user, 2026-12-24: "loading screen should also try to detect the
-// device capability", "we aim for smooth 30fps with barely any 1% lows"). By the graphics card, never by the
-// system: a card whose name says enough gets its preset at once, any other draws a short test. Kept in this
-// browser; the visitor's own Graphics settings always win (quality.js loadQuality).
+// device capability", "we aim for smooth 30fps with barely any 1% lows"). By the graphics card: one whose
+// name says enough gets its preset at once, any other draws a short test. A phone gets the phone's Medium
+// (the user, 2026-12-26), whatever its test says above that: it slows down as it warms and in Low Power Mode,
+// and its small screen shows little of what High adds. Kept in this browser; the visitor's own Graphics settings always win (quality.js loadQuality).
 
 const ORDER = ['lightest', 'low', 'medium', 'high'];
 const STORE = 'keringkam.device';
+const VERSION = 2; // of the test: a pick from an earlier one is made again (the first let phones through as High)
 
 // Clearly weak and clearly strong. Firefox gives a family ("..., or similar"): that says too little.
 const WEAK =
@@ -24,9 +26,20 @@ export function presetForCard(name) {
 // times there): room above 30 for the wind and the camera's moves. An estimate, until weaker cards are tried.
 export const TEST_MS = 0.135;
 const SLOWER = { high: 3.8, medium: 5.5, low: 13 };
+// A phone past this gets Lightest. Twice an iPhone in Low Power Mode, which holds about 30 on the phone's Medium.
+const PHONE_SLOWER = 30;
 
 /** The best preset for a card that takes `ms` a draw of the test. */
-export const presetForTest = (ms) => Object.keys(SLOWER).find((p) => ms <= TEST_MS * SLOWER[p]) ?? 'lightest';
+export function presetForTest(ms, phone = false) {
+  if (phone) return ms <= TEST_MS * PHONE_SLOWER ? 'phone' : 'lightest';
+  return Object.keys(SLOWER).find((p) => ms <= TEST_MS * SLOWER[p]) ?? 'lightest';
+}
+
+/** A touch screen under 600 CSS pixels across its short side: a phone, not a tablet. */
+export const isPhone = () =>
+  typeof matchMedia === 'function' &&
+  matchMedia('(pointer: coarse)').matches &&
+  Math.min(window.screen.width, window.screen.height) < 600;
 
 const SIZE = 1024; // px a side
 const LONG = 12; // ms a measured round takes at least, so the clock's steps do not matter
@@ -38,7 +51,7 @@ out vec4 colour;
 void main() {
   vec3 p = vec3(gl_FragCoord.xy * 0.01, 1.0);
   for (int i = 0; i < 48; i++) p = fract(p.yzx * 1.7 + sin(p * 3.1) * 0.5);
-  colour = vec4(p, 1.0);
+  colour = vec4(p * 0.5, 0.5);
 }`;
 
 /** ms the card behind `gl` takes for one draw of the test. A fast one is through in about 50 ms. */
@@ -56,6 +69,10 @@ export function drawingTest(gl) {
   gl.linkProgram(program);
   gl.useProgram(program);
   gl.viewport(0, 0, SIZE, SIZE);
+  // Each draw is mixed with the one before. Without it a phone's card, which sorts a whole frame before
+  // it paints, may paint only the last of them, and the test then finds it many times too fast.
+  gl.enable(gl.BLEND);
+  gl.blendFunc(gl.ONE, gl.SRC_ALPHA);
   const pixel = new Uint8Array(4);
   const round = (draws) => {
     const from = performance.now();
@@ -81,14 +98,14 @@ export function cardName(gl) {
 const read = () => {
   try {
     const kept = JSON.parse(localStorage.getItem(STORE));
-    return ORDER.includes(kept?.preset) ? kept : null;
+    return kept?.v === VERSION && [...ORDER, 'phone'].includes(kept.preset) ? kept : null;
   } catch {
     return null;
   }
 };
 const write = (pick) => {
   try {
-    if (pick) localStorage.setItem(STORE, JSON.stringify(pick));
+    if (pick) localStorage.setItem(STORE, JSON.stringify({ v: VERSION, ...pick }));
     else localStorage.removeItem(STORE);
   } catch {
     // storage blocked: worked out again on the next visit
@@ -108,11 +125,13 @@ function pick() {
   const gl = canvas?.getContext('webgl2', { powerPreference: 'default', antialias: false });
   if (!gl) return 'high';
   const card = cardName(gl);
+  const phone = isPhone();
   let preset = presetForCard(card);
+  if (phone && preset !== 'lightest') preset = null;
   let ms = null;
   if (!preset) {
     ms = drawingTest(gl);
-    preset = presetForTest(ms);
+    preset = presetForTest(ms, phone);
   }
   gl.getExtension('WEBGL_lose_context')?.loseContext();
   console.info('[device]', JSON.stringify({ card, testMs: ms && +ms.toFixed(3), preset }));
@@ -126,7 +145,7 @@ export function checkCard(gl) {
   if (kept && kept.card !== cardName(gl)) write(null);
 }
 
-/** The next visit starts one preset lower: this one's frames dipped (stage/steady.js). Only for a preset picked here. */
+/** The next visit starts one preset lower: this one's frames dipped (stage/steady.js). Only for a preset picked here, and never on a phone's Medium: Low is hardly lighter. */
 export function startLower() {
   const kept = read();
   if (!picked || !kept || kept.preset !== picked) return;

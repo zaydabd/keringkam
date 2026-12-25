@@ -33,6 +33,11 @@ test('the slower the test, the lighter the preset', () => {
   assert.deepEqual(picks, ['high', 'medium', 'low', 'lightest']);
 });
 
+test("a phone starts on the phone's Medium, however fast its test, and on Lightest only when far too slow", () => {
+  const picks = [0.1, 1, 5, 15, 25, 40].map((slower) => presetForTest(TEST_MS * slower, true));
+  assert.deepEqual(picks, ['phone', 'phone', 'phone', 'phone', 'phone', 'lightest']);
+});
+
 /** Offers `count` frames `ms(i)` apart; returns those drawn. */
 function run(steady, count, ms, from = 0) {
   const drawn = [];

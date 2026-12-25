@@ -5,7 +5,7 @@
 // ?aa, ?paint, ?fabrics) still win over these. Measured costs: research/INTERIOR-NOTES.md, pass p1.
 
 import { sceneOptions } from '../../../utils/urlOptions.js';
-import { devicePreset } from './device.js';
+import { devicePreset, isPhone } from './device.js';
 
 /**
  * The resolution: the most pixels a frame draws, whatever the screen, like a game's render
@@ -109,8 +109,13 @@ export const OPTIONS = {
     values: { live: 'Every frame', kept: 'Kept while still', baked: 'Baked into the sky' },
     debugLive: true,
   },
-  // The river's mirror image (riverside/water.js): kept, it is drawn again only when the view moves.
-  reflection: { label: 'River reflection', values: { live: 'Every frame', kept: 'Kept while still' }, debugLive: true },
+  // The river's mirror image (riverside/water.js): kept, it is drawn again when the view or the light
+  // changes and every 5 s; still, without that last one.
+  reflection: {
+    label: 'River reflection',
+    values: { live: 'Every frame', kept: 'Kept while still', still: 'Kept until the view changes' },
+    debugLive: true,
+  },
   // The glow's blur (post/bloom.js): levels halved (12 draws, the design) or quartered (6, a little coarser).
   glowSteps: { label: 'Glow', values: { halves: 'Fine', quarters: 'Fewer passes' }, debugLive: true },
   // The beams of sunlight in the room's air (post/sunRays.js): two passes.
@@ -172,7 +177,7 @@ export const SLIDERS = {
   // applyTrees).
   keptTrees: { label: 'Front tree', min: 0, max: 100, step: 10, debugLive: true, note: (v) => detailNote(v) },
   bushDetail: { label: 'Main group', min: 0, max: 100, step: 5, debugLive: true, note: (v) => detailNote(v) },
-  treeFurthest: { label: 'Back group', min: 0, max: 100, step: 10, debugLive: true, note: (v) => detailNote(v) },
+  treeFurthest: { label: 'Back group', min: 0, max: 100, step: 5, debugLive: true, note: (v) => detailNote(v) },
 };
 
 /**
@@ -315,6 +320,21 @@ export const PRESETS = {
     glowSteps: 'halves',
   },
 };
+// Medium on a phone (the user, 2026-12-26: phones "should be on medium", at 30 frames a second in an iPhone's
+// Low Power Mode): its trees, grass, shadows and lines, on fewer pixels, without the beams and the
+// river's picture every 5 s. The panel offers it in Medium's place there (presetNames).
+PRESETS.phone = {
+  ...PRESETS.medium,
+  resolution: '720p',
+  aa: 'off',
+  sunRays: 'off',
+  reflection: 'still',
+};
+/** The presets to offer, lightest first; `shown`, the one in use, is always among them. */
+export const presetNames = (shown, phone = isPhone()) =>
+  ['lightest', 'low', phone || shown === 'phone' ? 'phone' : 'medium', 'high'].concat(
+    phone && shown === 'medium' ? 'medium' : [],
+  );
 export const DEFAULT_PRESET = 'high';
 
 const KEYS = [...Object.keys(OPTIONS), ...Object.keys(SLIDERS)];
@@ -359,7 +379,7 @@ export function normalise(settings = {}) {
 
 /**
  * The saved settings (this browser only), or the preset for this device (device.js). Storage can be blocked: then
- * the device's. ?quality=low|medium|high picks a preset for this page load without saving it (captures).
+ * the device's. ?quality=lightest|low|phone|medium|high picks a preset for this page load without saving it (captures).
  */
 export function loadQuality() {
   const asked = sceneOptions().get('quality');

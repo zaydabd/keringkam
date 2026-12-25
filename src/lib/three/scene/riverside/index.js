@@ -107,7 +107,7 @@ export function createRiverside({
   leafTight = 0,
   low = false,
   leafGrow = 1,
-  keepMirror = false,
+  keepMirror = 'live',
   gradientMap,
   seed = 0,
   fog,
@@ -413,6 +413,7 @@ export function createRiverside({
   // --- Sky: a painted dome; its horizon is the haze colour (layer 1: no ink) -------------------
   // and the sun's disc (sunDisc.js). The clouds are takram's (post/takramClouds.js).
   let sunDisc = null;
+  let skyMesh = null;
   if (want('sky')) {
     const skyMat = new THREE.MeshBasicMaterial({
       map: mode === 'silhouette' || mode === 'clay' ? null : textures.sky,
@@ -426,6 +427,7 @@ export function createRiverside({
     sky.rotation.y = 1.1 + skySeed;
     sky.renderOrder = -1;
     sky.name = 'sky';
+    skyMesh = sky;
     sky.layers.set(NO_INK_LAYER);
     sky.layers.enable(MIRROR_LAYER);
     disposables.push(skyMat, sky.geometry);
@@ -604,6 +606,7 @@ export function createRiverside({
     layer: MIRROR_LAYER,
     eye: [WINDOW_EYE[0], 2 * S.water - WINDOW_EYE[1], WINDOW_EYE[2]],
   });
+  let skyWas = null;
   let bridgeWas = bridgePending; // the bridge loads later: the trim takes it in then
 
   return {
@@ -626,7 +629,7 @@ export function createRiverside({
       const plants = stylised ? [stylised.group] : [];
       return { sky, plants, land: group.children.filter((o) => !sky.includes(o) && !plants.includes(o)) };
     },
-    /** Draws a kept reflection again on the next frame. */
+    /** Draws a kept reflection again on the next frame (what it shows changed, or the light did). */
     redrawMirror: () => water.redraw?.(),
     /** The sun's disc (sunDisc.js; its update(light) each frame), or null. */
     sunDisc,
@@ -640,8 +643,8 @@ export function createRiverside({
      * trees and bushes, `grass` the far bank's grass, each 0 (none) .. 1 (all); `detail` the share
      * of the reflection's triangles kept (style/mirrorTrim.js; the grass's blades too), 1 all.
      */
-    /** The River reflection setting: kept while still (true) or drawn every frame (water.js setKeep). */
-    setMirrorKept: (on) => water.setKeep(on),
+    /** The River reflection setting (water.js setKeep). */
+    setMirrorKept: (how) => water.setKeep(how),
     setReflection({ trees = 1, grass = 1, detail = 1 } = {}) {
       stylised?.setMirrorAmount(trees);
       furMirror?.userData.setAmount(grass * detail);
@@ -739,6 +742,11 @@ export function createRiverside({
       if (bridgeWas !== bridgePending) {
         bridgeWas = bridgePending;
         mirrorTrim.dirty();
+      }
+      const sky = skyMesh?.material.uniforms?.tSky.value; // baked clouds: another picture for each time of day
+      if (sky !== skyWas) {
+        skyWas = sky;
+        water.redraw();
       }
       if (mirrorTrim.update()) water.redraw(); // what the river shows changed: a kept image is drawn again
       if (hasRiver && group.visible) water.renderMirror(renderer, scene, camera);
