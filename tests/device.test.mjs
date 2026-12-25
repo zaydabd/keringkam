@@ -33,9 +33,10 @@ test('the slower the test, the lighter the preset', () => {
   assert.deepEqual(picks, ['high', 'medium', 'low', 'lightest']);
 });
 
-test("a phone starts on the phone's Medium, however fast its test, and on Lightest only when far too slow", () => {
-  const picks = [0.1, 1, 5, 15, 25, 40].map((slower) => presetForTest(TEST_MS * slower, true));
-  assert.deepEqual(picks, ['phone', 'phone', 'phone', 'phone', 'phone', 'lightest']);
+test("a phone starts on the phone's Medium without a test, unless its card is known to be weak", () => {
+  for (const name of ['Apple GPU', 'Adreno (TM) 740', 'Mali-G78', ''])
+    assert.equal(presetForCard(name, true), 'phone', name);
+  assert.equal(presetForCard('Mali-T830', true), 'lightest');
 });
 
 /** Offers `count` frames `ms(i)` apart; returns those drawn. */

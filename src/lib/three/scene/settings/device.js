@@ -1,8 +1,8 @@
 // The preset a new visitor starts on (the user, 2026-12-24: "loading screen should also try to detect the
 // device capability", "we aim for smooth 30fps with barely any 1% lows"). By the graphics card: one whose
 // name says enough gets its preset at once, any other draws a short test. A phone gets the phone's Medium
-// (the user, 2026-12-26), whatever its test says above that: it slows down as it warms and in Low Power Mode,
-// and its small screen shows little of what High adds. Kept in this browser; the visitor's own Graphics settings always win (quality.js loadQuality).
+// (the user, 2026-12-26) without the test, unless its name says weak: its speed changes as it warms and in Low
+// Power Mode, and one busy moment made the test pick Lightest for good. Kept in this browser; the visitor's own Graphics settings always win (quality.js loadQuality).
 
 const ORDER = ['lightest', 'low', 'medium', 'high'];
 const STORE = 'keringkam.device';
@@ -15,7 +15,8 @@ const STRONG =
   /\brtx [2-9]0[5-9]0|\brtx [a-z]?\d{4}|\bgtx 1(0[78]0|66)|radeon (rx|pro w) ?(5[67]|6[6-9]|7[6-9]|90)\d\d/i;
 
 /** The preset a card's name gives, or null when only a test can say. */
-export function presetForCard(name) {
+export function presetForCard(name, phone = false) {
+  if (phone) return WEAK.test(name) ? 'lightest' : 'phone';
   if (!name || /or similar/i.test(name)) return null;
   if (WEAK.test(name)) return 'lightest';
   return STRONG.test(name) ? 'high' : null;
@@ -26,14 +27,9 @@ export function presetForCard(name) {
 // times there): room above 30 for the wind and the camera's moves. An estimate, until weaker cards are tried.
 export const TEST_MS = 0.135;
 const SLOWER = { high: 3.8, medium: 5.5, low: 13 };
-// A phone past this gets Lightest. Twice an iPhone in Low Power Mode, which holds about 30 on the phone's Medium.
-const PHONE_SLOWER = 30;
 
 /** The best preset for a card that takes `ms` a draw of the test. */
-export function presetForTest(ms, phone = false) {
-  if (phone) return ms <= TEST_MS * PHONE_SLOWER ? 'phone' : 'lightest';
-  return Object.keys(SLOWER).find((p) => ms <= TEST_MS * SLOWER[p]) ?? 'lightest';
-}
+export const presetForTest = (ms) => Object.keys(SLOWER).find((p) => ms <= TEST_MS * SLOWER[p]) ?? 'lightest';
 
 /** A touch screen under 600 CSS pixels across its short side: a phone, not a tablet. */
 export const isPhone = () =>
@@ -125,13 +121,11 @@ function pick() {
   const gl = canvas?.getContext('webgl2', { powerPreference: 'default', antialias: false });
   if (!gl) return 'high';
   const card = cardName(gl);
-  const phone = isPhone();
-  let preset = presetForCard(card);
-  if (phone && preset !== 'lightest') preset = null;
+  let preset = presetForCard(card, isPhone());
   let ms = null;
   if (!preset) {
     ms = drawingTest(gl);
-    preset = presetForTest(ms, phone);
+    preset = presetForTest(ms);
   }
   gl.getExtension('WEBGL_lose_context')?.loseContext();
   console.info('[device]', JSON.stringify({ card, testMs: ms && +ms.toFixed(3), preset }));
