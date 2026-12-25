@@ -2,7 +2,8 @@
 // Snow switch: everything outside turned up to the sky goes white, its sides and undersides keep their
 // own colour. No models of its own: like the in-between tones (tones.js) it is a patch on the outside's
 // materials, once, after the scene is made. The switch is one uniform, so it changes at once and needs
-// no other shaders. The room, the river, the sky and the hanging flags take none.
+// no other shaders. The river, the sky and the hanging flags take none; in the room it lies only at the
+// open windows (house/windowSnow.js).
 //
 //   plants   the leaf cards, bark and grass blades (cel ShaderMaterials with a view-space `vNormal`):
 //            snow in two flat tones, lit and shaded, stepped where the plant's own ramp steps

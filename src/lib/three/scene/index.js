@@ -421,6 +421,7 @@ export function createScene(
       ? null
       : own(createSnowfall({ wind, weak: lowTrees, on: looks.snow, amount: looks.snowfall }));
   if (snowfall) scene.add(snowfall.group);
+  house.setSnow(looks.snow);
   // The river's mirror is lit like the view itself; so is the ink's cover (toon.js): it only takes how much
   // things hide, but without the lights three makes each of them a second shader.
   scene.traverse((o) => o.isLight && [MIRROR_LAYER, INK_COVER_LAYER].forEach((layer) => o.layers.enable(layer)));
@@ -779,6 +780,7 @@ export function createScene(
       });
       leafBits?.setAmount(next.wind ? next.leafBits : 0);
       snowfall?.set({ on: next.snow, amount: next.snowfall });
+      house.setSnow(next.snow);
       effects.setLook(next);
     },
     /**

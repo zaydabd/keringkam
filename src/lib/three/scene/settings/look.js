@@ -20,7 +20,11 @@ export const LOOK = {
     label: 'Sine breeze',
     note: 'Comes and goes by itself; each time of day has its own pushes. Off: a steady wind.',
   },
-  snow: { label: 'Snow', note: 'Snow falling, and settled on everything outside (style/snow.js).', start: false },
+  snow: {
+    label: 'Snow',
+    note: 'Snow falling, settled on everything outside (style/snow.js) and blown in at the open windows (house/windowSnow.js).',
+    start: false,
+  },
 };
 /** The wind slider (0 calm .. 1 a full push): where it starts. */
 export const WIND_START = 0.5;

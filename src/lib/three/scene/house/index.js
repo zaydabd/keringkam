@@ -21,6 +21,7 @@ import { gardenChoice, buildGarden, buildBeds } from './garden/garden.js';
 import { joinVines } from '../../vegetation/joinVines.js';
 import { joinMeshes, shareColours } from '../../vegetation/joinMeshes.js';
 import { shadeWalls, shadePleats, glossBoards, blockBacklight, buildContactShadows } from './surfaces.js';
+import { createWindowSnow } from './windowSnow.js';
 import { loadFabrics } from './fabricLoader.js';
 import { NO_INK_LAYER, INK_COVER_LAYER, coverInk } from '../shared/layers.js';
 import { clayMaterial, FLAT_GREY } from '../shared/debugMaterials.js';
@@ -237,6 +238,7 @@ export function createHouse({
   if (off.has('contact')) contact.group.visible = false;
   if (clay) contact.group.visible = false; // painted shadows: the clay render shows only the sun's
 
+  let windowSnow = null;
   let vineBlockout = null;
   if (flora === 'stylised') {
     vineBlockout = own(
@@ -282,6 +284,15 @@ export function createHouse({
     outsideShadowed: clay ? [] : [...new Set([materials.ground, materials.earth, materials.concrete].map(shared))],
     /** The garden's shadow casters (garden.js), for the blend (scene/style/blend.js). */
     outsideCasters: garden?.casters ?? [],
+    /** The snow blown in at the open windows (windowSnow.js): made when it is first on; not in clay or the debug views. */
+    setSnow(on) {
+      if (on && !windowSnow && !clay && !debug) {
+        windowSnow = createWindowSnow(materials.plain);
+        own(windowSnow.geometry);
+        room.add(windowSnow);
+      }
+      if (windowSnow) windowSnow.visible = !!on;
+    },
     stats,
     update() {}, // nothing in the house moves yet
     dispose() {

@@ -61,6 +61,7 @@ hour is one call.
     refactors).
   - `effects/leafBits.js`: small leaf bits blown off the plants in a strong push, and petals off the pink tree by the house.
   - `effects/snowfall.js`: the falling snow, outside the back windows only, on the wind.
+  - `house/windowSnow.js`: the snow blown in at the open windows (rail, floor, side sill), made when Snow is first on.
   - `effects/index.js` (`createSunEffects`): the sun's effects below, the sun's disc and the
     clouds' shade, with their Look sliders.
   - `effects/sunDust.js`: dust specks that show only in the sun's beams.

@@ -282,7 +282,10 @@
     margin: 0;
     font-size: 11px;
     color: var(--cream);
-    text-shadow: 0 1px 4px rgba(40, 22, 12, 0.85);
+    /* the tight one: for the snow on the window rail behind it */
+    text-shadow:
+      0 0 2px rgba(40, 22, 12, 0.95),
+      0 1px 4px rgba(40, 22, 12, 0.85);
     opacity: 0.9;
   }
   .menu,
