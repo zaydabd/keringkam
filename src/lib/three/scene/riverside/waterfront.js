@@ -77,18 +77,13 @@ function arc(w, slot, c, u, v, r, a0, a1, width, segments, colour) {
 
 /**
  * The railing along `stations`: posts every R.spacing metres of
- * the waterline, R.inset inland, standing at `kerbY(station)`; rails and (with `lattice`) the
- * panel between each pair (without it, plain posts and the top rail: the far bank).
- * `skip(station)` true leaves a gap (the far bank's river front and the bridge's pier). Posts and
- * rails go to 'paint', the lattice to 'blade' (two-sided). Returns { posts, bays, gaps, tris,
- * footing, skipped, coplanar } for the contract (checkFooting): footing is each post's place, base y
- * and the inland offsets of its footprint's edges; skipped, the stations left out.
+ * the waterline, R.inset inland, standing at `kerbY(station)`; rails and the lattice
+ * panel between each pair.
+ * Posts and rails go to 'paint', the lattice to 'blade' (two-sided). Returns { posts, bays, tris,
+ * footing, coplanar } for the contract (checkFooting): footing is each post's place, base y
+ * and the inland offsets of its footprint's edges.
  */
-export function buildRailing(
-  w,
-  stations,
-  { kerbY, lattice = true, skip = () => false, colour = FRONT_PAINT.iron, minSize = 0 },
-) {
+export function buildRailing(w, stations, { kerbY, colour = FRONT_PAINT.iron, minSize = 0 }) {
   // minSize: the posts and the top rail are drawn at least this thick (the far bank: so they stay a
   // pixel wide in the window shot and the railing reads as one line, not dashes; a stylisation)
   const R = {
@@ -97,8 +92,7 @@ export function buildRailing(
     topRail: Math.max(WATERFRONT.railing.topRail, minSize),
   };
   // posts at even spacing along the line, interpolated between stations
-  const posts = [],
-    skipped = [];
+  const posts = [];
   let next = stations[0].s;
   for (let i = 0; i < stations.length - 1; i++) {
     const a = stations[i],
@@ -115,20 +109,15 @@ export function buildRailing(
       const l = Math.hypot(st.nx, st.nz) || 1;
       st.nx /= l;
       st.nz /= l;
-      if (skip(st)) {
-        posts.push(null);
-        skipped.push(st);
-      } else posts.push([st.x + st.nx * R.inset, kerbY(st), st.z + st.nz * R.inset]);
+      posts.push([st.x + st.nx * R.inset, kerbY(st), st.z + st.nz * R.inset]);
       next += R.spacing;
     }
   }
   let tris = 0,
     bays = 0,
-    gaps = 0,
     coplanar = Infinity;
-  // what each post stands on: its base y and the inland offsets of its footprint (the foot, or the
-  // post itself without one), for checkFooting
-  const footHalf = (lattice ? R.foot[0] : R.post) / 2;
+  // what each post stands on: its base y and the inland offsets of its footprint (the foot), for checkFooting
+  const footHalf = R.foot[0] / 2;
   const footing = [];
   const box = (o, hx, hy, hz, ux) => {
     // a box whose x axis runs along ux (horizontal unit), y up
@@ -138,22 +127,16 @@ export function buildRailing(
   };
   for (let k = 0; k < posts.length; k++) {
     const p = posts[k];
-    if (!p) continue;
     const q = posts[k + 1] ?? posts[k - 1];
     const along = q ? norm([q[0] - p[0], 0, q[2] - p[2]]) : [1, 0, 0];
     footing.push({ x: p[0], z: p[2], base: p[1], from: R.inset - footHalf, to: R.inset + footHalf });
-    // the foot (0.1 m) and the bottom rail (0.035 m) are under 1 px tall on the far bank: only with the lattice
-    if (lattice) box(add(p, UP, R.foot[1] / 2), R.foot[0] / 2, R.foot[1] / 2, R.foot[0] / 2, along);
+    box(add(p, UP, R.foot[1] / 2), R.foot[0] / 2, R.foot[1] / 2, R.foot[0] / 2, along);
     box(add(p, UP, R.height / 2), R.post / 2, R.height / 2, R.post / 2, along);
-    if (lattice) box(add(p, UP, R.height + R.cap[1] / 2), R.cap[0] / 2, R.cap[1] / 2, R.cap[0] / 2, along);
+    box(add(p, UP, R.height + R.cap[1] / 2), R.cap[0] / 2, R.cap[1] / 2, R.cap[0] / 2, along);
   }
   for (let k = 0; k < posts.length - 1; k++) {
     const p = posts[k],
       q = posts[k + 1];
-    if (!p || !q) {
-      gaps++;
-      continue;
-    }
     bays++;
     const d = sub(q, p),
       L = Math.hypot(d[0], d[2]),
@@ -171,7 +154,6 @@ export function buildRailing(
       tris += 12;
     };
     railAt(yTop, R.topRail);
-    if (!lattice) continue;
     railAt(R.bottomRail[0], R.bottomRail[1]);
     // the panel (U3): a frame top and bottom, three uprights, a middle bar, full circles round
     // the first and third uprights' middles, half circles on the frame at the middle upright
@@ -197,7 +179,7 @@ export function buildRailing(
     tris += arc(w, 'blade', centres[2], uu, v, R.ring, 0, Math.PI, R.bar, R.segments, colour);
     tris += arc(w, 'blade', centres[3], uu, v, R.ring, Math.PI, Math.PI * 2, R.bar, R.segments, colour);
   }
-  return { posts: posts.filter(Boolean).length, bays, gaps, tris, footing, skipped, coplanar };
+  return { posts: posts.length, bays, tris, footing, coplanar };
 }
 
 /**

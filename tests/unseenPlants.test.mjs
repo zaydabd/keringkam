@@ -6,7 +6,7 @@ import { farBankPlanting } from '../src/lib/three/scene/riverside/planting.js';
 import { UNSEEN_PLANTS, isGone } from '../src/lib/three/scene/riverside/unseenPlants.js';
 import { copiesOf } from '../src/lib/three/vegetation/stylised.js';
 
-const copies = copiesOf(farBankPlanting(buildFarBank(new SlotWriter(), { seed: 0 })), null);
+const copies = copiesOf(farBankPlanting(buildFarBank(new SlotWriter())), null);
 const standsAt = ([id, x, z]) =>
   copies.filter((c) => c.plant.id === id && Math.abs(c.at[0] - x) < 0.05 && Math.abs(c.at[2] - z) < 0.05);
 

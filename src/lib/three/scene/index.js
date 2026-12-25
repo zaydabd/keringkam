@@ -654,9 +654,6 @@ export function createScene(
       setShot: rig.setShot,
       takram: post.takram,
       shadows,
-      get aoComputes() {
-        return post.ao?.computes ?? null;
-      }, // frames the AO was worked out (ao.js)
       stop: () => cancelAnimationFrame(frame),
       viewCull,
       draw() {

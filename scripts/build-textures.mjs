@@ -6,7 +6,6 @@
 // src/assets/textures/fabrics-ktx2/<group>/:
 //   <name>.preview.ktx2  long edge 512px  (loads first, ~tens of KB)
 //   <name>.ktx2          long edge 2048px (full quality, swapped in after)
-//   <name>.thumb.webp    long edge 360px (thumbnail for the index view)
 //   <name>.photo.webp    long edge 2400px, cut to its crop box (the photo that floats out in a
 //                        fabric's view, components/interior/FabricPanel.svelte)
 // plus manifest.json with each image's group, pixel size, detail areas and crop box (the opaque
@@ -106,12 +105,6 @@ async function main() {
           .resize(PHOTO_EDGE, PHOTO_EDGE, { fit: 'inside', withoutEnlargement: true })
           .webp({ quality: 85, alphaQuality: 85 })
           .toFile(photo);
-      }
-
-      // A small WebP thumbnail for the index view.
-      const thumb = `${outBase}.thumb.webp`;
-      if (force || !fs.existsSync(thumb) || fs.statSync(thumb).mtimeMs < fs.statSync(src).mtimeMs) {
-        await sharp(src).resize(360, 360, { fit: 'inside' }).webp({ quality: 74, alphaQuality: 80 }).toFile(thumb);
       }
 
       const srcTime = fs.statSync(src).mtimeMs;

@@ -3,13 +3,10 @@
 //   structural  – neighbours left/right and up/down: keep the weave from stretching
 //   shear       – diagonals: stop the grid collapsing sideways
 //   bend        – every second particle: weak, so the fabric folds softly
-//   tethers     – each particle may be no farther from its nearest anchor than it was at rest,
-//                 which stops the cloth stretching like rubber without extra iterations
 // It also collides with a wall, bars (cylinders) and boxes (each may be tilted about x, like a
 // leaning chair back), with friction where it touches them. settle() runs it until it is still.
 // It has no randomness of its own: the same start gives the same folds.
-// References: Thomas Jakobsen, "Advanced Character Physics" (GDC 2001);
-// Kim, Chentanez & Müller, "Long Range Attachments" (SCA 2012).
+// References: Thomas Jakobsen, "Advanced Character Physics" (GDC 2001).
 
 export class ClothSim {
   /**
@@ -28,8 +25,6 @@ export class ClothSim {
     this.pos = new Float64Array(n * 3); // doubles: quicker to work on in JS than floats
     this.prev = new Float64Array(n * 3);
     this.force = new Float32Array(n * 3);
-    this.pinned = new Uint8Array(n);
-    this.pinTarget = new Float32Array(n * 3);
     // Per-particle depth limits, e.g. to keep two layers of a folded cloth apart.
     this.zMin = new Float32Array(n).fill(-Infinity);
     this.zMax = new Float32Array(n).fill(Infinity);
@@ -88,25 +83,6 @@ export class ClothSim {
       this.cb[j] = pairs[j * 4 + 1];
       this.rest[j] = pairs[j * 4 + 2];
       this.stiff[j] = pairs[j * 4 + 3];
-    }
-  }
-
-  /** Tethers every particle to the nearest of the given anchor particles (e.g. the pinned top edge). */
-  setTethers(anchors) {
-    this.tetherTo = new Int32Array(this.count).fill(-1);
-    this.tetherLen = new Float32Array(this.count);
-    for (let i = 0; i < this.count; i++) {
-      let best = -1;
-      let bestD = Infinity;
-      for (const a of anchors) {
-        const d = this.distance(a, i);
-        if (d < bestD) {
-          bestD = d;
-          best = a;
-        }
-      }
-      this.tetherTo[i] = best;
-      this.tetherLen[i] = bestD * 1.01;
     }
   }
 
@@ -199,10 +175,9 @@ export class ClothSim {
 
   /** Wall, layer limits, bars and boxes. Records which particles touch a bar or a box. */
   collide(wallZ) {
-    const { pos, pinned, zMin, zMax, contact } = this;
+    const { pos, zMin, zMax, contact } = this;
     contact.fill(0);
     for (let i = 0; i < this.count; i++) {
-      if (pinned[i]) continue;
       const x = i * 3;
       const lo = Math.max(zMin[i], wallZ);
       if (pos[x + 2] < lo) pos[x + 2] = lo;
@@ -360,27 +335,13 @@ export class ClothSim {
     }
   }
 
-  pin(i, x, y, z) {
-    this.pinned[i] = 1;
-    this.pinTarget[i * 3] = x;
-    this.pinTarget[i * 3 + 1] = y;
-    this.pinTarget[i * 3 + 2] = z;
-  }
-
-  unpin(i) {
-    this.pinned[i] = 0;
-  }
-
   /** One pass over every distance constraint (its own small function, so it stays fast). */
   solve() {
-    const { pos, pinned, ca, cb, rest, stiff } = this;
+    const { pos, ca, cb, rest, stiff } = this;
     const k = ca.length;
     for (let j = 0; j < k; j++) {
       const a = ca[j];
       const b = cb[j];
-      const wa = pinned[a] ? 0 : 1;
-      const wb = pinned[b] ? 0 : 1;
-      if (wa + wb === 0) continue;
       const ax = a * 3;
       const bx = b * 3;
       const dx = pos[bx] - pos[ax];
@@ -388,13 +349,13 @@ export class ClothSim {
       const dz = pos[bx + 2] - pos[ax + 2];
       const d = Math.sqrt(dx * dx + dy * dy + dz * dz);
       if (d < 1e-6) continue;
-      const c = (((d - rest[j]) / d) * stiff[j]) / (wa + wb);
-      pos[ax] += dx * c * wa;
-      pos[ax + 1] += dy * c * wa;
-      pos[ax + 2] += dz * c * wa;
-      pos[bx] -= dx * c * wb;
-      pos[bx + 1] -= dy * c * wb;
-      pos[bx + 2] -= dz * c * wb;
+      const c = (((d - rest[j]) / d) * stiff[j]) / 2;
+      pos[ax] += dx * c;
+      pos[ax + 1] += dy * c;
+      pos[ax + 2] += dz * c;
+      pos[bx] -= dx * c;
+      pos[bx + 1] -= dy * c;
+      pos[bx + 2] -= dz * c;
     }
   }
 
@@ -403,23 +364,13 @@ export class ClothSim {
    * Add per-particle accelerations to this.force before calling; they are cleared after.
    */
   step(dt, { gravity = -9.8, damping = 0.985, iterations = 14, wallZ = -Infinity, friction = 0.7, grip = 0 } = {}) {
-    const { pos, prev, force, pinned, pinTarget } = this;
+    const { pos, prev, force } = this;
     const dt2 = dt * dt;
     this.friction = friction;
     this.grip = grip;
     if (this.boxes.length || this.capsules.length) this.broadPhase(0.05);
     for (let i = 0; i < this.count; i++) {
       const x = i * 3;
-      if (pinned[i]) {
-        // Pinned particles follow their target; keep their last move as velocity so they pull smoothly.
-        prev[x] = pos[x];
-        prev[x + 1] = pos[x + 1];
-        prev[x + 2] = pos[x + 2];
-        pos[x] = pinTarget[x];
-        pos[x + 1] = pinTarget[x + 1];
-        pos[x + 2] = pinTarget[x + 2];
-        continue;
-      }
       for (let a = 0; a < 3; a++) {
         const v = (pos[x + a] - prev[x + a]) * damping;
         prev[x + a] = pos[x + a];
@@ -431,25 +382,6 @@ export class ClothSim {
     for (let it = 0; it < iterations; it++) {
       this.solve();
       this.collide(wallZ);
-    }
-
-    if (this.tetherTo) {
-      const { tetherTo, tetherLen } = this;
-      for (let i = 0; i < this.count; i++) {
-        const a = tetherTo[i];
-        if (a < 0 || pinned[i]) continue;
-        const ix = i * 3;
-        const ax = a * 3;
-        const dx = pos[ix] - pos[ax];
-        const dy = pos[ix + 1] - pos[ax + 1];
-        const dz = pos[ix + 2] - pos[ax + 2];
-        const d = Math.sqrt(dx * dx + dy * dy + dz * dz);
-        if (d <= tetherLen[i]) continue;
-        const f = tetherLen[i] / d;
-        pos[ix] = pos[ax] + dx * f;
-        pos[ix + 1] = pos[ax + 1] + dy * f;
-        pos[ix + 2] = pos[ax + 2] + dz * f;
-      }
     }
   }
 }

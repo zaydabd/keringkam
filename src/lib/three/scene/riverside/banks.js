@@ -23,7 +23,7 @@ import { lerp } from '../../../utils/vec3.js';
 export const BANK_PAINT = rgbTable(OUTSIDE_THEME.farBank);
 
 /** Sweeps bands between columns of points. rows[i][k] is station i, column k; colour(i, k) per quad. */
-function sweep(w, slot, rows, colour, landOnLeft, stats) {
+function sweep(w, slot, rows, colour, stats) {
   for (let i = 0; i < rows.length - 1; i++) {
     for (let k = 0; k < rows[i].length - 1; k++) {
       const a = rows[i][k],
@@ -31,8 +31,7 @@ function sweep(w, slot, rows, colour, landOnLeft, stats) {
         c = rows[i + 1][k + 1],
         d = rows[i][k + 1];
       const col = colour(i, k);
-      if (landOnLeft) w.quad(slot, a, d, c, b, col);
-      else w.quad(slot, a, b, c, d, col);
+      w.quad(slot, a, b, c, d, col);
       stats.quads++;
     }
   }
@@ -224,13 +223,13 @@ export function farEdges(stations) {
  * retaining wall on its terrace; on the left a natural bank rolling up to a meadow. Writes slots
  * 'paint' (ground, posts, rails), 'paving' and 'blade' (ticks on the slope, two-sided).
  */
-export function buildFarBank(w, { seed = 0, paint = null } = {}) {
+export function buildFarBank(w, { paint = null } = {}) {
   const S = SITE,
     F = S.far,
     C = paint ? { ...BANK_PAINT, ...paint } : BANK_PAINT,
     R = FAR_RELIEF; // paint: overrides (grass.js FAR_GRASS_GROUND)
-  const rand = mulberry32(211 + seed);
-  const stations = sampleLine(S.farLine, { landOnLeft: false, ...R.stations });
+  const rand = mulberry32(211);
+  const stations = sampleLine(S.farLine, R.stations);
   const lawnAt = (s) => THREE.MathUtils.smoothstep(s.x, F.lawnFrom[0], F.lawnFrom[1]); // 0 natural bank, 1 embankment
   const footY = F.roughY + 0.1;
   const slopeLow = lerp(F.foot, F.crest, 0.2);
@@ -242,8 +241,8 @@ export function buildFarBank(w, { seed = 0, paint = null } = {}) {
     if (o <= F.back) return lerp(ampCrest, ampBack, (o - F.crest) / (F.back - F.crest));
     return ampBack * (1 - THREE.MathUtils.smoothstep(o, F.back, landEnd));
   };
-  const roll = (st, o, L) => (1 - L) * rollAmp(o) * fbm(st.s / R.meadow.along, o / R.meadow.inland, 401 + seed);
-  const rough = (st, o) => R.rough.height * fbm(st.s / R.rough.along, o / R.rough.inland, 411 + seed);
+  const roll = (st, o, L) => (1 - L) * rollAmp(o) * fbm(st.s / R.meadow.along, o / R.meadow.inland, 401);
+  const rough = (st, o) => R.rough.height * fbm(st.s / R.rough.along, o / R.rough.inland, 411);
   /**
    * The cross-section at a station (or any point along the line: { x, s }): [offset inland, y] per
    * column, upstream to downstream the same count. The mesh, the plants and groundAt all read it.
@@ -289,14 +288,7 @@ export function buildFarBank(w, { seed = 0, paint = null } = {}) {
     land: 0,
     relief: {},
   };
-  sweep(
-    w,
-    'paint',
-    rows,
-    (i, k) => band(columns[k], (lawnAt(stations[i]) + lawnAt(stations[i + 1])) / 2),
-    false,
-    stats,
-  );
+  sweep(w, 'paint', rows, (i, k) => band(columns[k], (lawnAt(stations[i]) + lawnAt(stations[i + 1])) / 2), stats);
 
   const contract = createContract('far bank');
   checkSweep(contract, w, 'paint', rows, stations);
@@ -356,7 +348,7 @@ export function buildFarBank(w, { seed = 0, paint = null } = {}) {
   const K = WATERFRONT.kerb,
     kerbY = top + K.rise;
   const at = (st, o, y) => [st.x + st.nx * o, y, st.z + st.nz * o];
-  const wallRand = mulberry32(431 + seed);
+  const wallRand = mulberry32(431);
   for (let i = 0; i < stations.length - 1; i++) {
     const a = stations[i],
       b = stations[i + 1];
@@ -380,12 +372,11 @@ export function buildFarBank(w, { seed = 0, paint = null } = {}) {
   // house and leave gaps in front of the Assembly's river front and round the bridge's tower pier;
   // the pier stands in the river, well clear of the bank (site.js bridge).
   const reach = (s) => Math.hypot(s.x, s.z + 5); // distance from the house (the ticks below)
-  const railing = buildRailing(w, stations, { kerbY: () => kerbY, lattice: true, minSize: FAR_FRONT.drawn }); // lattice: the same railing our waterfront had (the user, 2026-12-18: "the railing should be the railing we had from the waterfront before")
-  stats.railing = { posts: railing.posts, bays: railing.bays, gaps: railing.gaps };
+  const railing = buildRailing(w, stations, { kerbY: () => kerbY, minSize: FAR_FRONT.drawn }); // lattice: the same railing our waterfront had (the user, 2026-12-18: "the railing should be the railing we had from the waterfront before")
+  stats.railing = { posts: railing.posts, bays: railing.bays };
   contract.range('far street above the water (m), estimated', top - S.water, 2, 2.8); // 2.5 m (pass e13; was 1.5)
   contract.range('far street width (m), estimated', F.rough - K.width, 5, 10);
   checkFooting(contract, 'far', railing, K.width, kerbY);
-  contract.is('far railing gaps', railing.gaps, 0);
   contract.min(
     'far railing bays: the whole far bank',
     railing.bays,

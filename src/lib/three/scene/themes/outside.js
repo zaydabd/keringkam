@@ -87,10 +87,7 @@ const PLANT = {
   tick: '#7c9030',
   // the bush at the water: grass blades and fern
   blades: ['#7aa63e', '#94b84e', '#5e8a36', '#a8c060'],
-  straw: '#c2b06a',
-  seedHead: '#a89058', // the grasses' seed heads (design choice; R3 shows none this small)
   fern: '#5c9638',
-  fernLight: '#84b44a',
   // the far bank as grass fur (grass.js and fur.js): dark greens like the trees' leaves
   furGround: {
     path: '#3b5a2a',

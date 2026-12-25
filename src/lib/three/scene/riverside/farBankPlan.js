@@ -106,7 +106,9 @@ export const FAR_BANK_PLAN = [
 
 // How each role is planted: [group (vegetation/stylised.js PLANT_OF), kind, Kuching tree seeds
 // (kuchingTree.js DESIGN_BY_SEED: 1 and 4 rain tree, 2 old kapok)]. The trees use the detailed
-// model with the shore row's bigger leaf clumps (plants.js SHORE_ROW), as the row does.
+// model with the shore row's bigger leaf clumps (LEAVES), as the row does.
+// At 100-300 m the detailed crowns read thin and bare without it (judged in the street view).
+const LEAVES = 1.6;
 const PLANT_AS = {
   rain: ['proposed: rain tree (far bank plan)', 'tree', [1, 4]],
   kapok: ['proposed: rain tree (far bank plan)', 'tree', [2]],
@@ -116,11 +118,49 @@ const PLANT_AS = {
 };
 
 /** The plan as plant entries (riverside/index.js floraEntries), on the ground at `groundAt(x, z)`. */
-export function farBankPlanFlora(groundAt, { leaves = 1, plan = FAR_BANK_PLAN } = {}) {
-  return plan.map(([role, x, z, height, width], i) => {
+export function farBankPlanFlora(groundAt) {
+  return FAR_BANK_PLAN.map(([role, x, z, height, width], i) => {
     const [group, kind, seeds] = PLANT_AS[role];
     const e = { group, kind, at: [x, groundAt(x, z) - 0.05, z], height, width, yaw: i * 2.1 };
-    if (seeds) Object.assign(e, { seed: seeds[i % seeds.length], lod: 'near', leaves });
+    if (seeds) Object.assign(e, { seed: seeds[i % seeds.length], lod: 'near', leaves: LEAVES });
     return e;
   });
 }
+
+// Oak bushes and bougainvillea round each side stair of the forecourt (the user's choice; places and sizes are design
+// guesses): a low row along the foot of the planter beside the stair, and a loose drift up the slope outside it, taller
+// at the back. A snapshot, like the plan above. [plant, x, y, z, height m, width m, squash (width over a uniform scale), yaw]
+const STEP_PLANTING = [
+  ['bougainvillea', 16.337, -1.657, -113.818, 1.545, 2.106, 1.012, 0.848],
+  ['bougainvillea', 33.774, -1.667, -87.554, 1.76, 1.988, 0.956, 1.053],
+  ['oak bush', 17.473, -1.653, -111.774, 1.011, 1.504, 1.052, 4.029],
+  ['oak bush', 32.202, -1.672, -89.248, 1.14, 1.39, 0.972, 2.162],
+  ['bougainvillea', 18.896, -1.654, -110.135, 1.274, 1.469, 0.807, 3.312],
+  ['bougainvillea', 31.28, -1.671, -91.207, 1.171, 2.164, 1.189, 3.11],
+  ['oak bush', 16.405, -1.471, -117.249, 1.295, 2.204, 1.211, 3.088],
+  ['oak bush', 36.758, -1.461, -86.087, 1.625, 2.068, 1.136, 6.022],
+  ['bougainvillea', 15.768, -1.321, -119.82, 1.978, 2.942, 1.132, 3.645],
+  ['bougainvillea', 39.028, -1.214, -84.437, 1.977, 2.764, 1.063, 5.658],
+  ['oak bush', 18.891, -0.713, -119.401, 1.571, 2.115, 1.017, 0.555],
+  ['oak bush', 39.464, -0.74, -87.226, 1.63, 1.664, 0.8, 2.55],
+  ['oak bush', 17.051, -0.927, -123.141, 1.493, 2.04, 1.207, 0.529],
+  ['oak bush', 42.458, -0.582, -83.801, 1.518, 1.321, 0.782, 0.123],
+  ['bougainvillea', 20.738, -0.176, -121.558, 2.091, 2.479, 0.795, 1.959],
+  ['bougainvillea', 42.621, 0.051, -88.185, 2.451, 3.686, 1.181, 4.645],
+  ['oak bush', 21.214, -0.154, -124.764, 1.569, 1.915, 0.818, 1.239],
+  ['oak bush', 45.624, 0.495, -86.836, 1.906, 2.309, 0.987, 4.337],
+  ['bougainvillea', 24.389, 0.777, -122.561, 2.032, 3.111, 1.088, 6.059],
+  ['bougainvillea', 44.987, 0.948, -91.109, 2.445, 2.982, 1.043, 0.093],
+];
+
+/** The stairs' planting as plant entries. */
+export const stepPlanting = () =>
+  STEP_PLANTING.map(([plant, x, y, z, height, width, squash, yaw]) => ({
+    group: `proposed: step planting (${plant})`,
+    kind: 'bush',
+    at: [x, y, z],
+    height,
+    width,
+    squash,
+    yaw,
+  }));

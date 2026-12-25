@@ -8,7 +8,7 @@ import { isCut } from '../src/lib/three/scene/riverside/treeView.js';
 import { isGone } from '../src/lib/three/scene/riverside/unseenPlants.js';
 
 test('shore and stair rows stay clear of water, ramps and excluded locations', () => {
-  const bank = buildFarBank(new SlotWriter(), { seed: 0 });
+  const bank = buildFarBank(new SlotWriter());
   const trees = bankRow(bank);
   assert.deepEqual(trees, bankRow(bank));
   const counts = Object.groupBy(trees, (e) => e.row);

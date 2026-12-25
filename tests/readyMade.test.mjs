@@ -11,7 +11,7 @@ import { drape } from '../src/lib/three/scene/house/drape.js';
 import { PLAN } from '../src/lib/three/scene/world/plan.js';
 import { buildFarBank } from '../src/lib/three/scene/riverside/banks.js';
 import { SlotWriter } from '../src/lib/three/scene/riverside/contract.js';
-import { placeFarFur, READY_GRASS } from '../src/lib/three/scene/riverside/fur.js';
+import { placeFarFur } from '../src/lib/three/scene/riverside/fur.js';
 import { FAR_GRASS_GROUND } from '../src/lib/three/scene/riverside/grass.js';
 import { startShaders } from '../src/lib/three/scene/stage/shadersFirst.js';
 import { paintPixels } from '../src/lib/three/vegetation/plants/pottedKit.js';
@@ -39,7 +39,7 @@ test('contents are given out once', () => {
 });
 
 test('the grass file is the grass the code places', () => {
-  const made = placeFarFur(buildFarBank(new SlotWriter(), { seed: READY_GRASS.seed, paint: FAR_GRASS_GROUND }));
+  const made = placeFarFur(buildFarBank(new SlotWriter(), { paint: FAR_GRASS_GROUND }));
   const kept = unpack(unzipped('grass.bin'));
   assert.deepEqual(kept.stats, made.stats, RERUN);
   for (const part of ['view', 'mirror']) {

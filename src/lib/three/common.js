@@ -44,24 +44,6 @@ export function createTextureStore(renderer) {
   return {
     get,
 
-    /** Already-loaded texture, best quality first, or null. */
-    peek(i) {
-      return cache.get(`${i}:full`)?.texture ?? cache.get(`${i}:preview`)?.texture ?? null;
-    },
-
-    /** Calls onTexture with the preview, then again with the full texture. */
-    progressive(i, onTexture) {
-      let gotFull = false;
-      const full = cache.get(`${i}:full`)?.texture;
-      if (full) return onTexture(full);
-      get(i, 'preview').then((t) => t && !gotFull && onTexture(t));
-      get(i, 'full').then((t) => {
-        if (!t) return;
-        gotFull = true;
-        onTexture(t);
-      });
-    },
-
     /** Disposes every cached texture for which keepFn(index, kind) is false. */
     keep(keepFn) {
       for (const [key, entry] of cache) {

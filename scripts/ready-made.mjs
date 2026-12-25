@@ -30,7 +30,7 @@ async function makeFiles() {
   const { pack } = await import('../src/lib/three/readyMade.js');
   const { buildFarBank } = await import('../src/lib/three/scene/riverside/banks.js');
   const { SlotWriter } = await import('../src/lib/three/scene/riverside/contract.js');
-  const { placeFarFur, READY_GRASS } = await import('../src/lib/three/scene/riverside/fur.js');
+  const { placeFarFur } = await import('../src/lib/three/scene/riverside/fur.js');
   const { FAR_GRASS_GROUND } = await import('../src/lib/three/scene/riverside/grass.js');
   const { paintPixels } = await import('../src/lib/three/vegetation/plants/pottedKit.js');
   const { READY_PAINT } = await import('../src/lib/three/vegetation/plants/schismatoglottis.js');
@@ -38,7 +38,7 @@ async function makeFiles() {
   const { PLAN } = await import('../src/lib/three/scene/world/plan.js');
   const { default: sharp } = await import('sharp');
 
-  const bank = buildFarBank(new SlotWriter(), { seed: READY_GRASS.seed, paint: FAR_GRASS_GROUND });
+  const bank = buildFarBank(new SlotWriter(), { paint: FAR_GRASS_GROUND });
   write('grass.bin', zip(pack(placeFarFur(bank))));
   write('fabrics.bin', zip(pack(PLAN.fabrics.map(drape))));
   for (const { name, size, paint } of Object.values(READY_PAINT)) {

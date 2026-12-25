@@ -86,18 +86,16 @@ export const SITE = {
   assembly: { x: 127, z: -225 }, // bearing +31, 254 m: where R3 has it, at the right edge of the window and about as big; the right curtain may cover part of it (agreed with the user)
 };
 
+const NEAR = [0, -5]; // x, z
+
 /**
  * Samples a waterline, finely near the house and coarsely far away: the step is the distance to
- * `focus` times `rate`, kept between `min` and `max` metres. Returns stations
+ * NEAR (by the back windows) times `rate`, kept between `min` and `max` metres. Returns stations
  * { x, z, tx, tz, nx, nz, s }: position, unit tangent, unit normal pointing inland, distance
- * along the line. `landOnLeft`: the land lies to the left of the direction of travel (our bank)
- * or to the right (the far bank). `fine` is the finest step (m); `step(station)`, if given,
+ * along the line. The land lies to the right of the direction of travel (the far bank). `fine` is the finest step (m); `step(station)`, if given,
  * replaces the rule above and returns the step (m) after that station.
  */
-export function sampleLine(
-  points,
-  { landOnLeft, focus = [0, -5], rate = 0.05, min = 2, max = 40, fine = 0.25, step: stepAt = null },
-) {
+export function sampleLine(points, { rate = 0.05, min = 2, max = 40, fine = 0.25, step: stepAt = null }) {
   const curve = new THREE.CatmullRomCurve3(
     points.map(([x, z]) => new THREE.Vector3(x, 0, z)),
     false,
@@ -106,7 +104,6 @@ export function sampleLine(
   const length = curve.getLength();
   const n = Math.ceil(length / fine);
   const pts = curve.getSpacedPoints(n);
-  const sign = landOnLeft ? 1 : -1;
   const at = (i) => {
     const p = pts[i],
       a = pts[Math.max(0, i - 2)],
@@ -114,7 +111,7 @@ export function sampleLine(
     const l = Math.hypot(b.x - a.x, b.z - a.z) || 1;
     const tx = (b.x - a.x) / l,
       tz = (b.z - a.z) / l;
-    return { x: p.x, z: p.z, tx, tz, nx: -tz * sign, nz: tx * sign, s: (length * i) / n };
+    return { x: p.x, z: p.z, tx, tz, nx: tz, nz: -tx, s: (length * i) / n };
   };
   const out = [];
   let i = 0;
@@ -122,9 +119,7 @@ export function sampleLine(
     const here = at(i);
     out.push(here);
     const p = pts[i];
-    const step = stepAt
-      ? stepAt(here)
-      : Math.min(max, Math.max(min, Math.hypot(p.x - focus[0], p.z - focus[1]) * rate));
+    const step = stepAt ? stepAt(here) : Math.min(max, Math.max(min, Math.hypot(p.x - NEAR[0], p.z - NEAR[1]) * rate));
     i += Math.max(1, Math.round(step / (length / n)));
   }
   if (n - (out.length ? Math.round((out[out.length - 1].s / length) * n) : 0) < 4) out.pop(); // no sliver at the end

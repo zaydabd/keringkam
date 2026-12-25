@@ -18,7 +18,6 @@ const WEAVES = {
   diamonds: (i, j) => (Math.abs(i - C) + Math.abs(j - C)) % 4 < 2,
   steps: (i, j) => (i + j) % 4 < 2,
   checks: (i, j) => (i + j) % 2 === 0,
-  crosses: (i, j) => Math.max(Math.abs(i - C), Math.abs(j - C)) % 3 < 1.5 !== ((i + j) % 2 === 0 && i !== j),
 };
 
 /** What hangs in each diamond, in the order they are placed: a mat's colours and weave, or a picture. */

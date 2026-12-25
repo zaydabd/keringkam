@@ -68,9 +68,6 @@ export const latticeFbm = (x, y, seed) =>
   latticeNoise(x * 2.1, y * 2.1, seed + 1) * 0.3 +
   latticeNoise(x * 4.3, y * 4.3, seed + 2) * 0.1;
 
-/** GLSL: the sine hash of a 3D point in [0, 1) (sinHash's constants). */
-export const HASH3_GLSL = 'float hash(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }';
-
 /**
  * GLSL: 2D value noise in [0, 1): `float <hash>(vec2 p)`, the sine hash of a lattice point, and
  * `float <noise>(vec2 p)`, smoothstep between the four hashes round p. The names are arguments

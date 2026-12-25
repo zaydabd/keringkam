@@ -47,7 +47,7 @@ flowchart TD
 
 | Change | Starting point | Follow through |
 |---|---|---|
-| Tree positions and density | [plants.js](src/lib/three/scene/riverside/plants.js) | [planting.js](src/lib/three/scene/riverside/planting.js), [farBankPlan.js](src/lib/three/scene/riverside/farBankPlan.js) and [riverside assembly order](src/lib/three/scene/riverside/index.js) |
+| Tree positions and density | [planting.js](src/lib/three/scene/riverside/planting.js) | [farBankPlan.js](src/lib/three/scene/riverside/farBankPlan.js) and [riverside assembly order](src/lib/three/scene/riverside/index.js) |
 | Missing or simpler trees | [treeView.js](src/lib/three/scene/riverside/treeView.js) | [unseenPlants.js](src/lib/three/scene/riverside/unseenPlants.js) and [model selection](src/lib/three/vegetation/stylised.js) |
 | Leaves and branches | [kuchingTree.js](src/lib/three/vegetation/plants/kuchingTree.js) | [tree.js](src/lib/three/vegetation/tree.js) |
 | Stairs, railings and bridge clearance | [forecourt.js](src/lib/three/scene/riverside/forecourt.js) | [banks.js](src/lib/three/scene/riverside/banks.js), [waterfront.js](src/lib/three/scene/riverside/waterfront.js) and [bridgePlace.js](src/lib/three/scene/riverside/bridgePlace.js) |

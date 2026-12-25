@@ -37,7 +37,6 @@ const WOOD = {
   lattice: '#8a5236', // the window lattice: W1's red-brown wood
   furniture: '#9c683e', // honey-brown furniture (R2 is browner than R1's gold)
   tableTop: '#c08a56', // table tops: brown and polished in R2 (they mirror the windows)
-  pictureFrame: '#6b4a2c',
   // The painted plank texture (paintPlanks), shared by every board in the room.
   grain: {
     paper: '#eeeae4', // the light ground the grain is painted on

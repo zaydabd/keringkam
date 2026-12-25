@@ -100,7 +100,6 @@ export function createRiverside({
   leafGrow = 1,
   keepMirror = 'live',
   gradientMap,
-  seed = 0,
   fog,
   haze = OUTSIDE_THEME.air.daylight,
   light = 1,
@@ -129,9 +128,9 @@ export function createRiverside({
   // Where the stylised plants stand (house/garden/plants.js and riverside/plants.js).
   const floraEntries = [];
   const bladeFrom = w.slot('blade').triangles;
-  reports.farbank = buildFarBank(w, { seed, paint: FAR_GRASS_GROUND });
+  reports.farbank = buildFarBank(w, { paint: FAR_GRASS_GROUND });
   floraEntries.push(...bladePatches(w.slot('blade'), bladeFrom, { 'far slope ticks': BANK_PAINT.tick }));
-  floraEntries.push(...farBankPlanting(reports.farbank, { seed })); // planting.js
+  floraEntries.push(...farBankPlanting(reports.farbank)); // planting.js
   reports.forecourt = buildForecourt(w); // the Assembly's river front on the embankment (pass e7)
   reports.waterfront = buildNearWaterfront(w); // our side: the waterfront's street and railing (pass e11)
   // Our side's planting (verge trees, bank shrubs, the belt behind the house) was deleted on 2026-12-18 (the user: 'get rid of the trees too at our side').
@@ -210,7 +209,7 @@ export function createRiverside({
     return g;
   };
   const hazeStyle = new THREE.Color(haze).getStyle().slice(4, -1);
-  const skySeed = (OUTSIDE_THEME.sky.seed ?? 0) + seed; // the sky's own seed (themes/outside.js sky.seed)
+  const skySeed = OUTSIDE_THEME.sky.seed ?? 0; // the sky's own seed (themes/outside.js sky.seed)
   const skyStyle = { ...OUTSIDE_THEME.sky[OUTSIDE_THEME.sky.style], haze: hazeStyle };
   const textures = {
     sky: paintSoftSky(25 + skySeed, skyStyle), // no clouds: takram's are drawn over it (post/takramClouds.js)
@@ -426,7 +425,7 @@ export function createRiverside({
   const hyacinth = createHyacinth({
     level: S.water,
     material: toon(),
-    rand: mulberry32(907 + seed),
+    rand: mulberry32(907),
     layers: [MIRROR_LAYER],
   });
   disposables.push(hyacinth);
@@ -489,7 +488,7 @@ export function createRiverside({
     const cel = mode ? null : FAR_FUR.cel.default;
     furMaterial = cel ? createGrassBladeMaterial(cel) : toon({ side: THREE.DoubleSide });
     if (cel) disposables.push(furMaterial);
-    const fur = buildFarFur(reports.farbank, { seed, material: furMaterial, cel });
+    const fur = buildFarFur(reports.farbank, { material: furMaterial, cel });
     for (const mesh of fur.meshes) mesh.layers.set(NO_INK_LAYER); // the view only: the mirror takes the thinned copy (fur.js MIRROR_FUR)
     fur.mirror.layers.set(MIRROR_LAYER);
     disposables.push(...fur.meshes.map((mesh) => mesh.geometry), fur.mirror.geometry);

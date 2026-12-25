@@ -94,7 +94,7 @@ export const slopeAt = (o) =>
  * Shared with banks.js, which keeps its grass ticks out of the footprint.
  */
 export function forecourtFrame(R = FORECOURT) {
-  const st = sampleLine(SITE.farLine, { landOnLeft: false, step: () => 0.5 });
+  const st = sampleLine(SITE.farLine, { step: () => 0.5 });
   const i0 = st.findIndex((s) => s.x >= R.from);
   const u = [0];
   for (let i = i0 + 1; i < st.length; i++) {
