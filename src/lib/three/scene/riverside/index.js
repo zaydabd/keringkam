@@ -458,6 +458,7 @@ export function createRiverside({
   // file, so it is added after the budget (about 52,000 triangles; stats.bridge once loaded).
   let bridgePending = false;
   let setBridgeHidden = null; // the bridge's setHidden (bridge.js)
+  let paintBridge = null; // the bridge's paint
   if (want('bridge')) {
     const splash = {
       time: water.material.uniforms.uTime,
@@ -478,6 +479,7 @@ export function createRiverside({
     disposables.push(bridge);
     group.add(bridge.mesh);
     setBridgeHidden = bridge.setHidden;
+    paintBridge = bridge.paint;
     bridgePending = true;
     bridge.ready
       .then((r) => {
@@ -733,6 +735,7 @@ export function createRiverside({
     },
     /** Draws the river's mirror image. Call each frame before the scene is drawn. */
     renderMirror(renderer, scene, camera) {
+      paintBridge?.(renderer);
       if (bridgeWas !== bridgePending) {
         bridgeWas = bridgePending;
         mirrorTrim.dirty();

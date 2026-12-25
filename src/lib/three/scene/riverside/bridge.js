@@ -30,6 +30,7 @@ import { sub, cross } from '../../../utils/vec3.js';
 import { BRIDGE, KEEP_FROM, KEEP_TO, bridgePoint, bridgePiers, inRiver } from './bridgePlace.js';
 import { labelWind } from '../../windLabel.js';
 import { BRIDGE_SEEN } from './bridgeSeen.js';
+import { STROKES, createBridgeStrokes } from './bridgeStrokes.js';
 
 export { BRIDGE, bridgePoint, bridgePiers, inRiver };
 
@@ -629,7 +630,8 @@ export function createBridge({
   splash = null,
 }) {
   const colors = { ...OUTSIDE_THEME.bridge, roof: OUTSIDE_THEME.assembly.gold };
-  if (painted) paintBridge(material, { water, sun });
+  const strokes = painted ? createBridgeStrokes(BRIDGE.scale) : null;
+  if (painted) paintBridge(material, { water, sun, strokes });
   const group = new THREE.Group();
   group.name = 'bridge';
   const make = (name, mat, layers, attributes = LIT) => {
@@ -746,6 +748,18 @@ export function createBridge({
         .filter(Boolean);
       applyHidden();
       const footprints = pierFootprints(parts, place).filter((f) => modelX(f.c, place) < KEEP_TO);
+      if (strokes) {
+        const box = new THREE.Box3();
+        for (const { geometry } of [inked, soft])
+          box.union(new THREE.Box3().setFromBufferAttribute(geometry.attributes.position));
+        const [x, z] = footprints[0].c;
+        const deck = bankY + (BRIDGE.flags.deck - BRIDGE.model.ground) * BRIDGE.scale;
+        const size = 1 / BRIDGE.scale; // metres to the paint's units
+        strokes.place(
+          new THREE.Box3(box.min.multiplyScalar(size), box.max.multiplyScalar(size)),
+          new THREE.Vector3(x, deck, z).multiplyScalar(size),
+        );
+      }
       let splashCount = 0;
       if (splashes) {
         const sp = splashGeometry(footprints, water, splash.flow);
@@ -800,8 +814,11 @@ export function createBridge({
       applyHidden();
       return cuts.length > 0;
     },
+    /** Before a frame draws: the brush strokes, painted once the model is in (bridgeStrokes.js). */
+    paint: (renderer) => strokes?.paint(renderer),
     dispose() {
       disposed = true;
+      strokes?.dispose();
       abort.abort();
       for (const c of cuts) {
         c.mesh.geometry = c.full;
@@ -816,32 +833,12 @@ export function createBridge({
   };
 }
 
-// The loops count to a uniform (FOUR), not to a fixed number: a driver may write fixed ones out in
-// full, 864 hashes here, and Direct3D took 5 s over this one shader (2026-12-23).
-const FOUR = 4;
-const NOISE = /* glsl */ `
-uniform int uFour;
-float bH(vec3 p){p=fract(p*0.3183099+.1);p*=17.0;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
-float bN(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);
- return mix(mix(mix(bH(i),bH(i+vec3(1,0,0)),f.x),mix(bH(i+vec3(0,1,0)),bH(i+vec3(1,1,0)),f.x),f.y),
-            mix(mix(bH(i+vec3(0,0,1)),bH(i+vec3(1,0,1)),f.x),mix(bH(i+vec3(0,1,1)),bH(i+vec3(1,1,1)),f.x),f.y),f.z);}
-float bF(vec3 p){float a=.5,s=0.;for(int i=0;i<uFour;i++){s+=a*bN(p);p*=2.03;a*=.5;}return s;}
-// strokes smeared along the slope of a second noise ("slope blur", 80.lv Ghibli guide)
-float bSlope(vec3 p){vec3 q=p;for(int i=0;i<uFour/2;i++){float e=.15,c=0.;vec3 g=vec3(0);
- for(int k=0;k<uFour;k++){vec3 to=vec3(k==1,k==2,k==3);float n=bF(q*.7+to*e);if(k==0)c=n;else g+=to*(n-c)/e;}
- q+=normalize(g+1e-4)*.25;}return bF(q);}
-// bSlope from the three sides, by the share of each in the surface's direction
-float bStroke(vec3 P,vec3 an){float s=0.;for(int k=1;k<uFour;k++){
- vec3 q=k==1?vec3(P.y*1.2,P.z*.35,P.x*.1):k==2?vec3(P.x*.35,P.z*1.2,P.y*.1):vec3(P.x*.35,P.y*1.2,P.z*.1);
- s+=bSlope(q*1.4)*(k==1?an.x:k==2?an.y:an.z);}return s;}
-`;
-
-/** The hand-painted albedo on the bridge's toon paint (BRIDGE.paint). */
-function paintBridge(material, { water, sun }) {
+/** The hand-painted albedo on the bridge's toon paint (BRIDGE.paint); `strokes`: its brush strokes (bridgeStrokes.js). */
+function paintBridge(material, { water, sun, strokes }) {
   const P = BRIDGE.paint;
   const f = (v) => v.toFixed(3);
   material.onBeforeCompile = (shader) => {
-    shader.uniforms.uFour = { value: FOUR };
+    Object.assign(shader.uniforms, strokes.uniforms);
     shader.uniforms.uBridgeSun = { value: sun }; // the sun's own vector, changed in place as it moves (timeOfDay.js)
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vBridgeP;\nvarying vec3 vBridgeN;')
@@ -852,7 +849,7 @@ function paintBridge(material, { water, sun }) {
     shader.fragmentShader = shader.fragmentShader
       .replace(
         '#include <common>',
-        '#include <common>\nuniform vec3 uBridgeSun;\nvarying vec3 vBridgeP;\nvarying vec3 vBridgeN;\n' + NOISE,
+        '#include <common>\nuniform vec3 uBridgeSun;\nvarying vec3 vBridgeP;\nvarying vec3 vBridgeN;\n' + STROKES,
       )
       .replace(
         '#include <color_fragment>',
@@ -860,16 +857,17 @@ function paintBridge(material, { water, sun }) {
   {
     vec3 P = vBridgeP / ${f(BRIDGE.scale)};
     vec3 an = pow(abs(normalize(vBridgeN)), vec3(4.)); an /= an.x + an.y + an.z;
-    float stroke = bStroke(P, an);
+    vec4 strokes = strokesAt(P, an); // the strokes, the dabs, the worn edges, the drift
+    float stroke = strokes.x;
     float sharp = clamp((smoothstep(.25, .75, stroke) - .5) * (1.6 + 2.*${f(P.stroke)}) + .5, 0., 1.);
     vec3 base = diffuseColor.rgb;
-    float hv = bF(P*vec3(.8, 2.4, .8) + 5.);
+    float hv = strokes.y;
     vec3 paint = mix(base*vec3(.84, .94, 1.12), base*vec3(1.12, 1., .82), smoothstep(.3, .7, hv)*${f(P.hue)} + (1. - ${f(P.hue)})*.5);
     paint *= mix(1., 1. + .12*${f(P.stroke)} + .04, sharp); // strokes only lighten
     vec3 Nw = normalize(vBridgeN); if (!gl_FrontFacing) Nw = -Nw;
     paint *= mix(mix(vec3(.62, .66, .82), vec3(1.), 1. - ${f(P.bake)}), mix(vec3(1.12, 1.06, .94), vec3(1.), 1. - ${f(P.bake)}), smoothstep(.15, .85, Nw.y*.5 + .5));
-    paint *= mix(vec3(1.06, .98, .92), vec3(.93, .98, 1.06), bF(vBridgeP*.013 + 11.)*${f(P.vary)});
-    vec3 dn = fwidth(Nw); float wear = smoothstep(.2, .55, clamp((dn.x + dn.y + dn.z)*6., 0., 1.)*(.6 + .8*bF(P*3.)));
+    paint *= mix(vec3(1.06, .98, .92), vec3(.93, .98, 1.06), strokes.w*${f(P.vary)});
+    vec3 dn = fwidth(Nw); float wear = smoothstep(.2, .55, clamp((dn.x + dn.y + dn.z)*6., 0., 1.)*(.6 + .8*strokes.z));
     paint = mix(paint, min(paint*1.4 + .08, vec3(1.)), wear*${f(P.edge)});
     // the sun's side a little warm, the other a little cool (the towers' shape in the white)
     vec3 Ls = normalize(uBridgeSun);
