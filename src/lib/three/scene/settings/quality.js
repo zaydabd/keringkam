@@ -321,13 +321,12 @@ export const PRESETS = {
   },
 };
 // Medium on a phone (the user, 2026-12-26: phones "should be on medium", at 30 frames a second in an iPhone's
-// Low Power Mode): its trees, grass, shadows and lines, on fewer pixels, without the beams and the
-// river's picture every 5 s. The panel offers it in Medium's place there (presetNames).
+// Low Power Mode): its trees, grass, shadows and lines, on fewer pixels, without the river's
+// picture every 5 s. The sun rays stay (the user, 2026-12-26: "keep the sun beams"). The panel offers it in Medium's place there (presetNames).
 PRESETS.phone = {
   ...PRESETS.medium,
   resolution: '720p',
   aa: 'off',
-  sunRays: 'off',
   reflection: 'still',
 };
 /** The presets to offer, lightest first; `shown`, the one in use, is always among them. */

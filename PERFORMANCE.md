@@ -143,14 +143,14 @@ its far model past its `switchAt` distance (the pedada's thinner crown; the Kuch
 Baked clouds limit the time of day to five hours, so only High has the free slider.
 Medium and High are the design. Lightest and Low trade some of the look for speed.
 
-**Medium on a phone** (`PRESETS.phone`, 2026-12-26; the panel calls it Medium there) is Medium at 720p, without the sun rays and anti-aliasing, its river picture redrawn only when the view or the light changes. The trees, grass, shadows and lines are Medium's. The aim is 30 frames a second on an iPhone in Low Power Mode, which draws about 15 times slower than the RX 9070 (worked out from the frame rates on both). Graphics time at 5 pm on the RX 9070, a 393 x 655 page at 3x:
+**Medium on a phone** (`PRESETS.phone`, 2026-12-26; the panel calls it Medium there) is Medium at 720p, without anti-aliasing, its river picture redrawn only when the view or the light changes. The trees, grass, shadows, lines and sun rays are Medium's (the rays cost 0.25 ms of the window's time below and 0.13 of the seat's; the user keeps them). The aim is 30 frames a second on an iPhone in Low Power Mode, which draws about 15 times slower than the RX 9070 (worked out from the frame rates on both). Graphics time at 5 pm on the RX 9070, a 393 x 655 page at 3x:
 
 | | Window | Seat |
 |---|---|---|
 | High, what phones got before | 5.9 ms | 5.2 ms |
-| Phone Medium | 1.6 ms | 1.7 ms |
+| Phone Medium | 1.9 ms | 1.9 ms |
 
-By the same factor that is about 24-25 ms a frame on that iPhone, under the 33 ms of 30 frames. Not yet tried on one.
+By the same factor that is about 27 ms a frame on that iPhone, under the 33 ms of 30 frames. Not yet tried on one.
 
 ## Load time
 Local release build, High, RX 9070 (2026-12-23), from opening the page to the first picture:
