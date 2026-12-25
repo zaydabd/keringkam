@@ -102,7 +102,7 @@ export function createOpening({ renderer, canvas, parts, gather, changed, gust, 
     fade = { from: at, ms };
   };
   const rush = () => (hurry = true);
-  canvas.addEventListener('pointerdown', rush); // a drag turns the view: not until the camera is at the seat
+  canvas.addEventListener('pointerdown', rush); // pressing the picture hurries the opening
   window.addEventListener('keydown', rush);
   const listenNoMore = () => {
     canvas.removeEventListener('pointerdown', rush);

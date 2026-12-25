@@ -399,24 +399,6 @@ export function saveShowFps(on) {
   }
 }
 
-/** The "Walk" button (WASD and the arrow keys move the camera): off unless saved on, in this browser. */
-const WALK = 'keringkam.walk';
-export function loadWalk() {
-  try {
-    return localStorage.getItem(WALK) === '1';
-  } catch {
-    return false;
-  }
-}
-
-export function saveWalk(on) {
-  try {
-    localStorage.setItem(WALK, on ? '1' : '0');
-  } catch {
-    // storage blocked: the button lasts until the page closes
-  }
-}
-
 /**
  * The Debug switch (the Graphics panel's checkbox, kept in this browser; ?live=1 or ?live=0 for one
  * load). It decides how the settings apply (the user, 2026-12-18: "for the debug... it is supposed

@@ -1,15 +1,7 @@
 <script>
   import { onMount } from 'svelte';
   import { createScene } from '../three/scene/index.js';
-  import {
-    loadQuality,
-    loadShowFps,
-    saveShowFps,
-    loadWalk,
-    saveWalk,
-    saveDebug,
-    LIVE_DEBUG,
-  } from '../three/scene/settings/quality.js';
+  import { loadQuality, loadShowFps, saveShowFps, saveDebug, LIVE_DEBUG } from '../three/scene/settings/quality.js';
   import GraphicsPanel from './interior/GraphicsPanel.svelte';
   import ViewMenus from './interior/ViewMenus.svelte';
   import TimePicker from './interior/TimePicker.svelte';
@@ -41,18 +33,11 @@
     saveShowFps(on);
     if (!on) frameRate = null;
   }
-  // Walking with WASD and the arrow keys: the Walk button beside Graphics, kept in this browser.
-  let walking = $state(loadWalk());
-  function toggleWalk() {
-    walking = !walking;
-    saveWalk(walking);
-    scene?.setWalk(walking);
-  }
   // The Look panel (scene/settings/look.js): the outside's colour mix, shadows, bounce and tones, kept in this
   // browser. The mix changes colours once, at load, so it reloads (dropping any ?mix= in the address).
   let look = $state(loadLook());
   let lookOpen = $state(false);
-  // Phones: Walk, Look and Graphics fold into one Menu button, so the top keeps clear.
+  // Phones: Look and Graphics fold into one Menu button, so the top keeps clear.
   let menuOpen = $state(false);
   // Phones: the words about the room fold into an "About" button.
   let aboutOpen = $state(false);
@@ -80,7 +65,6 @@
       look: $state.snapshot(look),
       graphics: $state.snapshot(quality),
       showFps,
-      walk: walking,
     };
     const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
     const a = Object.assign(document.createElement('a'), { href: url, download: 'keringkam-settings.json' });
@@ -101,7 +85,6 @@
       return;
     }
     if (typeof data.showFps === 'boolean') toggleFps(data.showFps);
-    if (typeof data.walk === 'boolean' && data.walk !== walking) toggleWalk();
     changeSettings(change);
   }
 
@@ -127,7 +110,6 @@
         onFrameRate: (r) => showFps && (frameRate = r),
       });
       shot = scene.getShot();
-      scene.setWalk(walking);
       splashStep('Adding the light and fabrics…', 0.75, 5);
     });
     return () => {
@@ -157,15 +139,6 @@
       {#if showFps && frameRate}
         <span class="fps" aria-hidden="true">{frameRate.fps} fps · {frameRate.ms} ms</span>
       {/if}
-      <button
-        class="settings-toggle walk"
-        type="button"
-        aria-pressed={walking}
-        title="Move with W A S D or the arrow keys; Shift is faster"
-        onclick={toggleWalk}
-      >
-        Walk: {walking ? 'on' : 'off'}
-      </button>
       <button
         class="settings-toggle"
         type="button"
@@ -240,6 +213,7 @@
     width: 100%;
     height: 100%;
     display: block;
+    touch-action: none; /* the picture stands still: no scroll or pinch on it */
   }
   header {
     position: absolute;
@@ -270,10 +244,6 @@
     display: flex;
     gap: 10px;
     align-items: center;
-  }
-  .walk[aria-pressed='true'] {
-    background: rgba(var(--cream-rgb), 0.9);
-    color: var(--brown);
   }
   .fps {
     padding: 6px 12px;
@@ -339,7 +309,7 @@
     .menu {
       display: block;
     }
-    /* the three buttons open below Menu, one under another */
+    /* the two buttons open below Menu, one under another */
     .tools {
       position: absolute;
       top: 58px;

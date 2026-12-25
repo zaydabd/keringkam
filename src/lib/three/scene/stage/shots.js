@@ -1,5 +1,5 @@
 // Camera shots (after .claude/skills/threejs-camera-direction): each is an authored frame with its
-// own lens, its own limits on how far the pointer may turn the view, and its own stops of
+// own lens, how far ?look= may turn the view (rad), and its own stops of
 // exposure on top of the scene's (`ev`, settings/exposure.js; 0 for most). `seat` is the design
 // view (R1). `window` stands at the middle window and looks out over the lattice, framed by the
 // curtains (R3).
@@ -14,8 +14,7 @@ export const SHOTS = {
 };
 // One shot per fabric (PLAN.fabrics), 'fabric-<name>': standing or sitting where a person would
 // look at it, aimed at it (`at`), with a portrait lens; its cloth floats to a pole `hang` m in front
-// of the eye (house/fabricFloat.js), nearer than anything between, the pointer turning the view
-// only a little past it.
+// of the eye (house/fabricFloat.js), nearer than anything between.
 const FABRIC_SHOTS = {
   armchair: { eye: [0.0, 1.1, -0.55], at: [0.45, 0.6, -1.62], hang: 0.45 },
   settee: { eye: [-0.7, 1.45, -3.55], at: [-0.8, 0.8, -4.75], hang: 0.7 },

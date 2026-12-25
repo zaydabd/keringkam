@@ -19,7 +19,7 @@
 //   debug = 1 (inspect the live scene) or a diagnostic view (see utils/urlOptions.js)
 //   off   = ink, pigment, grade, aa, outside, ao, contact, gloss (comma-separated: switches those off),
 //           the lights: sun, sky, side, bounce, and skyshadow (the sky light casts no shadow)
-//   cam   = design (default) | near | far      look = x,y (fixes the pointer sway, -1..1)
+//   cam   = design (default) | near | far      look = x,y (turns the view, -1..1)
 //   view  = seat (default) | window | fabric-<name> (start in that camera shot; SHOTS below)
 //   seed  = n (moves the pigment field and the painted textures)
 //   t     = seconds (stops the clock of the view outside, so two captures match pixel for pixel)
@@ -27,10 +27,6 @@
 //   perf  (or perf=n: n seconds per shot) a timed run from the seat to the window (perf.js)
 //   dpr   = n (draws at this pixel ratio and never steps it down; default: the device's, up to 3)
 //   plantsun = old (the plants outside keep their own light, not the scene's sun)
-// Keys: with Walk on (the button beside Graphics; setWalk), W/S or up/down move forward/back and
-//   A/D or left/right slide sideways; Shift: faster. Dragging on the view (mouse or touch) turns it
-//   all the way round, at any time. Choosing a view from the menu goes back to that
-//   view. No collision: it can pass through walls.
 //   theme = original (default) | detailed | clay: the theme (themes/index.js). clay is the clay render, the
 //           scene without its look (themes/clay.js); theme=off still means clay. The theme
 //           picker in Interior.svelte sets it.
@@ -536,23 +532,20 @@ export function createScene(
   let meterDue = !!meter;
   let current = looks; // the Look panel as last set
 
-  // The camera (stage/camera.js): the shots, the pointer's sway, walking and dragging to look.
-  const rig = own(
-    createCameraRig({
-      canvas,
-      camera,
-      params,
-      stage,
-      first: stage || opening ? 'window' : SHOTS[params.get('view')] ? params.get('view') : 'seat',
-      onShot(name) {
-        if (SHOTS[name].fabric) fabrics.showFull(SHOTS[name].fabric);
-        float.show(SHOTS[name].fabric ?? null);
-        aimExposure(); // eases there during the move
-        if (meter && resolution.width) checkMeter(name);
-        onShot?.(name);
-      },
-    }),
-  );
+  // The camera (stage/camera.js): the shots and the moves between them.
+  const rig = createCameraRig({
+    camera,
+    params,
+    stage,
+    first: stage || opening ? 'window' : SHOTS[params.get('view')] ? params.get('view') : 'seat',
+    onShot(name) {
+      if (SHOTS[name].fabric) fabrics.showFull(SHOTS[name].fabric);
+      float.show(SHOTS[name].fabric ?? null);
+      aimExposure(); // eases there during the move
+      if (meter && resolution.width) checkMeter(name);
+      onShot?.(name);
+    },
+  });
   float.show(SHOTS[rig.shot].fabric ?? null); // ?view=fabric-<name>: lifted once the fabrics are settled
   // The exposure (settings/exposure.js): fixed by hand, with the shot's stops and the Brightness
   // slider's on top. The one in use eases to a new target.
@@ -605,12 +598,12 @@ export function createScene(
     const hidden = !!opening?.hidden; // the opening fades the view in: nothing else moves
     if (!hidden) shadows.update(); // the lights whose shadows move this frame (only their moving parts drawn)
     if (complete && opening?.view) lookFrom(opening.view);
-    else if (!hidden) rig.step(dt, resolution.height);
+    else if (!hidden) rig.step(dt);
     if (meterDue && resolution.width) {
       meterDue = false;
       checkMeter(rig.shot);
     }
-    exposure.step(dt, !!rig.fixedLook);
+    exposure.step(dt, params.has('look'));
     post.setExposure(exposure.value);
     camera.updateMatrixWorld();
     viewCull?.update(camera);
@@ -746,8 +739,6 @@ export function createScene(
     getShot: () => rig.shot,
     /** The page's room for a fabric view's floating cloth: a DOMRect-like box in CSS pixels (house/fabricFloat.js). */
     setFloatBox: (rect) => float.setBox(rect),
-    /** Turns walking with WASD and the arrow keys on or off; off stops any held key. */
-    setWalk: (on) => rig.setWalk(on),
     /** The Look panel's switches (look.js LOOK): the shadows, bounce and tones change at once; the mix needs a reload. */
     setLook: (next) => {
       current = next;
