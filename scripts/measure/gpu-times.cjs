@@ -9,7 +9,7 @@
 //        in the page's localStorage before it loads; settings not given come from their preset
 // --gl=swiftshader (default) is the software renderer: it always works headless, but its frame
 // times are CPU times, not a real GPU's. On a machine with a GPU, use --gl=default and compare.
-// Numbers from a real device: open /?perf#/interior there; the result shows in a panel.
+// Numbers from a real device: open /?perf#/interior there with Show FPS on (Graphics); the result shows in a panel.
 const { chromium: _c } = require('playwright-core');
 const chromium = { launch: (o) => _c.launch({ ...o, channel: 'chrome' }) };
 const fs = require('fs');

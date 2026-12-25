@@ -11,8 +11,11 @@
 //   calls, triangles  renderer.info over all passes of the frame (scene/index.js sets autoReset off),
 //               also split into the passes
 // Also: build and first-frame times, the cost of the shot switch itself (setShot), long frames, and memory counts.
-// The result goes to window.__perf (scripts wait on .done), to the console, and to a panel on the
-// page, so a run on a phone can be read without a console. scripts/measure/gpu-times.cjs drives it.
+// The result goes to window.__perf (scripts wait on .done) and to the console; with the Graphics
+// panel's Show FPS on, also to a panel on the page, so a run on a phone can be read without a console
+// (the user, 2026-12-26: "get rid of that performance thing unless the option is turned on"). scripts/measure/gpu-times.cjs drives it.
+
+import { loadShowFps } from '../settings/quality.js';
 
 const START_FRAMES = 10; // the first frames (shader builds, uploads, the shadow map) are reported apart
 const MIN_FRAMES = 10; // a hold lasts at least this many frames, however slow they are
@@ -83,7 +86,7 @@ export function createPerfRun(renderer, { hold = 3, go, moving, load }) {
     window.__perf = result;
     const { frames: _, ...brief } = result;
     console.info('perf', JSON.stringify(brief));
-    showPanel(brief);
+    if (loadShowFps()) showPanel(brief);
   }
 
   const gpuTotal = (r) => {
