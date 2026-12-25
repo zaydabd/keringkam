@@ -45,7 +45,7 @@ const set = args.set
 if (set) await page.addInitScript((s) => localStorage.setItem('keringkam.graphics', JSON.stringify(s)), set);
 const t0 = Date.now();
 await page.goto(
-  `${base}/?debug=1${set || /quality=/.test(args.q ?? '') ? '' : '&quality=high'}${args.q ? `&${args.q}` : ''}`,
+  `${base}/?test&debug=1${set || /quality=/.test(args.q ?? '') ? '' : '&quality=high'}${args.q ? `&${args.q}` : ''}`,
   { waitUntil: 'domcontentloaded' },
 );
 await page.waitForFunction(() => window.__interior && !document.querySelector('.veil'), null, {

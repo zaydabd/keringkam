@@ -26,18 +26,19 @@ They work in this order. Each step uses what the ones above it left.
 | | Still shadows kept, only moving ones drawn again | `stage/shadows.js` | The wind labels; Moving shadows. |
 | | Corner shading worked out only when the view moves | `post/ao.js` | The camera; Ambient occlusion. |
 | | Reflection kept while the view is still; clouds baked into the sky | `riverside/water.js`, `post/takramClouds.js` | All but High. |
-| | Resolution capped, and stepped down on very sharp screens when frames are slow | `stage/resolution.js` | Resolution; PACE. |
+| | Resolution capped, and stepped down on very sharp screens when frames are slow, until the visitor has saved settings | `stage/resolution.js` | Resolution; PACE. |
 
 Steps 3 to 5 run once, before the first frame, in the order written in
 **`stage/loadSteps.js`** (`tests/loadSteps.test.mjs` checks it). Building the shaders side by side
 (`stage/warmShaders.js`) is part of it too.
 
-**Debug** (the last checkbox in the panel; `?live=1` or `?live=0` for one load) skips steps 3 and 5:
+**Debug** (the last checkbox in the panel; in test mode `?live=1` or `?live=0` for one load) skips steps 3 and 5:
 - **Off**, the default and what visitors get: a change waits for **Save and reload**.
 - **On**: a change applies at once. Texture detail and Baked clouds
   reload the page for it. Memory and draw calls are higher than the site's, so **measure with Debug off**.
 
-`?quality=lightest|low|phone|medium|high` picks a preset for one load and wins over the saved settings.
+Address options work only in **test mode**, with `?test` in the address (`?test&quality=high&hour=17`):
+for visitors the settings panels are the only thing that sets anything. `?quality=lightest|low|phone|medium|high` picks a preset for one load and wins over the saved settings.
 
 ## Where a frame goes
 
@@ -206,7 +207,7 @@ rebuild things at load, so they cost nothing per frame afterwards.
 - **Trust pass medians, not frame totals.** The GPU timer's frame total jumps 1–2 ms at random.
 
 ## How to measure
-- `?debug=1` shows stats with the live rendering settings. Add `&sway=off` to stop the wind.
+- `?test&debug=1` shows stats with the live rendering settings. Add `&sway=off` to stop the wind.
 The scripts are in `scripts/measure/`; its README has every option.
 - **Per-pass GPU times:** `node scripts/measure/gpu-times.cjs out.json --gl=default --url=http://localhost:5174 --q=quality=high`
 - **Window shot:** `node scripts/measure/window-shot.mjs out.png --q=quality=lightest` (takes `--w --h --dpr --t`).

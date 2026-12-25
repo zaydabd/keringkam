@@ -2,14 +2,14 @@
   // The view controls at the bottom right: the seat/window button, the list of every view and the
   // theme picker. A fabric's view shows its own panel instead (FabricPanel.svelte).
   import { FABRIC_VIEWS } from '../../three/scene/index.js';
-  import { THEMES, THEME_NAME, DEFAULT_THEME } from '../../three/scene/themes/index.js';
+  import { THEMES, THEME_NAME, saveTheme } from '../../three/scene/themes/index.js';
   import { reloadWithOption } from '../../utils/urlOptions.js';
 
   let { shot, onshot } = $props();
 
-  // The theme (?theme=, themes/index.js) is picked when the page loads: choosing another reloads
+  // The theme (themes/index.js) is picked when the page loads: choosing another keeps it and reloads
   // the page, since every texture and material is built at load.
-  const pickTheme = (name) => reloadWithOption('theme', name === DEFAULT_THEME ? null : name);
+  const pickTheme = (name) => (saveTheme(name), reloadWithOption('theme', null));
 </script>
 
 <button class="shot" type="button" onclick={() => onshot(shot === 'seat' ? 'window' : 'seat')}>

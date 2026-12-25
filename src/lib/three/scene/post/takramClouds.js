@@ -36,6 +36,9 @@ export const TAKRAM_CLOUDS = {
   // share; m: no rays on things nearer than x, all of them past y
   cloudsFrom: [40, 80], // m: the clouds laid on nothing nearer than the first (the room, the garden, its vines), in full past the second (the far bank stays as it was)
   rays: { perKm: 0.6, dark: 0.35, glow: 0.8, lobes: [0.85, 0.5, 0.35], far: [300, 2000] },
+  // Clouds drawn every frame drift with the wind, left to right in the window: m/s east and north (the user,
+  // 2026-12-26: High's sky looked baked, since nothing in it moved). The clear strip stays on the sun.
+  drift: [12, 0],
   // Kept clouds (the Clouds setting's "Kept while still", the Lightest preset): once the view holds
   // still, takram works for `settle` frames (its quarter-size march fills in over its jittered
   // frames), then it is held and faded in over `fadeS` s; the painted sky alone while the view moves.
@@ -135,11 +138,20 @@ const FIRST_FRAMES = 3; // live clouds drawn before they count as shown: the fir
  * scene buffer right after the scene pass. `view`: 'rays' (the rays alone) or any other string (the
  * shadow length), for checks. `mode` (quality.js clouds): 'live' every frame; 'kept' worked out
  * only while the view holds still, then held (TAKRAM_CLOUDS.kept); 'baked' into the sky `dome`
- * (TAKRAM_CLOUDS.baked).
+ * (TAKRAM_CLOUDS.baked). `still`: live clouds do not drift (a stopped clock).
  * Returns { pass, clouds, shown(), setCover(k), cover(), dispose() }; shown(): whether the first clouds are in
  * the picture (the loading screen waits for them: scene/index.js).
  */
-export function createTakramClouds(renderer, composer, camera, sun, view = null, mode = 'live', dome = null) {
+export function createTakramClouds(
+  renderer,
+  composer,
+  camera,
+  sun,
+  view = null,
+  mode = 'live',
+  dome = null,
+  still = false,
+) {
   let kept = mode === 'kept'; // setMode
   const baked = mode === 'baked' && !!dome;
   const T = TAKRAM_CLOUDS;
@@ -326,9 +338,22 @@ export function createTakramClouds(renderer, composer, camera, sun, view = null,
         bakeStep(renderer);
         return;
       }
+      if (!kept && !still) drift(deltaTime);
       worked++;
       drawClouds(renderer, readBuffer, deltaTime, true);
     }
+  }
+  const drifted = new THREE.Vector2(); // m east, north
+  const carried = new THREE.Vector3();
+  /** Moves the clouds on by `dt` seconds: takram's map, and with it the noise that shapes them. */
+  function drift(dt) {
+    drifted.x += T.drift[0] * dt;
+    drifted.y += T.drift[1] * dt;
+    weather.slide(drifted.x, drifted.y);
+    clouds.localWeatherOffset.copy(weather.offset);
+    carried.set(-drifted.x, 0, drifted.y).applyMatrix3(rotation); // the world's x east, z south
+    clouds.shapeOffset.copy(carried).multiply(clouds.shapeRepeat);
+    clouds.shapeDetailOffset.copy(carried).multiply(clouds.shapeDetailRepeat);
   }
   /** The thin things the clouds were laid across (layers.js OVER_CLOUDS), again, against the scene's depth. Never into the baked sky. */
   function drawOver(renderer) {

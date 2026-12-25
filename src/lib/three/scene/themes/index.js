@@ -31,9 +31,28 @@ export function themeFromSearch(search) {
   return Object.hasOwn(THEMES, name) ? name : DEFAULT_THEME;
 }
 
+// The theme picker's choice, kept in this browser.
+const STORE = 'keringkam.theme';
+function savedTheme() {
+  try {
+    const name = localStorage.getItem(STORE);
+    return Object.hasOwn(THEMES, name) ? name : DEFAULT_THEME;
+  } catch {
+    return DEFAULT_THEME; // storage blocked, or under Node
+  }
+}
+export function saveTheme(name) {
+  try {
+    localStorage.setItem(STORE, name);
+  } catch {
+    // storage blocked: the theme cannot be kept over the reload
+  }
+}
+
 // Picked once, when the page loads (no window under Node: tools that import the scene modules
-// get the default).
-export const THEME_NAME = themeFromSearch(sceneOptions().toString());
+// get the default). In test mode ?theme= wins.
+const options = sceneOptions();
+export const THEME_NAME = options.has('theme') ? themeFromSearch(options.toString()) : savedTheme();
 
 const active = THEMES[THEME_NAME];
 export const INTERIOR_THEME = active.interior;

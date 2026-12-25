@@ -77,7 +77,7 @@ async function makeSkies() {
   const one = async (browser, url, name) => {
     const page = await browser.newPage({ viewport: { width: 640, height: 480 } });
     const { hour } = TIMES[name];
-    await page.goto(`${url}?quality=medium&ready=off&debug=1&live=0&hour=${hour}`, { waitUntil: 'commit' });
+    await page.goto(`${url}?test&quality=medium&ready=off&debug=1&live=0&hour=${hour}`, { waitUntil: 'commit' });
     await page.waitForFunction(
       () => window.__interior?.takram?.bake?.shown >= 0 && !window.__interior.takram.bake.due,
       null,
@@ -163,7 +163,7 @@ async function recordPreset(chromium, url, preset) {
         if (made_) made_.outputs ??= outputs.get(target) ?? 1;
       });
   });
-  await page.goto(`${url}?quality=${preset}&ready=skies`, { waitUntil: 'commit' });
+  await page.goto(`${url}?test&quality=${preset}&ready=skies`, { waitUntil: 'commit' });
   await page.waitForSelector('#splash.done', { state: 'attached', timeout: 120000 });
   // Then the room's, asked for behind the window view (stage/windowFirst.js), until none is new for a while.
   let programs = [];

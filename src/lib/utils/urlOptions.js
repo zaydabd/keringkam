@@ -1,5 +1,6 @@
-// The one place the app reads its URL options. All are optional: the plain address
-// (http://localhost:5173/) shows the full scene.
+// The one place the app reads its URL options. They work only in test mode, with ?test in the address
+// (?test&quality=high&hour=17): for a visitor the settings panels are the only thing that sets anything (the
+// user, 2026-12-26: "ensure settings are only set by the settings panel", "get rid of links etc").
 //
 // Scene (query before the #, read by scene/index.js unless noted):
 //   garden  = off                      hide the planting round the house (garden.js)
@@ -23,9 +24,15 @@
 
 const NO_WINDOW = typeof window === 'undefined'; // tools under Node import the scene modules
 
-/** The scene's options: the query string before the #. Empty under Node. */
+/** `search`'s options in test mode, else none. */
+export function optionsIn(search) {
+  const params = new URLSearchParams(search);
+  return params.has('test') ? params : new URLSearchParams();
+}
+
+/** The scene's options: the query string before the #, in test mode. Empty under Node. */
 export function sceneOptions() {
-  return new URLSearchParams(NO_WINDOW ? '' : window.location.search);
+  return optionsIn(NO_WINDOW ? '' : window.location.search);
 }
 
 // Only an explicit diagnostic view may change the picture. The measurement scripts
@@ -70,12 +77,16 @@ export function reloadWithOption(name, value) {
   reloadWithOptions({ [name]: value });
 }
 
-/** Updates several scene options in one navigation. */
+/** Loads the page again with several scene options changed; outside test mode the address keeps none. */
 export function reloadWithOptions(options) {
   const url = new URL(window.location.href);
-  for (const [name, value] of Object.entries(options)) {
-    if (value == null) url.searchParams.delete(name);
-    else url.searchParams.set(name, value);
-  }
-  window.location.assign(url);
+  if (!url.searchParams.has('test')) url.search = '';
+  else
+    for (const [name, value] of Object.entries(options)) {
+      if (value == null) url.searchParams.delete(name);
+      else url.searchParams.set(name, value);
+    }
+  if (url.href === window.location.href)
+    window.location.reload(); // assign would only jump to the #
+  else window.location.assign(url);
 }

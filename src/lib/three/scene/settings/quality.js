@@ -378,7 +378,7 @@ export function normalise(settings = {}) {
 
 /**
  * The saved settings (this browser only), or the preset for this device (device.js). Storage can be blocked: then
- * the device's. ?quality=lightest|low|phone|medium|high picks a preset for this page load without saving it (captures).
+ * the device's. In test mode ?quality=lightest|low|phone|medium|high picks a preset for this page load without saving it (captures).
  */
 export function loadQuality() {
   const asked = sceneOptions().get('quality');
@@ -390,6 +390,15 @@ export function loadQuality() {
     // storage blocked, or not settings
   }
   return presetSettings(devicePreset());
+}
+
+/** Whether the visitor has saved settings of their own: then nothing else changes them (stage/resolution.js). */
+export function hasSavedQuality() {
+  try {
+    return !!localStorage.getItem(STORE);
+  } catch {
+    return false;
+  }
 }
 
 export function saveQuality(settings) {
@@ -419,7 +428,7 @@ export function saveShowFps(on) {
 }
 
 /**
- * The Debug switch (the Graphics panel's checkbox, kept in this browser; ?live=1 or ?live=0 for one
+ * The Debug switch (the Graphics panel's checkbox, kept in this browser; in test mode ?live=1 or ?live=0 for one
  * load). It decides how the settings apply (the user, 2026-12-18: "for the debug... it is supposed
  * to be the one deciding if there is save and reload or not"):
  *   - off (the default, what visitors get): the panel's Save and reload applies them, and the
@@ -433,7 +442,7 @@ export function saveShowFps(on) {
 const DEBUG = 'keringkam.debug';
 export function loadDebug() {
   try {
-    const q = new URLSearchParams(window.location.search).get('live');
+    const q = sceneOptions().get('live');
     if (q === '1' || q === '0') return q === '1';
     return localStorage.getItem(DEBUG) === '1';
   } catch {

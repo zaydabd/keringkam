@@ -25,7 +25,7 @@ const page = await b.newPage({
   viewport: { width: Number(args.w ?? 1240), height: Number(args.h ?? 894) },
   deviceScaleFactor: Number(args.dpr ?? 1),
 });
-await page.goto(`${args.url ?? 'http://localhost:5174'}/?${args.q ?? 'quality=high'}`, {
+await page.goto(`${args.url ?? 'http://localhost:5174'}/?test&${args.q ?? 'quality=high'}`, {
   waitUntil: 'domcontentloaded',
 });
 await page.getByRole('button', { name: 'Look out of the window' }).waitFor({ timeout: 600000 });

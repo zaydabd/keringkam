@@ -13,15 +13,15 @@
 // step the device ratio down once, then it measures again. ?dpr=n fixes the ratio; a timed ?perf
 // run keeps it too. It never goes below 2: a 3x phone may step to 2, a 2x laptop keeps 2 (at 1.5
 // the picture lost a quarter of its sharpness, measured; the user asked not to lower the
-// resolution). The resolution setting still caps the pixels drawn.
+// resolution). Never once the visitor has saved graphics settings: those are drawn as chosen (the user, 2026-12-26). The resolution setting still caps the pixels drawn.
 
 import * as THREE from 'three';
-import { RESOLUTIONS, MAX_PIXEL_RATIO, MIN_PIXEL_RATIO, PACE } from '../settings/quality.js';
+import { hasSavedQuality, RESOLUTIONS, MAX_PIXEL_RATIO, MIN_PIXEL_RATIO, PACE } from '../settings/quality.js';
 
 /**
  * The resolution of `renderer` drawing into `canvas`, for the graphics settings `quality` (read
  * each time: setQuality changes it in place). `onSize(width, height, ratio)` runs when the canvas's
- * size or the ratio changes, before anything is drawn at it. Returns { resize(force?), pace(now,
+ * size or the ratio changes, before anything is drawn at it. Returns { resize(force?), asChosen(force?), pace(now,
  * moved, ready, held), width, height, ratio, dispose() }: resize() sizes again if the canvas changed
  * (force: whatever it is, after a settings change); pace() once a frame.
  */
@@ -54,7 +54,7 @@ export function createResolution({ canvas, renderer, quality, params, onSize }) 
   observer.observe(canvas);
 
   const pace = {
-    steps: fixed || params.has('perf') ? [] : PACE.steps.filter((r) => r < deviceRatio),
+    steps: fixed || params.has('perf') || hasSavedQuality() ? [] : PACE.steps.filter((r) => r < deviceRatio),
     last: 0,
     samples: [],
   };
@@ -75,6 +75,14 @@ export function createResolution({ canvas, renderer, quality, params, onSize }) 
 
   return {
     resize,
+    /** The visitor set the graphics: drawn as they say from here on, never stepped down (`force`: sized again anyway). */
+    asChosen(force) {
+      const full = Math.min(window.devicePixelRatio, MAX_PIXEL_RATIO);
+      const lowered = deviceRatio !== full;
+      pace.steps = [];
+      deviceRatio = full;
+      if (force || lowered) resize(true);
+    },
     pace: paceFrame,
     get width() {
       return size.width;

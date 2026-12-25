@@ -1,26 +1,22 @@
 // The weather map for takram's clouds (post/takramClouds.js): takram's own map (public/takram/
 // local_weather.png: its natural, ragged clouds at many sizes, one cloud layer per channel), copied,
-// with two changes round the house (the user, 2026-12-06: the first takram test "was so much
+// with one change round the house (the user, 2026-12-06: the first takram test "was so much
 // better" than clouds drawn as round blobs; "go" on keeping takram's map and changing only this):
-// - A clear strip along the line from the house to the sun, through each low layer it crosses:
-//   the sun stays in sight from the window and the room keeps its sunlight (its own beams).
-// - The clouds thinner in the sky round the sun's way, for gaps (crepuscular rays come through the
-//   gaps of broken cumulus toward a low sun): OFF, at 0.8 the clouds there went pale and lost
-//   their dark grey bodies; takram's map has gaps enough.
-// Placed as takram places its map (its own repeat, no offset), so away from the house the sky is
-// takram's. Drawn again when the sun moves (the hour). Also: how much the clouds cover the sun
+// a clear strip along the line from the house to the sun, through each low layer it crosses:
+// the sun stays in sight from the window and the room keeps its sunlight (its own beams).
+// Placed as takram places its map (its own repeat), so away from the house the sky is takram's. When
+// the clouds drift (takramClouds.js drift) the map slides over the house and the strip is drawn again in it,
+// so it stays on the sun. Drawn again too when the sun moves (the hour). Also: how much the clouds cover the sun
 // from the house (the scene's sun dims by it, index.js). Every number is a design choice.
 
 import * as THREE from 'three';
 
 export const TAKRAM_WEATHER = {
   repeat: 100, // takram's own (one copy of the map per 1/100 of a cube face, about 100 km)
-  channels: [0, 1], // the layers (r, g) that get the strip and the thinning; b is the high thin veil
+  channels: [0, 1], // the layers (r, g) that get the strip; b is the high thin veil
   // the clear strip: m across, m of soft edge, m beyond the layer on both ends
   strip: { width: 500, soft: 300, margin: 400 },
-  // thinner round the sun's way: the weather times `by` (1: off), within `spread` degrees (soft
-  // `soft`), m out
-  thin: { by: 1, spread: 35, soft: 15, out: [600, 15000] },
+  redraw: 20, // m the clouds drift before the strip is drawn again: far less than its soft edge
 };
 
 const BASE = import.meta.env?.BASE_URL ?? '/';
@@ -46,7 +42,8 @@ function cubeSphereUv(p, out = new THREE.Vector2()) {
  * The weather map round the house: `enuToEcef` (the house's east-north-up frame on the globe),
  * `toSun` (world, unit; read when update() is called) and `layers` (takram's cloudLayers: altitude,
  * height, coverage filter width, density per layer). Returns { texture (null until takram's map is
- * loaded), ready (a promise of it), update() (draws it again if the sun moved), coverAt(coverage)
+ * loaded), ready (a promise of it), slide(east, north) (m the clouds have drifted), offset (the same as
+ * takram's map offset), update() (draws the strip again if the sun or the clouds moved), coverAt(coverage)
  * (the clouds over the sun from the house, 0..1), dispose() }.
  */
 export function createTakramWeather(enuToEcef, toSun, layers) {
@@ -62,65 +59,69 @@ export function createTakramWeather(enuToEcef, toSun, layers) {
   const s0 = THREE.MathUtils.euclideanModulo(uv0.x * R, 1);
   const t0 = THREE.MathUtils.euclideanModulo(uv0.y * R, 1);
   const det = (ue.x * un.y - un.x * ue.y) * R;
-  // map coordinates (0..1) to metres east and north of the house (the nearest copy)
-  const wrap = (x) => x - Math.round(x);
-  const toMetres = (s, t, out) => {
-    const du = wrap(s - s0);
-    const dv = wrap(t - t0);
-    out[0] = (du * un.y - dv * un.x) / det;
-    out[1] = (dv * ue.x - du * ue.y) / det;
-    return out;
+  const offset = new THREE.Vector2(); // the map's, for how far the clouds have drifted
+  // metres east and north of the house to map coordinates, and back
+  const toMap = (e, n) => [s0 + offset.x + (ue.x * e + un.x * n) * R, t0 + offset.y + (ue.y * e + un.y * n) * R];
+  const toMetres = (s, t) => {
+    const du = s - s0 - offset.x;
+    const dv = t - t0 - offset.y;
+    return [(du * un.y - dv * un.x) / det, (dv * ue.x - du * ue.y) / det];
   };
-  // ... and metres to map coordinates
-  const toMap = (e, n) => [s0 + (ue.x * e + un.x * n) * R, t0 + (ue.y * e + un.y * n) * R];
 
   let N = 0;
   let base = null; // takram's map, rows from v = 0 up
   let data = null;
   let texture = null;
-  let metresOf = null; // per texel: m east, m north of the house
+  let stripped = []; // the texels the strip changed
   const drawnFor = new THREE.Vector3(0, -2, 0);
+  const slid = new THREE.Vector2(); // m the clouds have drifted: east, north
+  const drawnAt = new THREE.Vector2();
   const smooth = THREE.MathUtils.smoothstep;
   const draw = () => {
     if (!base) return;
-    data.set(base);
+    for (const j of stripped) data[j] = base[j];
+    stripped = [];
     const h = Math.hypot(toSun.x, toSun.z) || 1;
     const se = toSun.x / h; // the sun's way: east, north (unit)
     const sn = -toSun.z / h;
     const tanEl = Math.max(toSun.y / h, 0.03);
     const S = W.strip;
-    const T = W.thin;
-    const spread = THREE.MathUtils.degToRad(T.spread);
-    const soft = THREE.MathUtils.degToRad(T.soft);
     // where the sun's line crosses each layer (m along the sun's way)
     const spans = W.channels.map((c) => [
       layers[c].altitude / tanEl - S.margin,
       (layers[c].altitude + layers[c].height) / tanEl + S.margin,
     ]);
-    for (let i = 0; i < N * N; i++) {
-      const e = metresOf[i * 2];
-      const n = metresOf[i * 2 + 1];
-      const along = e * se + n * sn;
-      if (along < 0) continue;
-      const across = e * sn - n * se;
-      const dist = Math.hypot(e, n);
-      // thinner round the sun's way
-      const ang = Math.abs(Math.atan2(across, along));
-      const near =
-        (1 - smooth(ang, spread, spread + soft)) *
-        smooth(dist, T.out[0] * 0.5, T.out[0]) *
-        (1 - smooth(dist, T.out[1], T.out[1] * 1.3));
-      const thin = 1 - (1 - T.by) * near;
-      const inAcross = 1 - smooth(Math.abs(across), S.width * 0.5, S.width * 0.5 + S.soft);
-      for (let k = 0; k < W.channels.length; k++) {
-        const [a, b] = spans[k];
-        const inAlong = smooth(along, a - S.soft, a) * (1 - smooth(along, b, b + S.soft));
-        const j = i * 4 + W.channels[k];
-        data[j] = Math.round(data[j] * thin * (1 - inAlong * inAcross));
-      }
-    }
+    const half = S.width * 0.5 + S.soft;
+    W.channels.forEach((c, k) => {
+      const [a, b] = spans[k];
+      // the part of the map the strip lies in
+      const from = Math.max(a - S.soft, 0);
+      const corners = [from, b + S.soft].flatMap((along) =>
+        [-half, half].map((across) => toMap(along * se + across * sn, along * sn - across * se)),
+      );
+      const range = (i) => {
+        const v = corners.map((p) => p[i] * N);
+        return [Math.floor(Math.min(...v)) - 1, Math.ceil(Math.max(...v)) + 1];
+      };
+      const [x0, x1] = range(0);
+      const [y0, y1] = range(1);
+      for (let y = y0; y <= y1; y++)
+        for (let x = x0; x <= x1; x++) {
+          const [e, n] = toMetres((x + 0.5) / N, (y + 0.5) / N);
+          const along = e * se + n * sn;
+          if (along < 0) continue;
+          const across = e * sn - n * se;
+          const inAcross = 1 - smooth(Math.abs(across), S.width * 0.5, half);
+          const inAlong = smooth(along, a - S.soft, a) * (1 - smooth(along, b, b + S.soft));
+          if (!(inAlong * inAcross)) continue;
+          const j = (THREE.MathUtils.euclideanModulo(y, N) * N + THREE.MathUtils.euclideanModulo(x, N)) * 4 + c;
+          data[j] = Math.round(base[j] * (1 - inAlong * inAcross));
+          stripped.push(j);
+        }
+    });
     texture.needsUpdate = true;
     drawnFor.copy(toSun);
+    drawnAt.copy(slid);
   };
 
   const ready = new Promise((resolve) => {
@@ -136,14 +137,6 @@ export function createTakramWeather(enuToEcef, toSun, layers) {
       base = new Uint8Array(N * N * 4);
       for (let y = 0; y < N; y++) base.set(px.subarray((N - 1 - y) * N * 4, (N - y) * N * 4), y * N * 4);
       data = base.slice();
-      metresOf = new Float32Array(N * N * 2);
-      const m = [0, 0];
-      for (let y = 0; y < N; y++)
-        for (let x = 0; x < N; x++) {
-          toMetres((x + 0.5) / N, (y + 0.5) / N, m);
-          metresOf[(y * N + x) * 2] = m[0];
-          metresOf[(y * N + x) * 2 + 1] = m[1];
-        }
       texture = new THREE.DataTexture(data, N, N, THREE.RGBAFormat, THREE.UnsignedByteType);
       texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
       texture.minFilter = THREE.LinearMipmapLinearFilter;
@@ -170,9 +163,15 @@ export function createTakramWeather(enuToEcef, toSun, layers) {
       return texture;
     },
     ready,
-    /** Draws it again if the sun moved (more than about half a degree). */
+    offset,
+    /** The clouds have drifted this many metres east and north. */
+    slide(east, north) {
+      slid.set(east, north);
+      offset.set(-(ue.x * east + un.x * north) * R, -(ue.y * east + un.y * north) * R);
+    },
+    /** Draws the strip again if the sun moved (more than about half a degree) or the clouds did. */
     update() {
-      if (texture && toSun.dot(drawnFor) < 0.99996) draw();
+      if (texture && (toSun.dot(drawnFor) < 0.99996 || slid.distanceTo(drawnAt) > W.redraw)) draw();
     },
     /** How much the low layers cover the sun seen from the house (0..1), at takram's coverage. */
     coverAt(coverage) {

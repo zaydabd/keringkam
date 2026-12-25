@@ -29,7 +29,9 @@ const args = Object.fromEntries(
 );
 const out = argv.find((a) => !a.startsWith('--')) ?? 'shot.png';
 const [width, height] = (args.size ?? '800x580').split('x').map(Number);
-const url = args.url?.includes('#') ? args.url : `${args.url ?? 'http://localhost:5173'}/${args.q ? `?${args.q}` : ''}`;
+const url = args.url?.includes('#')
+  ? args.url
+  : `${args.url ?? 'http://localhost:5173'}/${args.q ? `?test&${args.q}` : ''}`;
 const settle = Number(args.settle ?? 1.5) * 1000;
 
 const browser = await chromium.launch({

@@ -21,7 +21,7 @@ const browser = await chromium.launch({
 });
 const page = await browser.newPage({ viewport: { width: 640, height: 480 } });
 page.on('pageerror', (e) => console.log('pageerror', e.message));
-await page.goto(`${base}/?debug=1&t=10&sway=off&${args.q ?? 'quality=high'}`, { waitUntil: 'domcontentloaded' });
+await page.goto(`${base}/?test&debug=1&t=10&sway=off&${args.q ?? 'quality=high'}`, { waitUntil: 'domcontentloaded' });
 await page.waitForFunction(() => window.__interior && !document.querySelector('.veil'), null, {
   timeout: 90000,
   polling: 250,

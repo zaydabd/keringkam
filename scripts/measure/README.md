@@ -18,7 +18,8 @@ The scripts we use again and again to check a change. Each drives this PC's own 
 | `settings.mjs` | A preset's graphics settings with changes, as JSON for `LS=...`. | `LS=$(PRESET=high node scripts/measure/settings.mjs ao=full) node scripts/measure/window-shot.mjs out.png` |
 
 Rules learned (PERFORMANCE.md has the full list):
-- `?debug=1` enables inspection with the visitor's rendering settings. Use `--q=quality=high&sway=off` in quotes for a wind-free shot.
+- The address options work only with `?test` in the address; the scripts add it to `--q=` themselves.
+- `?test&debug=1` enables inspection with the visitor's rendering settings. Use `--q=quality=high&sway=off` in quotes for a wind-free shot.
 - Trust a pass's median, not the frame total: the GPU timer's total jumps 1 to 2 ms at random.
 
 `scripts/shot.mjs` (`npm run shot`) is the general screenshot from any eye or shot.

@@ -15,7 +15,7 @@
 // Pass graph (each has one owner and a way to switch it off; see research/INTERIOR-NOTES.md):
 //   scene (linear HDR) -> ink (toon.js) -> pigment (watercolour.js) -> finish (exposure from
 //   settings/exposure.js, the one tone map, sRGB, grade) -> anti-aliasing (SMAA).
-// Inspection, all as URL parameters before the #:
+// Inspection, all as URL parameters before the #, in test mode only (?test&debug=1; utils/urlOptions.js):
 //   debug = 1 (inspect the live scene) or a diagnostic view (see utils/urlOptions.js)
 //   off   = ink, pigment, grade, aa, outside, ao, contact, gloss (comma-separated: switches those off),
 //           the lights: sun, sky, side, bounce, and skyshadow (the sky light casts no shadow)
@@ -793,7 +793,7 @@ export function createScene(
       // The low-detail leaf rules are picked at load from the Back group (LOW_LEAVES_FROM).
       if (changed.includes('treeFurthest') && (lowTrees || n.treeFurthest <= LOW_LEAVES_FROM)) return { reload: true };
       Object.assign(Q, n); // post.js and stage/resolution.js read Q as they go
-      if (changed.includes('resolution') || changed.includes('aa')) resolution.resize(true); // the pixel ratio, and SMAA on or off for it
+      resolution.asChosen(changed.includes('resolution') || changed.includes('aa')); // the pixel ratio, and SMAA on or off for it
       if (changed.includes('shadows')) {
         const S = shadowSize();
         for (const [light, size] of [

@@ -75,7 +75,7 @@ export function createPost(
   // the rays alone, ?takramview the clouds' shadow length.
   const takram =
     sun && sky?.material?.map && !clay && !stage && !off.has('clouds')
-      ? createTakramClouds(renderer, composer, camera, sun, params.get('takramview'), Q.clouds, sky)
+      ? createTakramClouds(renderer, composer, camera, sun, params.get('takramview'), Q.clouds, sky, params.has('t'))
       : null;
   if (takram) {
     composer.addPass(takram.pass);
