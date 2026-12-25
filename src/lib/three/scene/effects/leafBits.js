@@ -163,7 +163,13 @@ export function createLeafBits({ wind, plants, tree = null, amount = 0.5 }) {
   const mesh = new THREE.InstancedMesh(geometry, material, MOST);
   mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   mesh.name = 'leaf bits';
-  mesh.count = 0;
+  // With none in the air one of no size is drawn, so the first draw is behind the loading screen.
+  const none = () => {
+    mesh.setMatrixAt(0, new THREE.Matrix4().makeScale(0, 0, 0));
+    mesh.instanceMatrix.needsUpdate = true;
+    mesh.count = 1;
+  };
+  none();
   mesh.frustumCulled = false;
   mesh.layers.set(NO_INK_LAYER); // drawn without ink, like the bush's cards
   coverInk(mesh); // and hides the ink behind it (toon.js)
@@ -251,6 +257,12 @@ export function createLeafBits({ wind, plants, tree = null, amount = 0.5 }) {
     setAmount(a) {
       amount = THREE.MathUtils.clamp(a, 0, 1);
     },
+    /** None in the air (the opening: no wind while the view fades in). */
+    clear() {
+      bits.length = petals = 0;
+      owed = petalsOwed = 0;
+      none();
+    },
     update(t, dt) {
       if (!dt) return;
       dt = Math.min(dt, 0.1);
@@ -316,6 +328,7 @@ export function createLeafBits({ wind, plants, tree = null, amount = 0.5 }) {
       });
       mesh.count = bits.length;
       mesh.instanceMatrix.needsUpdate = true;
+      if (!bits.length) none();
       bitAttr.needsUpdate = turnAttr.needsUpdate = true;
     },
     dispose() {

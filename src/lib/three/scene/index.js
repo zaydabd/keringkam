@@ -517,18 +517,27 @@ export function createScene(
         }),
       )
     : null;
-  // The wind's own clock: it waits at the start of a push while the opening stands still.
+  // The wind's own clock: it waits, with no wind and nothing in the air, while the opening stands still.
   let windWaits = 0;
   const windItem = wind && {
     update(t, dt) {
       if (opening?.still) {
-        if (!windWaits) wind.gust();
+        if (!windWaits) {
+          wind.gust();
+          leafBits?.clear();
+        }
         windWaits += dt;
       }
       wind.update(t - windWaits, dt);
     },
   };
-  const items = [house, landscape, ...(wind ? [windItem] : []), ...(leafBits ? [leafBits] : []), ...effects.items]; // each update(t, dt)
+  const items = [
+    house,
+    landscape,
+    ...(wind ? [windItem] : []),
+    ...(leafBits ? [{ update: (t, dt) => opening?.still || leafBits.update(t, dt) }] : []),
+    ...effects.items,
+  ]; // each update(t, dt)
   const meter = debug === 'meter' ? own(createMeter(renderer)) : null; // a check only: post/meter.js
   let meterDue = !!meter;
   let current = looks; // the Look panel as last set

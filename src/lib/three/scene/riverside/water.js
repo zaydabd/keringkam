@@ -482,6 +482,7 @@ ${WAVES.map((w) => `        keep = band(p, dpx, dpy, vec2(${f(w.dir[0])}, ${f(w.
   const reflectAbout = (v) => v.sub(point).reflect(up).add(point);
 
   let keepOn = keep; // setKeep
+  const run = { value: 1 }; // how much of the wind's run there is (the wind's clock: none while the opening fades in)
   return {
     /** The River reflection setting: kept while still (true) or drawn every frame. */
     setKeep(on) {
@@ -490,6 +491,7 @@ ${WAVES.map((w) => `        keep = band(p, dpx, dpy, vec2(${f(w.dir[0])}, ${f(w.
     },
     material,
     target,
+    run,
     /** The wind: strength 0..1 and, if given, the direction it blows towards [x, z]. */
     setWind(strength, dir) {
       const U = material.uniforms;
@@ -500,7 +502,7 @@ ${WAVES.map((w) => `        keep = band(p, dpx, dpy, vec2(${f(w.dir[0])}, ${f(w.
     /** Moves the water to time t (s): the wind's run grows by its strength, so a change of wind never jumps. */
     tick(t) {
       const U = material.uniforms;
-      U.uWindTime.value += Math.max(0, t - U.uTime.value) * (0.3 + 0.7 * U.uWindStrength.value);
+      U.uWindTime.value += Math.max(0, t - U.uTime.value) * (0.3 + 0.7 * U.uWindStrength.value) * run.value;
       U.uTime.value = t;
     },
     /** The bridge's pier footprints (bridge.js pierFootprints), for the foam round them. */

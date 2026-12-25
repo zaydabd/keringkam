@@ -729,6 +729,7 @@ export function createRiverside({
       uWind: water.material.uniforms.uWind,
       uWindStrength: water.material.uniforms.uWindStrength,
       uWindTime: water.material.uniforms.uWindTime,
+      run: water.run,
     },
     /** Draws the river's mirror image. Call each frame before the scene is drawn. */
     renderMirror(renderer, scene, camera) {

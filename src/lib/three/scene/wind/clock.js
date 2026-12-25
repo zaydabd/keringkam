@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { W, windRise, TAU, HIST, SP, HZ, ROWS } from './settings.js';
 
 /**
- * `river`: the water's wind uniforms (uWind, uWindStrength), shared so both move as one;
+ * `river`: the water's wind uniforms (uWind, uWindStrength; `run`: how fast its wind runs, 0..1), shared so both move as one;
  * `setRiver(strength)`, which the strength drives; `on`; `control` (applyWind's); `curtains`: the
  * window's (where the slider's push starts). Returns { shared (the uniforms every wind shader
  * reads), update(t), set(on), strengthAt(x, z), way(), window, setControl(control), dispose() }.
@@ -29,6 +29,13 @@ export function createWindClock({ river, setRiver, on, control, curtains }) {
     made: null,
     change: null,
     alone: false, // the opening's one push blows, and the rest wait
+  };
+  // How much of the wind there is, 0..1: none from gust() until the time runs again, then all of it over the push's rise.
+  const air = { on, share: 1 };
+  const blow = () => {
+    const share = air.share * air.share * (3 - 2 * air.share);
+    shared.windOn.value = air.on ? share : 0;
+    if (river.run) river.run.value = share; // the river's patches and swells wait with it
   };
   let phase = null; // which share of the round the wind is at, counted on so a new period never jumps
   // The wind over time, for the shaders (windTex): row 0 the strength, then each spring's lean and speed.
@@ -192,6 +199,10 @@ export function createWindClock({ river, setRiver, on, control, curtains }) {
       const S = W.slider;
       const dt = slide.last == null ? 0 : THREE.MathUtils.clamp(t - slide.last, 0, 0.1);
       slide.last = t;
+      if (dt && air.share < 1) {
+        air.share = Math.min(1, air.share + dt / W.opening.rise);
+        blow();
+      }
       const before = slide.now;
       // The sine's strength changes slowly, so a new time of day does not come as a push of its own.
       const follow = shared.windSine.value > 0.5 ? pushes.blend : slide.target > slide.now ? pickup.follow : S.fall;
@@ -214,23 +225,29 @@ export function createWindClock({ river, setRiver, on, control, curtains }) {
       const wd = river.uWind.value;
       shared.windFrom.value = (atWindow.x * wd.x + atWindow.z * wd.y) / Math.hypot(wd.x, wd.y) - S.near;
     },
-    set: (v) => (shared.windOn.value = v ? 1 : 0),
+    set(v) {
+      air.on = v;
+      blow();
+    },
     /** The wind's strength now at world (x, z), as the plants there feel it (0 calm .. 1 a full push; 0 with the wind off). */
     strengthAt(x, z) {
       if (!shared.windOn.value) return 0;
-      if (shared.windSine.value < 0.5) return slide.now;
+      if (shared.windSine.value < 0.5) return slide.now * shared.windOn.value;
       const wd = river.uWind.value;
       const late = (x * wd.x + z * wd.y) / Math.hypot(wd.x, wd.y) / W.speed;
       const ph = (((shared.windPhase.value - late / shared.windPeriod.value) % 1) + 1) % 1;
       const i = Math.floor(ph * HIST) % HIST;
       const now = THREE.MathUtils.lerp(data[texel(0, i)], data[texel(0, (i + 1) % HIST)], ph * HIST - i);
-      return now * (W.gain[0] + W.gain[1] * river.uWindStrength.value);
+      return now * (W.gain[0] + W.gain[1] * river.uWindStrength.value) * shared.windOn.value;
     },
     /**
      * One push alone starts at the window now, out of a calm and back into it (W.opening; the opening:
-     * stage/windowFirst.js), until breeze(). A steady wind has none.
+     * stage/windowFirst.js), until breeze(). A steady wind has none. Until the time runs on (update) there is no
+     * wind anywhere (the user, 2026-12-25: "when the items are fading in wind should be zero").
      */
     gust() {
+      air.share = 0;
+      blow();
       if (shared.windSine.value < 0.5) return;
       pushes.alone = true;
       pushes.made = { ...W.opening, vary: 0, varyGap: 0 };

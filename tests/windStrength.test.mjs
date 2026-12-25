@@ -109,6 +109,29 @@ test("the opening's push rises out of a calm and dies back into it at any time o
   }
 });
 
+test('there is no wind until the opening lets it blow, then it comes in without a jump', () => {
+  for (const sine of [true, false]) {
+    const river = { uWind: { value: new THREE.Vector2(1, 0) }, uWindStrength: { value: 0.5 }, run: { value: 1 } };
+    const control = { sine, strength: 0.85, period: 3.5, lull: 0.3, pickup: 0.85 };
+    const clock = createWindClock({ river, setRiver: () => {}, on: true, control });
+    const places = [-60, -9, 0, 30, 150]; // m downwind
+    clock.update(3);
+    clock.gust();
+    for (let i = 0; i < 90; i++) clock.update(3); // the time stands still while the view fades in
+    assert.ok(places.every((x) => clock.strengthAt(x, 0) === 0));
+    assert.ok(clock.shared.windOn.value === 0 && river.run.value === 0);
+    let was = places.map(() => 0);
+    for (let i = 1; i < 165; i++) {
+      clock.update(3 + i / 30);
+      const now = places.map((x) => clock.strengthAt(x, 0));
+      assert.ok(now.every((v, k) => Math.abs(v - was[k]) < 0.1));
+      was = now;
+    }
+    assert.ok(clock.shared.windOn.value === 1 && river.run.value === 1);
+    clock.dispose();
+  }
+});
+
 test('a quick push rests until the next', () => {
   const seen = record({ period: 9, lull: 0, pickup: 0.8, varyGap: 0 });
   const resting = seen.filter((v) => v < 0.02).length / seen.length;
