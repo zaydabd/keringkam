@@ -23,10 +23,11 @@
   let file = $state(); // the hidden file input (bind:this), opened by the Import button
   const GROUPS = [
     { id: 'light', title: 'Time & light', keys: ['mix', 'shadows', 'bounce', 'tones'] },
+    { id: 'snow', title: 'Snow', keys: ['snow'] },
     { id: 'wind', title: 'Wind', keys: ['wind', 'sine'] },
     { id: 'sun', title: 'Sun & god rays', keys: [] },
   ];
-  let shown = $state({ light: true, wind: false, sun: false });
+  let shown = $state({ light: true, snow: true, wind: false, sun: false });
   const pct = (v, what) => (v > 0 ? `${Math.round(v * 100)}%, ${what}` : 'None.');
   const gaps = (l) => {
     const [least, most] = windGaps(l.pushEvery, l.varyGap).map((s) => s.toFixed(0));
@@ -104,6 +105,10 @@
               <input type="checkbox" checked={look[key]} onchange={(e) => set(key, e.currentTarget.checked)} />
             </label>
           {/each}
+          {#if g.id === 'snow'}
+            <!-- effects/snowfall.js: how many flakes. -->
+            {@render slider('snowfall', 'Snowfall', pct(look.snowfall, 'flakes in the air.'), { off: !look.snow })}
+          {/if}
           {#if g.id === 'wind'}
             <!-- wind/: the strength (steady, or of the sine's pushes), the lean, the pick-up, the curtains, the leaf bits. -->
             {@render slider('windStrength', 'Wind strength', `${Math.round(look.windStrength * 100)}%`, {

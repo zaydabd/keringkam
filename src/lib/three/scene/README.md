@@ -41,6 +41,8 @@ hour is one call.
     Each part reports its own (a riverside builder's `shadows`, the plants' and the garden's
     places); painted again when the sun moves, on the graphics card (`style/shadowPaint.js`).
   - `style/tones.js` (`applyTones`): lighter tops on the crowns.
+  - `style/snow.js` (`applySnow`): settled snow on what faces up, the Look panel's Snow switch (one
+    uniform; `?snow=on`). `settings/look.js` `litLook` gives a snowy day its light, over the sliders.
   They patch materials with `shared/shaderPatch.js`.
 - **wind/** and **effects/**: things that move or glow, added after the items are made:
   - `wind/` (`applyWind`, `index.js`): the wind on the plants, branches, curtains, fabrics and flags.
@@ -58,6 +60,7 @@ hour is one call.
     own code there too. `?windcensus=s` logs every moving part after s seconds (the check for
     refactors).
   - `effects/leafBits.js`: small leaf bits blown off the plants in a strong push, and petals off the pink tree by the house.
+  - `effects/snowfall.js`: the falling snow, outside the back windows only, on the wind.
   - `effects/index.js` (`createSunEffects`): the sun's effects below, the sun's disc and the
     clouds' shade, with their Look sliders.
   - `effects/sunDust.js`: dust specks that show only in the sun's beams.

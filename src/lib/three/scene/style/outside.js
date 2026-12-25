@@ -4,13 +4,15 @@
 //   mix     one light and one palette (mix.js); off in the Look panel or ?mix=off, made at load
 //   blend   painted shadows under things, and the outside's own bounce light (blend.js)
 //   tones   lighter tops on the crowns (tones.js)
-// The blend and the tones switch while the page runs (set); none of them in the clay theme or
+//   snow    settled snow on what faces up (snow.js), only while the Look panel's Snow is on
+// The blend, the tones and the snow switch while the page runs (set); none of them in the clay theme or
 // the debug views.
 
 import { setFoliageSun } from '../../vegetation/celFoliage.js';
 import { applyMix } from './mix.js';
 import { applyBlend } from './blend.js';
 import { applyTones } from './tones.js';
+import { applySnow } from './snow.js';
 
 /**
  * The outside's look over `landscape` (riverside/index.js) and `house` (its garden and outside
@@ -40,10 +42,16 @@ export function applyOutsideLook({ renderer, landscape, house, sun, look, params
         look,
       });
   const tones = plain ? null : applyTones({ roots, on: look.tones });
+  // After the tones: the snow lies over them.
+  const snow = plain
+    ? null
+    : applySnow({ roots, materials: [house.outsideGround, ...house.outsideShadowed], on: look.snow });
+  if (snow) console.info('[snow]', JSON.stringify(snow.stats));
   if (tones) console.info('[tones]', JSON.stringify(tones.stats));
   return {
-    /** The Look panel's switches: the shadows, bounce and tones change at once; the mix needs a reload. */
+    /** The Look panel's switches: the shadows, bounce, tones and snow change at once; the mix needs a reload. */
     set(l) {
+      snow?.set(l.snow);
       blend?.set(l);
       tones?.set(l.tones);
     },

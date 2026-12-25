@@ -49,9 +49,10 @@ import { floraMode } from '../vegetation/stylised.js';
 import { applyOutsideLook } from './style/outside.js';
 import { createInkTrim } from './style/inkTrim.js';
 import { WINDOW_EYE } from './world/site.js';
-import { loadLook } from './settings/look.js';
+import { litLook, loadLook } from './settings/look.js';
 import { applyWind } from './wind/index.js';
 import { createLeafBits } from './effects/leafBits.js';
+import { createSnowfall } from './effects/snowfall.js';
 import { createSunEffects } from './effects/index.js';
 import { debugOptions, sceneOptions } from '../../utils/urlOptions.js';
 import { createLights } from './stage/lights.js';
@@ -221,7 +222,7 @@ export function createScene(
   const shadowSize = () => SHADOWS[Q.shadows]; // quality.js
   const { sun, sky, side } = createLights(scene, { L, level: LIGHT, size: shadowSize(), off, clay });
   // The Look panel's switches and sliders (look.js). Passed in by the page; read here only when it gave none.
-  const looks = lookSwitches ?? loadLook();
+  const looks = litLook(lookSwitches ?? loadLook());
   // The time of day (timeOfDay.js): the sun's and the sky's colours, from the Look panel's slider.
   // Set before anything that reads the sun's colour is made. Not in the clay theme (grey lights).
   // What follows the sun listens for it (timeOfDay.js onSun).
@@ -414,6 +415,12 @@ export function createScene(
     scene.add(leafBits.group);
     console.info('[leaf bits]', JSON.stringify(leafBits.stats));
   }
+  // The falling snow (snowfall.js): nothing until the Look panel's Snow is on.
+  const snowfall =
+    clay || debug || stage
+      ? null
+      : own(createSnowfall({ wind, weak: lowTrees, on: looks.snow, amount: looks.snowfall }));
+  if (snowfall) scene.add(snowfall.group);
   // The river's mirror is lit like the view itself; so is the ink's cover (toon.js): it only takes how much
   // things hide, but without the lights three makes each of them a second shader.
   scene.traverse((o) => o.isLight && [MIRROR_LAYER, INK_COVER_LAYER].forEach((layer) => o.layers.enable(layer)));
@@ -527,7 +534,14 @@ export function createScene(
       wind.update(t - windWaits, dt);
     },
   };
-  const items = [house, landscape, ...(wind ? [windItem] : []), ...(leafBits ? [leafBits] : []), ...effects.items]; // each update(t, dt)
+  const items = [
+    house,
+    landscape,
+    ...(wind ? [windItem] : []),
+    ...(leafBits ? [leafBits] : []),
+    ...(snowfall ? [snowfall] : []),
+    ...effects.items,
+  ]; // each update(t, dt)
   const meter = debug === 'meter' ? own(createMeter(renderer)) : null; // a check only: post/meter.js
   let meterDue = !!meter;
   let current = looks; // the Look panel as last set
@@ -739,8 +753,9 @@ export function createScene(
     getShot: () => rig.shot,
     /** The page's room for a fabric view's floating cloth: a DOMRect-like box in CSS pixels (house/fabricFloat.js). */
     setFloatBox: (rect) => float.setBox(rect),
-    /** The Look panel's switches (look.js LOOK): the shadows, bounce and tones change at once; the mix needs a reload. */
-    setLook: (next) => {
+    /** The Look panel's switches (look.js LOOK): the shadows, bounce, tones and snow change at once; the mix needs a reload. */
+    setLook: (panel) => {
+      const next = litLook(panel);
       current = next;
       if (time && next.hour !== hour) {
         hour = next.hour;
@@ -763,6 +778,7 @@ export function createScene(
         curtains: next.curtains,
       });
       leafBits?.setAmount(next.wind ? next.leafBits : 0);
+      snowfall?.set({ on: next.snow, amount: next.snowfall });
       effects.setLook(next);
     },
     /**

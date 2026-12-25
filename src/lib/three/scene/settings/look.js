@@ -20,6 +20,7 @@ export const LOOK = {
     label: 'Sine breeze',
     note: 'Comes and goes by itself; each time of day has its own pushes. Off: a steady wind.',
   },
+  snow: { label: 'Snow', note: 'Snow falling, and settled on everything outside (style/snow.js).', start: false },
 };
 /** The wind slider (0 calm .. 1 a full push): where it starts. */
 export const WIND_START = 0.5;
@@ -42,6 +43,8 @@ export const VARY_START = 0.6;
 export const CURTAINS = { min: 0, max: 2, start: 1 };
 /** The Leaf bits slider: how many bits come off the plants in a strong push (leafBits.js), 0 none .. 1; it starts low. */
 export const LEAF_BITS_START = 0.5;
+/** The Snowfall slider: how many flakes fall while Snow is on (effects/snowfall.js), 0 none .. 1. */
+export const SNOWFALL_START = 0.5;
 /** The Sun rays slider: the beams' strength in the room (post/sunRays.js), 0 none .. 1; 0.5 is the designed look. */
 export const SUN_RAYS_START = 0.5;
 /** The Curtain glow slider: the sun through the curtains and valances (curtainGlow.js), 0 none .. 1; 0.5 is the designed look. */
@@ -62,6 +65,21 @@ export const BRIGHTNESS = { min: -1.2, max: 0.4, start: 0 };
 export const stopsOf = (percent) =>
   Number((BRIGHTNESS.min + (percent / 100) * (BRIGHTNESS.max - BRIGHTNESS.min)).toFixed(3));
 export const percentOf = (stops) => Math.round(((stops - BRIGHTNESS.min) / (BRIGHTNESS.max - BRIGHTNESS.min)) * 100);
+/**
+ * The light of a snowy day, over the time of day's own while Snow is on (the sliders keep their values):
+ * at least this much cloud, and the sun's rays, its glow and the picture's brightness (stops) held down so
+ * the white keeps its shape.
+ */
+const SNOWY = { clouds: 0.8, rays: 0.25, bloom: 0.15, brightness: stopsOf(60) };
+/** `look` as it is drawn: with Snow on, under a snowy day's light. */
+export const litLook = (look) =>
+  look.snow
+    ? {
+        ...look,
+        clouds: Math.max(look.clouds, SNOWY.clouds),
+        ...Object.fromEntries(['rays', 'bloom', 'brightness'].map((k) => [k, Math.min(look[k], SNOWY[k])])),
+      }
+    : look;
 /** The Clouds slider: takram's cloud cover (post/takramClouds.js), 0 clear .. 1; a bright day to start. */
 export const CLOUDS_START = 0.6;
 // The saved Look's version. Noon came in at 2: older saves lose their hour. At 3 each time of day got
@@ -277,7 +295,9 @@ export function mergeLook(current, data) {
 
 /** Validates saved or imported Look settings without reading browser state. */
 export function normaliseLook(saved = {}) {
-  const look = Object.fromEntries(KEYS.map((k) => [k, typeof saved[k] === 'boolean' ? saved[k] : true]));
+  const look = Object.fromEntries(
+    KEYS.map((k) => [k, typeof saved[k] === 'boolean' ? saved[k] : (LOOK[k].start ?? true)]),
+  );
   const read = (key, start, min = 0, max = 1) =>
     Number.isFinite(saved[key]) ? Math.min(max, Math.max(min, saved[key])) : start;
   const times = normaliseTimes(saved);
@@ -286,6 +306,7 @@ export function normaliseLook(saved = {}) {
     lean: read('lean', LEAN.start, LEAN.min, LEAN.max),
     curtains: read('curtains', CURTAINS.start, CURTAINS.min, CURTAINS.max),
     leafBits: read('leafBits', LEAF_BITS_START),
+    snowfall: read('snowfall', SNOWFALL_START),
     times,
   });
   return atTime(look, time);
@@ -294,7 +315,7 @@ export function normaliseLook(saved = {}) {
 /**
  * The switches: all on, as saved in this browser, and
  * the slider's `windStrength`. For captures,
- * ?mix=off, ?sway=off (the wind), ?breeze=sine | slider, ?gust=0..1 (the slider), ?lean=1..4, ?pickup=0..1, ?curtains=0..2, ?bits=0..1, ?rays=0..1, ?glow=0..1, ?sunbounce=0..1, ?bloom=0..1, ?brightness=-1.2..0.4, ?clouds=0..1, ?hour=7..18, ?shade=0..1 and ?blend=none | on | shadows,bounce (the blend switches named are
+ * ?snow=on | off, ?snowfall=0..1, ?mix=off, ?sway=off (the wind), ?breeze=sine | slider, ?gust=0..1 (the slider), ?lean=1..4, ?pickup=0..1, ?curtains=0..2, ?bits=0..1, ?rays=0..1, ?glow=0..1, ?sunbounce=0..1, ?bloom=0..1, ?brightness=-1.2..0.4, ?clouds=0..1, ?hour=7..18, ?shade=0..1 and ?blend=none | on | shadows,bounce (the blend switches named are
  * on, the rest off)
  * win over the saved ones without saving.
  */
@@ -313,6 +334,8 @@ export function loadLook() {
     Object.assign(look, atTime(look, timeNear(hour)), { hour });
   }
   if (p.get('mix') === 'off') look.mix = false;
+  if (p.has('snow')) look.snow = p.get('snow') !== 'off'; // ?snow=on | off
+  if (p.has('snowfall')) look.snowfall = Math.min(1, Math.max(0, Number(p.get('snowfall')) || 0)); // ?snowfall=0..1
   if (p.get('sway') === 'off') look.wind = false;
   if (p.has('breeze')) look.sine = p.get('breeze') === 'sine'; // ?breeze=sine | slider
   if (p.has('lean')) look.lean = Math.min(LEAN.max, Math.max(LEAN.min, Number(p.get('lean')) || LEAN.start)); // ?lean=1..4
@@ -331,7 +354,8 @@ export function loadLook() {
   const blend = p.get('blend');
   if (blend != null) {
     const on = new Set(blend.split(','));
-    for (const k of KEYS) if (k !== 'mix' && k !== 'wind' && k !== 'sine') look[k] = blend === 'on' || on.has(k);
+    for (const k of KEYS)
+      if (k !== 'mix' && k !== 'wind' && k !== 'sine' && k !== 'snow') look[k] = blend === 'on' || on.has(k);
   }
   return look;
 }
@@ -345,6 +369,7 @@ export function saveLook(look) {
         lean: look.lean,
         curtains: look.curtains,
         leafBits: look.leafBits,
+        snowfall: look.snowfall,
         times: changedLight(look.times),
         hour: look.hour,
         v: VERSION,
