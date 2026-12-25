@@ -28,6 +28,7 @@ export function createWindClock({ river, setRiver, on, control, curtains }) {
     blend: 2,
     made: null,
     change: null,
+    alone: false, // the opening's one push blows, and the rest wait
   };
   let phase = null; // which share of the round the wind is at, counted on so a new period never jumps
   // The wind over time, for the shaders (windTex): row 0 the strength, then each spring's lean and speed.
@@ -72,7 +73,7 @@ export function createWindClock({ river, setRiver, on, control, curtains }) {
     pushes.made = null;
   };
   // The sine's strength `s` seconds into its round.
-  const push = (s, { period, rise, base, vary, varyGap }) => {
+  const push = (s, { period, rise, fall, base, vary, varyGap }) => {
     let i = 0;
     const gap = () => period * (1 + varyGap * (B.round.gap[i] - 1));
     while (i < ROUND - 1 && s >= gap()) {
@@ -80,7 +81,7 @@ export function createWindClock({ river, setRiver, on, control, curtains }) {
       i++;
     }
     const up = Math.min(rise, 0.5 * gap());
-    const down = Math.min(B.fall * up, gap() - up);
+    const down = Math.min(fall * up, gap() - up);
     const x = s < up ? s / up : Math.max(0, 1 - (s - up) / down);
     const full = Math.max(base, 1 + vary * (B.round.strength[i] - 1));
     return base + (full - base) * (0.5 - 0.5 * Math.cos(Math.PI * x));
@@ -105,23 +106,17 @@ export function createWindClock({ river, setRiver, on, control, curtains }) {
   };
   // Aims the sine at the pushes asked for: at once when it starts, else blended in (update).
   const aimSine = () => {
+    if (pushes.alone) return; // until breeze()
     const to = {
       period: pushes.period,
       rise: pickup.rise,
+      fall: B.fall,
       base: pushes.base,
       vary: pushes.vary,
       varyGap: pushes.varyGap,
     };
     const was = pushes.made;
-    if (
-      was &&
-      was.period === to.period &&
-      was.rise === to.rise &&
-      was.base === to.base &&
-      was.vary === to.vary &&
-      was.varyGap === to.varyGap
-    )
-      return;
+    if (was && Object.keys(to).every((k) => was[k] === to[k])) return;
     pushes.made = to;
     const table = sineTable(to);
     if (was) pushes.change = { from: data.slice(), table, period: shared.windPeriod.value, k: 0 };
@@ -231,11 +226,27 @@ export function createWindClock({ river, setRiver, on, control, curtains }) {
       const now = THREE.MathUtils.lerp(data[texel(0, i)], data[texel(0, (i + 1) % HIST)], ph * HIST - i);
       return now * (W.gain[0] + W.gain[1] * river.uWindStrength.value);
     },
-    /** A push of the breeze starts at the window now (the opening: stage/windowFirst.js). A steady wind has none. */
+    /**
+     * One push alone starts at the window now, out of a calm and back into it (W.opening; the opening:
+     * stage/windowFirst.js), until breeze(). A steady wind has none.
+     */
     gust() {
+      if (shared.windSine.value < 0.5) return;
+      pushes.alone = true;
+      pushes.made = { ...W.opening, vary: 0, varyGap: 0 };
+      pushes.change = null;
+      data.set(sineTable(pushes.made));
+      shared.windPeriod.value = pushes.made.period * ROUND;
+      tex.needsUpdate = true;
       const wd = river.uWind.value;
       const late = (atWindow.x * wd.x + atWindow.z * wd.y) / Math.hypot(wd.x, wd.y) / W.speed;
       phase = late / shared.windPeriod.value;
+    },
+    /** The time of day's own pushes again, blended in after gust(). */
+    breeze() {
+      if (!pushes.alone) return;
+      pushes.alone = false;
+      if (shared.windSine.value > 0.5) aimSine();
     },
     /** The way the wind blows (world x, z; a Vector2, live). */
     way: () => river.uWind.value,

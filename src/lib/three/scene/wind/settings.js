@@ -20,6 +20,10 @@ export const WIND_LOOK = {
     varyGap: 0.6,
     round: { strength: [1, 0.55, 0.85, 0.4, 0.7], gap: [1, 0.45, 1.9, 0.6, 1.05] },
   },
+  // The opening's one push, seen from the window (the user, 2026-12-25: "lets the wind blow then die like the
+  // sine ... then you go to the chair view"), the same at any time of day: out of a calm (`base`), up in `rise` s, down
+  // `fall` times as long, and calm again before the camera leaves (stage/windowFirst.js GUST).
+  opening: { period: 10, rise: 1.5, fall: 2, base: 0 },
   // Or the Look panel's slider (the user, 2026-12-04: "give me a slider for the wind"): it sets the
   // strength (0..1, 1 a full push) and the plants follow it, quickly as it rises (pickup.follow s)
   // and slowly as it falls (`fall` s). The strength is kept `rate` times a second for `keep` s, so the push still

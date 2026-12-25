@@ -510,6 +510,7 @@ export function createScene(
           changed: () => landscape.redrawMirror(),
           gust: () => inspecting && console.info('[opening] wind', Math.round(performance.now())),
           move(name) {
+            wind?.breeze();
             rig.setShot(name);
             if (inspecting) console.info('[opening] moves', Math.round(performance.now()));
           },

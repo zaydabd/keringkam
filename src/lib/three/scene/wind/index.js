@@ -108,6 +108,7 @@ export function applyWind({
     strengthAt: clock.strengthAt,
     way: clock.way,
     gust: clock.gust,
+    breeze: clock.breeze,
     window: clock.window,
     setControl: clock.setControl,
     /**

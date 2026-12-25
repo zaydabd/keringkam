@@ -82,6 +82,33 @@ test('the pushes differ as much as asked, and the strongest is still a full one'
   assert.ok(Math.max(...varied) > 0.97 && Math.max(...varied) <= 1.0001);
 });
 
+test("the opening's push rises out of a calm and dies back into it at any time of day, then the breeze blends in", () => {
+  for (const day of [
+    { period: 12, lull: 0.05, pickup: 0.8 },
+    { period: 3.5, lull: 0.3, pickup: 0.85 },
+  ]) {
+    const river = { uWind: { value: new THREE.Vector2(1, 0) }, uWindStrength: { value: 0.5 } };
+    const control = { sine: true, strength: 0.5, vary: 0.8, varyGap: 0.8, ...day };
+    const clock = createWindClock({ river, setRiver: () => {}, on: true, control });
+    clock.gust();
+    const seen = [];
+    for (let i = 0; i < 2400; i++) {
+      if (i === 165) clock.breeze();
+      if (i === 60) clock.setControl({ sine: true, lull: day.lull }); // a change meanwhile waits
+      clock.update(i / 30);
+      seen.push(clock.strengthAt(0, 0));
+    }
+    clock.dispose();
+    const top = seen.indexOf(Math.max(...seen.slice(0, 165)));
+    assert.ok(seen[0] < 0.01 && Math.abs(top / 30 - 1.5) < 0.1 && seen[top] > 0.98);
+    for (let i = 1; i < 165; i++) assert.ok(i <= top ? seen[i] >= seen[i - 1] - 1e-6 : seen[i] <= seen[i - 1] + 1e-6);
+    assert.ok(Math.max(...seen.slice(140, 166)) < 0.01);
+    const steps = seen.slice(1).map((v, i) => Math.abs(v - seen[i]));
+    assert.ok(Math.max(...steps.slice(160, 230)) <= Math.max(...steps.slice(400)) * 1.2);
+    assert.ok(Math.max(...seen.slice(300)) > 0.9); // the day's own pushes again, over a whole round
+  }
+});
+
 test('a quick push rests until the next', () => {
   const seen = record({ period: 9, lull: 0, pickup: 0.8, varyGap: 0 });
   const resting = seen.filter((v) => v < 0.02).length / seen.length;
