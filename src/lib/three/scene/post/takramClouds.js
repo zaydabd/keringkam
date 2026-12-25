@@ -18,6 +18,8 @@ import { PrecomputedTexturesGenerator } from '@takram/three-atmosphere';
 import { createTakramWeather } from './takramWeather.js';
 import { onSun } from '../settings/timeOfDay.js';
 import { OVER_CLOUDS } from '../shared/layers.js';
+import { otherSkies, readySky } from '../../loadSkies.js';
+import { SKY_FACE, SKY_FRAGMENT, skyAt } from './bakedSkies.js';
 import { Ellipsoid, Geodetic, DataTextureLoader, parseUint8Array, STBNLoader, radians } from '@takram/three-geospatial';
 
 export const TAKRAM_CLOUDS = {
@@ -43,7 +45,8 @@ export const TAKRAM_CLOUDS = {
   // the face below the horizon without clouds), `perFrame` of those frames each frame so the page
   // does not stop (`loading` of them the first time, behind the loading screen), and the sky dome then shows the cube: no clouds are worked out after that until
   // the time of day or the cloud cover changes (the user, 2026-12-16: "for low laptops bake in the sky").
-  baked: { face: 512, settle: 12, perFrame: 1, loading: 6 },
+  // The times of day as designed come ready-made (bakedSkies.js): takram then does nothing at all.
+  baked: { face: SKY_FACE, settle: 12, perFrame: 1, loading: 6 },
 };
 
 const BASE = import.meta.env?.BASE_URL ?? '/';
@@ -154,17 +157,10 @@ export function createTakramClouds(renderer, composer, camera, sun, view = null,
   const rotation = new THREE.Matrix3().setFromMatrix4(worldToECEF);
   const sunECEF = new THREE.Vector3();
 
-  // The atmosphere's tables, worked out on the GPU once.
+  // The atmosphere's tables, worked out on the GPU once (start(), below).
   const generator = new PrecomputedTexturesGenerator(renderer);
   let tablesReady = false;
   let failed = false;
-  generator.update().then(
-    () => (tablesReady = true),
-    (e) => {
-      failed = true;
-      console.error(e);
-    },
-  );
   const tables = generator.textures;
 
   // Takram's textures (copied into public/takram; stbn.bin is a stand-in made here: the
@@ -190,26 +186,40 @@ export function createTakramClouds(renderer, composer, camera, sun, view = null,
       wrapR: THREE.RepeatWrapping,
       colorSpace: THREE.NoColorSpace,
     }).load(`${BASE}takram/${name}`);
-  const textures = {
+  const loadTextures = () => ({
     localWeatherTexture: tex2D('local_weather.png'), // takram's map, until the copy with the strip to the sun is ready (below)
     shapeTexture: tex3D('shape.bin', CLOUD_SHAPE_TEXTURE_SIZE),
     shapeDetailTexture: tex3D('shape_detail.bin', CLOUD_SHAPE_DETAIL_TEXTURE_SIZE),
     turbulenceTexture: tex2D('turbulence.png'),
     stbnTexture: new STBNLoader().load(`${BASE}takram/stbn.bin`),
-  };
+  });
 
   const clouds = new CloudsEffect(camera);
-  Object.assign(clouds, textures, tables);
   clouds.qualityPreset = T.quality;
   if (T.shadow.maxFar) clouds.shadow.maxFar = T.shadow.maxFar;
   clouds.shadow.mapSize.setScalar(T.shadow.mapSize);
   clouds.worldToECEFMatrix.copy(worldToECEF);
   // Takram's own map and layers, with a clear strip from the house to the sun (takramWeather.js).
   const weather = createTakramWeather(enuToEcef, toSun, clouds.cloudLayers);
-  weather.ready.then((t) => {
-    if (t) clouds.localWeatherTexture = t;
-  });
-  clouds.initialize(renderer, false, THREE.HalfFloatType);
+  let textures = null;
+  /** What takram needs to draw: its files (3 MB) and tables. Baked clouds ask for it only for a sky that is not ready-made. */
+  function start() {
+    if (textures) return;
+    textures = loadTextures();
+    Object.assign(clouds, textures, tables);
+    weather.ready.then((t) => {
+      if (t) clouds.localWeatherTexture = t;
+    });
+    clouds.initialize(renderer, false, THREE.HalfFloatType);
+    generator.update().then(
+      () => (tablesReady = true),
+      (e) => {
+        failed = true;
+        console.error(e);
+      },
+    );
+  }
+  if (!(mode === 'baked' && dome)) start();
 
   const overMaterial = new THREE.ShaderMaterial({
     ...OVER,
@@ -416,6 +426,15 @@ export function createTakramClouds(renderer, composer, camera, sun, view = null,
         depthWrite: false,
       }),
     );
+    const readyQuad = new FullScreenQuad(
+      new THREE.ShaderMaterial({
+        uniforms: { tSky: { value: null }, face: { value: 0 }, top: { value: 1 } },
+        vertexShader: QUAD,
+        fragmentShader: SKY_FRAGMENT,
+        depthTest: false,
+        depthWrite: false,
+      }),
+    );
     clouds.setSize(B.face, B.face); // only the cube's faces are ever drawn
     outTarget.setSize(B.face >> 1, B.face >> 1);
     bake = {
@@ -427,6 +446,7 @@ export function createTakramClouds(renderer, composer, camera, sun, view = null,
       painted,
       skyMaterial,
       copyQuad,
+      readyQuad,
       due: true,
       face: -1,
       frame: 0,
@@ -435,11 +455,50 @@ export function createTakramClouds(renderer, composer, camera, sun, view = null,
     };
   }
   const loaded = (t) => !!t && !!(t.image && (t.image.data || t.image.width));
-  const ready = () => tablesReady && Object.values(textures).every(loaded);
+  const ready = () => tablesReady && !!textures && Object.values(textures).every(loaded);
   const saved = { position: new THREE.Vector3(), quaternion: new THREE.Quaternion(), fov: 0, aspect: 1 };
-  /** A few frames of the bake (TAKRAM_CLOUDS.baked.perFrame), the camera put back after. */
+  /** The cube just painted is the sky from now on; the other is for the next. */
+  function showBuilt() {
+    const k = bake;
+    k.face = -1;
+    k.shown = k.building;
+    k.building = 1 - k.building;
+    k.skyMaterial.uniforms.tSky.value = k.cubes[k.shown].texture;
+    dome.material = on ? k.skyMaterial : k.painted;
+  }
+  /** A ready-made sky ({ picture, top }: loadSkies.js) into the cube, in one go. */
+  function layReady(renderer, { picture, top }) {
+    const k = bake;
+    const texture = new THREE.Texture(picture);
+    Object.assign(texture, { flipY: false, generateMipmaps: false, needsUpdate: true });
+    texture.minFilter = texture.magFilter = THREE.NearestFilter; // a texel is a texel of the cube
+    const u = k.readyQuad.material.uniforms;
+    u.tSky.value = texture;
+    u.top.value = top;
+    const before = renderer.getRenderTarget();
+    for (let face = 0; face < 6; face++) {
+      u.face.value = face;
+      renderer.setRenderTarget(k.cubes[k.building], face);
+      k.readyQuad.render(renderer);
+    }
+    renderer.setRenderTarget(before);
+    u.tSky.value = null;
+    texture.dispose();
+    showBuilt();
+  }
+  /** The sky that is due, ready-made or a few frames of painting it (TAKRAM_CLOUDS.baked.perFrame), the camera put back after. */
   function bakeStep(renderer) {
     const k = bake;
+    if (k.due) {
+      const sky = readySky(skyAt(toSun, k.cover));
+      if (sky === undefined) return; // on its way: the sky stays as it is
+      if (sky) {
+        k.due = false;
+        layReady(renderer, sky);
+        return;
+      }
+      start();
+    } else if (k.shown >= 0 && k.face < 0) otherSkies(); // for the next time picked
     if (k.due && ready()) {
       k.due = false;
       k.face = 0;
@@ -477,11 +536,7 @@ export function createTakramClouds(renderer, composer, camera, sun, view = null,
         k.face++;
         k.frame = 0;
         if (k.face === 6) {
-          k.face = -1;
-          k.shown = k.building;
-          k.building = 1 - k.building;
-          k.skyMaterial.uniforms.tSky.value = k.cubes[k.shown].texture;
-          dome.material = on ? k.skyMaterial : k.painted;
+          showBuilt();
         }
       }
     }
@@ -536,15 +591,17 @@ export function createTakramClouds(renderer, composer, camera, sun, view = null,
       outMaterial.dispose();
       outQuad.dispose();
       outTarget.dispose();
-      for (const t of Object.values(textures)) t?.dispose();
+      for (const t of Object.values(textures ?? {})) t?.dispose();
       weather.dispose();
       if (bake) {
         dome.material = bake.painted;
         bake.faceTarget.dispose();
         for (const c of bake.cubes) c.dispose();
         bake.skyMaterial.dispose();
-        bake.copyQuad.material.dispose();
-        bake.copyQuad.dispose();
+        for (const quad of [bake.copyQuad, bake.readyQuad]) {
+          quad.material.dispose();
+          quad.dispose();
+        }
       }
     },
   };

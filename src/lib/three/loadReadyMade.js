@@ -4,9 +4,13 @@
 import { putReady, unpack } from './readyMade.js';
 import { DEFAULT_THEME, THEME_NAME } from './scene/themes/index.js';
 import { DEFAULT_PRESET, loadQuality, presetOf } from './scene/settings/quality.js';
+import { loadLook } from './scene/settings/look.js';
+import { sunAt } from './scene/settings/timeOfDay.js';
+import { skyAt } from './scene/post/bakedSkies.js';
+import { readySky } from './loadSkies.js';
 import { sceneOptions } from '../utils/urlOptions.js';
 
-const urls = import.meta.glob('../../assets/readymade/*', { eager: true, query: '?url', import: 'default' });
+const urls = import.meta.glob('../../assets/readymade/*.{bin,png}', { eager: true, query: '?url', import: 'default' });
 const urlOf = (file) => urls[`../../assets/readymade/${file}`];
 
 // ms the room waits for files still on their way before it does their work itself: about what they save.
@@ -27,8 +31,14 @@ async function fetchReady(name, file, kind) {
 
 /** Starts the downloads. Resolves once all are in place, or have failed, or PATIENCE has passed. */
 export function loadReadyMade() {
-  if (sceneOptions().get('ready') === 'off') return Promise.resolve();
-  const preset = presetOf(loadQuality());
+  const quality = loadQuality();
+  // Baked clouds: the sky of the time the page opens at (nobody waits for it here: loadSkies.js).
+  if (quality.clouds === 'baked') {
+    const { hour, clouds } = loadLook();
+    readySky(skyAt(sunAt(hour), clouds));
+  }
+  if (sceneOptions().has('ready')) return Promise.resolve();
+  const preset = presetOf(quality);
   const wanted = [
     ['pot-plant', 'pot-plant.png', 'picture'],
     ['pot-plant-leaves', 'pot-plant-leaves.png', 'picture'],

@@ -15,6 +15,7 @@
 //   live    = 1 | 0                     the Graphics panel's Debug switch for this load, not saved (quality.js loadDebug)
 //   first   = all                      wait for everything and open at the seat, not at the window (stage/windowFirst.js)
 //   ready   = off                      work everything out instead of using the ready-made files (loadReadyMade.js)
+//             skies                    the same, but with the ready-made skies (loadSkies.js)
 //   debug   = 1 for stats and the inspection handle, or a named diagnostic view
 //   off, set, seed, t, perf, dpr, aa, stage, shot, maxpx: inspection (see scene/index.js's header)
 // Plant preview (#/vegetation?…, read by VegetationPreview.svelte):
