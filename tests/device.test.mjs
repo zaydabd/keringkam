@@ -49,14 +49,48 @@ function run(steady, count, ms, from = 0) {
   }
   return drawn;
 }
-const make = (onDips = () => {}, watching = () => true) => createSteady({ watching, onDips });
+const make = (onDips = () => {}, watching = () => true, limit = 60) => createSteady({ limit, watching, onDips });
 
-test('a device that keeps up draws every frame, whatever the screen', () => {
-  for (const ms of [6.94, 8.33, 13.33, 16.67]) {
-    const steady = make();
-    assert.equal(run(steady, 1000, () => ms).length, 1000);
-    assert.equal(steady.held, false);
+/** The screen's frames between two drawn ones, once its rate is known: more than one number is an uneven pace. */
+function every(limit, hz, clock) {
+  const steady = make(undefined, undefined, limit);
+  let i = 0;
+  let last = 0;
+  const gaps = new Set();
+  for (; i < 6000; i++) {
+    if (!steady.draws(clock((i * 1000) / hz, i))) continue;
+    if (i > 100) gaps.add(i - last);
+    last = i;
   }
+  assert.equal(steady.held, limit === 30, `${hz} Hz`);
+  return [...gaps];
+}
+
+test('the limit: an even count of the screen frames, nearest 60 on a computer and 30 on a phone or tablet', () => {
+  const clocks = { exact: (t) => t, whole: Math.round, uneven: (t, i) => t + (((i * 7) % 5) - 2) * 0.15 };
+  const expected = {
+    30: [1, 1],
+    60: [1, 2],
+    75: [1, 2],
+    90: [1, 3],
+    100: [2, 3],
+    120: [2, 4],
+    144: [2, 5],
+    165: [3, 5],
+    240: [4, 8],
+  };
+  for (const [hz, [computer, phone]] of Object.entries(expected)) {
+    for (const [name, clock] of Object.entries(clocks)) {
+      if (hz !== '30') assert.deepEqual(every(60, +hz, clock), [computer], `computer ${hz} Hz, ${name}`);
+      assert.deepEqual(every(30, +hz, clock), [phone], `phone ${hz} Hz, ${name}`);
+    }
+  }
+});
+
+test('a phone stays at 30 however long it keeps up', () => {
+  const steady = make(undefined, undefined, 30);
+  assert.equal(run(steady, 60000, () => 16.67).length, 30000);
+  assert.equal(steady.held, true);
 });
 
 test('one that cannot is held at an even 30 or a little over', () => {
@@ -64,9 +98,9 @@ test('one that cannot is held at an even 30 or a little over', () => {
     const steady = make();
     run(steady, 400, (i) => (i % 2 ? 33.3 : 16.7));
     assert.equal(steady.held, true);
-    const drawn = run(steady, 1000, () => ms, 12000).slice(1);
+    const drawn = run(steady, 1000, () => ms, 12000).slice(10); // the first few: the screen's new rate is learnt
     const gaps = new Set(drawn.slice(1).map((t, i) => Math.round(t - drawn[i])));
-    assert.ok(gaps.size <= 2 && Math.max(...gaps) <= 34 && Math.min(...gaps) >= 26, `${ms}: ${[...gaps]}`);
+    assert.ok(gaps.size <= 2 && Math.max(...gaps) <= 35 && Math.min(...gaps) >= 26, `${ms}: ${[...gaps]}`);
   }
 });
 

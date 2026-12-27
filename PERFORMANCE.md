@@ -173,7 +173,9 @@ The other presets take 6.1-6.4 s on Direct3D and 12.5-19 s on OpenGL (Medium the
 
 **The preset for a new visitor** (`settings/device.js`): a phone starts on its Medium, or on Lightest when its card's name says weak. It is not tested: with the card busy for a moment the test read 90 times too slow, and the pick is kept. Any other device: by the graphics card's name when that says enough (clearly weak: Lightest; clearly strong: High), else by a short drawing test (0.1-0.25 s here) against this PC's time for it: the best preset that should reach about 40 frames a second. The limits are an estimate until weaker devices are tried. Each draw of the test is blended with the one before: without that a phone's card may paint only the last of them, which is probably why iPhones were given High. The pick is kept in the browser; saved Graphics settings win.
 
-**A steady 30** (`stage/steady.js`): a device that misses a quarter of its frames at 60 is held at an even 30, and tries again after 30 s. When more than 1 in 100 frames takes over 45 ms, the next visit starts one preset lower (only for a preset picked for it, and not on a phone's Medium: Low is hardly lighter).
+**The frame rate's limit** (`stage/steady.js`, 2026-12-27): 30 on phones and tablets, 60 on computers, on every preset, or the nearest the screen shows evenly (144 Hz: 72, 165 Hz: 55, 75 and 90 Hz: every frame). A timed run (`perf`) has none.
+
+**A steady 30** (`stage/steady.js`): a computer that misses a quarter of its frames at 60 is held at an even 30, and tries again after 30 s. When more than 1 in 100 frames takes over 45 ms, the next visit starts one preset lower (only for a preset picked for it, and not on a phone's Medium: Low is hardly lighter).
 
 What made the difference:
 - **Ready-made files** (`src/assets/readymade/`, about 2.7 MB, and 0.1 MB a sky): the far bank's grass, the pot plant's painted leaves, how the fabrics hang, a list of every shader per preset, and the baked skies. `loadReadyMade.js` fetches them; anything late or missing is worked out as before. `?ready=off` loads without them.

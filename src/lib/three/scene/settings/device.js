@@ -31,11 +31,14 @@ const SLOWER = { high: 3.8, medium: 5.5, low: 13 };
 /** The best preset for a card that takes `ms` a draw of the test. */
 export const presetForTest = (ms) => Object.keys(SLOWER).find((p) => ms <= TEST_MS * SLOWER[p]) ?? 'lightest';
 
+/** A device worked mainly by touch: a phone or a tablet, not a laptop with a touch screen. */
+const isTouch = () => typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+
 /** A touch screen under 600 CSS pixels across its short side: a phone, not a tablet. */
-export const isPhone = () =>
-  typeof matchMedia === 'function' &&
-  matchMedia('(pointer: coarse)').matches &&
-  Math.min(window.screen.width, window.screen.height) < 600;
+export const isPhone = () => isTouch() && Math.min(window.screen.width, window.screen.height) < 600;
+
+/** The most frames a second (stage/steady.js), on every preset. */
+export const fpsLimit = () => (isTouch() ? 30 : 60);
 
 const SIZE = 1024; // px a side
 const LONG = 12; // ms a measured round takes at least, so the clock's steps do not matter

@@ -48,7 +48,7 @@ import { SHOTS } from './stage/shots.js';
 import { createFrameCounter } from './stage/frameRate.js';
 import { cardDone } from './stage/cardDone.js';
 import { createSteady } from './stage/steady.js';
-import { checkCard, startLower } from './settings/device.js';
+import { checkCard, fpsLimit, startLower } from './settings/device.js';
 import { settleScene, warmAndFree } from './stage/loadSteps.js';
 import { warmShaders } from './stage/warmShaders.js';
 import { askFirst, startShaders } from './stage/shadersFirst.js';
@@ -540,11 +540,11 @@ export function createScene(
   let readyCalled = false;
   let complete = false; // the first picture has everything it needs
   const done = cardDone(renderer.getContext());
-  // At least a steady 30 frames a second (stage/steady.js); a timed run draws every frame.
+  // At most 30 frames a second on a phone or tablet and 60 on a computer, or a steady 30 there (stage/steady.js); a timed run draws every frame.
   const steady =
     params.has('perf') || clockParam !== null
       ? null
-      : createSteady({ watching: () => readyCalled && !opening?.running, onDips: startLower });
+      : createSteady({ limit: fpsLimit(), watching: () => readyCalled && !opening?.running, onDips: startLower });
   function tick(now) {
     frame = requestAnimationFrame(tick);
     if (steady && !steady.draws(now)) return;

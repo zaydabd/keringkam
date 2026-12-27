@@ -1,8 +1,11 @@
 // A steady pace (the user, 2026-12-24: "we aim for smooth 30fps with barely any 1% lows"). A device that
 // cannot hold 60 frames a second is held at an even 30: that looks smoother than a rate that jumps between.
+// Never faster than its limit (the user, 2026-12-27: "lock the fps to 30 for phone? and 60 for web"): 30 on a
+// phone or tablet, 60 on a computer, or the nearest the screen shows evenly (72 at 144 Hz).
 // And it watches for dips below that, so the next visit can start on a lighter preset (settings/device.js).
 
-const EVEN = 1000 / 30 - 7; // ms between drawn frames once held: on every screen's rate an even count of its frames, 30 to 37 a second
+const HELD = 30; // frames a second once held
+const OFFERED = 30; // offered frames looked at together for the screen's own rate
 const LATE = 22; // ms: a frame of 60 a second missed
 const WINDOW = 90; // frames looked at together
 const LATE_SHARE = 0.25; // of a window: two such windows in a row are held at 30
@@ -13,12 +16,25 @@ const DIP_SHARE = 0.01; // the slowest hundredth
 const HIDDEN = 1000; // ms: a hidden tab, not a pace
 
 /**
- * Returns { draws(now), held }: draws() once for every frame the browser offers, whether to draw it. `watching()`:
- * whether the frames count yet (not while loading); `onDips()`: once, when more than the slowest hundredth dips.
+ * The least ms between drawn frames for about `fps` a second on a screen with a frame every `period` ms: a
+ * whole number of its frames, the nearest in time (of two as near, the faster), less half a frame for uneven clocks.
  */
-export function createSteady({ watching, onDips }) {
-  let held = false;
+const spacing = (fps, period) => {
+  const target = 1000 / fps;
+  return period ? (Math.max(1, Math.round(target / period - 0.15)) - 0.5) * period : target * 0.75;
+};
+
+/**
+ * Returns { draws(now), held }: draws() once for every frame the browser offers, whether to draw it. `limit`: the
+ * most frames a second (30: held from the start, for good); `watching()`: whether the frames count yet (not while
+ * loading); `onDips()`: once, when more than the slowest hundredth dips.
+ */
+export function createSteady({ limit, watching, onDips }) {
+  let held = limit <= HELD;
   let last = null;
+  let offered = null; // the last frame offered, drawn or not
+  let period = 0; // ms between the screen's own frames, once known
+  const gaps = [];
   let lateWindows = 0;
   let since = 0; // when it was last held
   let again = AGAIN;
@@ -30,12 +46,21 @@ export function createSteady({ watching, onDips }) {
       return held;
     },
     draws(now) {
+      // The screen's rate: the mean of the gaps near the quick quarter's, as a slow frame only makes them longer.
+      if (offered !== null) gaps.push(now - offered);
+      offered = now;
+      if (gaps.length === OFFERED) {
+        const quick = gaps.sort((a, b) => a - b)[OFFERED >> 2];
+        const near = gaps.filter((gap) => gap > quick * 0.6 && gap < quick * 1.4);
+        period = near.reduce((sum, gap) => sum + gap, 0) / near.length;
+        gaps.length = 0;
+      }
       const ms = last === null ? 0 : now - last;
-      if (held && last !== null && ms < EVEN) return false;
+      if (last !== null && ms < spacing(held ? HELD : limit, period)) return false;
       last = now;
       if (!ms || ms > HIDDEN || !watching()) return true;
       // The slowness may have passed (a driver still busy, another program): one late window holds it again.
-      if (held && now - since > again) {
+      if (held && limit > HELD && now - since > again) {
         held = false;
         lateWindows = 1;
         again *= 2;
