@@ -11,11 +11,11 @@ import { TIME_OF_DAY } from './timeOfDay.js';
  * mix changes colours once, at load).
  */
 export const LOOK = {
-  mix: { label: 'Colour mix', note: 'One light and stronger colours outside (mix.js).', reload: true },
+  mix: { label: 'Colour mix', note: 'One light and stronger colours outside.', reload: true },
   shadows: { label: 'Shadows under things', note: 'Shadows under trees, bushes, hedges, benches and the railing.' },
   bounce: { label: 'Bounce light', note: 'Green from the grass below, sky blue from above.' },
-  tones: { label: 'In-between tones', note: 'Lighter tops on trees and bushes (tones.js).' },
-  wind: { label: 'Wind', note: 'Plants, grass, curtains, cloth and flags move in the breeze (wind/).' },
+  tones: { label: 'In-between tones', note: 'Lighter tops on trees and bushes.' },
+  wind: { label: 'Wind', note: 'Plants, grass, curtains, cloth and flags move in the breeze.' },
   sine: {
     label: 'Sine breeze',
     note: 'Comes and goes by itself; each time of day has its own pushes. Off: a steady wind.',

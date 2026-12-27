@@ -95,6 +95,9 @@ export function clock(hour) {
   return `${((h + 11) % 12) + 1}:${String(m).padStart(2, '0')} ${h < 12 ? 'am' : 'pm'}`;
 }
 
+/** The same, short, for a button ("8 am", "2:30 pm", "Noon"). */
+export const shortClock = (hour) => (hour === 12 ? 'Noon' : clock(hour).replace(':00', ''));
+
 /** How the sun's colour now differs from the theme's own (each channel's ratio), into `out`. */
 export function sunTint(sun, out = new THREE.Color()) {
   const r = sun.userData.reference ?? sun.color;

@@ -252,6 +252,7 @@
     font-variant-numeric: tabular-nums;
   }
   .back {
+    min-height: 44px;
     margin-left: 10px;
     padding: 10px 18px;
     border-radius: 999px;

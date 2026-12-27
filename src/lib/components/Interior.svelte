@@ -3,7 +3,8 @@
   import { createScene } from '../three/scene/index.js';
   import { loadQuality, loadShowFps, saveShowFps, saveDebug, LIVE_DEBUG } from '../three/scene/settings/quality.js';
   import GraphicsPanel from './interior/GraphicsPanel.svelte';
-  import ViewMenus from './interior/ViewMenus.svelte';
+  import MenuPanel from './interior/MenuPanel.svelte';
+  import RoomPanel from './interior/RoomPanel.svelte';
   import TimePicker from './interior/TimePicker.svelte';
   import FabricPanel from './interior/FabricPanel.svelte';
   import { FABRIC_SHOWCASE } from '../showcase/index.js';
@@ -15,16 +16,15 @@
 
   let canvas;
   let shot = $state('seat');
-  // A fabric's view shows its panel (showcase/fabrics.js) in place of the view menus and the credit.
+  // A fabric's view shows its panel (showcase/fabrics.js) in place of the buttons at the bottom.
   const fabric = $derived(FABRIC_SHOWCASE.find((f) => f.shot === shot));
   let scene;
   // Graphics settings (quality.js), kept in this browser. Each change shows at once: the live ones
   // while the page runs, the rest by loading the page again (applyQuality).
   const initialQuality = loadQuality();
   let quality = $state(initialQuality);
-  let settingsOpen = $state(false);
   let drawn = $state(null);
-  // The frame-rate counter beside the Graphics button: a switch in the panel, kept in this browser.
+  // The frame-rate counter beside the Menu button: a switch in the panel, kept in this browser.
   let showFps = $state(loadShowFps());
   let frameRate = $state(null);
   function toggleFps(on) {
@@ -35,11 +35,13 @@
   // The Look panel (scene/settings/look.js): the outside's colour mix, shadows, bounce and tones, kept in this
   // browser. The mix changes colours once, at load, so it reloads.
   let look = $state(loadLook());
-  let lookOpen = $state(false);
-  // Phones: Look and Graphics fold into one Menu button, so the top keeps clear.
+  // The menu (MenuPanel.svelte), and the tab it shows: the one last open, or Room from the Fabrics button.
   let menuOpen = $state(false);
-  // Phones: the words about the room fold into an "About" button.
-  let aboutOpen = $state(false);
+  let tab = $state('room');
+  function goTo(name) {
+    menuOpen = false;
+    scene?.setShot(name);
+  }
   function changeSettings(change) {
     if (change.look) look = change.look;
     if (change.quality) quality = change.quality;
@@ -55,9 +57,10 @@
     changeSettings({ quality: next });
   }
 
-  // Export / Import (the Look panel's buttons): every Look and Graphics setting in one JSON file.
+  // Export / Import (the Room tab's buttons): every Look and Graphics setting in one JSON file.
   // An imported file is read like the saved settings (look.js loadLook, quality.js normalise):
   // unknown or out-of-range values fall back to the defaults or the limits.
+  const EXPORT_KEPT_MS = 60_000; // an iPhone asks before it saves the file
   function exportSettings() {
     const data = {
       ...SETTINGS_FILE,
@@ -68,7 +71,7 @@
     const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
     const a = Object.assign(document.createElement('a'), { href: url, download: 'keringkam-settings.json' });
     a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    setTimeout(() => URL.revokeObjectURL(url), EXPORT_KEPT_MS);
   }
   async function importSettings(file) {
     if (!file) return;
@@ -118,51 +121,14 @@
   });
 </script>
 
-<svelte:window onkeydown={(e) => e.key === 'Escape' && ((settingsOpen = false), (lookOpen = false))} />
-
-<div class="interior">
-  <canvas bind:this={canvas}></canvas>
-
-  <header>
-    <a class="mark" href="#/">Keringkam</a>
-    <button
-      class="settings-toggle menu"
-      type="button"
-      aria-expanded={menuOpen}
-      aria-controls="tools"
-      onclick={() => (menuOpen = !menuOpen)}
-    >
-      {menuOpen ? 'Close' : 'Menu'}
-    </button>
-    <div class="tools" id="tools" class:open={menuOpen}>
-      {#if showFps && frameRate}
-        <span class="fps" aria-hidden="true">{frameRate.fps} fps · {frameRate.ms} ms</span>
-      {/if}
-      <button
-        class="settings-toggle"
-        type="button"
-        aria-expanded={lookOpen}
-        aria-controls="look"
-        onclick={() => ((lookOpen = !lookOpen), (settingsOpen = false), (menuOpen = false))}
-      >
-        Look
-      </button>
-      <button
-        class="settings-toggle"
-        type="button"
-        aria-expanded={settingsOpen}
-        aria-controls="graphics"
-        onclick={() => ((settingsOpen = !settingsOpen), (lookOpen = false), (menuOpen = false))}
-      >
-        Graphics
-      </button>
-    </div>
-  </header>
-
-  <LookPanel open={lookOpen} {look} onchange={applyLook} onexport={exportSettings} onimport={importSettings} />
-
+{#snippet room()}
+  <RoomPanel {shot} onshot={goTo} onexport={exportSettings} onimport={importSettings} />
+{/snippet}
+{#snippet lookTab()}
+  <LookPanel {look} onchange={applyLook} />
+{/snippet}
+{#snippet graphics()}
   <GraphicsPanel
-    open={settingsOpen}
     {quality}
     {drawn}
     {showFps}
@@ -171,31 +137,56 @@
     ontogglefps={toggleFps}
     ondebug={(on) => (saveDebug(on), window.location.reload())}
   />
+{/snippet}
+
+<div class="interior">
+  <canvas bind:this={canvas}></canvas>
+
+  <header>
+    <a class="mark" href="#/">Keringkam</a>
+    <div class="tools">
+      {#if showFps && frameRate}
+        <span class="fps" aria-hidden="true">{frameRate.fps} fps · {frameRate.ms} ms</span>
+      {/if}
+      <button
+        class="pill"
+        type="button"
+        aria-expanded={menuOpen}
+        aria-controls="menu"
+        onclick={() => (menuOpen = true)}
+      >
+        Menu
+      </button>
+    </div>
+  </header>
 
   {#if fabric}
     <FabricPanel {fabric} onshot={(name) => scene?.setShot(name)} onbox={(rect) => scene?.setFloatBox(rect)} />
   {:else}
-    <ViewMenus {shot} onshot={(name) => scene?.setShot(name)} />
-    <!-- Out of the window: the time of day. On phones the open About card takes its place. -->
-    {#if shot === 'window' && !aboutOpen}
-      <TimePicker hour={look.hour} onpick={(name) => applyLook(pickTime(look, name), 'hour')} />
-    {/if}
-
-    <button
-      class="settings-toggle about"
-      type="button"
-      aria-expanded={aboutOpen}
-      aria-controls="credit"
-      onclick={() => (aboutOpen = !aboutOpen)}
-    >
-      {aboutOpen ? 'Close' : 'About'}
-    </button>
-    <p class="credit" id="credit" class:open={aboutOpen}>
-      A hand-drawn style rendition of a sitting room in a Sarawak Malay house, after a reference photo, with the Sarawak
-      River, the Darul Hana Bridge and the State Legislative Assembly building outside. Sizes and positions are
-      estimated; it is not a real viewpoint.
-    </p>
+    <div class="dock" class:behind={menuOpen}>
+      <button class="pill" type="button" onclick={() => ((tab = 'room'), (menuOpen = true))}>Fabrics</button>
+      <!-- Out of the window: the time of day. -->
+      {#if shot === 'window'}
+        <div class="time">
+          <TimePicker hour={look.hour} onpick={(name) => applyLook(pickTime(look, name), 'hour')} />
+        </div>
+      {/if}
+      <button class="pill view" type="button" onclick={() => goTo(shot === 'seat' ? 'window' : 'seat')}>
+        {shot === 'seat' ? 'Look out of the window' : 'Back to the seat'}
+      </button>
+    </div>
   {/if}
+
+  <MenuPanel
+    open={menuOpen}
+    bind:tab
+    tabs={[
+      { id: 'room', label: 'Room', body: room },
+      { id: 'look', label: 'Look', body: lookTab },
+      { id: 'graphics', label: 'Graphics', body: graphics },
+    ]}
+    onclose={() => (menuOpen = false)}
+  />
 </div>
 
 <style>
@@ -216,13 +207,12 @@
   }
   header {
     position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
+    top: var(--room-top);
+    left: var(--room-left);
+    right: var(--room-right);
     display: flex;
     justify-content: space-between;
-    align-items: baseline;
-    padding: 24px 32px;
+    align-items: center;
     /* cream on the dark roof */
     color: var(--cream);
     text-shadow: 0 1px 6px rgba(40, 22, 12, 0.7);
@@ -253,101 +243,66 @@
     text-shadow: none;
     white-space: nowrap;
   }
-  .settings-toggle {
-    padding: 6px 14px;
+  .pill {
+    min-height: max(40px, var(--touch));
+    padding: 6px 18px;
     border: 1px solid rgba(var(--cream-rgb), 0.7);
     border-radius: 999px;
     background: var(--panel);
-    color: inherit;
+    color: var(--cream);
     font: inherit;
-    font-size: 13px;
+    font-size: 14px;
     letter-spacing: 0.04em;
-    text-shadow: none;
+    white-space: nowrap;
     cursor: pointer;
   }
-  .settings-toggle:hover,
-  .settings-toggle[aria-expanded='true'] {
+  .pill:hover {
     background: var(--panel-hover);
   }
-  .settings-toggle:focus-visible {
+  .pill:focus-visible {
     outline: 2px solid var(--cream);
     outline-offset: 3px;
   }
-  .credit {
+  /* The buttons along the bottom: Fabrics at the left, the time of day in the middle, the view at the right. */
+  .dock {
     position: absolute;
-    left: 32px;
-    right: 32px;
-    bottom: 20px;
-    margin: 0;
-    font-size: 11px;
-    color: var(--cream);
-    text-shadow: 0 1px 4px rgba(40, 22, 12, 0.85);
-    opacity: 0.9;
+    left: var(--room-left);
+    right: var(--room-right);
+    bottom: var(--room-bottom);
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    gap: 12px;
+    align-items: end;
+    justify-items: start;
+    pointer-events: none; /* the picture shows between them: a press there closes the menu */
   }
-  .menu,
-  .about {
-    display: none;
+  .dock > * {
+    pointer-events: auto;
   }
-  @media (max-width: 700px) {
-    header {
-      padding: 14px 12px;
-      align-items: center;
+  .time {
+    grid-column: 2;
+  }
+  .view {
+    grid-column: 3;
+    justify-self: end;
+  }
+  /* A narrow screen: the times in a row of their own above the two buttons. */
+  @media (max-width: 760px) {
+    .dock {
+      grid-template-columns: auto 1fr;
     }
-    .mark {
-      font-size: 22px;
+    .time {
+      grid-area: 1 / 1 / 2 / 3;
+      justify-self: stretch;
     }
-    .tools {
-      gap: 6px;
+    .view {
+      grid-column: 2;
     }
-    .settings-toggle {
-      padding: 6px 10px;
-    }
-    .fps {
-      display: none;
-    }
-    .menu {
-      display: block;
-    }
-    /* the two buttons open below Menu, one under another */
-    .tools {
-      position: absolute;
-      top: 58px;
-      right: var(--phone-edge);
-      flex-direction: column;
-      align-items: stretch;
-      gap: 8px;
-    }
-    .tools:not(.open) {
-      display: none;
-    }
-    .tools .settings-toggle {
-      padding: 10px 18px;
-      background: var(--panel-hover);
-      font-size: 14px;
-    }
-    .settings-toggle.about {
-      display: block;
-      color: var(--cream);
-      border-color: rgba(var(--cream-rgb), 0.7);
-      position: absolute;
-      left: var(--phone-edge);
-      bottom: calc(var(--phone-edge) + env(safe-area-inset-bottom));
-    }
-    .credit {
-      left: var(--phone-edge);
-      right: var(--phone-edge);
-      bottom: calc(
-        var(--phone-edge) + 3 * var(--phone-row) + env(safe-area-inset-bottom)
-      ); /* above the view buttons (ViewMenus.svelte) */
-      padding: 12px 14px;
-      border-radius: 12px;
-      background: var(--panel-hover);
-      font-size: 12px;
-      line-height: 1.45;
-      text-shadow: none;
-    }
-    .credit:not(.open) {
-      display: none;
+  }
+  /* The open menu reaches over them (MenuPanel.svelte). */
+  @media (max-width: 1100px) {
+    .behind {
+      visibility: hidden;
     }
   }
 </style>

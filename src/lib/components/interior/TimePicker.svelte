@@ -1,10 +1,10 @@
 <script>
   // The time of day, picked while looking out of the window (the user, 2026-12-22): look.js TIMES in a
   // row, each with a small sun as high and as warm as it is then (timeOfDay.js). Same change as the
-  // Look panel's slider. A click, not a change: the time already picked puts its preset back too.
+  // Look tab's buttons. A click, not a change: the time already picked puts its preset back too.
   import { fade } from 'svelte/transition';
   import { TIMES, timeNear } from '../../three/scene/settings/look.js';
-  import { clock, kelvinColour, sunHeight, sunKelvin } from '../../three/scene/settings/timeOfDay.js';
+  import { clock, shortClock, kelvinColour, sunHeight, sunKelvin } from '../../three/scene/settings/timeOfDay.js';
 
   let { hour, onpick } = $props();
   const picked = $derived(timeNear(hour));
@@ -14,7 +14,7 @@
   const times = Object.entries(TIMES).map(([name, { label, hour: h }]) => ({
     name,
     label: `${label}, ${clock(h)}`,
-    short: h === 12 ? 'Noon' : clock(h).replace(':00', ''),
+    short: shortClock(h),
     lift: Math.round(((sunHeight(h) - low) / (high - low)) * RISE),
     colour: `#${kelvinColour(sunKelvin(h)).getHexString()}`,
   }));
@@ -40,11 +40,9 @@
 
 <style>
   fieldset {
-    position: absolute;
-    left: 50%;
-    bottom: 64px;
-    translate: -50% 0;
+    position: relative; /* holds the hidden legend and inputs */
     display: flex;
+    min-width: 0;
     margin: 0;
     padding: 4px;
     border: 1px solid rgba(var(--cream-rgb), 0.7);
@@ -100,20 +98,8 @@
     opacity: 1;
     box-shadow: 0 0 0 3px rgba(var(--cream-rgb), 0.3);
   }
-  /* Narrower: above the view controls (ViewMenus.svelte), which reach the middle. */
-  @media (max-width: 1100px) {
-    fieldset {
-      left: auto;
-      right: 32px;
-      bottom: 208px;
-      translate: none;
-    }
-  }
   @media (max-width: 700px) {
     fieldset {
-      left: var(--phone-edge);
-      right: var(--phone-edge);
-      bottom: calc(var(--phone-edge) + 3 * var(--phone-row) + env(safe-area-inset-bottom));
       font-size: 12px;
       letter-spacing: 0;
     }
