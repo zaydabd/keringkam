@@ -1,7 +1,7 @@
 # The scene
 
 `index.js` (`createScene`) sets up the renderer, adds the two items and the passes over them, runs
-the frame loop, takes the panels' changes (`setLook`, `setQuality`) and frees everything on
+the frame loop, takes the Look panel's changes (`setLook`) and frees everything on
 `destroy()`. What follows the sun listens for it (`settings/timeOfDay.js` `onSun`), so setting the
 hour is one call.
 

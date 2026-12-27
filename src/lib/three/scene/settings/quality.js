@@ -1,7 +1,6 @@
 // Graphics settings: every number that trades picture for speed, in one place, and the presets the
-// settings panel offers (components/Interior.svelte). createScene takes the settings at load. How a
-// change applies is the Debug switch's (LIVE_DEBUG, below): off, on Save, which reloads the page;
-// on, at once (scene/index.js setQuality for the `live` ones, a reload for the rest). A script's options (testOptions.js) win over these. Measured costs: research/INTERIOR-NOTES.md, pass p1.
+// settings panel offers (components/Interior.svelte). createScene takes the settings at load: a change
+// applies on the panel's Save, which reloads the page. A script's options (testOptions.js) win over these. Measured costs: research/INTERIOR-NOTES.md, pass p1.
 
 import { testOptions } from '../../../utils/testOptions.js';
 import { devicePreset, isPhone } from './device.js';
@@ -83,22 +82,21 @@ export const OUTLINES = {
  * so they stand still while the parts move.
  */
 
-/** The settings the panel shows, in order, with their choices. `live`: changed while the page runs. */
+/** The settings the panel shows, in order, with their choices. */
 export const OPTIONS = {
   resolution: {
     label: 'Resolution',
     values: Object.fromEntries(Object.entries(RESOLUTIONS).map(([k, v]) => [k, v.label])),
-    live: true,
   },
-  ao: { label: 'Ambient occlusion', values: { off: 'Off', half: 'Half', auto: 'Auto', full: 'Full' }, live: true },
-  shadows: { label: 'Shadows', values: { low: 'Low', high: 'High' }, live: true },
-  movingShadows: { label: 'Moving shadows', values: { off: 'Off', on: 'On' }, live: true },
-  outlines: { label: 'Outlines', values: { off: 'Off', light: 'Light', full: 'Full' }, debugLive: true },
-  aa: { label: 'Anti-aliasing', values: { off: 'Off', auto: 'Auto', on: 'SMAA' }, live: true },
+  ao: { label: 'Ambient occlusion', values: { off: 'Off', half: 'Half', auto: 'Auto', full: 'Full' } },
+  shadows: { label: 'Shadows', values: { low: 'Low', high: 'High' } },
+  movingShadows: { label: 'Moving shadows', values: { off: 'Off', on: 'On' } },
+  outlines: { label: 'Outlines', values: { off: 'Off', light: 'Light', full: 'Full' } },
+  aa: { label: 'Anti-aliasing', values: { off: 'Off', auto: 'Auto', on: 'SMAA' } },
   textures: { label: 'Texture detail', values: { low: 'Low', high: 'High' } },
   // The far bank's grass: Low draws the far blades with 2 triangles, not 6 (riverside/fur.js
   // FAR_FUR_LOD).
-  grassDetail: { label: 'Grass detail', values: { low: 'Low', high: 'High' }, live: true },
+  grassDetail: { label: 'Grass detail', values: { low: 'Low', high: 'High' } },
   // For weak integrated GPUs (the Lightest preset, Intel UHD 620; the user, 2026-12-16). Takram's
   // clouds (post/takramClouds.js) cost the same at any resolution: kept, they are worked out only
   // after the view stops, then held and faded in; the painted sky shows while the view moves.
@@ -106,19 +104,17 @@ export const OPTIONS = {
   clouds: {
     label: 'Clouds',
     values: { live: 'Every frame', kept: 'Kept while still', baked: 'Baked into the sky' },
-    debugLive: true,
   },
   // The river's mirror image (riverside/water.js): kept, it is drawn again when the view or the light
   // changes and every 5 s; still, without that last one.
   reflection: {
     label: 'River reflection',
     values: { live: 'Every frame', kept: 'Kept while still', still: 'Kept until the view changes' },
-    debugLive: true,
   },
   // The glow's blur (post/bloom.js): levels halved (12 draws, the design) or quartered (6, a little coarser).
-  glowSteps: { label: 'Glow', values: { halves: 'Fine', quarters: 'Fewer passes' }, debugLive: true },
+  glowSteps: { label: 'Glow', values: { halves: 'Fine', quarters: 'Fewer passes' } },
   // The beams of sunlight in the room's air (post/sunRays.js): two passes.
-  sunRays: { label: 'Sun rays', values: { off: 'Off', on: 'On' }, debugLive: true },
+  sunRays: { label: 'Sun rays', values: { off: 'Off', on: 'On' } },
 };
 
 /**
@@ -136,7 +132,6 @@ export const SLIDERS = {
     min: 0,
     max: 100,
     step: 5,
-    debugLive: true,
     note: (v) => (v > 0 ? `${v}% in the river.` : 'None in the river.'),
   },
   // The share of the reflection's triangles drawn (style/mirrorTrim.js), the user's ask (2026-12-15:
@@ -147,7 +142,6 @@ export const SLIDERS = {
     min: 15, // at least some reflection on every preset (the user, 2026-12-23)
     max: 100,
     step: 1,
-    debugLive: true,
     note: (v) => (v === 100 ? 'The whole reflection.' : `${v}% of the reflection's triangles, the hidden ones first.`),
   },
   reflectGrass: {
@@ -155,7 +149,6 @@ export const SLIDERS = {
     min: 0,
     max: 100,
     step: 5,
-    debugLive: true,
     note: (v) => (v > 0 ? `${v}% in the river.` : 'None in the river.'),
   },
   // The far bank's grass in the view (riverside/fur.js farFurGrass), the user's ask (2026-12-08).
@@ -164,7 +157,6 @@ export const SLIDERS = {
     min: 0,
     max: 100,
     step: 5,
-    live: true,
     note: (v) => (v > 0 ? `${v}% of the blades.` : 'No blades.'),
   },
   // The tree detail: bands by each tree's place in the window view (riverside/treeView.js; the user, 2026-12-18), the
@@ -174,9 +166,9 @@ export const SLIDERS = {
   // main group at bushDetail; the back group at treeFurthest; the two groups between step evenly
   // from the main group to the back. A group behind is never finer than one in front (scene/index.js
   // applyTrees).
-  keptTrees: { label: 'Front tree', min: 0, max: 100, step: 10, debugLive: true, note: (v) => detailNote(v) },
-  bushDetail: { label: 'Main group', min: 0, max: 100, step: 5, debugLive: true, note: (v) => detailNote(v) },
-  treeFurthest: { label: 'Back group', min: 0, max: 100, step: 5, debugLive: true, note: (v) => detailNote(v) },
+  keptTrees: { label: 'Front tree', min: 0, max: 100, step: 10, note: (v) => detailNote(v) },
+  bushDetail: { label: 'Main group', min: 0, max: 100, step: 5, note: (v) => detailNote(v) },
+  treeFurthest: { label: 'Back group', min: 0, max: 100, step: 5, note: (v) => detailNote(v) },
 };
 
 /**
@@ -202,7 +194,7 @@ export const GROUPS = [
   {
     label: 'Light and sky',
     keys: ['shadows', 'movingShadows', 'clouds', 'sunRays', 'glowSteps'],
-    note: 'Kept clouds are worked out once the view stops; baked ones are drawn into the sky (switching to or from Baked reloads). Glow Fewer passes: a little coarser, half the draws.',
+    note: 'Kept clouds are worked out once the view stops; baked ones are drawn into the sky. Glow Fewer passes: a little coarser, half the draws.',
   },
   {
     label: 'River',
@@ -349,30 +341,56 @@ function checked(k, v) {
 }
 const STORE = 'keringkam.graphics';
 
-/** The preset these settings match, or 'custom'. */
-export function presetOf(settings) {
-  return Object.keys(PRESETS).find((p) => KEYS.every((k) => PRESETS[p][k] === settings[k])) ?? 'custom';
+// What the presets were before 2026-12-22, each against today's. Settings saved then carry no preset's name.
+const [WAS_LIVE, OLD_MEDIUM] = [
+  { clouds: 'live', reflection: 'live' },
+  { clouds: 'live', reflection: 'live', movingShadows: 'on', glowSteps: 'halves', bushDetail: 100 },
+];
+const FORMER = [
+  ['high', { reflectDetail: 15 }],
+  ['medium', { ...OLD_MEDIUM, reflectDetail: 15 }],
+  ['medium', { ...OLD_MEDIUM, reflectDetail: 100 }],
+  ['medium', { ...OLD_MEDIUM, reflectDetail: 100, treeFurthest: 100 }],
+  ['medium', { ...OLD_MEDIUM, reflectDetail: 100, treeFurthest: 50 }],
+  ['low', { ...WAS_LIVE, reflectDetail: 15 }],
+  ['low', { ...WAS_LIVE, reflectDetail: 15, glowSteps: 'halves' }],
+  ['low', { ...WAS_LIVE, reflectDetail: 15, glowSteps: 'halves', keptTrees: 50 }],
+  ['low', { ...WAS_LIVE, reflectDetail: 100, glowSteps: 'halves', keptTrees: 50 }],
+  ['lightest', { glowSteps: 'halves', bushDetail: 50 }],
+  ['lightest', { glowSteps: 'halves', bushDetail: 50, keptTrees: 50 }],
+  ['lightest', { glowSteps: 'halves', bushDetail: 50, keptTrees: 50, clouds: 'kept' }],
+];
+
+/** The settings of a preset, with its name (`preset`). */
+export function presetSettings(name) {
+  const preset = Object.hasOwn(PRESETS, name) ? name : DEFAULT_PRESET;
+  return { preset, ...Object.fromEntries(KEYS.map((k) => [k, PRESETS[preset][k]])) };
 }
 
-/** The settings of a preset (a copy without its label). */
-export function presetSettings(name) {
-  const p = PRESETS[name] ?? PRESETS[DEFAULT_PRESET];
-  return Object.fromEntries(KEYS.map((k) => [k, p[k]]));
-}
+/** The settings that differ from their preset's. */
+export const changesOf = (settings) =>
+  Object.fromEntries(KEYS.filter((k) => settings[k] !== PRESETS[settings.preset][k]).map((k) => [k, settings[k]]));
+
+/** Settings as they are kept: the preset's name and what differs from it, so a preset's updates reach them. */
+export const keptForm = (settings) => ({ preset: settings.preset, ...changesOf(settings) });
 
 /**
- * Fills in and checks settings: unknown keys are dropped. A missing or bad value comes from the
- * preset the other settings match (so settings saved before a setting was added keep their
- * preset), else from the default preset.
+ * Fills in and checks settings: unknown keys are dropped, and a missing or bad value comes from the
+ * preset they name. Settings with no name (saved before 2026-12-27) take the preset they match, now or as
+ * it was (FORMER: then they become today's), else the nearest one, keeping their own values.
  */
 export function normalise(settings = {}) {
-  const given = KEYS.filter((k) => checked(k, settings[k]) !== undefined);
-  const order = [DEFAULT_PRESET, ...Object.keys(PRESETS).filter((p) => p !== DEFAULT_PRESET)];
-  const base = presetSettings(
-    order.find((p) => given.every((k) => PRESETS[p][k] === checked(k, settings[k]))) ?? DEFAULT_PRESET,
+  const given = Object.fromEntries(
+    KEYS.map((k) => [k, checked(k, settings[k])]).filter(([, value]) => value !== undefined),
   );
-  for (const k of given) base[k] = checked(k, settings[k]);
-  return base;
+  if (Object.hasOwn(PRESETS, settings.preset ?? '')) return { ...presetSettings(settings.preset), ...given };
+  const names = [DEFAULT_PRESET, ...Object.keys(PRESETS).filter((p) => p !== DEFAULT_PRESET)];
+  const same = (values) => Object.keys(given).filter((k) => given[k] === values[k]).length;
+  const all = Object.keys(given).length;
+  const nearest = names.reduce((best, p) => (same(PRESETS[p]) > same(PRESETS[best]) ? p : best));
+  const former =
+    same(PRESETS[nearest]) < all && FORMER.find(([p, was]) => same({ ...PRESETS[p], ...was }) === all)?.[0];
+  return former ? presetSettings(former) : { ...presetSettings(nearest), ...given };
 }
 
 /**
@@ -384,7 +402,11 @@ export function loadQuality() {
   if (asked in PRESETS) return presetSettings(asked);
   try {
     const saved = JSON.parse(localStorage.getItem(STORE));
-    if (saved) return normalise(saved);
+    if (saved) {
+      const settings = normalise(saved);
+      if (!saved.preset) saveQuality(settings); // named from here on
+      return settings;
+    }
   } catch {
     // storage blocked, or not settings
   }
@@ -402,7 +424,7 @@ export function hasSavedQuality() {
 
 export function saveQuality(settings) {
   try {
-    localStorage.setItem(STORE, JSON.stringify(normalise(settings)));
+    localStorage.setItem(STORE, JSON.stringify(keptForm(normalise(settings))));
   } catch {
     // storage blocked (a private window): the settings last until the page closes
   }
@@ -425,40 +447,3 @@ export function saveShowFps(on) {
     // storage blocked: the switch lasts until the page closes
   }
 }
-
-/**
- * The Debug switch (the Graphics panel's checkbox, kept in this browser). It decides how the settings apply (the user, 2026-12-18: "for the debug... it is supposed
- * to be the one deciding if there is save and reload or not"):
- *   - off (the default, what visitors get): the panel's Save and reload applies them, and the
- *     speed-ups after load run (scene/index.js: landscape.prune and release, house.prunePlants;
- *     post/post.js makes only the sun rays and glow the settings ask for);
- *   - on: every change applies at once ("ensure no performance enhancements are taken.. this is
- *     just for debug"): those speed-ups are skipped, so the `live` and `debugLive` settings change
- *     while the page runs and the rest reload it at once. More memory and draw calls than the site.
- * Read once at load: changing it reloads the page.
- */
-const DEBUG = 'keringkam.debug';
-export function loadDebug() {
-  try {
-    const q = testOptions().get('live');
-    if (q === '1' || q === '0') return q === '1';
-    return localStorage.getItem(DEBUG) === '1';
-  } catch {
-    return false; // under Node (the tests) or storage blocked
-  }
-}
-
-export function saveDebug(on) {
-  try {
-    localStorage.setItem(DEBUG, on ? '1' : '0');
-  } catch {
-    // storage blocked: the switch lasts until the page closes
-  }
-}
-export const LIVE_DEBUG = loadDebug();
-
-/** Whether a setting changes while the page runs (`live`, or `debugLive` with LIVE_DEBUG); the others reload the page. */
-export const isLive = (key) => {
-  const o = OPTIONS[key] ?? SLIDERS[key];
-  return !!(o?.live || (LIVE_DEBUG && o?.debugLive));
-};

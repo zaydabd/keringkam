@@ -135,7 +135,7 @@ const FIRST_FRAMES = 3; // live clouds drawn before they count as shown: the fir
  * the picture (the loading screen waits for them: scene/index.js).
  */
 export function createTakramClouds(renderer, composer, camera, sun, mode = 'live', dome = null, still = false) {
-  let kept = mode === 'kept'; // setMode
+  const kept = mode === 'kept';
   const baked = mode === 'baked' && !!dome;
   const T = TAKRAM_CLOUDS;
   const toSun = sun.userData.toSun ?? sun.position.clone().sub(sun.target.position).normalize();
@@ -564,13 +564,6 @@ export function createTakramClouds(renderer, composer, camera, sun, mode = 'live
     clouds,
     bake, // baked clouds: their cubes (for checks)
     shown: () => failed || !on || (baked ? bake.shown >= 0 : worked >= (kept ? T.kept.settle : FIRST_FRAMES)),
-    /** The Clouds setting, between 'live' and 'kept' (quality.js clouds); 'baked' is made at load. */
-    setMode(m) {
-      if (baked || m === 'baked' || kept === (m === 'kept')) return;
-      kept = m === 'kept';
-      settled = 0;
-      overMaterial.uniforms.fade.value = 1;
-    },
     /** The Clouds slider (0 clear .. 1). `laid`: how strongly live clouds are laid over the sky (the opening's: stage/windowFirst.js). */
     setCover(k, laid = 1) {
       if (!kept) overMaterial.uniforms.fade.value = laid;

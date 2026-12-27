@@ -83,7 +83,7 @@ export function createSunEffects({
     current = l;
     post.takram?.setCover(l.clouds);
     post.rays?.setAmount(l.rays);
-    dust?.setAmount(post.raysOn?.() === false ? 0 : l.rays); // no dust with the Sun rays setting off
+    dust?.setAmount(l.rays);
     glow?.setAmount(l.curtainGlow);
     bounce?.setAmount(l.sunBounce);
     post.bloom?.setAmount(l.bloom);
@@ -93,8 +93,6 @@ export function createSunEffects({
   return {
     items,
     setLook,
-    /** The look again, after a Graphics change it depends on (Sun rays: the dust). */
-    refresh: () => setLook(current),
     /** A fabric once draped: lit by the sun patches too. */
     addFabric: (mesh) => bounce?.add(mesh),
     /** The view's height in drawing-buffer pixels and its vertical field of view (the dust's glints). */

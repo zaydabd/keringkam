@@ -3,7 +3,6 @@
 // options on the window before the page loads (scripts/measure/open.mjs, or window.__test = 'quality=high&t=10').
 //
 //   quality = lightest | low | phone | medium | high   a graphics preset, not saved (quality.js)
-//   live    = 1 | 0            the Debug switch, not saved (quality.js loadDebug)
 //   hour    = 7..18            the time of day; sway = off stops the wind (look.js)
 //   theme   = original | detailed | clay               (themes/index.js)
 //   view    = seat | window | fabric-<name>            the shot to start in

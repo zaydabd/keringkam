@@ -78,7 +78,7 @@ async function makeSkies() {
   const one = async (browser, url, name) => {
     const page = await browser.newPage({ viewport: { width: 640, height: 480 } });
     const { hour } = TIMES[name];
-    await setOptions(page, `quality=medium&ready=off&debug=1&live=0&hour=${hour}`);
+    await setOptions(page, `quality=medium&ready=off&debug=1&hour=${hour}`);
     await page.goto(url, { waitUntil: 'commit' });
     await page.waitForFunction(
       () => window.__interior?.takram?.bake?.shown >= 0 && !window.__interior.takram.bake.due,

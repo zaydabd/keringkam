@@ -9,7 +9,7 @@ import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
 import { createOutline } from '../style/toon.js';
 import { PIGMENT_SHADER, FINISH_SHADER, createPigmentField } from './watercolour.js';
 import { createAO } from './ao.js';
-import { AO, LIVE_DEBUG, OUTLINES } from '../settings/quality.js';
+import { AO, OUTLINES } from '../settings/quality.js';
 import { EXPOSURE } from '../settings/exposure.js';
 import * as THREE from 'three';
 import { CARD_MASK_LAYER, SOFT_INK_LAYER } from '../shared/layers.js';
@@ -29,8 +29,7 @@ function setUniforms(uniforms, values) {
 }
 
 /**
- * Builds the pass chain. `quality` is the live settings object (quality.js; setQuality changes it
- * in place).
+ * Builds the pass chain. `quality`: the graphics settings (quality.js).
  */
 export function createPost(
   renderer,
@@ -52,21 +51,12 @@ export function createPost(
     ],
   });
   setUniforms(outline.material.uniforms, inkLook);
-  // The theme's ink, which the outlines setting (quality.js OUTLINES) scales.
-  const inkBase = Object.fromEntries(Object.keys(OUTLINES.full).map((k) => [k, outline.material.uniforms[k].value]));
   const composer = new EffectComposer(renderer);
   composer.addPass(new RenderPass(scene, camera));
   // The sun rays (sunRays.js): beams in the room's air, worked out from the scene's depth right
   // after it is drawn, added in after the watercolour's pigment. Not with the Sun rays setting off
   // (quality.js sunRays), in the clay theme or with off=rays.
-  // With LIVE_DEBUG (quality.js) they are made even when off, so the setting switches them live.
-  const sunRays =
-    sun && (LIVE_DEBUG || Q.sunRays !== 'off') && !clay && !off.has('rays')
-      ? createSunRays(composer, camera, sun)
-      : null;
-  let raysAmount = 1; // the Look panel's Sun rays slider (effects/index.js)
-  const showRays = () => sunRays?.setAmount(Q.sunRays === 'off' ? 0 : raysAmount);
-  const rays = sunRays && { ...sunRays, setAmount: (a) => ((raysAmount = a), showRays()) };
+  const rays = sun && Q.sunRays !== 'off' && !clay && !off.has('rays') ? createSunRays(composer, camera, sun) : null;
   if (rays) composer.addPass(rays.march);
   // Takram's clouds and their rays (takramClouds.js), over the painted sky (`sky`, the dome). Not in
   // the clay theme, without the painted sky or with off=clouds.
@@ -134,26 +124,8 @@ export function createPost(
   if (rays) composer.addPass(rays.add);
   // Glow on the bright parts (bloom.js), in linear light before the tone map. Not in the clay
   // theme or with off=bloom.
-  // With LIVE_DEBUG (quality.js) both glows are made and the Glow setting picks one, live.
-  const glowOf = (steps) => createBloom({ step: steps === 'quarters' ? 4 : 2 });
-  const blooms =
-    clay || off.has('bloom')
-      ? null
-      : LIVE_DEBUG
-        ? { halves: glowOf('halves'), quarters: glowOf('quarters') }
-        : { [Q.glowSteps]: glowOf(Q.glowSteps) };
-  for (const b of Object.values(blooms ?? {})) composer.addPass(b.pass);
-  let glowAmount = 1; // the Look panel's Glow slider (effects/index.js)
-  const showGlow = () => {
-    for (const [k, b] of Object.entries(blooms ?? {})) b.setAmount(k === Q.glowSteps ? glowAmount : 0);
-  };
-  const bloom = blooms && {
-    get pass() {
-      return blooms[Q.glowSteps] ? blooms[Q.glowSteps].pass : Object.values(blooms)[0].pass;
-    },
-    setAmount: (a) => ((glowAmount = a), showGlow()),
-    setExposure: (e) => Object.values(blooms).forEach((b) => b.setExposure(e)),
-  };
+  const bloom = clay || off.has('bloom') ? null : createBloom({ step: Q.glowSteps === 'quarters' ? 4 : 2 });
+  if (bloom) composer.addPass(bloom.pass);
   // No grade over the screen for now (the user, 2026-12-03: "i dont want a blanket grade on the
   // entire screen"): tone map and encode only.
   finish.uniforms.view.value = debug === 'fabric-mask' ? 2 : 1; // 1: tone map and encode only, no grade; 2: the fabric mask
@@ -179,20 +151,11 @@ export function createPost(
     composer.addPass(smaa);
   }
 
-  /**
-   * The outlines and AO settings. Outlines off also skips the
-   * edge buffer (a second draw of the room).
-   */
-  function applyQuality() {
-    const f = OUTLINES[Q.outlines];
-    outline.setLines(inkPass && !!f);
-    if (f) for (const k in f) outline.material.uniforms[k].value = inkBase[k] * f[k];
-    if (ao) ao.enabled = Q.ao !== 'off';
-    showRays(); // Sun rays
-    showGlow(); // Glow
-    takram?.setMode(Q.clouds); // Clouds, between Every frame and Kept (Baked is made at load)
-  }
-  applyQuality();
+  // The outlines and AO settings. Outlines off also skips the edge buffer (a second draw of the room).
+  const lines = OUTLINES[Q.outlines];
+  outline.setLines(inkPass && !!lines);
+  for (const k in lines) outline.material.uniforms[k].value *= lines[k]; // of the theme's ink
+  if (ao) ao.enabled = Q.ao !== 'off';
 
   return {
     composer,
@@ -202,9 +165,6 @@ export function createPost(
     rays,
     bloom,
     takram,
-    /** Whether the Sun rays setting is on (the dust in the beams goes with them: effects/index.js). */
-    raysOn: () => Q.sunRays !== 'off',
-    applyQuality,
     setPixelRatio: (ratio) => composer.setPixelRatio(ratio),
     /** Sizes every pass for a canvas of w x h CSS pixels at the renderer's pixel ratio. */
     setSize(w, h) {
@@ -261,7 +221,7 @@ export function createPost(
     dispose() {
       ao?.dispose(); // GTAOPass's own targets and materials
       rays?.dispose();
-      for (const b of Object.values(blooms ?? {})) b.pass.dispose();
+      bloom?.pass.dispose();
       takram?.dispose();
       outline.dispose();
       for (const depth of inkDepths) depth.dispose();

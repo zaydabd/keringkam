@@ -3,10 +3,9 @@
 // "clearer for maintainability"; the map of all of them is PERFORMANCE.md).
 //
 // settleScene, once everything is built:
-//   1. settings   the tree, outline and reflection settings are applied. First: joining ends them.
+//   1. settings   the tree and outline settings are applied. First: joining ends them.
 //   2. join       what the settings leave undrawn goes, and the plants join into fewer meshes
-//                 (vegetation/joinMeshes.js, joinVines.js). Skipped with Debug on, so that the
-//                 settings can still change.
+//                 (vegetation/joinMeshes.js, joinVines.js).
 //   3. measure    the lists of meshes made before the join are made again: what the room's walls
 //                 hide (stage/viewCull.js) and what the ink skips.
 //   4. outlines   the outline trim scores the joined plants (style/inkTrim.js). Before 7: it reads
@@ -16,20 +15,18 @@
 //   6. shaders    all built side by side (stage/warmShaders.js).
 //   7. free       the reflection trim scores the plants, they are drawn once unseen so that all are
 //                 on the graphics card, and their vertex data leaves the page
-//                 (riverside/index.js release). Last: nothing can read it after. Skipped with Debug on.
+//                 (riverside/index.js release). Last: nothing can read it after.
 
 import { warmShaders } from './warmShaders.js';
 
 /**
- * Steps 1 to 5. `live`: the Debug switch (quality.js LIVE_DEBUG). `applySettings` and `skipInk` are
+ * Steps 1 to 5. `applySettings` and `skipInk` are
  * the scene's own (scene/index.js applyTrees, setInkSkip); viewCull and wind may be null.
  */
-export function settleScene({ live, applySettings, landscape, house, viewCull, skipInk, inkTrim, wind, outline }) {
+export function settleScene({ applySettings, landscape, house, viewCull, skipInk, inkTrim, wind, outline }) {
   applySettings();
-  if (!live) {
-    landscape.prune?.();
-    house.prunePlants?.();
-  }
+  landscape.prune?.();
+  house.prunePlants?.();
   viewCull?.rescan();
   skipInk();
   inkTrim.swap(true);
@@ -42,7 +39,6 @@ export function settleScene({ live, applySettings, landscape, house, viewCull, s
  * whether the scene is still there to draw (`isDestroyed`).
  */
 export async function warmAndFree({
-  live,
   landscape,
   renderer,
   scene,
@@ -57,6 +53,6 @@ export async function warmAndFree({
   await warm(renderer, scene, camera, { target, overrides });
   if (isDestroyed()) return false;
   onWarm?.(Math.round(performance.now() - started));
-  if (!live) landscape.release?.({ renderer, scene, camera });
+  landscape.release?.({ renderer, scene, camera });
   return true;
 }

@@ -51,9 +51,9 @@ flowchart TD
 | Missing or simpler trees | [treeView.js](src/lib/three/scene/riverside/treeView.js) | [unseenPlants.js](src/lib/three/scene/riverside/unseenPlants.js) and [model selection](src/lib/three/vegetation/stylised.js) |
 | Leaves and branches | [kuchingTree.js](src/lib/three/vegetation/plants/kuchingTree.js) | [tree.js](src/lib/three/vegetation/tree.js) |
 | Stairs, railings and bridge clearance | [forecourt.js](src/lib/three/scene/riverside/forecourt.js) | [banks.js](src/lib/three/scene/riverside/banks.js), [waterfront.js](src/lib/three/scene/riverside/waterfront.js) and [bridgePlace.js](src/lib/three/scene/riverside/bridgePlace.js) |
-| Graphics presets and Debug | [quality.js](src/lib/three/scene/settings/quality.js) | [GraphicsPanel](src/lib/components/interior/GraphicsPanel.svelte), [Interior](src/lib/components/Interior.svelte) and [scene lifecycle](src/lib/three/scene/index.js) |
+| Graphics presets | [quality.js](src/lib/three/scene/settings/quality.js) | [GraphicsPanel](src/lib/components/interior/GraphicsPanel.svelte), [Interior](src/lib/components/Interior.svelte) and [scene lifecycle](src/lib/three/scene/index.js) |
 | Fabric display | [showcase](src/lib/showcase/index.js) | [FabricPanel](src/lib/components/interior/FabricPanel.svelte) and [fabricLoader.js](src/lib/three/scene/house/fabricLoader.js) |
-| Frame and memory costs | [Performance notes](PERFORMANCE.md), the map of the optimisations | [loadSteps.js](src/lib/three/scene/stage/loadSteps.js) and the [Measuring scripts](scripts/measure/README.md). Measure with Graphics Debug off. |
+| Frame and memory costs | [Performance notes](PERFORMANCE.md), the map of the optimisations | [loadSteps.js](src/lib/three/scene/stage/loadSteps.js) and the [Measuring scripts](scripts/measure/README.md). |
 
 For landscaping, check placement before changing detail. The window eye comes from [site.js](src/lib/three/scene/world/site.js). Moving a tree can change which detail band it falls in and whether a position-based exclusion still matches. Check the window view, reflections and bridge clearance after moving plants.
 

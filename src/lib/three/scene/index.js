@@ -23,7 +23,7 @@ import { createRiverside, LEFT_PINK } from './riverside/index.js';
 import { createHouse } from './house/index.js';
 import { createMeter } from './post/meter.js';
 import { createExposure } from './settings/exposure.js';
-import { LIVE_DEBUG, OUTLINES, SHADOWS, TEXTURES, isLive, normalise, treeDetailOf } from './settings/quality.js';
+import { OUTLINES, SHADOWS, TEXTURES, normalise, treeDetailOf } from './settings/quality.js';
 import { cardGrowth } from '../vegetation/tree.js';
 import { TREE_STUDIES } from '../vegetation/plants/treeStudies.js';
 import { createPerfRun } from './shared/perf.js';
@@ -75,45 +75,29 @@ const PATIENCE = 30000;
 const GATHERED = 3;
 
 /** `onWarm`: called once the shaders are built; the first frame waits for the promise it returns. */
-export function createScene(
-  canvas,
-  { onWarm, onReady, onShot, onResolution, onFrameRate, quality, lookSwitches } = {},
-) {
+export function createScene(canvas, { onWarm, onReady, onShot, onFrameRate, quality, lookSwitches } = {}) {
   // The graphics settings (quality.js): the resolution, AO, shadows, anti-aliasing and texture
-  // detail. setQuality changes them while the page runs.
+  // detail.
   const Q = normalise(quality);
-  // Graphics: a grass detail or density change rewrites every blade (riverside/fur.js).
-  function applyGrass(q) {
-    const drawn = landscape.setGrass?.({ detail: q.grassDetail, density: q.grassDensity / 100 });
-    if (inspecting && drawn) console.info('[grass]', JSON.stringify(drawn));
-  }
   // Graphics: the Kuching trees (quality.js keptTrees, bushDetail, treeFurthest;
-  // riverside/index.js setTrees), baked again only when a group's detail changed. With no ink on the view outside
+  // riverside/index.js setTrees). With no ink on the view outside
   // (Outlines Light), the trees past the ink's fade are left out of the edge buffer: their lines
   // were 0 there anyway.
-  let treeKey = null;
-  const setInkSkip = (q) =>
-    post.outline.setSkip(OUTLINES[q.outlines]?.farInk === 0 ? (landscape.farInkMeshes?.() ?? []) : []);
+  const setInkSkip = () =>
+    post.outline.setSkip(OUTLINES[Q.outlines]?.farInk === 0 ? (landscape.farInkMeshes?.() ?? []) : []);
   const INK_FAR = 34; // m from the window: the ink's lines fade out by 26 m (toon.js fade), with room for the eye moving round the room
-  // The ink on the plants, by the Outlines setting.
-  function applyInk(q) {
-    setInkSkip(q);
+  function applyTrees() {
+    setInkSkip();
     // With no ink on the view outside (Light), every part past INK_FAR m, where the lines have faded
     // out, is left out (style/inkTrim.js).
-    inkTrim.set({ farCut: OUTLINES[q.outlines]?.farInk === 0 ? INK_FAR : Infinity });
-  }
-  function applyTrees(q) {
-    applyInk(q);
+    inkTrim.set({ farCut: OUTLINES[Q.outlines]?.farInk === 0 ? INK_FAR : Infinity });
     if (landscape.setHidden?.(true)) shadows.redraw(); // the bridge parts no one sees from the house, always left out (riverside/bridgeSeen.js; the user, 2026-12-18: "remove hidden trees indefinitely")
-    const key = [q.treeFurthest, q.keptTrees, q.bushDetail].join();
-    if (key === treeKey) return;
-    treeKey = key;
     // The bands of the window view (riverside/treeView.js): the one tree in front (hero) at the stair trees'
     // detail; the best group at the bushes' (50 on Lightest), down to the furthest's (worst), the two
     // between evenly (the user, 2026-12-16: "that one tree ... keep at 70 but everything else ... keep at 50").
-    const hero = treeDetailOf(q.keptTrees),
-      best = Math.min(hero, treeDetailOf(q.bushDetail)),
-      worst = Math.min(best, treeDetailOf(q.treeFurthest));
+    const hero = treeDetailOf(Q.keptTrees),
+      best = Math.min(hero, treeDetailOf(Q.bushDetail)),
+      worst = Math.min(best, treeDetailOf(Q.treeFurthest));
     const zones = { hero, best, second: best - (best - worst) / 3, third: best - (2 * (best - worst)) / 3, worst };
     const drawn = landscape.setTrees?.({ zones });
     if (!drawn) return;
@@ -166,8 +150,6 @@ export function createScene(
           camera.updateProjectionMatrix();
         }
         meterDue = !!meter; // a new framing shows a different share of window and wall
-        const buffer = renderer.getDrawingBufferSize(new THREE.Vector2());
-        onResolution?.({ width: buffer.x, height: buffer.y, cssWidth: w, cssHeight: h, pixelRatio: +ratio.toFixed(3) });
       },
     }),
   );
@@ -350,7 +332,8 @@ export function createScene(
     detail: Q.reflectDetail / 100,
   }); // Graphics: the reflection's sliders (quality.js SLIDERS)
   onSun(sun, () => landscape.redrawMirror?.()); // the river shows the new light at once
-  applyGrass(Q);
+  const grass = landscape.setGrass?.({ detail: Q.grassDetail, density: Q.grassDensity / 100 }); // riverside/fur.js
+  if (inspecting && grass) console.info('[grass]', JSON.stringify(grass));
   console.info('[shadows]', JSON.stringify(shadows.stats));
   let destroyed = false;
   // A few leaf bits off the plants in a strong push, and petals off the pink tree (leafBits.js).
@@ -414,12 +397,11 @@ export function createScene(
   post.outline.setTrim(inkTrim);
   // The settings applied, the plants joined, the trims scored: the order is stage/loadSteps.js's.
   settleScene({
-    live: LIVE_DEBUG,
-    applySettings: () => applyTrees(Q), // after the post: it sets the ink pass's skipped trees
+    applySettings: applyTrees, // after the post: it sets the ink pass's skipped trees
     landscape,
     house,
     viewCull,
-    skipInk: () => setInkSkip(Q),
+    skipInk: setInkSkip,
     inkTrim,
     wind,
     outline: post.outline,
@@ -668,7 +650,6 @@ export function createScene(
   }
   // The shaders built, then the plants' vertex data freed (stage/loadSteps.js); then the first frame.
   warmAndFree({
-    live: LIVE_DEBUG,
     landscape,
     renderer,
     scene,
@@ -720,54 +701,6 @@ export function createScene(
       });
       leafBits?.setAmount(next.wind ? next.leafBits : 0);
       effects.setLook(next);
-    },
-    /**
-     * Changes the graphics settings while the page runs (quality.js). Returns whether the page must
-     * reload for them: the texture detail is made at load.
-     */
-    setQuality(next) {
-      // Every change shows at once (the user, 2026-12-18: "get rid of the save and reload.. just
-      // ensure every setting has immediate effect if possible"). The `live` settings (quality.js
-      // isLive) change here; any other is built in at load, so the panel reloads the page for it.
-      const n = normalise(next);
-      const changed = Object.keys(n).filter((k) => n[k] !== Q[k]);
-      if (!changed.length) return { reload: false };
-      if (changed.some((k) => !isLive(k))) return { reload: true };
-      // Baked clouds are made at load (post/takramClouds.js), with the times of day they offer.
-      if (changed.includes('clouds') && (Q.clouds === 'baked' || n.clouds === 'baked')) return { reload: true };
-      // The low-detail leaf rules are picked at load from the Back group (LOW_LEAVES_FROM).
-      if (changed.includes('treeFurthest') && (lowTrees || n.treeFurthest <= LOW_LEAVES_FROM)) return { reload: true };
-      Object.assign(Q, n); // post.js and stage/resolution.js read Q as they go
-      resolution.asChosen(changed.includes('resolution') || changed.includes('aa')); // the pixel ratio, and SMAA on or off for it
-      if (changed.includes('shadows')) {
-        const S = shadowSize();
-        for (const [light, size] of [
-          [sun, S.sun],
-          [sky, S.sky],
-          [side, S.side],
-        ]) {
-          if (!light?.shadow || light.shadow.mapSize.x === size) continue;
-          light.shadow.mapSize.setScalar(size);
-          light.shadow.map?.dispose(); // three makes it again at the new size
-          light.shadow.map = null;
-        }
-        shadows.redraw();
-      }
-      if (changed.includes('movingShadows')) shadows.setMoving(Q.movingShadows === 'on');
-      if (['outlines', 'ao', 'sunRays', 'glowSteps', 'clouds'].some((k) => changed.includes(k))) post.applyQuality();
-      if (changed.includes('sunRays')) effects.refresh(); // the dust in the beams
-      if (changed.includes('reflection')) landscape.setMirrorKept?.(Q.reflection);
-      if (changed.includes('grassDetail') || changed.includes('grassDensity')) applyGrass(Q);
-      // With LIVE_DEBUG: the trees, the ink on them and the reflection (quality.js debugLive).
-      if (changed.some((k) => /^(outlines|keptTrees|bushDetail|treeFurthest)$/.test(k))) applyTrees(Q);
-      if (['reflectTrees', 'reflectGrass', 'reflectDetail'].some((k) => changed.includes(k))) {
-        landscape.setReflection?.({
-          trees: Q.reflectTrees / 100,
-          grass: Q.reflectGrass / 100,
-          detail: Q.reflectDetail / 100,
-        });
-      }
-      return { reload: false };
     },
     destroy() {
       if (destroyed) return;

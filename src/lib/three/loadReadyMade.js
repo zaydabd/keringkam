@@ -3,7 +3,7 @@
 
 import { putReady, unpack } from './readyMade.js';
 import { DEFAULT_THEME, THEME_NAME } from './scene/themes/index.js';
-import { DEFAULT_PRESET, loadQuality, presetOf } from './scene/settings/quality.js';
+import { loadQuality } from './scene/settings/quality.js';
 import { loadLook } from './scene/settings/look.js';
 import { sunAt } from './scene/settings/timeOfDay.js';
 import { skyAt } from './scene/post/bakedSkies.js';
@@ -38,15 +38,13 @@ export function loadReadyMade() {
     readySky(skyAt(sunAt(hour), clouds));
   }
   if (testOptions().has('ready')) return Promise.resolve();
-  const preset = presetOf(quality);
   const wanted = [
     ['pot-plant', 'pot-plant.png', 'picture'],
     ['pot-plant-leaves', 'pot-plant-leaves.png', 'picture'],
     ['grass', 'grass.bin', 'numbers'],
     ['fabrics', 'fabrics.bin', 'numbers'],
   ];
-  // The shaders differ by preset; settings of the user's own are nearest the default's.
-  const shaders = `shaders-${preset === 'custom' ? DEFAULT_PRESET : preset}.bin`;
+  const shaders = `shaders-${quality.preset}.bin`; // they differ by preset
   const files = THEME_NAME === DEFAULT_THEME ? [...wanted, ['shaders', shaders, 'text']] : wanted;
   const patience = new Promise((resolve) => setTimeout(resolve, PATIENCE));
   return Promise.race([Promise.allSettled(files.map((file) => fetchReady(...file))), patience]);

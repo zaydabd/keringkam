@@ -1,7 +1,7 @@
 <script>
   import { onMount } from 'svelte';
   import { createScene } from '../three/scene/index.js';
-  import { loadQuality, loadShowFps, saveShowFps, saveDebug, LIVE_DEBUG } from '../three/scene/settings/quality.js';
+  import { loadQuality, loadShowFps, saveShowFps } from '../three/scene/settings/quality.js';
   import GraphicsPanel from './interior/GraphicsPanel.svelte';
   import MenuPanel from './interior/MenuPanel.svelte';
   import RoomPanel from './interior/RoomPanel.svelte';
@@ -10,7 +10,7 @@
   import { FABRIC_SHOWCASE } from '../showcase/index.js';
   import LookPanel from './interior/LookPanel.svelte';
   import { LOOK, pickTime, loadLook } from '../three/scene/settings/look.js';
-  import { applySettings, settingsFromFile, SETTINGS_FILE } from '../three/scene/settings/profile.js';
+  import { applySettings, settingsFile, settingsFromFile } from '../three/scene/settings/profile.js';
   import { loadReadyMade } from '../three/loadReadyMade.js';
   import { splashStep, painted, finishSplash } from '../utils/splash.js';
 
@@ -19,11 +19,8 @@
   // A fabric's view shows its panel (showcase/fabrics.js) in place of the buttons at the bottom.
   const fabric = $derived(FABRIC_SHOWCASE.find((f) => f.shot === shot));
   let scene;
-  // Graphics settings (quality.js), kept in this browser. Each change shows at once: the live ones
-  // while the page runs, the rest by loading the page again (applyQuality).
-  const initialQuality = loadQuality();
-  let quality = $state(initialQuality);
-  let drawn = $state(null);
+  // Graphics settings (quality.js), kept in this browser: a change loads the page again.
+  let quality = $state(loadQuality());
   // The frame-rate counter beside the Menu button: a switch in the panel, kept in this browser.
   let showFps = $state(loadShowFps());
   let frameRate = $state(null);
@@ -45,16 +42,10 @@
   function changeSettings(change) {
     if (change.look) look = change.look;
     if (change.quality) quality = change.quality;
-    applySettings(change, { scene, liveDebug: LIVE_DEBUG });
+    applySettings(change, { scene });
   }
   function applyLook(next, key) {
     changeSettings({ look: next, reloadMix: LOOK[key]?.reload });
-  }
-  // A Graphics panel change. With the Debug switch on (quality.js LIVE_DEBUG) it is shown at once:
-  // the scene changes the live settings itself, and for any other the page loads again with them.
-  // Off, this is the panel's Save and reload: kept, and the page loads again with them.
-  function applyQuality(next) {
-    changeSettings({ quality: next });
   }
 
   // Export / Import (the Room tab's buttons): every Look and Graphics setting in one JSON file.
@@ -62,12 +53,7 @@
   // unknown or out-of-range values fall back to the defaults or the limits.
   const EXPORT_KEPT_MS = 60_000; // an iPhone asks before it saves the file
   function exportSettings() {
-    const data = {
-      ...SETTINGS_FILE,
-      look: $state.snapshot(look),
-      graphics: $state.snapshot(quality),
-      showFps,
-    };
+    const data = settingsFile({ look: $state.snapshot(look), quality: $state.snapshot(quality), showFps });
     const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
     const a = Object.assign(document.createElement('a'), { href: url, download: 'keringkam-settings.json' });
     a.click();
@@ -108,7 +94,6 @@
           finishSplash();
         },
         onShot: (name) => (shot = name),
-        onResolution: (r) => (drawn = r),
         onFrameRate: (r) => showFps && (frameRate = r),
       });
       shot = scene.getShot();
@@ -128,15 +113,7 @@
   <LookPanel {look} onchange={applyLook} />
 {/snippet}
 {#snippet graphics()}
-  <GraphicsPanel
-    {quality}
-    {drawn}
-    {showFps}
-    debug={LIVE_DEBUG}
-    onapply={applyQuality}
-    ontogglefps={toggleFps}
-    ondebug={(on) => (saveDebug(on), window.location.reload())}
-  />
+  <GraphicsPanel {quality} {showFps} onapply={(next) => changeSettings({ quality: next })} ontogglefps={toggleFps} />
 {/snippet}
 
 <div class="interior">

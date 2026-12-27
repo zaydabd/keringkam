@@ -19,9 +19,9 @@ They work in this order. Each step uses what the ones above it left.
 | | One leaf card stored once, each leaf an instance of it | `vegetation/leafInstances.js` | The outlines, the reflection and the wind read the same layout. |
 | | Far grass blades drawn simpler, or fewer | `riverside/fur.js` | Grass detail and Grass density. |
 | | Plants stored small from the start, each copy written straight into its packed form | `vegetation/bakeCopies.js` | One full-size model per design stays; positions and wind values are full size. The joining, the outlines and the reflection read the packed data. |
-| **3. Join** | Plants, room plants and vines merged into fewer meshes | `vegetation/joinMeshes.js`, `joinVines.js` | After steps 1 and 2: the tree settings cannot change once joined. Off with Debug on. |
+| **3. Join** | Plants, room plants and vines merged into fewer meshes | `vegetation/joinMeshes.js`, `joinVines.js` | After steps 1 and 2: the tree settings cannot change once joined. |
 | **4. Trim the copies** | Far plants dropped from the outlines; hidden parts from the reflection | `style/inkTrim.js`, `style/mirrorTrim.js` | Work on the joined plants, so after 3; read their data, so before 5. The outlines go by distance only, the reflection by the back and inside of a clump first, and never the trunks. |
-| **5. Free memory** | The page's copy of the plants goes once the graphics card has them | `vegetation/stylised.js` release | Last: nothing can read it after. Off with Debug on. |
+| **5. Free memory** | The page's copy of the plants goes once the graphics card has them | `vegetation/stylised.js` release | Last: nothing can read it after. |
 | **6. Every frame** | What the room's walls hide is skipped | `stage/viewCull.js` | The meshes' boxes, measured again after 3. |
 | | Still shadows kept, only moving ones drawn again | `stage/shadows.js` | The wind labels; Moving shadows. |
 | | Corner shading worked out only when the view moves | `post/ao.js` | The camera; Ambient occlusion. |
@@ -32,10 +32,8 @@ Steps 3 to 5 run once, before the first frame, in the order written in
 **`stage/loadSteps.js`** (`tests/loadSteps.test.mjs` checks it). Building the shaders side by side
 (`stage/warmShaders.js`) is part of it too.
 
-**Debug** (the last checkbox in the panel; a script's `live=1` or `live=0`) skips steps 3 and 5:
-- **Off**, the default and what visitors get: a change waits for **Save and reload**.
-- **On**: a change applies at once. Texture detail and Baked clouds
-  reload the page for it. Memory and draw calls are higher than the site's, so **measure with Debug off**.
+A graphics change waits for **Save and reload**: it is built in at load. A saved setting keeps its preset's
+name and only what differs from it (`quality.js` `keptForm`), so changing a preset reaches everyone on it.
 
 An address sets nothing: the settings panels are the only thing that does. The measuring scripts hand the page
 their options another way (`src/lib/utils/testOptions.js`), such as `--q=quality=high`, which wins over the saved settings.
@@ -195,8 +193,7 @@ What is left on Direct3D is building the scene (about 3 s of the page's own work
 
 Earlier, on the dev server:
 From opening the page to the first picture, on the dev server (2026-12-22): 19-21 s on High, 17 s on Lightest. The goal is 6 s. On High about 4.6 s goes to building the scene on
-the main thread; most of the rest is shaders compiling and takram's sky tables. Settings marked *reload*
-rebuild things at load, so they cost nothing per frame afterwards.
+the main thread; most of the rest is shaders compiling and takram's sky tables.
 
 ## Rules learned the hard way
 - **Small leaves need their own small pictures.** Averaged down, a leaf's cut-out falls under the 0.5 cut and whole trees vanish in a small window. `vegetation/cutoutMips.js` keeps the leaf's share in every size.
@@ -209,7 +206,7 @@ rebuild things at load, so they cost nothing per frame afterwards.
 - **Trust pass medians, not frame totals.** The GPU timer's frame total jumps 1–2 ms at random.
 
 ## How to measure
-- `--q=debug=1` shows stats with the live rendering settings. Add `&sway=off` to stop the wind.
+- `--q=debug=1` shows stats with the visitor's rendering settings. Add `&sway=off` to stop the wind.
 The scripts are in `scripts/measure/`; its README has every option.
 - **Per-pass GPU times:** `node scripts/measure/gpu-times.cjs out.json --gl=default --url=http://localhost:5174 --q=quality=high`
 - **Window shot:** `node scripts/measure/window-shot.mjs out.png --q=quality=lightest` (takes `--w --h --dpr --t`).

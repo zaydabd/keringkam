@@ -482,14 +482,8 @@ ${WAVES.map((w) => `        keep = band(p, dpx, dpy, vec2(${f(w.dir[0])}, ${f(w.
   const size = new THREE.Vector2();
   const reflectAbout = (v) => v.sub(point).reflect(up).add(point);
 
-  let keepOn = keep; // 'live', 'kept' or 'still' (setKeep)
   const run = { value: 1 }; // how much of the wind's run there is (the wind's clock: none while the opening fades in)
   return {
-    /** The River reflection setting (quality.js reflection): 'live', drawn every frame, 'kept' or 'still' (KEPT_REFRESH_S). */
-    setKeep(on) {
-      keepOn = on;
-      keptAt = -Infinity;
-    },
     material,
     target,
     run,
@@ -535,12 +529,12 @@ ${WAVES.map((w) => `        keep = band(p, dpx, dpy, vec2(${f(w.dir[0])}, ${f(w.
       }
 
       camera.updateMatrixWorld();
-      if (keepOn !== 'live') {
+      if (keep !== 'live') {
         const now = performance.now() / 1000;
         const same = keptView.every(
           (v, i) => v === (i < 16 ? camera.matrixWorld.elements[i] : camera.projectionMatrix.elements[i - 16]),
         );
-        if (same && (keepOn === 'still' ? keptAt > -Infinity : now - keptAt < KEPT_REFRESH_S)) {
+        if (same && (keep === 'still' ? keptAt > -Infinity : now - keptAt < KEPT_REFRESH_S)) {
           material.uniforms.uMirrorOn.value = 1;
           return;
         }

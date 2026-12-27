@@ -19,11 +19,10 @@ import * as THREE from 'three';
 import { hasSavedQuality, RESOLUTIONS, MAX_PIXEL_RATIO, MIN_PIXEL_RATIO, PACE } from '../settings/quality.js';
 
 /**
- * The resolution of `renderer` drawing into `canvas`, for the graphics settings `quality` (read
- * each time: setQuality changes it in place). `onSize(width, height, ratio)` runs when the canvas's
- * size or the ratio changes, before anything is drawn at it. Returns { resize(force?), asChosen(force?), pace(now,
+ * The resolution of `renderer` drawing into `canvas`, for the graphics settings `quality` . `onSize(width, height, ratio)` runs when the canvas's
+ * size or the ratio changes, before anything is drawn at it. Returns { resize(force?), pace(now,
  * moved, ready, held), width, height, ratio, dispose() }: resize() sizes again if the canvas changed
- * (force: whatever it is, after a settings change); pace() once a frame.
+ * (force: whatever it is); pace() once a frame.
  */
 export function createResolution({ canvas, renderer, quality, params, onSize }) {
   const fixed = Number(params.get('dpr')) || null; // a script's (testOptions.js)
@@ -74,14 +73,6 @@ export function createResolution({ canvas, renderer, quality, params, onSize }) 
 
   return {
     resize,
-    /** The visitor set the graphics: drawn as they say from here on, never stepped down (`force`: sized again anyway). */
-    asChosen(force) {
-      const full = Math.min(window.devicePixelRatio, MAX_PIXEL_RATIO);
-      const lowered = deviceRatio !== full;
-      pace.steps = [];
-      deviceRatio = full;
-      if (force || lowered) resize(true);
-    },
     pace: paceFrame,
     get width() {
       return size.width;

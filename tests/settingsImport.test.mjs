@@ -2,9 +2,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { BRIGHTNESS, normaliseLook } from '../src/lib/three/scene/settings/look.js';
 import { presetSettings } from '../src/lib/three/scene/settings/quality.js';
-import { applySettings, settingsFromFile, SETTINGS_FILE } from '../src/lib/three/scene/settings/profile.js';
+import {
+  applySettings,
+  settingsFile,
+  settingsFromFile,
+  SETTINGS_FILE,
+} from '../src/lib/three/scene/settings/profile.js';
 
-function importProfile(t, data, { currentLook, liveDebug = true, graphicsReload = false } = {}) {
+function importProfile(t, data, { currentLook } = {}) {
   const calls = [];
   const stored = new Map();
   const storage = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
@@ -29,36 +34,24 @@ function importProfile(t, data, { currentLook, liveDebug = true, graphicsReload 
     },
   );
   applySettings(change, {
-    liveDebug,
     scene: {
       setLook(look) {
         calls.push(['look', look.brightness]);
       },
-      setQuality(quality) {
-        calls.push(['graphics', quality.reflectTrees]);
-        return { reload: graphicsReload };
-      },
     },
     reload() {
       assert.ok(stored.has('keringkam.look'));
-      assert.ok(stored.has('keringkam.graphics'));
+      if (data.graphics) assert.ok(stored.has('keringkam.graphics'));
       calls.push(['reload']);
     },
   });
   return { calls, stored };
 }
 
-test('a mixed import applies both Look and live Graphics settings in Debug', (t) => {
-  const { calls, stored } = importProfile(t, {
-    look: { brightness: 3 },
-    graphics: { reflectTrees: 47 },
-  });
-  assert.deepEqual(calls, [
-    ['graphics', 45],
-    ['look', BRIGHTNESS.max],
-  ]);
+test('an import of the look alone shows at once', (t) => {
+  const { calls, stored } = importProfile(t, { look: { brightness: 3 } });
+  assert.deepEqual(calls, [['look', BRIGHTNESS.max]]);
   assert.equal(stored.get('keringkam.look').times.noon.brightness, BRIGHTNESS.max);
-  assert.equal(stored.get('keringkam.graphics').reflectTrees, 45);
 });
 
 test('a mixed import that changes colour mix reloads once', (t) => {
@@ -74,26 +67,19 @@ test('a mixed import that changes colour mix reloads once', (t) => {
   assert.equal(stored.get('keringkam.look').mix, true);
 });
 
-test('without Debug a mixed import saves both sections and reloads once', (t) => {
-  const { calls } = importProfile(
-    t,
-    {
-      look: { brightness: 1 },
-      graphics: { reflectTrees: 45 },
-    },
-    { liveDebug: false },
-  );
+test('a mixed import saves both sections and reloads once', (t) => {
+  const { calls, stored } = importProfile(t, { look: { brightness: 1 }, graphics: { reflectTrees: 47 } });
   assert.deepEqual(calls, [['reload']]);
+  assert.deepEqual(stored.get('keringkam.graphics'), { preset: 'high', reflectTrees: 45 });
 });
 
-test('a Graphics change that needs a scene rebuild reloads without applying Look live', (t) => {
-  const { calls } = importProfile(
-    t,
-    {
-      look: { brightness: 1 },
-      graphics: { textures: 'low' },
-    },
-    { graphicsReload: true },
-  );
-  assert.deepEqual(calls, [['graphics', 100], ['reload']]);
+test('an exported file brings its preset back, whatever the page was on', () => {
+  const quality = { ...presetSettings('low'), grassDensity: 80 };
+  const file = JSON.parse(JSON.stringify(settingsFile({ look: normaliseLook(), quality, showFps: true })));
+  assert.deepEqual(file.graphics, { preset: 'low', grassDensity: 80 });
+  const current = { look: normaliseLook(), quality: { ...presetSettings('high'), reflectGrass: 20 } };
+  assert.deepEqual(settingsFromFile(file, current).quality, quality);
+  // One from before the names: every value, no name.
+  const { preset, ...values } = presetSettings('medium');
+  assert.equal(settingsFromFile({ ...SETTINGS_FILE, graphics: values }, current).quality.preset, preset);
 });
