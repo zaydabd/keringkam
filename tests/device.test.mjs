@@ -71,7 +71,7 @@ test('the limit: an even count of the screen frames, nearest 60 on a computer an
   const expected = {
     30: [1, 1],
     60: [1, 2],
-    75: [1, 2],
+    75: [1, 3],
     90: [1, 3],
     100: [2, 3],
     120: [2, 4],
@@ -83,6 +83,24 @@ test('the limit: an even count of the screen frames, nearest 60 on a computer an
     for (const [name, clock] of Object.entries(clocks)) {
       if (hz !== '30') assert.deepEqual(every(60, +hz, clock), [computer], `computer ${hz} Hz, ${name}`);
       assert.deepEqual(every(30, +hz, clock), [phone], `phone ${hz} Hz, ${name}`);
+    }
+  }
+});
+
+test('the limit holds when some frames are slow and others quick', () => {
+  for (const hz of [60, 120]) {
+    for (const work of [(n) => (n % 90 < 60 ? 22 : 10), (n) => (n % 7 ? 28 : 12), (n) => (n < 200 ? 45 : 9)]) {
+      const steady = make(undefined, undefined, 30);
+      const drawn = [];
+      // The browser offers the next frame at the first refresh after the drawn one's work is through.
+      for (let i = 0; i < 6000;) {
+        const now = (i * 1000) / hz;
+        const draws = steady.draws(now);
+        if (draws) drawn.push(now);
+        i += draws ? Math.max(1, Math.ceil((work(drawn.length) * hz) / 1000)) : 1;
+      }
+      const quickest = Math.min(...drawn.slice(1).map((t, i) => t - drawn[i]));
+      assert.ok(quickest > 33, `${hz} Hz: ${quickest}`);
     }
   }
 });

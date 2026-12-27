@@ -5,7 +5,8 @@
 // And it watches for dips below that, so the next visit can start on a lighter preset (settings/device.js).
 
 const HELD = 30; // frames a second once held
-const OFFERED = 30; // offered frames looked at together for the screen's own rate
+const OFFERED = 60; // offered frames looked at together for the screen's own rate
+const QUICKEST = 2.5; // ms: no screen is quicker, a shorter gap is a clock's slip
 const LATE = 22; // ms: a frame of 60 a second missed
 const WINDOW = 90; // frames looked at together
 const LATE_SHARE = 0.25; // of a window: two such windows in a row are held at 30
@@ -21,7 +22,7 @@ const HIDDEN = 1000; // ms: a hidden tab, not a pace
  */
 const spacing = (fps, period) => {
   const target = 1000 / fps;
-  return period ? (Math.max(1, Math.round(target / period - 0.15)) - 0.5) * period : target * 0.75;
+  return (Math.max(1, Math.round(target / period - 0.15)) - 0.5) * period;
 };
 
 /**
@@ -33,7 +34,10 @@ export function createSteady({ limit, watching, onDips }) {
   let held = limit <= HELD;
   let last = null;
   let offered = null; // the last frame offered, drawn or not
-  let period = 0; // ms between the screen's own frames, once known
+  // ms between the screen's own frames: taken as 120 a second on a phone or tablet and 60 on a computer until a
+  // quicker screen shows. Never longer again: slow frames stretch every gap, and the limit would then let the
+  // next quick ones through.
+  let period = 1000 / (held ? 120 : 60);
   const gaps = [];
   let lateWindows = 0;
   let since = 0; // when it was last held
@@ -46,13 +50,14 @@ export function createSteady({ limit, watching, onDips }) {
       return held;
     },
     draws(now) {
-      // The screen's rate: the mean of the gaps near the quick quarter's, as a slow frame only makes them longer.
+      // The screen's rate: the mean of the gaps near the third shortest, as a busy device shows few of them.
       if (offered !== null) gaps.push(now - offered);
       offered = now;
       if (gaps.length === OFFERED) {
-        const quick = gaps.sort((a, b) => a - b)[OFFERED >> 2];
+        const quick = gaps.sort((a, b) => a - b)[2];
         const near = gaps.filter((gap) => gap > quick * 0.6 && gap < quick * 1.4);
-        period = near.reduce((sum, gap) => sum + gap, 0) / near.length;
+        const mean = near.reduce((sum, gap) => sum + gap, 0) / near.length;
+        if (mean > QUICKEST && mean < period) period = mean;
         gaps.length = 0;
       }
       const ms = last === null ? 0 : now - last;
