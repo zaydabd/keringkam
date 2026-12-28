@@ -6,7 +6,7 @@
 //   1. Swatches: every colour once, grouped by what it is (all the wood together, all the cloth...).
 //   2. The theme: what each part of the room is made of, pointing at the swatches. Parts that share
 //      a swatch change together.
-// The ink, watercolour and grade passes run over the whole screen, so they also apply to the view
+// The ink and watercolour passes run over the whole screen, so they also apply to the view
 // outside the windows (themes/outside.js has that view's own colours and light).
 //
 // Hex colours are sRGB. The painted textures are mostly light values: the material colour sets
@@ -306,27 +306,11 @@ export const INTERIOR_THEME = {
   },
 
   // The fabric photos (house/fabrics.js): kept close to the photo. keep = the share of the ink
-  // pass's paper and split tone, the pigment pass and the grade they are spared; ink = how much
+  // pass's paper and split tone, the pigment pass they are spared; ink = how much
   // ink they still get on their own pixels (their outline is drawn on what is beside them).
   // balance: a white balance for the warm room light (the sun is #ffe6c4), a linear multiplier on
   // the photo. Measured: photo / render per channel on the settee, window and right-chair cloths
   // came to about 1 : 1.1 : 1.33 in sRGB. [1.07, 1.3, 2.0] (also brighter) overshot the sunlit
   // table cloth into sky blue; this milder one matches every photo's hue better (INTERIOR-NOTES f3).
   fabric: { keep: 0.85, ink: 0, balance: [1.0, 1.15, 1.6] },
-
-  // Final grade, after tone mapping (watercolour.js FINISH_SHADER).
-  grade: {
-    blackLift: '#2e2420', // R2's darkest darks are warm brown, not black
-    paper: '#faf5e6', // and its lights are cream paper
-    saturation: 0.62,
-    contrast: 1.08,
-    midLift: 0.86, // gamma under 1 lifts the mid tones: R2 keeps dark wood readable
-    clarity: 0, // local contrast (the HDR-photo look); 0 is off
-    clarityRadius: 14, // px: the neighbourhood clarity compares against
-    // Clearly blue pixels (the sky, its reflection, a blue boat roof) keep this much of their
-    // ungraded colour. Measured in the window shot: the sky left the tone map as #90c3f2 (hue
-    // 209) and the grade made it #a9bcb8 (hue 170, saturation 0.10), greyer and greener than
-    // R4's #abc9d6 (hue 198, saturation 0.20). Pass e10, INTERIOR-NOTES.
-    blueKeep: 0.7,
-  },
 };

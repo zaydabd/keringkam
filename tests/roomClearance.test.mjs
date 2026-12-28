@@ -41,7 +41,7 @@ const cloths = PLAN.fabrics.map((place) => {
   g.setAttribute('position', new THREE.BufferAttribute(position, 3));
   return { name: place.name, triangles: trianglesOf(g) };
 });
-const flora = buildFloraStylised(entries, {});
+const flora = await buildFloraStylised(entries, {});
 flora.group.updateMatrixWorld(true);
 const plants = [];
 flora.group.traverse((o) => {

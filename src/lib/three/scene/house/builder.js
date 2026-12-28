@@ -7,6 +7,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { INTERIOR_THEME as THEME } from '../themes/index.js';
 import { mulberry32 } from '../../../utils/rng.js';
 import { V } from '../../../utils/three.js';
+import { segmentsAt } from '../shared/roundness.js';
 
 export { V }; // (utils/three.js) for the house's builders
 
@@ -42,7 +43,9 @@ export function dice(job, ...id) {
 // plank is its own colour, like painted wood), then merged into one mesh per material.
 
 export class Builder {
-  constructor() {
+  /** `roundness`: how finely round parts are made (quality.js MODELS); their makers ask `round(n)` for the sides to use. */
+  constructor({ roundness = 1 } = {}) {
+    this.round = segmentsAt(roundness);
     this.parts = new Map();
     this.object = 'room'; // whose parts are being added: names their 'look/…' job (see as())
     this.counts = new Map(); // parts added so far, per object: the part's number in its look job

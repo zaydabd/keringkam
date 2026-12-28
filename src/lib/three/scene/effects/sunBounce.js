@@ -18,6 +18,7 @@ import * as THREE from 'three';
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 import { chainCompile } from '../shared/shaderPatch.js';
 import { SUN_LIT_GLSL, sunShadowUniforms } from '../post/sunRays.js';
+import { FULL_SCREEN_VERTEX } from '../post/fullScreen.js';
 import { PLAN } from '../world/plan.js';
 import { onSun } from '../settings/timeOfDay.js';
 
@@ -31,12 +32,7 @@ export const SUN_BOUNCE = {
 };
 
 const MAP = {
-  vertexShader: /* glsl */ `
-    varying vec2 vUv;
-    void main() {
-      vUv = uv;
-      gl_Position = vec4(position.xy, 0.0, 1.0);
-    }`,
+  vertexShader: FULL_SCREEN_VERTEX,
   fragmentShader: /* glsl */ `
     precision highp float;
     precision highp sampler2DShadow;

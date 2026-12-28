@@ -18,6 +18,8 @@
 import * as THREE from 'three';
 import { Pass, FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 import { OUTSIDE_ALPHA } from '../style/mix.js';
+import { fullScreenMaterial } from './fullScreen.js';
+import { NO_BEAMS } from './sunRays.js';
 
 export const BLOOM = {
   threshold: 0.6, // exposed linear light, luminance: brighter than this glows (the sun patches and the beams; lit walls stay under it)
@@ -29,20 +31,15 @@ export const BLOOM = {
   outside: 0, // the view outside's share (0: none)
 };
 
-const VERTEX = /* glsl */ `
-  varying vec2 vUv;
-  void main() {
-    vUv = uv;
-    gl_Position = vec4(position.xy, 0.0, 1.0);
-  }`;
-
-const EXTRACT = /* glsl */ `
+const extractShader = (beams) => /* glsl */ `
   uniform sampler2D tDiffuse;
   uniform vec2 texel; // the source's
   uniform float threshold, knee, exposure, outsideAlpha, outside;
   varying vec2 vUv;
+  ${beams}
   vec3 bright(vec2 uv) {
     vec4 c = texture2D(tDiffuse, uv);
+    c.rgb += sunBeams(uv); // not in the picture yet (finish.js)
     float out_ = 1.0 - smoothstep(0.004, 0.008, abs(c.a - outsideAlpha)); // 1 on the view outside
     float l = dot(c.rgb, vec3(0.2126, 0.7152, 0.0722)) * exposure;
     float k = threshold * knee;
@@ -83,23 +80,24 @@ const UP = /* glsl */ `
     gl_FragColor = vec4(texture2D(tLevel, vUv).rgb + spread * t / 16.0, 1.0);
   }`;
 
-const ADD = /* glsl */ `
-  uniform sampler2D tDiffuse;
+/** GLSL: `vec3 glow(vec2 uv)`, the glow's light at a point of the picture. */
+const GLOW = /* glsl */ `
   uniform sampler2D tBloom;
-  uniform float strength;
-  varying vec2 vUv;
-  void main() {
-    vec4 c = texture2D(tDiffuse, vUv);
-    gl_FragColor = vec4(c.rgb + strength * texture2D(tBloom, vUv).rgb, c.a); // the marks kept
-  }`;
+  uniform float bloomStrength;
+  vec3 glow(vec2 uv) { return bloomStrength * texture2D(tBloom, uv).rgb; }`;
+/** The same with no glow (the clay theme, off=bloom). */
+export const NO_GLOW = { glsl: 'vec3 glow(vec2 uv) { return vec3(0.0); }', uniforms: {} };
 
-/** The glow pass (see the top). setAmount(a) is the slider (0..1, 0.5 the designed look; 0 skips it); setExposure(e). */
-export function createBloom({ step = BLOOM.step } = {}) {
+/**
+ * The glow (see the top). `beams`: the sun beams' light, which glows too (sunRays.js). Returns { pass (works
+ * the glow out), glow (its light, for finish.js: GLOW and its uniforms), setAmount(a) (the slider: 0..1, 0.5
+ * the designed look; 0 skips it), setExposure(e) }.
+ */
+export function createBloom({ step = BLOOM.step, beams = NO_BEAMS } = {}) {
   const B = { ...BLOOM, step };
   const tap = step / 4; // the taps' offset in pixels of the level read: half the box across, less the bilinear pair
-  const shader = (fragmentShader, uniforms) =>
-    new THREE.ShaderMaterial({ vertexShader: VERTEX, fragmentShader, uniforms, depthTest: false, depthWrite: false });
-  const extract = shader(EXTRACT, {
+  const extract = fullScreenMaterial(extractShader(beams.glsl), {
+    ...beams.uniforms,
     tDiffuse: { value: null },
     texel: { value: new THREE.Vector2() },
     threshold: { value: B.threshold },
@@ -108,14 +106,14 @@ export function createBloom({ step = BLOOM.step } = {}) {
     outsideAlpha: { value: OUTSIDE_ALPHA },
     outside: { value: B.outside },
   });
-  const down = shader(DOWN, { tDiffuse: { value: null }, texel: { value: new THREE.Vector2() } });
-  const up = shader(UP, {
+  const down = fullScreenMaterial(DOWN, { tDiffuse: { value: null }, texel: { value: new THREE.Vector2() } });
+  const up = fullScreenMaterial(UP, {
     tDiffuse: { value: null },
     tLevel: { value: null },
     texel: { value: new THREE.Vector2() },
     spread: { value: 0 },
   });
-  const add = shader(ADD, { tDiffuse: { value: null }, tBloom: { value: null }, strength: { value: 0 } });
+  const glow = { glsl: GLOW, uniforms: { tBloom: { value: null }, bloomStrength: { value: 0 } } };
   const quad = new FullScreenQuad(extract);
   const target = () => new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: false });
   let downs = [];
@@ -172,23 +170,23 @@ export function createBloom({ step = BLOOM.step } = {}) {
         draw(renderer, up, ups[i]);
         below = ups[i];
       }
-      add.uniforms.tDiffuse.value = src;
-      add.uniforms.tBloom.value = below.texture;
-      add.uniforms.strength.value = strength * norm();
-      draw(renderer, add, this.renderToScreen ? null : writeBuffer);
+      glow.uniforms.tBloom.value = below.texture;
+      glow.uniforms.bloomStrength.value = strength * norm();
     }
     dispose() {
       for (const t of [...downs, ...ups]) t.dispose();
-      for (const m of [extract, down, up, add]) m.dispose();
+      for (const m of [extract, down, up]) m.dispose();
       quad.dispose();
     }
   })();
 
   return {
     pass,
+    glow,
     setAmount(a) {
       strength = B.strength * THREE.MathUtils.clamp(a, 0, 1) * 2;
       pass.enabled = strength > 0;
+      if (!pass.enabled) glow.uniforms.bloomStrength.value = 0;
     },
     setExposure(e) {
       extract.uniforms.exposure.value = e;

@@ -9,7 +9,7 @@ async function order({ destroyed = false } = {}) {
   const calls = [];
   const says = (name) => () => void calls.push(name);
   const landscape = { prune: says('join outside'), release: says('free') };
-  settleScene({
+  await settleScene({
     applySettings: says('settings'),
     landscape,
     house: { prunePlants: says('join room') },

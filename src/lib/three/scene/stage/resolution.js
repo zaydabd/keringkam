@@ -20,7 +20,7 @@ import { hasSavedQuality, RESOLUTIONS, MAX_PIXEL_RATIO, MIN_PIXEL_RATIO, PACE } 
 
 /**
  * The resolution of `renderer` drawing into `canvas`, for the graphics settings `quality` . `onSize(width, height, ratio)` runs when the canvas's
- * size or the ratio changes, before anything is drawn at it. Returns { resize(force?), pace(now,
+ * size or the ratio changes, before anything is drawn at it. Returns { resize(force?), watch(), pace(now,
  * moved, ready, held), width, height, ratio, dispose() }: resize() sizes again if the canvas changed
  * (force: whatever it is); pace() once a frame.
  */
@@ -49,7 +49,6 @@ export function createResolution({ canvas, renderer, quality, params, onSize }) 
     onSize(w, h, size.ratio);
   }
   const observer = new ResizeObserver(() => resize());
-  observer.observe(canvas);
 
   const pace = {
     steps: fixed || params.has('perf') || hasSavedQuality() ? [] : PACE.steps.filter((r) => r < deviceRatio),
@@ -73,6 +72,8 @@ export function createResolution({ canvas, renderer, quality, params, onSize }) 
 
   return {
     resize,
+    /** Follows the canvas's size from here on: once all that onSize sizes is made. */
+    watch: () => observer.observe(canvas),
     pace: paceFrame,
     get width() {
       return size.width;

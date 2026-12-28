@@ -13,17 +13,18 @@
 //
 // Pass graph (each has one owner and a way to switch it off; see research/INTERIOR-NOTES.md):
 //   scene (linear HDR) -> ink (toon.js) -> pigment (watercolour.js) -> finish (exposure from
-//   settings/exposure.js, the one tone map, sRGB, grade) -> anti-aliasing (SMAA).
+//   settings/exposure.js, the one tone map, sRGB) -> anti-aliasing (SMAA).
 // What a measuring script may ask for: utils/testOptions.js.
 
 import * as THREE from 'three';
 import './shared/stableShadows.js'; // soft shadow edges dithered on the world, not the screen
 import { toonGradient } from '../../utils/three.js';
+import { breathe } from '../../utils/breathe.js';
 import { createRiverside, LEFT_PINK } from './riverside/index.js';
 import { createHouse } from './house/index.js';
 import { createMeter } from './post/meter.js';
 import { createExposure } from './settings/exposure.js';
-import { OUTLINES, SHADOWS, TEXTURES, normalise, treeDetailOf } from './settings/quality.js';
+import { MODELS, OUTLINES, SHADOWS, TEXTURES, normalise, treeDetailOf } from './settings/quality.js';
 import { cardGrowth } from '../vegetation/tree.js';
 import { TREE_STUDIES } from '../vegetation/plants/treeStudies.js';
 import { createPerfRun } from './shared/perf.js';
@@ -74,8 +75,11 @@ const PATIENCE = 30000;
 // The opening's clouds are laid over the sky in full by a third of the way, still thin: none pops in.
 const GATHERED = 3;
 
-/** `onWarm`: called once the shaders are built; the first frame waits for the promise it returns. */
-export function createScene(canvas, { onWarm, onReady, onShot, onFrameRate, quality, lookSwitches } = {}) {
+/**
+ * Builds the scene in pieces, letting the page draw between them (utils/breathe.js), and resolves to its
+ * controls. `onWarm`: called once the shaders are built; the first frame waits for the promise it returns.
+ */
+export async function createScene(canvas, { onWarm, onReady, onShot, onFrameRate, quality, lookSwitches } = {}) {
   // The graphics settings (quality.js): the resolution, AO, shadows, anti-aliasing and texture
   // detail.
   const Q = normalise(quality);
@@ -114,6 +118,9 @@ export function createScene(canvas, { onWarm, onReady, onShot, onFrameRate, qual
   // in reverse, so the renderer goes last.
   const owned = [];
   const own = (x) => (x && owned.push(x), x);
+  // Resolves once everything is made: what arrives in its own time (the fabrics, the bridge) waits for it.
+  let sceneBuilt;
+  const built = new Promise((resolve) => (sceneBuilt = resolve));
   // No MSAA on the screen under post-processing: the scene is drawn into the composer's own
   // (single-sample) buffers and only the last full-screen pass reaches the screen, so screen MSAA
   // would smooth nothing and still cost its memory and resolve. debug=nopost draws straight to
@@ -190,7 +197,8 @@ export function createScene(canvas, { onWarm, onReady, onShot, onFrameRate, qual
 
   // The house (house/index.js): the room, its fabrics, the shell and the garden.
   const house = own(
-    createHouse({
+    await createHouse({
+      built,
       renderer,
       scene,
       theme: THEME,
@@ -198,6 +206,7 @@ export function createScene(canvas, { onWarm, onReady, onShot, onFrameRate, qual
       clay,
       off,
       TX: TEXTURES[Q.textures],
+      models: MODELS[Q.models],
       gradientMap,
       light: LIGHT,
       sky,
@@ -231,6 +240,7 @@ export function createScene(canvas, { onWarm, onReady, onShot, onFrameRate, qual
   );
   const fabrics = house.fabrics;
   shaders?.drawAhead();
+  await breathe();
   scene.add(house.group);
   // A fabric's view lifts its cloth off the furniture and hangs it from a pole on the left of the screen (house/fabricFloat.js).
   // A fabric's view: where its cloth hangs is laid out from its shot (stage/shots.js).
@@ -256,7 +266,9 @@ export function createScene(canvas, { onWarm, onReady, onShot, onFrameRate, qual
   const LOW_LEAVES_FROM = 50; // the back group's detail (quality.js treeFurthest) at or under which they apply
   const lowTrees = Q.treeFurthest <= LOW_LEAVES_FROM;
   const landscape = own(
-    createRiverside({
+    await createRiverside({
+      built,
+      models: MODELS[Q.models],
       leafTight: LEAF_TIGHT,
       low: lowTrees,
       leafGrow: lowTrees ? cardGrowth(treeDetailOf(Q.treeFurthest)) ** 2 : 1,
@@ -272,6 +284,7 @@ export function createScene(canvas, { onWarm, onReady, onShot, onFrameRate, qual
   );
   const outsideMs = performance.now() - outsideAt;
   shaders?.drawAhead();
+  await breathe();
   if (clay) scene.fog = null; // no haze
   landscape.group.visible = !off.has('outside');
   landscape.setWaterView(
@@ -377,12 +390,12 @@ export function createScene(canvas, { onWarm, onReady, onShot, onFrameRate, qual
   }
   camera.layers.enable(NO_INK_LAYER);
 
+  await breathe();
   shaders?.drawAhead();
   // Post-processing (post/post.js).
   const post = own(
     createPost(renderer, scene, camera, {
       theme: THEME,
-      outsideGrade: looks.mix ? OUTSIDE_THEME.grade : null,
       quality: Q,
       params,
       off,
@@ -396,7 +409,7 @@ export function createScene(canvas, { onWarm, onReady, onShot, onFrameRate, qual
   const inkTrim = own(createInkTrim([scene], WINDOW_EYE));
   post.outline.setTrim(inkTrim);
   // The settings applied, the plants joined, the trims scored: the order is stage/loadSteps.js's.
-  settleScene({
+  await settleScene({
     applySettings: applyTrees, // after the post: it sets the ink pass's skipped trees
     landscape,
     house,
@@ -464,7 +477,6 @@ export function createScene(canvas, { onWarm, onReady, onShot, onFrameRate, qual
     },
   };
   const items = [
-    house,
     landscape,
     ...(wind ? [windItem] : []),
     ...(leafBits ? [{ update: (t, dt) => opening?.still || leafBits.update(t, dt) }] : []),
@@ -648,6 +660,8 @@ export function createScene(canvas, { onWarm, onReady, onShot, onFrameRate, qual
       },
     };
   }
+  sceneBuilt();
+  resolution.watch();
   // The shaders built, then the plants' vertex data freed (stage/loadSteps.js); then the first frame.
   warmAndFree({
     landscape,

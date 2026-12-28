@@ -20,6 +20,7 @@ import { FOLIAGE_SUN } from './celFoliage.js';
 import { trianglesOf } from './leafInstances.js';
 import { joinMeshes } from './joinMeshes.js';
 import { labelShadow } from '../shadowLabel.js';
+import { breathe } from '../../utils/breathe.js';
 
 // The oak bush preset (vegetation/tree.js) as a plant: one level of detail, used near and far.
 /** A copy's place in the mirror's thinning (setMirrorAmount): 0..1, from where it stands. */
@@ -173,7 +174,7 @@ const cellOfMesh = (o) =>
  * enabled on every mesh (the river's mirror). `shadow`: the lights the plants cast for
  * (shadowLabel.js; none when not given): a leaf's shadow takes its card's shape and the wind's
  * move from its own material (scene/stage/shadows.js). `chunk` (m, 0 = off): copies baked per square
- * of that size instead of all in one mesh, so the ones out of view can be skipped. Returns { group, stats, placed, dispose }; `placed`
+ * of that size instead of all in one mesh, so the ones out of view can be skipped. Resolves to { group, stats, placed, dispose }; `placed`
  * lists each copy as { kind: 'plant', id, at, height, radius } (m; the radius is its widest half).
  * `nearAlways(copy, seed)`: a copy it names is drawn near (the full model) at any distance; an
  * object returned gives its `variant` (a named design, where the plant has them: kuchingTree).
@@ -187,7 +188,7 @@ const cellOfMesh = (o) =>
  * `branchReach` (m from `trees.from`, or `eye`): the copies further have no branches, their leaves
  * stay (the user, 2026-12-16: "priotize the brnaches only nearby.. and any far trees get cut").
  */
-export function buildFloraStylised(
+export async function buildFloraStylised(
   entries,
   {
     palette = null,
@@ -219,6 +220,7 @@ export function buildFloraStylised(
     const key = `${c.plant.id}|${seed}|${lod}|${c.leaves ?? 1}${variant ? `|${variant}` : ''}${c.fit ? `|fit ${c.index}` : ''}`;
     const fit = c.fit && fitOf(c); // it keeps off what stands round it: a model of its own
     if (!models.has(key)) {
+      await breathe();
       const result = c.plant.create({
         seed,
         lod,
@@ -356,6 +358,7 @@ export function buildFloraStylised(
     return out;
   };
   for (const [key, model] of models) {
+    await breathe();
     const { result, lite, make, top, list } = model;
     const [id, , lod] = key.split('|');
     stats.copies[`${id} ${lod}`] = (stats.copies[`${id} ${lod}`] ?? 0) + list.length;
@@ -604,23 +607,8 @@ export function buildFloraStylised(
     // `draw` ({ renderer, scene, camera }, optional): the scene drawn once, unseen (into a 1 px
     // target, every layer, no culling of the plants), so every drawn plant mesh is on the graphics
     // card now and its page copy can go, not only the ones the first frames happen to draw.
-    release(draw = null) {
+    release() {
       released = true;
-      if (draw) {
-        const { renderer, scene, camera } = draw;
-        // the format of the picture's own target: a driver builds a shader again for another one
-        const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType });
-        const cam = camera.clone();
-        cam.layers.enableAll();
-        const culled = [];
-        root.traverse((o) => o.isMesh && o.frustumCulled && (culled.push(o), (o.frustumCulled = false)));
-        const was = renderer.getRenderTarget();
-        renderer.setRenderTarget(target);
-        renderer.render(scene, cam);
-        renderer.setRenderTarget(was);
-        for (const o of culled) o.frustumCulled = true;
-        target.dispose();
-      }
       root.traverse((o) => {
         if (!o.isMesh) return;
         for (const a of Object.values(o.geometry.attributes)) if (a.uploaded && a.array) dropArray(a);

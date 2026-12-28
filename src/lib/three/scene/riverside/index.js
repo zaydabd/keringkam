@@ -40,6 +40,7 @@ import { createGrassBladeMaterial } from '../../vegetation/grassBlades.js';
 import { bladePatches } from './plants.js';
 import { farBankPlanting } from './planting.js';
 import { buildFloraStylised } from '../../vegetation/stylised.js';
+import { breathe } from '../../../utils/breathe.js';
 import { isGone } from './unseenPlants.js';
 import { groupOf, isCut } from './treeView.js';
 import { DESIGN_BY_SEED } from '../../vegetation/plants/kuchingTree.js';
@@ -93,8 +94,10 @@ const INK_CLEAR = 40;
 const BRANCH_REACH = 100;
 
 // `low`: the lower details' leaf cards (tree.js LOW_CARDS; scene/index.js lowTrees). The plants never seen
-// from the house are always left out (unseenPlants.js).
-export function createRiverside({
+// from the house are always left out (unseenPlants.js). `models`: quality.js MODELS. `built`: a promise of the whole scene, which the bridge's model waits for.
+export async function createRiverside({
+  built,
+  models,
   leafTight = 0,
   low = false,
   leafGrow = 1,
@@ -128,7 +131,7 @@ export function createRiverside({
   // Where the stylised plants stand (house/garden/plants.js and riverside/plants.js).
   const floraEntries = [];
   const bladeFrom = w.slot('blade').triangles;
-  reports.farbank = buildFarBank(w, { paint: FAR_GRASS_GROUND });
+  reports.farbank = buildFarBank(w, { paint: FAR_GRASS_GROUND, models });
   floraEntries.push(...bladePatches(w.slot('blade'), bladeFrom, { 'far slope ticks': BANK_PAINT.tick }));
   floraEntries.push(...farBankPlanting(reports.farbank)); // planting.js
   reports.forecourt = buildForecourt(w); // the Assembly's river front on the embankment (pass e7)
@@ -148,6 +151,7 @@ export function createRiverside({
       lod: 'near',
     });
 
+  await breathe();
   // --- Assembly building (planned, then compiled; measured on the user's Sketchfab model) -------
   {
     const building = new SlotWriter();
@@ -272,6 +276,8 @@ export function createRiverside({
     if (name !== 'paving') mesh.layers.enable(MIRROR_LAYER);
     group.add(mesh);
   }
+  w.release();
+  await breathe();
 
   // --- The river: one plane at the water level, under both banks' toes (water.js) --------------
   // It mirrors everything else out here: those meshes are also on MIRROR_LAYER, the water is not.
@@ -403,6 +409,7 @@ export function createRiverside({
       painted: !mode,
       sun,
       splash,
+      built,
     });
     disposables.push(bridge);
     group.add(bridge.mesh);
@@ -446,7 +453,7 @@ export function createRiverside({
     );
     if (grow > 1) e.leaves = (e.leaves ?? 1) * grow;
   }
-  const stylised = buildFloraStylised(floraEntries, {
+  const stylised = await buildFloraStylised(floraEntries, {
     eye: WINDOW_EYE,
     layer: MIRROR_LAYER,
     chunk: FLORA_CHUNK,
@@ -477,6 +484,7 @@ export function createRiverside({
     },
   });
   group.add(stylised.group);
+  await breathe();
   // The far bank covered in grass like fur (fur.js), over its dark-green ground
   // (grass.js FAR_GRASS_GROUND). One instanced draw, after the budget like the plants. Layer 1: the
   // ink pass would outline every blade.
@@ -582,10 +590,12 @@ export function createRiverside({
     prune() {
       stylised.prune();
     },
-    release(draw) {
+    /** `send`: puts the scene on the graphics card (stage/sendToCard.js). */
+    async release(send) {
       mirrorTrim.dirty();
       mirrorTrim.update();
-      stylised.release(draw);
+      await send();
+      stylised.release();
     },
     setTrees(settings) {
       const drawn = stylised.setTrees(settings) ?? null;

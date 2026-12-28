@@ -8,6 +8,7 @@
 
 import * as THREE from 'three';
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
+import { FULL_SCREEN_VERTEX } from '../post/fullScreen.js';
 
 // The views drawn behind the loading screen once everything is in: whatever a first draw costs is paid there.
 // The last ones let the clouds and the corner shading settle at the window again.
@@ -37,7 +38,7 @@ function createHeldPicture(renderer) {
   const quad = new FullScreenQuad(
     new THREE.ShaderMaterial({
       uniforms: { was: { value: null }, share: { value: 1 } },
-      vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+      vertexShader: FULL_SCREEN_VERTEX,
       fragmentShader: `uniform sampler2D was; uniform float share; varying vec2 vUv;
         void main() { gl_FragColor = vec4(texture2D(was, vUv).rgb, share); }`,
       transparent: true,

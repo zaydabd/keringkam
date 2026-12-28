@@ -33,7 +33,6 @@ export const MIX = {
   // "everything kinda looks yellow.. less yellow more blueish"). Linear RGB multipliers.
   cool: [0.95, 0.99, 1.1],
   // 2. Balance: how much each part is brought out (k above; 0 = as built). Dull parts get more.
-  // Smaller since the outside has its own grade (themes/outside.js grade), which no longer takes 38% of the colour out.
   parts: {
     lawn: 0.2, // the grass round the house: dull yellow-green
     ground: 0.3, // the riverside's painted ground ('paint'): street edge, banks, far bank, forecourt
@@ -46,7 +45,7 @@ export const MIX = {
 };
 
 /**
- * The scene buffer's alpha on the outside: the finish pass grades those pixels with themes/outside.js OUTSIDE_THEME.grade.
+ * The scene buffer's alpha on the outside: the glow leaves those pixels out (post/bloom.js).
  * The fabrics write 0 and everything else 1; 0.98 is far enough from both in the half-float buffer.
  */
 export const OUTSIDE_ALPHA = 0.98;

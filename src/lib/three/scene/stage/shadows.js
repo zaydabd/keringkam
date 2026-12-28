@@ -22,6 +22,7 @@ import { shadowLabelOf } from '../../shadowLabel.js';
 import { windLabelOf } from '../../windLabel.js';
 import { SUN_SHADOW_LAYER, FURNITURE_LAYER, SIDE_LAYER } from '../shared/layers.js';
 import { onSun } from '../settings/timeOfDay.js';
+import { FULL_SCREEN_VERTEX } from '../post/fullScreen.js';
 
 /** The layer each light's shadow camera sees: the casters labelled for it are put on it. */
 const LAYER = { sun: SUN_SHADOW_LAYER, sky: FURNITURE_LAYER, side: SIDE_LAYER };
@@ -29,9 +30,6 @@ const LAYER = { sun: SUN_SHADOW_LAYER, sky: FURNITURE_LAYER, side: SIDE_LAYER };
 // Writes the kept depth of the still casters back: a full-screen triangle pair at the kept depth, in
 // the shadow camera's whole view (each light draws one viewport). The depth test keeps the nearer
 // of it and the moving parts drawn with it, in any order.
-const STILL_VERTEX = /* glsl */ `
-  varying vec2 vUv;
-  void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`;
 const STILL_FRAGMENT = /* glsl */ `
   uniform highp sampler2D still;
   varying vec2 vUv;
@@ -49,7 +47,7 @@ function stillCache(light, layer) {
   target.depthTexture.minFilter = target.depthTexture.magFilter = THREE.NearestFilter;
   const material = new THREE.ShaderMaterial({
     uniforms: { still: { value: target.depthTexture } },
-    vertexShader: STILL_VERTEX,
+    vertexShader: FULL_SCREEN_VERTEX,
     fragmentShader: STILL_FRAGMENT,
     colorWrite: false,
     // a program of its own per light: two lights' quads sharing one kept the first's texture in the

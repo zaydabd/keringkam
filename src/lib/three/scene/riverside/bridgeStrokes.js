@@ -9,6 +9,7 @@
 
 import * as THREE from 'three';
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
+import { FULL_SCREEN_VERTEX } from '../post/fullScreen.js';
 
 const DENSITY = [12, 24]; // texels a model unit, along a stroke and across it: about a pixel of the window view at 1080p
 const LARGEST = 1024; // texels a side of a chart, at most
@@ -113,7 +114,7 @@ export function createBridgeStrokes(scale) {
       const { width, height, charts, slice } = due;
       due = null;
       const material = new THREE.ShaderMaterial({
-        vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+        vertexShader: FULL_SCREEN_VERTEX,
         fragmentShader: PAINT,
         uniforms: {
           uFour: { value: FOUR },

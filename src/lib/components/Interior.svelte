@@ -80,10 +80,10 @@
   onMount(() => {
     let left = false;
     splashStep('Building the room…', 0.5, 6);
-    // Building holds the page up, so the loading screen is drawn first.
-    Promise.all([painted(), loadReadyMade()]).then(() => {
+    // The loading screen is drawn first: building the room keeps the page busy.
+    Promise.all([painted(), loadReadyMade()]).then(async () => {
       if (left) return;
-      scene = createScene(canvas, {
+      const made = await createScene(canvas, {
         quality: $state.snapshot(quality),
         lookSwitches: $state.snapshot(look),
         // The first frame holds even the loading bar still, so its words are drawn before it.
@@ -98,6 +98,8 @@
         onShot: (name) => (shot = name),
         onFrameRate: (r) => showFps && (frameRate = r),
       });
+      if (left) return made.destroy();
+      scene = made;
       shot = scene.getShot();
       splashStep('Adding the light and fabrics…', 0.75, 5);
     });

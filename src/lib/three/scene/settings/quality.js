@@ -53,11 +53,22 @@ export const SHADOWS = {
 /**
  * Texture detail: the room's painted textures at twice their size on a drawing buffer of
  * `paintDetailFrom` device pixels a CSS pixel or more, and the fabrics' 2048 px photos after their
- * 512 px previews (`fabrics: 'full'`).
+ * 512 px previews (`fabrics: 'full'`). With 'preview' a fabric's photo comes when its own view opens.
  */
 export const TEXTURES = {
   low: { paintDetailFrom: Infinity, anisotropy: 4, fabrics: 'preview' },
+  medium: { paintDetailFrom: 1.5, anisotropy: 4, fabrics: 'preview' },
   high: { paintDetailFrom: 1.5, anisotropy: 4, fabrics: 'full' },
+};
+
+/**
+ * Model detail: how finely the furniture and its carving are rounded (`roundness`, a share of the
+ * designed sides; shared/roundness.js), and the far bank's railing, under a pixel or two across the river:
+ * its rings by the same share, its posts' feet and caps left out (`railingTrims`). No plant changes.
+ */
+export const MODELS = {
+  low: { roundness: 0.6, railingTrims: false },
+  high: { roundness: 1, railingTrims: true },
 };
 
 /**
@@ -93,7 +104,8 @@ export const OPTIONS = {
   movingShadows: { label: 'Moving shadows', values: { off: 'Off', on: 'On' } },
   outlines: { label: 'Outlines', values: { off: 'Off', light: 'Light', full: 'Full' } },
   aa: { label: 'Anti-aliasing', values: { off: 'Off', auto: 'Auto', on: 'SMAA' } },
-  textures: { label: 'Texture detail', values: { low: 'Low', high: 'High' } },
+  textures: { label: 'Texture detail', values: { low: 'Low', medium: 'Medium', high: 'High' } },
+  models: { label: 'Model detail', values: { low: 'Low', high: 'High' } },
   // The far bank's grass: Low draws the far blades with 2 triangles, not 6 (riverside/fur.js
   // FAR_FUR_LOD).
   grassDetail: { label: 'Grass detail', values: { low: 'Low', high: 'High' } },
@@ -212,9 +224,9 @@ export const GROUPS = [
     note: 'Grass detail Low: the far blades drawn simpler. Grass density: fewer blades, the rest drawn wider.',
   },
   {
-    label: 'Memory',
-    keys: ['textures'],
-    note: 'Texture detail Low: less memory on the graphics card.',
+    label: 'Textures and models',
+    keys: ['textures', 'models'],
+    note: 'Texture detail Medium: a fabric is sharp once you open it. Low: less memory on the graphics card too. Model detail Low: simpler furniture carving and far railing.',
   },
 ];
 
@@ -231,6 +243,7 @@ export const PRESETS = {
     outlines: 'off',
     aa: 'off',
     textures: 'low',
+    models: 'low',
     reflectTrees: 50,
     reflectGrass: 50,
     reflectDetail: 15,
@@ -253,6 +266,7 @@ export const PRESETS = {
     outlines: 'off',
     aa: 'auto',
     textures: 'low',
+    models: 'low',
     reflectTrees: 50,
     reflectGrass: 50,
     reflectDetail: 25,
@@ -275,6 +289,7 @@ export const PRESETS = {
     outlines: 'light',
     aa: 'auto',
     textures: 'high',
+    models: 'high',
     reflectTrees: 100,
     reflectGrass: 100,
     reflectDetail: 50,
@@ -297,6 +312,7 @@ export const PRESETS = {
     outlines: 'light',
     aa: 'auto',
     textures: 'high',
+    models: 'high',
     reflectTrees: 100,
     reflectGrass: 100,
     reflectDetail: 100,
@@ -319,6 +335,7 @@ PRESETS.phone = {
   resolution: '720p',
   aa: 'off',
   reflection: 'still',
+  textures: 'medium', // the fabrics' photos are most of the download: each comes when its fabric is opened
 };
 /** The presets to offer, lightest first; `shown`, the one in use, is always among them. */
 export const presetNames = (shown, phone = isPhone()) =>
@@ -352,6 +369,7 @@ const FORMER = [
   ['medium', { ...OLD_MEDIUM, reflectDetail: 100 }],
   ['medium', { ...OLD_MEDIUM, reflectDetail: 100, treeFurthest: 100 }],
   ['medium', { ...OLD_MEDIUM, reflectDetail: 100, treeFurthest: 50 }],
+  ['phone', { textures: 'high' }],
   ['low', { ...WAS_LIVE, reflectDetail: 15 }],
   ['low', { ...WAS_LIVE, reflectDetail: 15, glowSteps: 'halves' }],
   ['low', { ...WAS_LIVE, reflectDetail: 15, glowSteps: 'halves', keptTrees: 50 }],

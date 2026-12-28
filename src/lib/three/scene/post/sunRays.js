@@ -13,8 +13,8 @@
 // the artifact on the ray here?": gradient noise under a thinner blur left diagonal stripes).
 // Painterly touches after Cyanilux's god rays breakdown: soft streaks along the light (noise in the
 // plane across the beam), and the beams fade as they come into the room.
-// Drawn at half size, added in linear light before the watercolour, so the beams take the paper
-// like the rest. The Look panel's "Sun rays" slider sets their strength (0: both passes skipped).
+// Drawn at half size and added in linear light in the finish pass (finish.js). The Look panel's "Sun
+// rays" slider sets their strength (0: the march is skipped).
 // White-hot beams (the user, round 2: "i want to have bright white kind of beams", "it should make
 // things really white/bright"; they bleach by light, not by a grade): air throws sunlight mostly
 // forward (the Henyey-Greenstein phase, as in Heckel's "On Shaping Light"), so beams grow much
@@ -25,10 +25,13 @@
 import * as THREE from 'three';
 import { Pass, FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 import { PLAN } from '../world/plan.js';
+import { movementOf } from '../stage/resolution.js';
+import { fullScreenMaterial } from './fullScreen.js';
 import { sunTint, onSun } from '../settings/timeOfDay.js';
 
 export const SUN_RAYS = {
   scale: 0.5, // the march's buffer, times the drawing buffer a side
+  stillEvery: 2, // frames: worked out this often while the view holds still (only the slow streaks and swaying shadows move then)
   steps: 40, // samples along each ray through the room
   // light a metre of lit air gives, times the sun's (at the slider's middle), seen at the reference
   // angle; 0.18 until the user asked for subtler beams (2026-12-06)
@@ -84,14 +87,7 @@ export function sunShadowUniforms(sun) {
   };
 }
 
-const MARCH = {
-  vertexShader: /* glsl */ `
-    varying vec2 vUv;
-    void main() {
-      vUv = uv;
-      gl_Position = vec4(position.xy, 0.0, 1.0);
-    }`,
-  fragmentShader: /* glsl */ `
+const MARCH = /* glsl */ `
     precision highp float;
     precision highp sampler2DShadow;
     #define STEPS ${SUN_RAYS.steps}
@@ -161,14 +157,11 @@ const MARCH = {
         sum += lit * exp(-into / fade) * streak(p) * smoothstep(start, start + 0.6, t);
       }
       gl_FragColor = vec4(sum * dt * ph, 0.0, 0.0, 1.0); // m of lit air, times the phase
-    }`,
-};
+    }`;
 
 // The mean of 4 x 4 march texels, one whole Bayer square: four taps, each between four texels. The
-// square is centred half a texel up and right of the pixel; ADD takes that back.
-const BLUR = {
-  vertexShader: MARCH.vertexShader,
-  fragmentShader: /* glsl */ `
+// square is centred half a texel up and right of the pixel; BEAMS takes that back.
+const BLUR = /* glsl */ `
     uniform sampler2D tRays;
     uniform vec2 texel; // one march texel in uv
     varying vec2 vUv;
@@ -177,37 +170,27 @@ const BLUR = {
       float r = texture2D(tRays, a).r + texture2D(tRays, vec2(b.x, a.y)).r
         + texture2D(tRays, vec2(a.x, b.y)).r + texture2D(tRays, b).r;
       gl_FragColor = vec4(0.25 * r, 0.0, 0.0, 1.0);
-    }`,
-};
+    }`;
 
-const ADD = {
-  vertexShader: /* glsl */ `
-    varying vec2 vUv;
-    void main() {
-      vUv = uv;
-      gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-    }`,
-  fragmentShader: /* glsl */ `
-    uniform sampler2D tDiffuse;
+/** GLSL: `vec3 sunBeams(vec2 uv)`, the beams' light at a point of the picture. */
+const BEAMS = /* glsl */ `
     uniform sampler2D tRays;
-    uniform vec2 texel; // one march texel in uv
-    uniform vec3 gold;
-    uniform vec3 white;
-    uniform vec2 whiteFrom;
-    varying vec2 vUv;
-    void main() {
-      vec4 c = texture2D(tDiffuse, vUv);
-      float r = texture2D(tRays, vUv - 0.5 * texel).r; // BLUR's half texel taken back
-      vec3 tint = mix(gold, white, smoothstep(whiteFrom.x, whiteFrom.y, r)); // thin air cream, deep cores white
-      gl_FragColor = vec4(c.rgb + tint * r, c.a); // alpha marks the outside and the fabrics for later passes: kept
-    }`,
-};
+    uniform vec2 raysTexel; // one march texel in uv
+    uniform vec3 raysGold;
+    uniform vec3 raysWhite;
+    uniform vec2 raysWhiteFrom;
+    vec3 sunBeams(vec2 uv) {
+      float r = texture2D(tRays, uv - 0.5 * raysTexel).r; // BLUR's half texel taken back
+      return mix(raysGold, raysWhite, smoothstep(raysWhiteFrom.x, raysWhiteFrom.y, r)) * r; // thin air cream, deep cores white
+    }`;
+/** The same with no beams (the setting off). */
+export const NO_BEAMS = { glsl: 'vec3 sunBeams(vec2 uv) { return vec3(0.0); }', uniforms: {} };
 
 /**
  * The sun rays for the scene drawn by `camera`, lit by the directional light `sun`. Gives the
  * composer's two buffers a depth texture (the march reads what the scene pass drew). Returns
- * { march, add } (two passes: march right after the scene pass, add where the rays join the
- * picture), setAmount(a) (the Look slider, 0..1; 0 skips both), update(t) and dispose().
+ * { march (the pass, right after the scene's), beams (their light, for the shaders that add or read
+ * it: BEAMS and its uniforms), setAmount(a) (the Look slider, 0..1; 0 skips the march), update(t), dispose() }.
  */
 export function createSunRays(composer, camera, sun) {
   const depths = [composer.renderTarget1, composer.renderTarget2].map(
@@ -243,17 +226,15 @@ export function createSunRays(composer, camera, sun) {
   target.texture.name = 'sun rays';
   const blurred = target.clone();
   blurred.texture.name = 'sun rays, blurred';
-  const marchMaterial = new THREE.ShaderMaterial({ ...MARCH, uniforms, depthTest: false, depthWrite: false });
+  const marchMaterial = fullScreenMaterial(MARCH, uniforms);
   const quad = new FullScreenQuad(marchMaterial);
   const texel = { value: new THREE.Vector2() };
-  const blurMaterial = new THREE.ShaderMaterial({
-    ...BLUR,
-    uniforms: { tRays: { value: target.texture }, texel },
-    depthTest: false,
-    depthWrite: false,
-  });
+  const blurMaterial = fullScreenMaterial(BLUR, { tRays: { value: target.texture }, texel });
   const blurQuad = new FullScreenQuad(blurMaterial);
   let amount = 0;
+  const moved = movementOf(camera);
+  const sunWas = new THREE.Vector3();
+  let kept = Infinity; // frames the last march has been kept for
 
   class MarchPass extends Pass {
     constructor() {
@@ -264,9 +245,14 @@ export function createSunRays(composer, camera, sun) {
       target.setSize(Math.max(1, Math.round(w * S.scale)), Math.max(1, Math.round(h * S.scale)));
       blurred.setSize(target.width, target.height);
       texel.value.set(1 / target.width, 1 / target.height);
+      kept = Infinity;
     }
     render(renderer, writeBuffer, readBuffer) {
       if (!shadow.update()) return;
+      const still = !moved() && sunWas.equals(toSun);
+      if (still && ++kept < S.stillEvery) return;
+      kept = 0;
+      sunWas.copy(toSun);
       uniforms.tDepth.value = readBuffer.depthTexture;
       renderer.setRenderTarget(target);
       renderer.clear();
@@ -275,31 +261,16 @@ export function createSunRays(composer, camera, sun) {
       blurQuad.render(renderer);
     }
   }
-  const add = new (class extends Pass {
-    constructor() {
-      super();
-      this.uniforms = {
-        tDiffuse: { value: null },
-        tRays: { value: blurred.texture },
-        texel,
-        gold: { value: new THREE.Color() },
-        white: { value: new THREE.Color() },
-        whiteFrom: { value: new THREE.Vector2(...S.whiteFrom) },
-      };
-      this.material = new THREE.ShaderMaterial({
-        ...ADD,
-        uniforms: this.uniforms,
-        depthTest: false,
-        depthWrite: false,
-      });
-      this.quad = new FullScreenQuad(this.material);
-    }
-    render(renderer, writeBuffer, readBuffer) {
-      this.uniforms.tDiffuse.value = readBuffer.texture;
-      renderer.setRenderTarget(this.renderToScreen ? null : writeBuffer);
-      this.quad.render(renderer);
-    }
-  })();
+  const beams = {
+    glsl: BEAMS,
+    uniforms: {
+      tRays: { value: blurred.texture },
+      raysTexel: texel,
+      raysGold: { value: new THREE.Color() },
+      raysWhite: { value: new THREE.Color() },
+      raysWhiteFrom: { value: new THREE.Vector2(...S.whiteFrom) },
+    },
+  };
   const march = new MarchPass();
 
   /** The slider (0..1, the designed look at 0.5). */
@@ -307,15 +278,15 @@ export function createSunRays(composer, camera, sun) {
     amount = THREE.MathUtils.clamp(a, 0, 1);
     const k = sun.intensity * S.strength * amount * 2;
     const tint = sunTint(sun); // the time of day (timeOfDay.js): the colours follow the sun's
-    add.uniforms.gold.value.set(S.colour).multiply(tint).multiplyScalar(k);
-    add.uniforms.white.value.set(S.white).multiply(tint).multiplyScalar(k);
-    march.enabled = add.enabled = amount > 0;
+    beams.uniforms.raysGold.value.set(S.colour).multiply(tint).multiplyScalar(k);
+    beams.uniforms.raysWhite.value.set(S.white).multiply(tint).multiplyScalar(k);
+    march.enabled = amount > 0;
   }
   setAmount(0.5);
   const stopListening = onSun(sun, () => setAmount(amount)); // the sun's colour and strength (the hour, a cloud)
   return {
     march,
-    add,
+    beams,
     setAmount,
     update(t) {
       uniforms.time.value = t;
@@ -329,8 +300,6 @@ export function createSunRays(composer, camera, sun) {
       quad.dispose();
       blurMaterial.dispose();
       blurQuad.dispose();
-      add.material.dispose();
-      add.quad.dispose();
     },
   };
 }

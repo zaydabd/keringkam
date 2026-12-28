@@ -25,6 +25,8 @@ import { createContract } from './contract.js';
 import { SITE, rgbTable } from '../world/site.js';
 import { OUTSIDE_THEME } from '../themes/index.js';
 import { sub, add, scale, cross, dot, norm } from '../../../utils/vec3.js';
+import { MODELS } from '../settings/quality.js';
+import { segmentsAt } from '../shared/roundness.js';
 
 const UP = [0, 1, 0];
 
@@ -83,13 +85,15 @@ function arc(w, slot, c, u, v, r, a0, a1, width, segments, colour) {
  * footing, coplanar } for the contract (checkFooting): footing is each post's place, base y
  * and the inland offsets of its footprint's edges.
  */
-export function buildRailing(w, stations, { kerbY, colour = FRONT_PAINT.iron, minSize = 0 }) {
+export function buildRailing(w, stations, { kerbY, colour = FRONT_PAINT.iron, minSize = 0, models = MODELS.high }) {
+  // models: its rings' sides, and whether its posts have feet and caps (quality.js MODELS)
   // minSize: the posts and the top rail are drawn at least this thick (the far bank: so they stay a
   // pixel wide in the window shot and the railing reads as one line, not dashes; a stylisation)
   const R = {
     ...WATERFRONT.railing,
     post: Math.max(WATERFRONT.railing.post, minSize),
     topRail: Math.max(WATERFRONT.railing.topRail, minSize),
+    segments: segmentsAt(models.roundness)(WATERFRONT.railing.segments),
   };
   // posts at even spacing along the line, interpolated between stations
   const posts = [];
@@ -130,9 +134,10 @@ export function buildRailing(w, stations, { kerbY, colour = FRONT_PAINT.iron, mi
     const q = posts[k + 1] ?? posts[k - 1];
     const along = q ? norm([q[0] - p[0], 0, q[2] - p[2]]) : [1, 0, 0];
     footing.push({ x: p[0], z: p[2], base: p[1], from: R.inset - footHalf, to: R.inset + footHalf });
-    box(add(p, UP, R.foot[1] / 2), R.foot[0] / 2, R.foot[1] / 2, R.foot[0] / 2, along);
+    const { railingTrims: trims } = models;
+    if (trims) box(add(p, UP, R.foot[1] / 2), R.foot[0] / 2, R.foot[1] / 2, R.foot[0] / 2, along);
     box(add(p, UP, R.height / 2), R.post / 2, R.height / 2, R.post / 2, along);
-    box(add(p, UP, R.height + R.cap[1] / 2), R.cap[0] / 2, R.cap[1] / 2, R.cap[0] / 2, along);
+    if (trims) box(add(p, UP, R.height + R.cap[1] / 2), R.cap[0] / 2, R.cap[1] / 2, R.cap[0] / 2, along);
   }
   for (let k = 0; k < posts.length - 1; k++) {
     const p = posts[k],

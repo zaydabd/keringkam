@@ -14,7 +14,7 @@ import { labelShadow } from '../../shadowLabel.js';
 import { clothHang } from './clothHang.js';
 
 /**
- * Starts settling the fabrics and adds their group to `scene`. `onMade(meshes)` is called once they
+ * Starts settling the fabrics and adds their group to `scene`; they are made once `built` resolves. `onMade(meshes)` is called once they
  * are made, before their shaders are built (the wind patches them then: scene/wind/), then
  * `warm(group)` builds those (a promise);
  * `onPlaced(stats)` once they are in the room (or with null if that failed); `onFull()` once
@@ -22,7 +22,19 @@ import { clothHang } from './clothHang.js';
  * Returns { group, pending, showFull(name), roomShown(), mesh(name), dispose() }: mesh() is a fabric's settled
  * mesh once it is in the room (house/fabricFloat.js lifts a copy of it).
  */
-export function loadFabrics({ renderer, scene, theme, clay, flat, previewsOnly, warm, onMade, onPlaced, onFull }) {
+export function loadFabrics({
+  renderer,
+  scene,
+  built,
+  theme,
+  clay,
+  flat,
+  previewsOnly,
+  warm,
+  onMade,
+  onPlaced,
+  onFull,
+}) {
   const group = new THREE.Group();
   scene.add(group);
   const store = clay ? null : createTextureStore(renderer);
@@ -36,8 +48,8 @@ export function loadFabrics({ renderer, scene, theme, clay, flat, previewsOnly, 
   let roomShown;
   const room = new Promise((resolve) => (roomShown = resolve));
 
-  drapeAll()
-    .then(async (results) => {
+  Promise.all([drapeAll(), built])
+    .then(async ([results]) => {
       if (destroyed) return;
       const settledMs = performance.now() - at;
       const maps = clay ? [] : await Promise.all(PLAN.fabrics.map((f) => store.get(fabricIndex(f.fabric), 'preview')));
@@ -63,7 +75,7 @@ export function loadFabrics({ renderer, scene, theme, clay, flat, previewsOnly, 
               depthWrite: true, // opaque, as in the photos: at 0.95 the chair showed through the black scarf (5% of a lit chair is half the cloth's own value)
               // The photo's own colours (no part tint; the ink still reads the part id from the
               // colour attribute). Alpha 0 in the scene buffer marks the cloth, so the ink, the
-              // pigment and the grade leave it close to its photo (theme.fabric).
+              // pigment leaves it close to its photo (theme.fabric).
               blending: THREE.CustomBlending,
               blendSrc: THREE.SrcAlphaFactor,
               blendDst: THREE.OneMinusSrcAlphaFactor,

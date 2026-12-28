@@ -16,6 +16,7 @@ import { Pass, FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 import { CloudsEffect, CLOUD_SHAPE_TEXTURE_SIZE, CLOUD_SHAPE_DETAIL_TEXTURE_SIZE } from '@takram/three-clouds';
 import { PrecomputedTexturesGenerator } from '@takram/three-atmosphere';
 import { createTakramWeather } from './takramWeather.js';
+import { FULL_SCREEN_VERTEX } from './fullScreen.js';
 import { onSun } from '../settings/timeOfDay.js';
 import { OVER_CLOUDS } from '../shared/layers.js';
 import { otherSkies, readySky } from '../../loadSkies.js';
@@ -54,19 +55,12 @@ export const TAKRAM_CLOUDS = {
 
 const BASE = import.meta.env?.BASE_URL ?? '/';
 
-const QUAD = /* glsl */ `
-  varying vec2 vUv;
-  void main() {
-    vUv = uv;
-    gl_Position = vec4(position.xy, 0.0, 1.0);
-  }`;
-
 // The clouds over the scene, then the rays: the sun's glow in the air round it (the strong
 // forward scatter of the air's dust, only toward the sun: no haze over the rest of the view), cut
 // by the clouds' shadow along each line of sight, so lit lines of sight carry the glow and shaded
 // ones are darker. Not on near things (the room, the garden). Blended: dst * a + rgb.
 const OVER = {
-  vertexShader: QUAD,
+  vertexShader: FULL_SCREEN_VERTEX,
   fragmentShader: /* glsl */ `
     uniform sampler2D tClouds;
     uniform sampler2D tShadowLength;
@@ -110,7 +104,7 @@ const OVER = {
 
 // How far out the line of sight goes: 0 in the room or near (no rays there) .. 1 outside.
 const OUT = {
-  vertexShader: QUAD,
+  vertexShader: FULL_SCREEN_VERTEX,
   fragmentShader: /* glsl */ `
     #include <packing>
     uniform sampler2D tDepth;
@@ -422,7 +416,7 @@ export function createTakramClouds(renderer, composer, camera, sun, mode = 'live
     const copyQuad = new FullScreenQuad(
       new THREE.ShaderMaterial({
         uniforms: { tFace: { value: faceTarget.texture } },
-        vertexShader: QUAD,
+        vertexShader: FULL_SCREEN_VERTEX,
         fragmentShader: /* glsl */ `
         uniform sampler2D tFace;
         varying vec2 vUv;
@@ -436,7 +430,7 @@ export function createTakramClouds(renderer, composer, camera, sun, mode = 'live
     const readyQuad = new FullScreenQuad(
       new THREE.ShaderMaterial({
         uniforms: { tSky: { value: null }, face: { value: 0 }, top: { value: 1 } },
-        vertexShader: QUAD,
+        vertexShader: FULL_SCREEN_VERTEX,
         fragmentShader: SKY_FRAGMENT,
         depthTest: false,
         depthWrite: false,

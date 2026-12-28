@@ -109,6 +109,10 @@ export class SlotWriter {
     }
     s.triangles++;
   }
+  /** Lets go of the lists, once the meshes are made from them: they fill far more memory than the meshes. */
+  release() {
+    this.slots.clear();
+  }
   triangles() {
     const out = {};
     for (const [k, s] of this.slots) out[k] = s.triangles;

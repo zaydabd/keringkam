@@ -1,7 +1,7 @@
 // The house, one of the scene's two items (the other is riverside/): the room, its furniture,
 // curtains and fabrics, the house's shell, and the garden and plants round it. Where the garden
 // ends, the riverside starts. scene/index.js wires it in; like every item it returns
-// { group, update(t, dt), dispose() }, plus what the rest of the scene needs from it.
+// { group, dispose() } and, if it moves, update(t, dt), plus what the rest of the scene needs from it.
 
 import * as THREE from 'three';
 import { paintPlanks, paintCurtain, paintDecor, paintGlow } from './paint.js';
@@ -20,6 +20,7 @@ import { buildFloraStylised } from '../../vegetation/stylised.js';
 import { GARDEN_LAYOUT, buildGarden, buildBeds } from './garden/garden.js';
 import { joinVines } from '../../vegetation/joinVines.js';
 import { joinMeshes, shareColours } from '../../vegetation/joinMeshes.js';
+import { breathe } from '../../../utils/breathe.js';
 import { shadeWalls, shadePleats, glossBoards, blockBacklight, buildContactShadows } from './surfaces.js';
 import { loadFabrics } from './fabricLoader.js';
 import { NO_INK_LAYER, INK_COVER_LAYER, coverInk } from '../shared/layers.js';
@@ -29,11 +30,13 @@ import { labelShadow } from '../../shadowLabel.js';
 
 /**
  * Builds the house. `theme` is the room's theme, `light` its overall level, `sky` the sky light
- * (the contact shadows fall its way), `TX` the texture detail setting (quality.js TEXTURES).
- * Returns { group, update, dispose, fabrics, stats }: `fabrics` is the fabric loader
+ * (the contact shadows fall its way), `TX` the texture detail setting (quality.js TEXTURES), `models` the model detail (MODELS).
+ * `built`: a promise of the whole scene, which the fabrics wait for.
+ * Resolves to { group, dispose, fabrics, stats }: `fabrics` is the fabric loader
  * (house/fabricLoader.js, which adds its own group to `scene`).
  */
-export function createHouse({
+export async function createHouse({
+  built,
   renderer,
   scene,
   theme: THEME,
@@ -41,6 +44,7 @@ export function createHouse({
   clay,
   off,
   TX,
+  models,
   gradientMap,
   light: LIGHT,
   sky,
@@ -60,18 +64,23 @@ export function createHouse({
   // texture detail setting, quality.js TEXTURES): seen from the seat, a plank texel covered about
   // 1.3-2.7 screen pixels at 2x (512 texels a metre), so the grain was magnified into blur.
   // Made at load: changing the setting reloads the page.
-  const paintWas = setPaintDetail(renderer.getPixelRatio() >= TX.paintDetailFrom ? 2 : 1);
-  const textures = {
-    planks: paintPlanks(1, T.planks.boards),
-    floor: paintPlanks(9, T.planks.floor),
-    wall: paintPlanks(5, T.planks.wall),
-    valance: paintCurtain(12, T.curtains.valance),
-    sheer: paintCurtain(16, T.curtains.drape),
-    decor: paintDecor(14, T.decor),
-    blob: paintGlow('round'),
-    footBlob: paintGlow('contact'),
-  };
-  setPaintDetail(paintWas);
+  const paintDetail = renderer.getPixelRatio() >= TX.paintDetailFrom ? 2 : 1;
+  const textures = {};
+  for (const [name, paint] of Object.entries({
+    planks: () => paintPlanks(1, T.planks.boards),
+    floor: () => paintPlanks(9, T.planks.floor),
+    wall: () => paintPlanks(5, T.planks.wall),
+    valance: () => paintCurtain(12, T.curtains.valance),
+    sheer: () => paintCurtain(16, T.curtains.drape),
+    decor: () => paintDecor(14, T.decor),
+    blob: () => paintGlow('round'),
+    footBlob: () => paintGlow('contact'),
+  })) {
+    const was = setPaintDetail(paintDetail);
+    textures[name] = paint();
+    setPaintDetail(was);
+    await breathe();
+  }
   const aniso = Math.min(TX.anisotropy, renderer.capabilities.getMaxAnisotropy());
   for (const t of Object.values(textures)) own(t).anisotropy = aniso;
   const D = THREE.DoubleSide;
@@ -151,19 +160,24 @@ export function createHouse({
     glossBoards(materials.floor, { window: windowGloss, ...L.gloss.floor, light: LIGHT, view: debug === 'gloss' });
     glossBoards(materials.top, { window: windowGloss, ...L.gloss.top, light: LIGHT, view: debug === 'gloss' });
   }
-  const b = new Builder();
+  const b = new Builder({ roundness: models.roundness });
   // Each object rolls its own dice (house/builder.js), so this order does not change the look.
   buildRoom(b.as('room'));
+  await breathe();
   buildLattice(b.as('lattice'));
   buildCurtains(b.as('curtains'));
   buildSeat(b.as('furniture'), PLAN.settee);
-  for (const c of PLAN.chairs) buildSeat(b, c);
+  for (const c of PLAN.chairs) {
+    await breathe();
+    buildSeat(b, c);
+  }
   for (const t of PLAN.tables) buildTable(b, t);
   const overlaps = furnitureOverlaps();
   if (overlaps.length) console.warn('furniture overlaps:', overlaps.join('; '));
   buildHangings(b.as('hangings'));
   const plants = roomPlantsProposal(PLAN);
   buildPots(b.as('pots'), plants);
+  await breathe();
   const room = new THREE.Group();
   room.name = 'room';
   room.add(...b.build(materials));
@@ -188,6 +202,7 @@ export function createHouse({
     floorPots(PLAN),
   ); // they fall the way the sky's light travels
   group.add(contact.group);
+  await breathe();
   (own(contact.mat), own(contact.core), own(contact.foot));
 
   // The house outside the room (house/exterior.js): its own builder, so it can be shown or
@@ -216,6 +231,7 @@ export function createHouse({
     loadFabrics({
       renderer,
       scene,
+      built,
       theme: THEME,
       clay,
       flat: debug === 'flat',
@@ -230,13 +246,14 @@ export function createHouse({
   if (clay) contact.group.visible = false; // painted shadows: the clay render shows only the sun's
 
   const vineBlockout = own(
-    buildFloraStylised(plants, {
+    await buildFloraStylised(plants, {
       shadow: { lights: ['sun'] },
       palette: true,
     }),
   ); // their shadows in the sun patches
   group.add(vineBlockout.group);
   stats.plants = vineBlockout.stats;
+  await breathe();
   // Planting round the house (garden.js).
   const garden = own(buildGarden({ layout: GARDEN_LAYOUT }));
   garden.group.visible = !off.has('house');
@@ -269,7 +286,6 @@ export function createHouse({
     /** The garden's shadow casters (garden.js), for the blend (scene/style/blend.js). */
     outsideCasters: garden?.casters ?? [],
     stats,
-    update() {}, // nothing in the house moves yet
     dispose() {
       for (let i = owned.length - 1; i >= 0; i--) owned[i].dispose();
     },

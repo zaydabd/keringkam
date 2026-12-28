@@ -13,24 +13,30 @@
 //   5. wind       the ink's materials get the wind of what they outline, the joined meshes' too.
 // warmAndFree, after the sun's effects and the camera are made:
 //   6. shaders    all built side by side (stage/warmShaders.js).
-//   7. free       the reflection trim scores the plants, they are drawn once unseen so that all are
-//                 on the graphics card, and their vertex data leaves the page
+//   7. free       the reflection trim scores the plants, everything is drawn once unseen so that all is
+//                 on the graphics card (stage/sendToCard.js), and their vertex data leaves the page
 //                 (riverside/index.js release). Last: nothing can read it after.
 
+import { breathe } from '../../../utils/breathe.js';
 import { warmShaders } from './warmShaders.js';
+import { sendToCard } from './sendToCard.js';
 
 /**
  * Steps 1 to 5. `applySettings` and `skipInk` are
  * the scene's own (scene/index.js applyTrees, setInkSkip); viewCull and wind may be null.
  */
-export function settleScene({ applySettings, landscape, house, viewCull, skipInk, inkTrim, wind, outline }) {
+export async function settleScene({ applySettings, landscape, house, viewCull, skipInk, inkTrim, wind, outline }) {
   applySettings();
+  await breathe();
   landscape.prune?.();
+  await breathe();
   house.prunePlants?.();
+  await breathe();
   viewCull?.rescan();
   skipInk();
   inkTrim.swap(true);
   inkTrim.swap(false);
+  await breathe();
   wind?.patchOverrides(outline.overrides);
 }
 
@@ -53,6 +59,6 @@ export async function warmAndFree({
   await warm(renderer, scene, camera, { target, overrides });
   if (isDestroyed()) return false;
   onWarm?.(Math.round(performance.now() - started));
-  landscape.release?.({ renderer, scene, camera });
-  return true;
+  await landscape.release?.(() => sendToCard({ renderer, scene, camera, isDestroyed }));
+  return !isDestroyed();
 }

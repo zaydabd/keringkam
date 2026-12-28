@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
+import { FULL_SCREEN_VERTEX } from './fullScreen.js';
 
 // A light meter for checking only (debug=meter: utils/testOptions.js): it never sets the exposure, which is fixed by
 // hand (settings/exposure.js). After .claude/skills/threejs-exposure-color-grading: the scene is
@@ -12,7 +13,7 @@ const W = 64;
 const H = 36;
 const ENCODE = {
   uniforms: { tDiffuse: { value: null } },
-  vertexShader: /* glsl */ `varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`,
+  vertexShader: FULL_SCREEN_VERTEX,
   fragmentShader: /* glsl */ `
     uniform sampler2D tDiffuse;
     varying vec2 vUv;

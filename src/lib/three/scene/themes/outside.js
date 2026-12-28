@@ -412,19 +412,4 @@ export const OUTSIDE_THEME = {
 
   // The far bank's grass fur: the ground under it (grass.js) and its blades (fur.js).
   fur: { ground: PLANT.furGround, short: PLANT.furShort, tall: PLANT.furTall },
-
-  // The outside's own grade, after the tone map (post/watercolour.js FINISH_SHADER), on the
-  // outside's pixels while the colour mix is on (scene/style/mix.js). The room keeps its own
-  // (themes/interior.js grade), which is warm (cream paper, brown blacks) and takes 38% of the
-  // colour out; the outside's whites lean a little blue, its blacks are a cool dark, and it keeps
-  // nearly all its colour (the user, 2026-12-03: less yellow, more blueish, never bleach; each
-  // category its own grade). Design choices.
-  grade: {
-    blackLift: '#16191f',
-    paper: '#f4f8ff',
-    saturation: 0.95,
-    contrast: 1.08, // as the room's
-    midLift: 0.86, // as the room's
-    blueKeep: 0, // the room's grade needed it to keep the sky blue; this one does not grey it
-  },
 };

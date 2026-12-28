@@ -1,22 +1,22 @@
 // The interior's post-processing (scene/index.js): the scene, the sun rays' march, takram's clouds,
-// the ink, ambient occlusion, the watercolour pigment, the sun rays added in, the glow, the finish
-// (tone map and grade) and anti-aliasing, in that order.
+// the ink, ambient occlusion, the watercolour pigment, the glow, the finish (the sun rays and the
+// glow added in, the tone map) and anti-aliasing, in that order.
 
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
 import { createOutline } from '../style/toon.js';
-import { PIGMENT_SHADER, FINISH_SHADER, createPigmentField } from './watercolour.js';
+import { PIGMENT_SHADER, createPigmentField } from './watercolour.js';
+import { createFinish } from './finish.js';
 import { createAO } from './ao.js';
 import { AO, OUTLINES } from '../settings/quality.js';
 import { EXPOSURE } from '../settings/exposure.js';
 import * as THREE from 'three';
 import { CARD_MASK_LAYER, SOFT_INK_LAYER } from '../shared/layers.js';
 import { createAtlas, CELLS } from '../../vegetation/plants/bougainvillea/materials.js';
-import { OUTSIDE_ALPHA } from '../style/mix.js';
-import { createSunRays } from './sunRays.js';
-import { createBloom } from './bloom.js';
+import { createSunRays, NO_BEAMS } from './sunRays.js';
+import { createBloom, NO_GLOW } from './bloom.js';
 import { createTakramClouds } from './takramClouds.js';
 
 /** Sets a pass's uniforms from a theme section: colours take a hex, vectors an array, the rest a number. */
@@ -35,7 +35,7 @@ export function createPost(
   renderer,
   scene,
   camera,
-  { theme, outsideGrade = null, quality: Q, params, off, debug, clay, sun = null, sky = null },
+  { theme, quality: Q, params, off, debug, clay, sun = null, sky = null },
 ) {
   const { color: ink, lineWidth, ...inkLook } = theme.ink;
   // The bougainvillea's leaf and bract cards mask the ink behind them by their atlas (a copy of it).
@@ -54,7 +54,7 @@ export function createPost(
   const composer = new EffectComposer(renderer);
   composer.addPass(new RenderPass(scene, camera));
   // The sun rays (sunRays.js): beams in the room's air, worked out from the scene's depth right
-  // after it is drawn, added in after the watercolour's pigment. Not with the Sun rays setting off
+  // after it is drawn, added in by the finish. Not with the Sun rays setting off
   // (quality.js sunRays), in the clay theme or with off=rays.
   const rays = sun && Q.sunRays !== 'off' && !clay && !off.has('rays') ? createSunRays(composer, camera, sun) : null;
   if (rays) composer.addPass(rays.march);
@@ -99,41 +99,24 @@ export function createPost(
     // ao.js keepToSeen: the scene's own depth, so it is the same with the Outlines setting off.
     ao.sceneDepth = () => (inkPass ? outline.material.uniforms.tSceneDepth.value : null);
   }
-  // Watercolour (watercolour.js): pigment in linear light, then the finish pass.
+  // Watercolour (watercolour.js): pigment in linear light.
   const pigment = new ShaderPass(PIGMENT_SHADER);
-  const finish = new ShaderPass(FINISH_SHADER);
-  finish.material.toneMapped = false; // the shader tone-maps itself
   const { detail: paintDetail, ...paintLook } = theme.paint;
   setUniforms(pigment.uniforms, paintLook);
-  setUniforms(finish.uniforms, theme.grade);
-  // The outside's own grade (themes/outside.js grade): on outside pixels only, while the colour
-  // mix is on (outsideGrade is null when it is off).
-  finish.uniforms.outsideOn.value = outsideGrade && !clay ? 1 : 0;
-  finish.uniforms.outsideAlpha.value = OUTSIDE_ALPHA;
-  for (const [k, v] of Object.entries(outsideGrade ?? {})) {
-    const u = finish.uniforms[`o${k[0].toUpperCase()}${k.slice(1)}`];
-    if (u.value?.isColor) u.value.set(v);
-    else u.value = v;
-  }
   const paintView = { 'paint-pigment': 1, 'paint-edge': 2, 'paint-bleed': 3 }[debug] ?? 0;
   pigment.uniforms.view.value = paintView;
   const pigmentField = createPigmentField(renderer, pigment.uniforms, { detail: paintDetail });
   if (!off.has('pigment') && !clay) composer.addPass(pigment);
-  // The room's sun rays join after the pigment (the user: the beams "still look brown"; the
-  // pigment's warm wash tinted them), before the glow and the tone map.
-  if (rays) composer.addPass(rays.add);
+  // The sun rays join after the pigment (the user: the beams "still look brown"; the pigment's warm
+  // wash tinted them): the glow reads their light and the finish adds it.
+  const beams = rays?.beams ?? NO_BEAMS;
   // Glow on the bright parts (bloom.js), in linear light before the tone map. Not in the clay
   // theme or with off=bloom.
-  const bloom = clay || off.has('bloom') ? null : createBloom({ step: Q.glowSteps === 'quarters' ? 4 : 2 });
+  const bloom = clay || off.has('bloom') ? null : createBloom({ step: Q.glowSteps === 'quarters' ? 4 : 2, beams });
   if (bloom) composer.addPass(bloom.pass);
-  // No grade over the screen for now (the user, 2026-12-03: "i dont want a blanket grade on the
-  // entire screen"): tone map and encode only.
-  finish.uniforms.view.value = debug === 'fabric-mask' ? 2 : 1; // 1: tone map and encode only, no grade; 2: the fabric mask
+  const finish = createFinish({ beams, glow: bloom?.glow ?? NO_GLOW, fabricMask: debug === 'fabric-mask' });
   // The fabrics keep most of their photo (theme.fabric; their material marks them with alpha 0).
-  outline.material.uniforms.fabricKeep.value =
-    pigment.uniforms.fabricKeep.value =
-    finish.uniforms.fabricKeep.value =
-      theme.fabric.keep;
+  outline.material.uniforms.fabricKeep.value = pigment.uniforms.fabricKeep.value = theme.fabric.keep;
   outline.material.uniforms.fabricInk.value = theme.fabric.ink;
   composer.addPass(finish);
   // Anti-aliasing (SMAA) on the finished, encoded image, where its edge thresholds were set: it
@@ -174,7 +157,6 @@ export function createPost(
       outline.setSize(w, h, px);
       pigment.uniforms.resolution.value.set(w * px, h * px);
       pigment.uniforms.scale.value = px;
-      finish.uniforms.texel.value.set(1 / w, 1 / h);
     },
     // The ink and pigment passes work before the tone map: they need the exposure to judge what
     // counts as a dark or a mid tone.
@@ -209,15 +191,13 @@ export function createPost(
               ? 'ao'
               : pass === rays?.march
                 ? 'rays'
-                : pass === rays?.add
-                  ? 'rays-add'
-                  : pass === bloom?.pass
-                    ? 'glow'
-                    : pass === takram?.pass
-                      ? 'takram'
-                      : pass instanceof RenderPass
-                        ? 'scene'
-                        : 'ink',
+                : pass === bloom?.pass
+                  ? 'glow'
+                  : pass === takram?.pass
+                    ? 'takram'
+                    : pass instanceof RenderPass
+                      ? 'scene'
+                      : 'ink',
     dispose() {
       ao?.dispose(); // GTAOPass's own targets and materials
       rays?.dispose();

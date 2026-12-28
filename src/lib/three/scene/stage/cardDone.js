@@ -13,3 +13,11 @@ export function cardDone(gl) {
     return true;
   };
 }
+
+const ASK_EVERY = 15; // ms
+
+/** Resolves once the graphics card has done what it was asked so far, or is lost; the page stays free meanwhile. */
+export async function cardIdle(gl) {
+  const done = cardDone(gl);
+  while (!gl.isContextLost() && !done()) await new Promise((resolve) => setTimeout(resolve, ASK_EVERY));
+}

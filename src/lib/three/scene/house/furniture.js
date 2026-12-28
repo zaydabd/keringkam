@@ -37,11 +37,11 @@ const curveOf = (f, x0, x1, n) =>
  * A front leg and what stands on it: a turned leg up to a square block (where the rails meet it),
  * and above the block, if `post` is given, a turned post up to that height.
  */
-function legWithBlock(r, block, post = null) {
+function legWithBlock(r, block, round, post = null) {
   const [y0, y1] = block;
   const side = r * 1.8;
-  const parts = [turned(legProfile(r, y0)), part(side, y1 - y0, side).translate(0, (y0 + y1) / 2, 0)];
-  if (post) parts.push(turned(postProfile(r * 0.84, post - y1)).translate(0, y1, 0));
+  const parts = [turned(legProfile(r, y0), round(12)), part(side, y1 - y0, side).translate(0, (y0 + y1) / 2, 0)];
+  if (post) parts.push(turned(postProfile(r * 0.84, post - y1), round(12)).translate(0, y1, 0));
   return join(parts);
 }
 
@@ -49,10 +49,10 @@ function legWithBlock(r, block, post = null) {
 const apronDrop = (t) => 0.64 + 0.36 * ss(t, 0.7, 1) + 0.2 * Math.exp(-((t / 0.13) ** 2));
 
 /** An apron `width` long and up to `depth` deep, hanging from y = 0, with a flower and tendrils if `carved`. */
-function apron(width, depth, thick, carved) {
+function apron(width, depth, thick, round, carved) {
   const h = width / 2;
   const low = (x) => -depth * apronDrop(Math.abs(x) / h);
-  const board = sawn([[h, 0], [-h, 0], ...curveOf(low, -h, h, 36)], thick);
+  const board = sawn([[h, 0], [-h, 0], ...curveOf(low, -h, h, round(36))], thick);
   if (!carved) return [board];
   const mid = -depth * 0.37;
   const r = depth * 0.27;
@@ -67,7 +67,7 @@ function apron(width, depth, thick, carved) {
       width: 0.0032,
       height: 0.004,
       mirror: true,
-      curlSegs: 9,
+      curlSegs: round(9),
     }),
   ]).translate(0, 0, thick / 2);
   return [board, relief];
@@ -78,21 +78,21 @@ function apron(width, depth, thick, carved) {
  * y = 0 in the x-y plane, front face towards +z: a bead under its top edge and, carved in the
  * middle, a fan (a half sunburst of nine rays), the first room's own, which the user kept.
  */
-function crestRail(width, settee) {
+function crestRail(width, round, settee) {
   const h = width / 2;
   const top = (x) => crestTop(x, h, settee);
   const thick = 0.02;
   const face = thick / 2;
-  const board = sawn([[-h, 0], [h, 0], ...curveOf(top, h, -h, 40)], thick, SEAT.crest.bevel);
+  const board = sawn([[-h, 0], [h, 0], ...curveOf(top, h, -h, round(40))], thick, SEAT.crest.bevel);
   const bead = stroke(
-    curveOf((x) => top(x) - 0.0125, -h + 0.012, h - 0.012, 36),
+    curveOf((x) => top(x) - 0.0125, -h + 0.012, h - 0.012, round(36)),
     { width: () => 0.0036, height: () => 0.0035 },
   );
-  return [board, bead.translate(0, 0, face), fan(settee ? 0.078 : 0.062).translate(0, 0.02, face)];
+  return [board, bead.translate(0, 0, face), fan(settee ? 0.078 : 0.062, round).translate(0, 0.02, face)];
 }
 
 /** The carved fan, r tall, spreading up from the origin: nine rays that widen to round ends, from a small boss. */
-function fan(r) {
+function fan(r, round) {
   const rays = 9;
   const step = (Math.PI * 150) / 180 / rays;
   const half = r * Math.tan(step / 2) * 0.8;
@@ -108,7 +108,7 @@ function fan(r) {
       },
     );
   });
-  parts.push(boss(r * 0.17, 0.0065, 12));
+  parts.push(boss(r * 0.17, 0.0065, round(12)));
   return join(parts);
 }
 
@@ -118,7 +118,7 @@ function fan(r) {
  * other crossing and a small button at the rest. The crossings are about 5 cm apart, fitted so
  * that the grid meets the rails and posts at its crossings (they hide the outer halves).
  */
-function piercedPanel(w, h) {
+function piercedPanel(w, h, round) {
   const [nx, ny] = [Math.round(w / 0.05), Math.round(h / 0.05)];
   const [sx, sy] = [w / nx, h / ny];
   const at = (i, j) => [(i - nx / 2) * sx, (j - ny / 2) * sy];
@@ -130,14 +130,15 @@ function piercedPanel(w, h) {
     for (let j = i % 2; j <= ny; j += 2) {
       const [x, y] = at(i, j);
       if (isRing(i, j)) {
-        const round = Array.from({ length: 16 }, (_, k) => (k / 16) * Math.PI * 2);
+        const sides = round(16);
+        const ring = Array.from({ length: sides }, (_, k) => (k / sides) * Math.PI * 2);
         parts.push(
           stroke(
-            round.map((a) => [x + Math.cos(a) * R, y + Math.sin(a) * R]),
+            ring.map((a) => [x + Math.cos(a) * R, y + Math.sin(a) * R]),
             { width: () => 0.0054, height: () => 0.0066, back, closed: true },
           ),
         );
-      } else parts.push(boss(0.0118, 0.0085, 10).translate(x, y, 0));
+      } else parts.push(boss(0.0118, 0.0085, round(10)).translate(x, y, 0));
       // The straps to the next crossings on the right, let into the rings.
       for (const s of [-1, 1]) {
         if (i === nx || j + s < 0 || j + s > ny) continue;
@@ -161,9 +162,9 @@ function piercedPanel(w, h) {
  * A curved arm: from the back post it dips a little, runs forward and widens into a hand rest, then
  * rolls over the front post in a scroll. `points` are [y, z].
  */
-function scrolledArm(points) {
+function scrolledArm(points, round) {
   const [hw, hh] = SEAT.arm;
-  return bent(smooth(points, 24), (t) => {
+  return bent(smooth(points, round(24)), (t) => {
     const roll = ss(t, 0.72, 1);
     const wide = hw * (0.98 + 0.42 * ss(t, 0.3, 0.72)) * (1 - 0.12 * roll);
     const high = hh * (0.62 - 0.26 * roll);
@@ -207,7 +208,7 @@ export function buildSeat(b, { x, z, ry, w, d, back, settee = false }) {
   const block = [seat - 0.115, seat + 0.012];
   const [pw, pd] = SEAT.backPost;
   for (const s of [-1, 1]) {
-    put(legWithBlock(SEAT.frontLeg, block, armTop + 0.018), M(s * hx, 0, hz));
+    put(legWithBlock(SEAT.frontLeg, block, b.round, armTop + 0.018), M(s * hx, 0, hz));
     const foot = -hz - SEAT.backLeg[2];
     const post = smooth(
       [
@@ -225,15 +226,15 @@ export function buildSeat(b, { x, z, ry, w, d, back, settee = false }) {
       bent(post, () => roundRect(pw / 2, pd / 2, 0.006, 1)),
       M(s * hx, 0, 0),
     );
-    put(turned(finialProfile(0.021, 0.058), 12), M(s * hx, back - 0.001, pz(back), -lean));
+    put(turned(finialProfile(0.021, 0.058), b.round(12)), M(s * hx, back - 0.001, pz(back), -lean));
   }
   // The seat: rails, aprons and boards (front to back on a chair, along the settee).
   const under = seat - 0.02;
   const inner = 2 * hx - SEAT.frontLeg * 1.8;
   const deep = 2 * hz - SEAT.frontLeg * 0.9 - pd / 2;
-  for (const g of apron(inner, 0.1, 0.02, true)) put(g, M(0, under, hz));
+  for (const g of apron(inner, 0.1, 0.02, b.round, true)) put(g, M(0, under, hz));
   for (const s of [-1, 1])
-    for (const g of apron(deep, 0.095, 0.02, false))
+    for (const g of apron(deep, 0.095, 0.02, b.round, false))
       put(g, M(s * hx, under, (pd / 2 - SEAT.frontLeg * 0.9) / 2, 0, Math.PI / 2, 0));
   put(part(inner, 0.07, 0.022), M(0, under - 0.035, -hz));
   const gap = 0.003;
@@ -254,20 +255,26 @@ export function buildSeat(b, { x, z, ry, w, d, back, settee = false }) {
   }
   // Arms, with a turned button in the eye of each scroll.
   for (const s of [-1, 1]) {
-    const arm = scrolledArm([
-      [yJoin, pz(yJoin) + 0.01],
-      [0.679, -hz + 0.13],
-      [0.668, hz - 0.12],
-      [0.674, hz - 0.02],
-      [0.668, hz + scroll * 0.6],
-      [0.648, hz + scroll],
-      [0.627, hz + scroll * 0.7],
-      [0.628, hz + scroll * 0.2],
-      [0.641, hz + scroll * 0.25],
-    ]);
+    const arm = scrolledArm(
+      [
+        [yJoin, pz(yJoin) + 0.01],
+        [0.679, -hz + 0.13],
+        [0.668, hz - 0.12],
+        [0.674, hz - 0.02],
+        [0.668, hz + scroll * 0.6],
+        [0.648, hz + scroll],
+        [0.627, hz + scroll * 0.7],
+        [0.628, hz + scroll * 0.2],
+        [0.641, hz + scroll * 0.25],
+      ],
+      b.round,
+    );
     put(arm, M(s * hx, 0, 0));
     for (const t of [-1, 1])
-      put(boss(0.0085, 0.005, 10), M(s * hx + t * 0.0195, 0.6455, hz + scroll * 0.42, 0, (t * Math.PI) / 2, 0));
+      put(
+        boss(0.0085, 0.005, b.round(10)),
+        M(s * hx + t * 0.0195, 0.6455, hz + scroll * 0.42, 0, (t * Math.PI) / 2, 0),
+      );
   }
   // The back, from the seat up: lower rail, pierced panel, middle rail, spindles, crest rail.
   const span = 2 * hx - pw;
@@ -277,13 +284,13 @@ export function buildSeat(b, { x, z, ry, w, d, back, settee = false }) {
   rail(seat + 0.1, 0.04);
   rail(yMid, 0.03);
   const [y0, y1] = [seat + 0.118, yMid - 0.013];
-  put(piercedPanel(span, y1 - y0), M(0, (y0 + y1) / 2, pz((y0 + y1) / 2), -lean), 0.04);
+  put(piercedPanel(span, y1 - y0, b.round), M(0, (y0 + y1) / 2, pz((y0 + y1) / 2), -lean), 0.04);
   const count = Math.round(span / 0.05);
   const ys = yMid + 0.013;
   const hs = yCrest - ys + 0.002;
   for (let k = 1; k < count; k++)
-    put(turned(spindleProfile(0.0098, hs), 7), M(-span / 2 + (span * k) / count, ys, pz(ys), -lean));
-  for (const g of crestRail(span + 0.006, settee)) put(g, M(0, yCrest, pz(yCrest), -lean));
+    put(turned(spindleProfile(0.0098, hs), b.round(7)), M(-span / 2 + (span * k) / count, ys, pz(ys), -lean));
+  for (const g of crestRail(span + 0.006, b.round, settee)) put(g, M(0, yCrest, pz(yCrest), -lean));
 }
 
 /**
@@ -412,11 +419,12 @@ export function buildTable(b, { x0, x1, z0, z1, h, stretcher }) {
   const [lx, lz] = [w / 2 - inset, d / 2 - inset];
   const under = h - 0.033;
   for (const s of [-1, 1]) {
-    for (const g of apron(2 * lx - r * 1.8, 0.085, 0.02, s > 0))
+    for (const g of apron(2 * lx - r * 1.8, 0.085, 0.02, b.round, s > 0))
       b.place('wood', g, M(cx, under, cz + s * lz, 0, s > 0 ? 0 : Math.PI, 0));
-    for (const g of apron(2 * lz - r * 1.8, 0.08, 0.02, false))
+    for (const g of apron(2 * lz - r * 1.8, 0.08, 0.02, b.round, false))
       b.place('wood', g, M(cx + s * lx, under, cz, 0, Math.PI / 2, 0));
-    for (const t of [-1, 1]) b.place('wood', legWithBlock(r, [under - 0.1, under]), M(cx + s * lx, 0, cz + t * lz));
+    for (const t of [-1, 1])
+      b.place('wood', legWithBlock(r, [under - 0.1, under], b.round), M(cx + s * lx, 0, cz + t * lz));
   }
   if (!stretcher) return;
   // A turned bar swelling to its middle, with a ring at the centre.

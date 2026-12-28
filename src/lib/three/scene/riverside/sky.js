@@ -16,8 +16,6 @@ export function paintSoftSky(seed = 25, { colours: C, pattern: P, haze }) {
   const horizon = H / 2;
   const [c, g] = canvas(W, H);
   const sky = g.createLinearGradient(0, 0, 0, horizon);
-  // The blue is painted more saturated than it should look: the room's grade takes about a third
-  // of the colour out again.
   for (const [at, colour] of C.gradient) sky.addColorStop(at, colour);
   sky.addColorStop(1, `rgb(${haze})`);
   g.fillStyle = sky;

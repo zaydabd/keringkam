@@ -617,7 +617,8 @@ export function checkBridge(geometry, { place, water }) {
  * (`splash`: { time, flow, color }, the river's time uniform, the current's direction and the foam
  * colour; none if left out). The report carries the piers' footprints for the river's foam.
  * `material` is the scene's toon paint; the painted albedo is added to it here (not in the flat,
- * clay and silhouette checks: `painted` false). `sun`: the direction to the sun (world).
+ * clay and silhouette checks: `painted` false). `sun`: the direction to the sun (world). `built`: a
+ * promise the model waits for before it takes its place.
  */
 export function createBridge({
   place,
@@ -628,6 +629,7 @@ export function createBridge({
   painted,
   sun = new THREE.Vector3(0, 1, 0),
   splash = null,
+  built = null,
 }) {
   const colors = { ...OUTSIDE_THEME.bridge, roof: OUTSIDE_THEME.assembly.gold };
   const strokes = painted ? createBridgeStrokes(BRIDGE.scale) : null;
@@ -725,7 +727,8 @@ export function createBridge({
       if (!r.ok) throw new Error(`bridge model: ${r.status}`);
       return r.arrayBuffer();
     })
-    .then((buffer) => {
+    .then(async (buffer) => {
+      await built;
       if (disposed) return null;
       const parts = parse(buffer);
       const at = { place, water, bankY };
