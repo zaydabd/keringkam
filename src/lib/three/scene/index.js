@@ -433,10 +433,10 @@ export function createScene(canvas, { onWarm, onReady, onShot, onFrameRate, qual
           renderer,
           canvas,
           parts() {
-            const { sky: dome, land, plants } = landscape.openingParts();
-            return [Q.clouds === 'baked' ? dome : [], land, [...plants, house.outsidePlants].filter(Boolean)];
+            const { bank, river, sky } = landscape.openingParts();
+            return [bank, river, sky]; // the garden's bushes are there from the start, with the window
           },
-          // live clouds grow with the Clouds slider; a baked sky fades in whole
+          // live clouds grow with the Clouds slider while the sky comes in; a baked sky has its own
           gather: (share) =>
             Q.clouds === 'live' && post.takram?.setCover(current.clouds * share, Math.min(1, share * GATHERED)),
           changed: () => landscape.redrawMirror(),

@@ -1,9 +1,9 @@
 // The opening (the user, 2026-12-24: "loading screen loads ... the window view and loadings to get rid of
 // stutters... then when we finish the loading screen we fade in the window view", "then wind bursts in then
 // the camera changes to the original chair view"). Behind the loading screen everything is drawn once, from
-// the seat and from the window. Then, from the window: the frame and the curtains are there; the clouds gather
-// (or a baked sky fades in), the river and the far bank fade in, then the plants; a push of wind blows through
-// and dies down, and only then the camera moves back to the seat ("lets the wind blow then die like the sine").
+// the seat and from the window. Then, from the window: the frame, the curtains and the garden's bushes are there;
+// the far bank fades in with its trees, then the river, then the sky with its clouds (the user, 2026-12-28: "window and
+// frame with bushes first then far bank trees then ricer then sky"); a push of wind blows through and dies down, and only then the camera moves back to the seat ("lets the wind blow then die like the sine").
 // A script that asks for a view or a measurement opens at the seat instead.
 
 import * as THREE from 'three';
@@ -73,8 +73,8 @@ function createHeldPicture(renderer) {
 }
 
 /**
- * `parts()`: what fades in, a list of lists of objects in order, asked for once all are made; `gather(share)`: the
- * clouds at a share (0..1) of their own; `changed()`: a part came in; `gust()`: the push of wind starts; `move(name)`:
+ * `parts()`: what fades in, a list of lists of objects in order (the sky last), asked for once all are made;
+ * `gather(share)`: the clouds at a share (0..1) of their own, as the last part comes in; `changed()`: a part came in; `gust()`: the push of wind starts; `move(name)`:
  * to that view.
  * Returns { view, still, hidden, running, prepare(), begin(), frame(ms), go(name), dispose() }. `view`: where to draw the next frame
  * from while loading, or null; prepare(): once a frame when everything is in, true when the window stands alone as
@@ -161,7 +161,7 @@ export function createOpening({ renderer, canvas, parts, gather, changed, gust, 
           gust();
           return;
         }
-        if (!hurry) gather(ease(Math.min(1, Math.max(0, (at - BEFORE) / (length - BEFORE)))));
+        if (!hurry) gather(ease(Math.min(1, Math.max(0, (at - length + FADE) / FADE))));
       } else if (at >= (hurry ? SHORT_GUST : GUST) || asked) {
         state = 'over';
         listenNoMore();

@@ -533,11 +533,14 @@ export function createRiverside({
     get pending() {
       return bridgePending;
     },
-    /** What the opening fades in (stage/windowFirst.js): { sky, land (the river and the far bank), plants }, lists of objects. */
+    /**
+     * What the opening fades in (stage/windowFirst.js), lists of objects: { bank (the far bank with its trees, the
+     * bridge and the Assembly), river (with what floats on it), sky (the sun's disc too) }.
+     */
     openingParts() {
-      const sky = group.children.filter((o) => o.name === 'sky' || o === sunDisc?.group);
-      const plants = [stylised.group];
-      return { sky, plants, land: group.children.filter((o) => !sky.includes(o) && !plants.includes(o)) };
+      const sky = [skyMesh, sunDisc?.group].filter(Boolean);
+      const river = group.children.filter((o) => o.name === 'water' || o === hyacinth.mesh);
+      return { sky, river, bank: group.children.filter((o) => !sky.includes(o) && !river.includes(o)) };
     },
     /** Draws a kept reflection again on the next frame (what it shows changed, or the light did). */
     redrawMirror: () => water.redraw?.(),
