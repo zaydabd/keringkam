@@ -51,6 +51,7 @@ import { cardDone } from './stage/cardDone.js';
 import { createSteady } from './stage/steady.js';
 import { checkCard, fpsLimit, startLower } from './settings/device.js';
 import { settleScene, warmAndFree } from './stage/loadSteps.js';
+import { solidFirst } from './stage/drawOrder.js';
 import { warmShaders } from './stage/warmShaders.js';
 import { askFirst, startShaders } from './stage/shadersFirst.js';
 import { createOpening, opensAtWindow } from './stage/windowFirst.js';
@@ -133,6 +134,7 @@ export async function createScene(canvas, { onWarm, onReady, onShot, onFrameRate
   // debug=nopost (drawn straight to the screen); it gets the same exposure.
   renderer.toneMapping = THREE.NeutralToneMapping;
   renderer.info.autoReset = false; // count draw calls over all passes of a frame
+  renderer.setOpaqueSort(solidFirst);
   // The resolution (stage/resolution.js): the setting's pixels, stepped down while frames come
   // slowly. Choose the pixel ratio early, then size the passes before the first frame and when
   // the canvas's CSS size or its graphics settings change.
@@ -411,6 +413,7 @@ export async function createScene(canvas, { onWarm, onReady, onShot, onFrameRate
   // The settings applied, the plants joined, the trims scored: the order is stage/loadSteps.js's.
   await settleScene({
     applySettings: applyTrees, // after the post: it sets the ink pass's skipped trees
+    scene,
     landscape,
     house,
     viewCull,

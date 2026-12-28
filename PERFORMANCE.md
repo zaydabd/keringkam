@@ -21,12 +21,15 @@ They work in this order. Each step uses what the ones above it left.
 | | Furniture carving and the far railing with fewer sides | `shared/roundness.js`, `quality.js` MODELS | Model detail (Low and Lightest). The furniture's outside sizes stay: the fabrics lie on them. |
 | | Plants stored small from the start, each copy written straight into its packed form | `vegetation/bakeCopies.js` | One full-size model per design stays; positions and wind values are full size. The joining, the outlines and the reflection read the packed data. |
 | **3. Join** | Plants, room plants and vines merged into fewer meshes | `vegetation/joinMeshes.js`, `joinVines.js` | After steps 1 and 2: the tree settings cannot change once joined. |
+| | Everything's vertex data small: each number in its smallest form, a value that is the same all over a mesh stored once, equal vertices stored once | `geometry/packGeometry.js`, `geometry/vertexFormats.js` | After the joining, which reads the arrays as they were made; before 4, whose twins share the packed data. The bridge comes later and packs its own (`riverside/bridge.js`). |
 | **4. Trim the copies** | Far plants dropped from the outlines; hidden parts from the reflection | `style/inkTrim.js`, `style/mirrorTrim.js` | Work on the joined plants, so after 3; read their data, so before 5. The outlines go by distance only, the reflection by the back and inside of a clump first, and never the trunks. |
 | **5. Free memory** | The page's copy of the plants goes once the graphics card has them | `vegetation/stylised.js` release | Last: nothing can read it after. |
 | | The lists the far bank is built in go once its meshes are made | `riverside/contract.js` `release` | Nothing after that line of `riverside/index.js` may read them. |
 | **6. Every frame** | What the room's walls hide is skipped | `stage/viewCull.js` | The meshes' boxes, measured again after 3. |
 | | Still shadows kept, only moving ones drawn again | `stage/shadows.js` | The wind labels; Moving shadows. |
-| | Corner shading worked out only when the view moves | `post/ao.js` | The camera; Ambient occlusion. |
+| | Corner shading worked out only when the view moves, and laid on by the ink's own full-screen draw | `post/ao.js`, `style/toon.js` | The camera; Ambient occlusion. With no ink a pass of its own lays it on. |
+| | Solid things drawn before the cut-out leaves, see-through things last | `stage/drawOrder.js` | A phone's chip paints a cut-out to know what is left of it: what is already down in front of it is not painted. |
+| | Depth that nothing reads is not written back to memory, nor a picture read back that is painted over whole | `post/fullScreen.js` `dropDepth`, `PicturePass` | A phone's chip works in small tiles and pays for each of these copies. |
 | | Reflection kept while the view is still; clouds baked into the sky | `riverside/water.js`, `post/takramClouds.js` | All but High. |
 | | The sun beams worked out every second frame while the view is still | `post/sunRays.js` `stillEvery` | The camera and the sun: a move of either draws them at once. |
 | | The beams, the glow and the tone map in one full-screen pass | `post/finish.js` | The glow reads the beams' light too, so a bright beam still glows. |
@@ -70,6 +73,18 @@ On 2026-12-28 the beams, the glow and the tone map became one pass, timed old ag
 | Of it, the finish pass | 0.42 → 0.04 | 0.42 → 0.05 | 0.19 → 0.02 | 0.14 → 0.02 | 0.19 → 0.02 |
 
 The page's own memory after loading went from 97 to 43 MB, a phone's first download from 22.7 to 6.3 MB.
+
+The same day the vertex data was packed, the AO folded into the ink's draw and solid things drawn first, timed the same way (the
+frame's median, one run each). This card gains little from them: they are for a phone's, whose memory is slow and shared.
+
+| GPU time (ms), window / moving | High | Medium | Lightest | Phone |
+|---|---|---|---|---|
+| Before | 4.84 / 5.57 | 2.97 / 3.68 | 0.93 / 1.17 | 1.51 / 2.11 |
+| After | 4.80 / 5.42 | 3.01 / 3.40 | 0.87 / 0.92 | 1.41 / 1.69 |
+
+On the phone's preset the vertex data on the card went from 95.6 to 64.1 MB, and what a frame's drawing steps read back
+from memory, by the size of their targets, from 16.6 to 3.7 MB. Packing takes about 0.35 s of the load, won back by a
+faster scoring of the reflection (`style/mirrorTrim.js`).
 
 What that says:
 - **Low and Lightest read higher standing still than moving.** The extra 1 to 1.6 ms is all in the glow pass and
@@ -137,7 +152,7 @@ its far model past its `switchAt` distance (the pedada's thinner crown; the Kuch
 ### Textures and models
 - **Texture detail:** Low uses smaller textures and the preview fabrics. Medium (phones) has High's textures, and a fabric's photo comes when its view is opened: about 17 MB less to download at the start.
 - **Model detail:** Low has fewer sides on the furniture's carving and the far railing, and no feet or caps on its posts.
-- The plants' data is always stored small (`vegetation/bakeCopies.js`).
+- The vertex data is always stored small (`geometry/vertexFormats.js`), on every preset.
 
 ## Presets
 | | Lightest | Low | Medium | High |
@@ -217,7 +232,8 @@ the main thread; most of the rest is shaders compiling and takram's sky tables.
 - **A mesh joined after the wind is set up needs the ink's `windCode` attribute.** Without it, the outlines stand still while the leaves sway, which looks like a ghost. `wind/index.js patchOverrides` codes them.
 - **Moving things stay out of the AO.** It is worked out once while the view is still, so a swaying vine leaves a grey copy.
 - **Clouds are not laid over anything nearer than 40–80 m.** Takram works them out at quarter size and blends over frames, so they bled onto thin near leaves.
-- **Don't use 1-byte vertex attributes with itemSize 1.** ANGLE on D3D11 converts them every draw, costing +2 ms GPU and +3 ms CPU. Use 4-byte aligned data.
+- **Every vertex attribute fills whole steps of 4 bytes.** ANGLE on D3D11 converts 1-byte attributes with itemSize 1 every draw, costing +2 ms GPU and +3 ms CPU, and on Metal (every iPhone) it makes a second copy of any other size. `geometry/vertexFormats.js` has the forms that do.
+- **After the scene is packed, read an attribute with `getX` and its like, not from `array`.** A normal or a colour has four numbers and may be bytes, and a value that is the same all over is there once.
 - **Joining near meshes into big ones costs GPU time,** because they cull less. Join far things freely, but near things only where materials truly match.
 - **Kept shadows need the write-back quad drawn on both sides,** or they flicker every other frame.
 - **Trust pass medians, not frame totals.** The GPU timer's frame total jumps 1–2 ms at random.

@@ -29,6 +29,7 @@ import { rgb } from '../world/site.js';
 import { sub, cross } from '../../../utils/vec3.js';
 import { BRIDGE, KEEP_FROM, KEEP_TO, bridgePoint, bridgePiers, inRiver } from './bridgePlace.js';
 import { labelWind } from '../../windLabel.js';
+import { packGeometry } from '../../geometry/packGeometry.js';
 import { BRIDGE_SEEN } from './bridgeSeen.js';
 import { STROKES, createBridgeStrokes } from './bridgeStrokes.js';
 
@@ -110,7 +111,7 @@ function placeholder(attributes) {
   const g = new THREE.BufferGeometry();
   for (const [name, size] of Object.entries(attributes))
     g.setAttribute(name, new THREE.BufferAttribute(new Float32Array(0), size));
-  return g;
+  return packGeometry(g);
 }
 const LIT = { position: 3, normal: 3, color: 3, uv: 2 }; // bridgeGeometry's and flagGeometry's
 
@@ -684,7 +685,8 @@ export function createBridge({
   const cutOf = (mesh, wholeTriangles, keep) => {
     const data = BRIDGE_SEEN[mesh.name];
     const full = mesh.geometry;
-    const n = full.attributes.position.count;
+    const corner = full.index?.array ?? [...Array(full.attributes.position.count).keys()]; // each triangle's three, in order
+    const n = corner.length;
     if (!data || data.triangles !== wholeTriangles) return null; // another model than the one measured: left whole
     const newId = new Int32Array(keep.length);
     for (let t = 0, k = 0; t < keep.length; t++) newId[t] = keep[t] ? k++ : -1;
@@ -695,15 +697,14 @@ export function createBridge({
     for (let i = 0; i < data.seen.length; i += 2)
       for (let t = data.seen[i]; t < data.seen[i] + data.seen[i + 1]; t++) if (newId[t] >= 0) shown[newId[t]] = 1;
     for (let t = 0; t < n / 3; t++) {
-      const o = t * 9;
-      if (modelX([(P[o] + P[o + 3] + P[o + 6]) / 3, (P[o + 2] + P[o + 5] + P[o + 8]) / 3], place) > KEEP_FROM)
-        shown[t] = 1;
+      const [a, b, c] = [corner[t * 3] * 3, corner[t * 3 + 1] * 3, corner[t * 3 + 2] * 3];
+      if (modelX([(P[a] + P[b] + P[c]) / 3, (P[a + 2] + P[b + 2] + P[c + 2]) / 3], place) > KEEP_FROM) shown[t] = 1;
     }
     const index = [];
-    for (let t = 0; t < n / 3; t++) if (shown[t]) index.push(t * 3, t * 3 + 1, t * 3 + 2);
+    for (let t = 0; t < n / 3; t++) if (shown[t]) index.push(corner[t * 3], corner[t * 3 + 1], corner[t * 3 + 2]);
     const cut = new THREE.BufferGeometry();
     for (const [name, a] of Object.entries(full.attributes)) cut.setAttribute(name, a);
-    cut.setIndex(new (n > 65535 ? THREE.Uint32BufferAttribute : THREE.Uint16BufferAttribute)(index, 1));
+    cut.setIndex(index); // 16 or 32 bits, as its highest vertex needs
     cut.boundingSphere = full.boundingSphere.clone();
     const twin = new THREE.Mesh(full, mesh.material);
     twin.name = `${mesh.name} (mirror)`;
@@ -734,9 +735,10 @@ export function createBridge({
       const at = { place, water, bankY };
       const set = (mesh, geometry) => {
         mesh.geometry.dispose();
-        mesh.geometry = geometry;
+        mesh.geometry = packGeometry(geometry);
         mesh.frustumCulled = true;
       };
+      let triangles = 0;
       cuts = [
         [inked, INKED],
         [soft, SOFT],
@@ -744,7 +746,9 @@ export function createBridge({
         .map(([mesh, names]) => {
           const whole = bridgeGeometry(parts, at, colors, names),
             keep = keptTriangles(whole, place);
-          set(mesh, compact(whole, keep));
+          const kept = compact(whole, keep);
+          triangles += kept.attributes.position.count / 3;
+          set(mesh, kept);
           whole.dispose();
           return cutOf(mesh, keep.length, keep);
         })
@@ -783,7 +787,7 @@ export function createBridge({
         flagCount = Math.round((f.count * keep.reduce((k, v) => k + v, 0)) / Math.max(1, keep.length)); // each banner has the same number of triangles
       }
       const report = checkBridge(inked.geometry, at);
-      report.triangles = (inked.geometry.attributes.position.count + soft.geometry.attributes.position.count) / 3;
+      report.triangles = triangles;
       report.flags = flagCount;
       report.splashes = splashCount;
       report.footprints = footprints;

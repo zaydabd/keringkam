@@ -66,7 +66,7 @@ export function createCelLeafMaterial({ tones, paintRef, proxyWeight = 0.6 }) {
         vec3 n = normalize(mix(normalize(leafN), proxyNormal, proxyWeight));
         vNormal = normalize(normalMatrix * n);
         // Paint relative to the blade colour, halved, so veins and edges stay as soft marks.
-        vPaint = mix(vec3(1.0), clamp(color / paintRef, 0.0, 1.6), 0.5) * instanceColor;
+        vPaint = mix(vec3(1.0), clamp(color.rgb / paintRef, 0.0, 1.6), 0.5) * instanceColor;
         vAo = instanceAo;
         gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.0);
       }`,

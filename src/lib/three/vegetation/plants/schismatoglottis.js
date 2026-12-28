@@ -242,7 +242,7 @@ function createCelMaterial({
         vCrown = normalize(mat3(viewMatrix) * normalize(q + vec3(0.0, 0.35, 0.0)));
         vView = -mv.xyz;
         vUv = uv;
-        vColor = color;
+        vColor = color.rgb;
         gl_Position = projectionMatrix * mv;
       }`,
       fragmentShader: /* glsl */ `

@@ -64,6 +64,7 @@
 import * as THREE from 'three';
 import { OUTSIDE_THEME } from '../themes/index.js';
 import { SITE } from '../world/site.js';
+import { dropDepth } from '../post/fullScreen.js';
 import { valueNoise2Glsl } from '../../../utils/noise.js';
 
 const G = 9.81;
@@ -574,6 +575,7 @@ ${WAVES.map((w) => `        keep = band(p, dpx, dpy, vec2(${f(w.dir[0])}, ${f(w.
       renderer.setRenderTarget(target);
       renderer.clear();
       renderer.render(scene, cam);
+      dropDepth(renderer); // the river reads the mirror's colour only
       renderer.setRenderTarget(before);
     },
     dispose() {

@@ -1,9 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import * as THREE from 'three';
+import { createAO, NO_SHADE } from '../src/lib/three/scene/post/ao.js';
 import { createBloom, NO_GLOW } from '../src/lib/three/scene/post/bloom.js';
 import { NO_BEAMS } from '../src/lib/three/scene/post/sunRays.js';
 import { createFinish } from '../src/lib/three/scene/post/finish.js';
 import { segmentsAt } from '../src/lib/three/scene/shared/roundness.js';
+import { INTERIOR_THEME } from '../src/lib/three/scene/themes/index.js';
 
 test('the glow leaves the picture as it is, and the finish adds it', () => {
   const bloom = createBloom();
@@ -28,4 +31,11 @@ test('the finish works with neither beams nor glow', () => {
 test('full roundness keeps the design, less of it never goes under 5 sides', () => {
   assert.deepEqual([3, 12, 40].map(segmentsAt(1)), [3, 12, 40]);
   assert.deepEqual([7, 12, 40].map(segmentsAt(0.6)), [5, 7, 24]);
+});
+
+test('the ambient occlusion leaves the picture to the ink, which lays it on', () => {
+  const ao = createAO(new THREE.Scene(), new THREE.PerspectiveCamera(), INTERIOR_THEME.light.ao);
+  assert.equal(ao.needsSwap, false); // it draws nothing: a swap would hand on an empty picture
+  assert.equal(ao.shade.uniforms.aoIntensity.value, 0); // none until it is worked out
+  for (const { glsl } of [ao.shade, NO_SHADE]) assert.ok(glsl.includes('vec3 shade(vec2 uv, float away)'));
 });

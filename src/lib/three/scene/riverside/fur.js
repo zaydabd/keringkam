@@ -264,7 +264,7 @@ function farFurGrass(blades, material, L = FAR_FUR_LOD) {
       const p = mesh.geometry.attributes.proxyNormal;
       if (p) {
         p.clearUpdateRanges();
-        p.addUpdateRange(0, counts[k] * 3);
+        p.addUpdateRange(0, counts[k] * p.itemSize);
         p.needsUpdate = true;
       }
     });

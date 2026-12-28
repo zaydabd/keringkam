@@ -23,6 +23,7 @@
 
 import * as THREE from 'three';
 import { disposeTwinGeometry } from '../shared/twinGeometry.js';
+import { isSameForAll, weld } from '../../geometry/packGeometry.js';
 import { sliceInstances } from '../../vegetation/leafInstances.js';
 
 const SOLID_FROM = 0.5; // m: a piece whose triangles are this wide or more is kept whole (design choice)
@@ -39,6 +40,12 @@ const v = new THREE.Vector3(),
   c = new THREE.Vector3(),
   e = new THREE.Vector3();
 
+/** Which of the points `xyz` (three numbers each) are the same: { ids: a number for each point, count: how many differ }. */
+function samePoints(xyz) {
+  const { from, to } = weld([new THREE.BufferAttribute(xyz, 3)]);
+  return { ids: to, count: from.length };
+}
+
 /**
  * The scores of a geometry's triangles, in its index order; for leaves drawn as one shared card
  * (vegetation/leafInstances.js), of its leaves. `eye` in the mesh's own space.
@@ -53,10 +60,17 @@ function scoresOf(g, eye) {
   if (PLANT(g)) {
     const C = g.attributes.centre,
       R = g.attributes.windRoot;
+    const rootOf = !C && isSameForAll(g, R) ? () => 0 : (t) => at(t, 0);
+    // Its clump (one centre) or its copy (one root), and how far that one's farthest part sits out.
+    const centres = new Float32Array(n * 3);
+    for (let t = 0; t < n; t++) {
+      if (C) c.fromBufferAttribute(C, at(t, 0));
+      else c.set(R.getX(rootOf(t)), 0, R.getZ(rootOf(t)));
+      c.toArray(centres, t * 3);
+    }
+    const clumps = samePoints(centres);
+    const far = new Float64Array(clumps.count);
     const out = new Float32Array(n);
-    const keyOf = (t) =>
-      C ? `${C.getX(at(t, 0))},${C.getY(at(t, 0))},${C.getZ(at(t, 0))}` : `${R.getX(at(t, 0))},${R.getZ(at(t, 0))}`;
-    const far = new Map();
     for (let t = 0; t < n; t++) {
       // A card's corners share its point; any other triangle sits at its middle.
       if (C) v.fromBufferAttribute(P, at(t, 0));
@@ -66,28 +80,26 @@ function scoresOf(g, eye) {
           .add(c.fromBufferAttribute(P, at(t, 2)))
           .divideScalar(3);
       if (C) c.fromBufferAttribute(C, at(t, 0));
-      else c.set(R.getX(at(t, 0)), R.getY(at(t, 0)) + R.getW(at(t, 0)) * 0.5, R.getZ(at(t, 0)));
+      else c.set(R.getX(rootOf(t)), R.getY(rootOf(t)) + R.getW(rootOf(t)) * 0.5, R.getZ(rootOf(t)));
       const d = v.distanceTo(c);
       out[t] = d;
-      const k = keyOf(t);
-      far.set(k, Math.max(far.get(k) ?? 0, d));
+      far[clumps.ids[t]] = Math.max(far[clumps.ids[t]], d);
       e.copy(eye).sub(c).normalize();
       score[t] = d > 1e-6 ? v.sub(c).normalize().dot(e) : 0;
     }
-    for (let t = 0; t < n; t++) score[t] = (score[t] * (out[t] / (far.get(keyOf(t)) || 1)) + 1) / 2; // 0 back and inside .. 1 front
+    for (let t = 0; t < n; t++) score[t] = (score[t] * (out[t] / (far[clumps.ids[t]] || 1)) + 1) / 2; // 0 back and inside .. 1 front
     return score;
   }
   // Pieces: corners joined (union-find over snapped positions), then each piece's box.
-  const ids = new Map();
-  const corner = new Int32Array(index ? index.length : n * 3);
-  for (let i = 0; i < corner.length; i++) {
-    const p = index ? index[i] : i;
-    const key = `${Math.round(P.getX(p) * SNAP)},${Math.round(P.getY(p) * SNAP)},${Math.round(P.getZ(p) * SNAP)}`;
-    let id = ids.get(key);
-    if (id === undefined) ids.set(key, (id = ids.size));
-    corner[i] = id;
-  }
-  const up = new Int32Array(ids.size).map((_, i) => i);
+  const snapped = new Int32Array(P.count * 3);
+  for (let i = 0; i < P.count; i++)
+    v.fromBufferAttribute(P, i)
+      .multiplyScalar(SNAP)
+      .round()
+      .toArray(snapped, i * 3);
+  const spots = samePoints(snapped);
+  const corner = Int32Array.from({ length: n * 3 }, (_, i) => spots.ids[index ? index[i] : i]);
+  const up = Int32Array.from({ length: spots.count }, (_, i) => i);
   const find = (a) => {
     while (up[a] !== a) a = up[a] = up[up[a]];
     return a;
@@ -125,11 +137,11 @@ function scoresOf(g, eye) {
     for (let k = 0; k < 3; k++) {
       const i = corner[t * 3 + k],
         j = corner[t * 3 + ((k + 1) % 3)];
-      const key = i < j ? `${i},${j}` : `${j},${i}`;
+      const key = Math.min(i, j) * spots.count + Math.max(i, j);
       edges.set(key, (edges.get(key) ?? 0) + 1);
     }
   const open = new Set();
-  for (const [key, count] of edges) if (count === 1) open.add(find(Number(key.split(',')[0])));
+  for (const [key, count] of edges) if (count === 1) open.add(find(Math.floor(key / spots.count)));
   // A piece's thickness: its triangles' middle width (an open sheet: the ground, a wall, a tick), or
   // for a closed piece 4 V / A when larger (one made of small triangles: the bridge's column and its legs).
   const thick = new Map();

@@ -29,7 +29,7 @@ test('stems: each copy is placed, turned and packed small, one after the other',
   const n = g.attributes.position.count;
   assert.deepEqual(ends, [g.index.count, g.index.count * 2]);
   assert.equal(geometry.attributes.normal.array.constructor, Int8Array);
-  assert.equal(geometry.attributes.color.array.constructor, Uint8Array);
+  assert.ok(geometry.attributes.color.isFloat16BufferAttribute); // the bark is too dark for bytes
   assert.equal(geometry.attributes.position.array.constructor, Float32Array); // rounded, the plants would shift
   const p = new THREE.Vector3(),
     d = new THREE.Vector3();
@@ -59,11 +59,12 @@ test('leaves: each leaf once, its card turned and sized as the model has it', ()
   assert.ok(geometry.isInstancedBufferGeometry);
   assert.deepEqual(ends, [leaves, leaves * 2]);
   const { spin, corner } = geometry.attributes;
+  const turn = (i) => THREE.DataUtils.fromHalfFloat(spin.array[i]);
   for (let L = 0; L < leaves; L += 41)
     for (let k = 0; k < 4; k++) {
       // the shaders turn the unit corner by the leaf's spin (tree.js SPIN_GLSL)
-      const [cx, cy, sx, sy] = [corner.getX(k), corner.getY(k), spin.getX(leaves + L), spin.getY(leaves + L)];
-      near(cx * sx - cy * sy, g.attributes.corner.getX(L * 4 + k) * 0.5, 1e-4, 'corner x');
-      near(cx * sy + cy * sx, g.attributes.corner.getY(L * 4 + k) * 0.5, 1e-4, 'corner y');
+      const [cx, cy, sx, sy] = [corner.getX(k), corner.getY(k), turn((leaves + L) * 2), turn((leaves + L) * 2 + 1)];
+      near(cx * sx - cy * sy, g.attributes.corner.getX(L * 4 + k) * 0.5, 2e-4, 'corner x');
+      near(cx * sy + cy * sx, g.attributes.corner.getY(L * 4 + k) * 0.5, 2e-4, 'corner y');
     }
 });

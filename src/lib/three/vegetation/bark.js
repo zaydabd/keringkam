@@ -146,7 +146,7 @@ export function createBarkMaterial(pattern = 'plates') {
       void main() {
         vNormal = normalize(normalMatrix * normal);
         vWorldNormal = normalize(mat3(modelMatrix) * normal);
-        vColor = color;
+        vColor = color.rgb;
         vUv = uv;
         vRep = barkRep;
         vHeight = position.y;

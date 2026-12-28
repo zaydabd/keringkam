@@ -11,6 +11,7 @@
 
 import { SPIN_GLSL } from '../../vegetation/tree.js';
 import * as THREE from 'three';
+import { sameForAll } from '../../geometry/packGeometry.js';
 import { INK_LAYER, INK_COVER_LAYER, INK_COVERS } from '../shared/layers.js';
 
 // A see-through material's blending in the cover buffer (createOutline render); returns what it
@@ -49,28 +50,22 @@ function coverBlend(mat) {
 // them only when it first binds a geometry to a program, and the value of a missing attribute is the
 // GL context's, which any other program changes after; so a still wall read another mesh's windCode
 // and its lines swayed out over the curtain in front of it, and the lattice's mask read another
-// mesh's corner and was drawn across the walls. 1-byte buffers: a few bytes a vertex; normalised, as
-// Direct3D has no other way to read a byte as a float: ANGLE then builds the shader a second time, at its
-// first draw, with the conversion in it (0.7 s over the ink's).
+// mesh's corner and was drawn across the walls. One value a mesh, not one a vertex (packGeometry.js).
 const FILLS = {
-  color: () => [3, Uint8Array, 0],
-  windCode: () => [1, Uint8Array, 0],
-  kind: () => [1, Uint8Array, 0],
-  corner: () => [2, Int8Array, 0],
-  spin: () => [2, Int8Array, [127, 0]], // (1, 0): no turn
+  color: [0, 0, 0],
+  windCode: [0],
+  kind: [0],
+  corner: [0, 0],
+  spin: [1, 0], // no turn
 };
 const filled = new WeakSet();
 function fillAttributes(mesh) {
   const geometry = mesh.geometry;
   if (filled.has(geometry) || !geometry?.attributes?.position) return;
-  const n = geometry.attributes.position.count;
-  for (const [name, fill] of Object.entries(FILLS)) {
+  for (const [name, value] of Object.entries(FILLS)) {
     if (geometry.attributes[name]) continue;
     if (name === 'windCode' && mesh.userData.windKind) continue; // a mover: the wind gives it its own
-    const [size, Type, value] = fill();
-    const array = new Type(n * size);
-    if (Array.isArray(value)) for (let i = 0; i < n; i++) array.set(value, i * size);
-    geometry.setAttribute(name, new THREE.BufferAttribute(array, size, true));
+    geometry.setAttribute(name, sameForAll(mesh, value));
   }
   filled.add(geometry);
 }
@@ -209,7 +204,7 @@ const OUTLINE_SHADER = {
     varying vec2 vUv;
     void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }
   `,
-  fragmentShader: /* glsl */ `
+  fragmentShader: (shadeGlsl) => /* glsl */ `
     #include <packing>
     uniform sampler2D tDiffuse, tEdge, tDepth, tSceneDepth, tClouds, tCloudOut, tCover;
     uniform float cloudFade, inkShade;
@@ -222,6 +217,7 @@ const OUTLINE_SHADER = {
     uniform float cameraNear, cameraFar, strength, thickness, split, seams, exposure, farInk, fabricKeep, fabricInk, wobble, lines, creases, pressure;
     uniform vec3 ink, splitTint;
     varying vec2 vUv;
+    ${shadeGlsl}
 
     float depthAt(vec2 uv) {
       float d = texture2D(tDepth, uv).x;
@@ -251,6 +247,9 @@ const OUTLINE_SHADER = {
       vec3 col = base.rgb;
       float edge = 0.0, seam = 0.0, dc = cameraFar;
       bool cm = false;
+      // The colour pass includes the actual swaying, alpha-tested leaves, even
+      // when the outlines' distance rule skips them.
+      float front = -perspectiveDepthToViewZ(texture2D(tSceneDepth, vUv).x, cameraNear, cameraFar);
       if (lines > 0.0) {
       // A cut-out panel (the window lattice) is drawn into the edge buffer as "nothing" (alpha 0)
       // at its own depth. It counts as open air, and what lies beyond it makes no edge with it:
@@ -293,10 +292,8 @@ const OUTLINE_SHADER = {
       float farEdge = max(max(smoothstep(farDepth.x, farDepth.y, lap / i0), creaseLine), seam * 0.6);
       farEdge *= farInk * mix(1.0, 0.5, smoothstep(80.0, 800.0, nearest)); // fainter in the haze
       edge = max(edge, farEdge * outside);
-      // The colour pass includes the actual swaying, alpha-tested leaves, even
-      // when the outlines' distance rule skips them. Test the output pixel before wobble.
-      // Allow for sloping surfaces and keep edges from the nearest ink sample.
-      float front = -perspectiveDepthToViewZ(texture2D(tSceneDepth, vUv).x, cameraNear, cameraFar);
+      // Test the output pixel before wobble. Allow for sloping surfaces and keep edges from the
+      // nearest ink sample.
       float visibleInk = 1.0 - smoothstep(0.002, 0.01, (nearest - front) / max(front, 0.001));
       edge *= visibleInk;
       seam *= visibleInk;
@@ -334,7 +331,7 @@ const OUTLINE_SHADER = {
       // The fabrics (alpha 0 in the scene buffer): no split tone, crease lines or paper grain on
       // the photo; only fabricInk of the ink. Their outline is still drawn on what is beside them.
       col = mix(col, mix(photo, photo * inkShade, edge * strength * fabricInk), (1.0 - base.a) * fabricKeep);
-      gl_FragColor = vec4(col, base.a);
+      gl_FragColor = vec4(col * shade(vUv, front), base.a);
     }
   `,
 };
@@ -371,7 +368,7 @@ const MASK_FRAGMENT = /* glsl */ `
 
 /**
  * Creates the outline pass. Call render() each frame before the composer renders; it draws the
- * edge buffer for objects on `layer` (default 0). `mask` = { layer, map, cover, cells } or a list of them:
+ * edge buffer for objects on `layer` (default 0). `shade`: the AO it lays on (post/ao.js). `mask` = { layer, map, cover, cells } or a list of them:
  * objects on that layer are cut out by `map` (alpha: the window lattice, leaf cards outside);
  * they hide the ink of what is behind them and get none. `cover` (default 0) raises their alpha
  * per mip level, to match a material that does (riverside/index.js keepCover).
@@ -380,7 +377,7 @@ export function createOutline(
   renderer,
   scene,
   camera,
-  { layer = INK_LAYER, ink = '#000000', lineWidth = 1.3, mask = null } = {},
+  { layer = INK_LAYER, ink = '#000000', lineWidth = 1.3, mask = null, shade } = {},
 ) {
   const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType });
   target.depthTexture = new THREE.DepthTexture(1, 1);
@@ -399,8 +396,9 @@ export function createOutline(
     side: THREE.DoubleSide,
   });
   const material = new THREE.ShaderMaterial({
-    ...OUTLINE_SHADER,
-    uniforms: THREE.UniformsUtils.clone(OUTLINE_SHADER.uniforms),
+    vertexShader: OUTLINE_SHADER.vertexShader,
+    fragmentShader: OUTLINE_SHADER.fragmentShader(shade.glsl),
+    uniforms: { ...THREE.UniformsUtils.clone(OUTLINE_SHADER.uniforms), ...shade.uniforms },
   });
   const masks = (Array.isArray(mask) ? mask : mask ? [mask] : []).map(
     ({ layer: maskLayer, map, cover = 0, cells = 1 }) => {

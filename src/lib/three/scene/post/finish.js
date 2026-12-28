@@ -5,8 +5,7 @@
 // own: each full-screen pass costs a weak graphics card its own read and write of every pixel.
 // There is no colour grade (the user, 2026-12-03: "i dont want a blanket grade on the entire screen").
 
-import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
-import { fullScreenMaterial } from './fullScreen.js';
+import { PicturePass, fullScreenMaterial } from './fullScreen.js';
 
 /**
  * The finish pass. `beams` and `glow`: what it adds, each { glsl, uniforms } (sunRays.js `beams`, bloom.js
@@ -34,5 +33,5 @@ export function createFinish({ beams, glow, fabricMask = false }) {
     },
     { toneMapped: false }, // the shader tone-maps itself: three.js must not add its own copy
   );
-  return new ShaderPass(material);
+  return new PicturePass(material);
 }

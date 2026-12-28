@@ -70,6 +70,7 @@ function twinOf(mesh, keep) {
         attr.normalized,
         attr.meshPerAttribute,
       );
+      if (attr.isFloat16BufferAttribute) copy.isFloat16BufferAttribute = true;
       keep.forEach((i, k) =>
         copy.array.set(attr.array.subarray(i * attr.itemSize, (i + 1) * attr.itemSize), k * attr.itemSize),
       );

@@ -109,7 +109,7 @@ function createMaterial(map, normalMap) {
         vTanU = normalMatrix * tanU;
         vTanV = normalMatrix * tanV;
         vFace = normalMatrix * face;
-        vColor = color;
+        vColor = color.rgb;
         vUv = uv;
         vLeaf = leafMask;
         vAo = ao;

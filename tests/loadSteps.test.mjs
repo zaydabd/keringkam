@@ -13,6 +13,7 @@ async function order({ destroyed = false } = {}) {
     applySettings: says('settings'),
     landscape,
     house: { prunePlants: says('join room') },
+    pack: says('pack'),
     viewCull: { rescan: says('measure') },
     skipInk: says('skip ink'),
     inkTrim: { swap: (on) => calls.push(`outlines ${on}`) },
@@ -30,9 +31,9 @@ async function order({ destroyed = false } = {}) {
 
 const MEASURE = ['measure', 'skip ink', 'outlines true', 'outlines false', 'wind', 'shaders'];
 
-test('the plants are joined after the settings, scored after the join, and freed last', async () => {
+test('the plants are joined after the settings, packed after the join, scored after that, and freed last', async () => {
   const { calls, drawable } = await order();
-  assert.deepEqual(calls, ['settings', 'join outside', 'join room', ...MEASURE, 'warm', 'free']);
+  assert.deepEqual(calls, ['settings', 'join outside', 'join room', 'pack', ...MEASURE, 'warm', 'free']);
   assert.equal(drawable, true);
 });
 

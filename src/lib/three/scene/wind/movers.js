@@ -4,6 +4,7 @@
 
 import * as THREE from 'three';
 import { chainCompile } from '../shared/shaderPatch.js';
+import { sameForAll } from '../../geometry/packGeometry.js';
 import { windLabelOf } from '../../windLabel.js';
 import { NOWHERE, settings, ROOTED, KEEP_AO, CODES } from './settings.js';
 import { patchVertex } from './shader/index.js';
@@ -184,14 +185,7 @@ export function gatherMovers({ roots, room, curtains, valances, shared, at }) {
   const code = (o) => {
     const g = o.geometry;
     if (!g?.attributes.position || g.attributes.windCode) return;
-    g.setAttribute(
-      'windCode',
-      new THREE.Uint8BufferAttribute(
-        new Uint8Array(g.attributes.position.count).fill(CODES.indexOf(o.userData.windKind) + 1),
-        1,
-        true, // normalised: toon.js FILLS
-      ),
-    );
+    g.setAttribute('windCode', sameForAll(o, [(CODES.indexOf(o.userData.windKind) + 1) / 255])); // read as shader/index.js does
   };
   return { movers, seen, kinds, stats, patch, remember, code, defaults };
 }

@@ -34,6 +34,7 @@ replaces the live site.
 - `src/lib/three/scene/` — the scene. Its `README.md` explains each folder (stage, world, house,
   riverside, post, style, wind, effects).
 - `src/lib/three/vegetation/` — the procedural plants and trees.
+- `src/lib/three/geometry/` — how the models' vertex data is stored, and packed before the first frame.
 - `src/lib/three/scene/settings/quality.js` — every graphics setting and preset.
 - `src/lib/components/` — the Svelte panels and views.
 - `scripts/` — build helpers; `scripts/measure/` the shot, diff, triangle, GPU and memory scripts.

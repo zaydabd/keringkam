@@ -41,11 +41,11 @@ const ease = (x) => x * x * (3 - 2 * x);
 
 /** Each point's place on the photo: across (0..1, left to right) and up (0..1, bottom to top). */
 function uv(geometry, crop) {
-  const src = geometry.attributes.uv.array;
-  const out = new Float32Array(src.length);
-  for (let i = 0; i < src.length; i += 2) {
-    out[i] = (src[i] - crop.u0) / (crop.u1 - crop.u0);
-    out[i + 1] = (src[i + 1] - crop.v0) / (crop.v1 - crop.v0);
+  const src = geometry.attributes.uv;
+  const out = new Float32Array(src.count * 2);
+  for (let i = 0; i < src.count; i++) {
+    out[i * 2] = (src.getX(i) - crop.u0) / (crop.u1 - crop.u0);
+    out[i * 2 + 1] = (src.getY(i) - crop.v0) / (crop.v1 - crop.v0);
   }
   return out;
 }

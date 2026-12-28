@@ -1,15 +1,15 @@
 // The interior's post-processing (scene/index.js): the scene, the sun rays' march, takram's clouds,
-// the ink, ambient occlusion, the watercolour pigment, the glow, the finish (the sun rays and the
-// glow added in, the tone map) and anti-aliasing, in that order.
+// ambient occlusion, the ink (which lays the occlusion on), the watercolour pigment, the glow, the
+// finish (the sun rays and the glow added in, the tone map) and anti-aliasing, in that order.
 
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
-import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
 import { createOutline } from '../style/toon.js';
 import { PIGMENT_SHADER, createPigmentField } from './watercolour.js';
 import { createFinish } from './finish.js';
-import { createAO } from './ao.js';
+import { createAO, createShadePass, NO_SHADE } from './ao.js';
+import { PicturePass } from './fullScreen.js';
 import { AO, OUTLINES } from '../settings/quality.js';
 import { EXPOSURE } from '../settings/exposure.js';
 import * as THREE from 'three';
@@ -42,7 +42,17 @@ export function createPost(
   const cardAtlas = createAtlas();
   const solid = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); // SOFT_INK_LAYER: masks everywhere it is drawn
   solid.needsUpdate = true;
+  // Ambient occlusion (ao.js): darkens under the furniture and in the corners.
+  // The AO setting (quality.js AO): full is at most one AO pixel a CSS pixel, half is half that a
+  // side, auto is half while the view moves and full when it holds still, off skips the pass.
+  const aoScale = (moving = false) =>
+    (moving ? (AO.moving[Q.ao] ?? AO.scale[Q.ao]) : AO.scale[Q.ao]) * Math.min(1, 1 / renderer.getPixelRatio());
+  const aoView = debug === 'ao';
+  const ao = off.has('ao') ? null : createAO(scene, camera, theme.light.ao, { view: aoView, bufferScale: aoScale });
+  if (ao) ao.enabled = Q.ao !== 'off';
+  const shade = ao?.shade ?? NO_SHADE;
   const outline = createOutline(renderer, scene, camera, {
+    shade,
     ink,
     lineWidth,
     mask: [
@@ -70,8 +80,8 @@ export function createPost(
     const u = outline.material.uniforms;
     [u.tClouds, u.tCloudOut, u.cloudFade] = [takram.inkCover.tClouds, takram.inkCover.tOut, takram.inkCover.fade];
   }
-  // Read the original scene depth before AO swaps the composer's colour buffers.
-  // Rays and clouds already provide depth textures on most presets.
+  if (ao && !aoView) composer.addPass(ao);
+  // The ink reads the scene's depth. Rays and clouds already provide depth textures on most presets.
   const inkPass = !off.has('ink') && !clay;
   const inkDepths = [];
   if (inkPass) {
@@ -81,26 +91,11 @@ export function createPost(
         inkDepths.push(target.depthTexture);
       }
     }
-    composer.addPass(new ShaderPass(outline.material));
-  }
-  // Ambient occlusion (ao.js): darkens under the furniture and in the corners.
-  // The AO setting (quality.js AO): full is at most one AO pixel a CSS pixel, half is half that a
-  // side, auto is half while the view moves and full when it holds still, off skips the pass.
-  const aoScale = (moving = false) =>
-    (moving ? (AO.moving[Q.ao] ?? AO.scale[Q.ao]) : AO.scale[Q.ao]) * Math.min(1, 1 / renderer.getPixelRatio());
-  const ao = off.has('ao')
-    ? null
-    : createAO(scene, camera, theme.light.ao, {
-        view: debug === 'ao',
-        bufferScale: aoScale,
-      });
-  if (ao) {
-    composer.addPass(ao);
-    // ao.js keepToSeen: the scene's own depth, so it is the same with the Outlines setting off.
-    ao.sceneDepth = () => (inkPass ? outline.material.uniforms.tSceneDepth.value : null);
-  }
+    composer.addPass(new PicturePass(outline.material));
+  } else if (ao?.enabled) composer.addPass(createShadePass(shade));
+  if (ao && aoView) composer.addPass(ao); // in the picture's place
   // Watercolour (watercolour.js): pigment in linear light.
-  const pigment = new ShaderPass(PIGMENT_SHADER);
+  const pigment = new PicturePass(PIGMENT_SHADER);
   const { detail: paintDetail, ...paintLook } = theme.paint;
   setUniforms(pigment.uniforms, paintLook);
   const paintView = { 'paint-pigment': 1, 'paint-edge': 2, 'paint-bleed': 3 }[debug] ?? 0;
@@ -134,11 +129,10 @@ export function createPost(
     composer.addPass(smaa);
   }
 
-  // The outlines and AO settings. Outlines off also skips the edge buffer (a second draw of the room).
+  // The outlines setting. Outlines off also skips the edge buffer (a second draw of the room).
   const lines = OUTLINES[Q.outlines];
   outline.setLines(inkPass && !!lines);
   for (const k in lines) outline.material.uniforms[k].value *= lines[k]; // of the theme's ink
-  if (ao) ao.enabled = Q.ao !== 'off';
 
   return {
     composer,
