@@ -41,7 +41,7 @@ export async function settleScene({ applySettings, landscape, house, viewCull, s
 }
 
 /**
- * Steps 6 and 7. `target` and `overrides`: warmShaders's. `onWarm(ms)` runs between them. Resolves to
+ * Steps 6 and 7. `target` and `overrides`: warmShaders's; `shadows`: stage/shadows.js. `onWarm(ms)` runs between them. Resolves to
  * whether the scene is still there to draw (`isDestroyed`).
  */
 export async function warmAndFree({
@@ -49,6 +49,7 @@ export async function warmAndFree({
   renderer,
   scene,
   camera,
+  shadows,
   target,
   overrides,
   isDestroyed,
@@ -59,6 +60,6 @@ export async function warmAndFree({
   await warm(renderer, scene, camera, { target, overrides });
   if (isDestroyed()) return false;
   onWarm?.(Math.round(performance.now() - started));
-  await landscape.release?.(() => sendToCard({ renderer, scene, camera, isDestroyed }));
+  await landscape.release?.(() => sendToCard({ renderer, scene, camera, shadows, isDestroyed }));
   return !isDestroyed();
 }

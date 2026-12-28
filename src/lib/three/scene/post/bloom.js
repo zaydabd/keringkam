@@ -133,6 +133,7 @@ export function createBloom({ step = BLOOM.step, beams = NO_BEAMS } = {}) {
   };
 
   const pass = new (class extends Pass {
+    needsSwap = false; // the picture goes on as it is: finish.js adds the glow
     setSize(w, h) {
       for (const t of [...downs, ...ups]) t.dispose();
       // As deep as halving down to `smallest` went, in quarter steps (the widest glow the same).

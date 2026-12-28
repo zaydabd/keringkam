@@ -668,6 +668,7 @@ export async function createScene(canvas, { onWarm, onReady, onShot, onFrameRate
     renderer,
     scene,
     camera,
+    shadows,
     target: debug === 'nopost' ? null : post.composer.readBuffer,
     overrides: post.outline.overrides,
     isDestroyed: () => destroyed,

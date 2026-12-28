@@ -18,14 +18,18 @@ They work in this order. Each step uses what the ones above it left.
 | | Thin and far branches cut, leaves never | `vegetation/tree.js` BRANCH_PX, `vegetation/stylised.js` | Each tree's distance, the same on every preset, no slider; no branches past 100 m (`riverside/index.js` BRANCH_REACH). |
 | | One leaf card stored once, each leaf an instance of it | `vegetation/leafInstances.js` | The outlines, the reflection and the wind read the same layout. |
 | | Far grass blades drawn simpler, or fewer | `riverside/fur.js` | Grass detail and Grass density. |
+| | Furniture carving and the far railing with fewer sides | `shared/roundness.js`, `quality.js` MODELS | Model detail (Low and Lightest). The furniture's outside sizes stay: the fabrics lie on them. |
 | | Plants stored small from the start, each copy written straight into its packed form | `vegetation/bakeCopies.js` | One full-size model per design stays; positions and wind values are full size. The joining, the outlines and the reflection read the packed data. |
 | **3. Join** | Plants, room plants and vines merged into fewer meshes | `vegetation/joinMeshes.js`, `joinVines.js` | After steps 1 and 2: the tree settings cannot change once joined. |
 | **4. Trim the copies** | Far plants dropped from the outlines; hidden parts from the reflection | `style/inkTrim.js`, `style/mirrorTrim.js` | Work on the joined plants, so after 3; read their data, so before 5. The outlines go by distance only, the reflection by the back and inside of a clump first, and never the trunks. |
 | **5. Free memory** | The page's copy of the plants goes once the graphics card has them | `vegetation/stylised.js` release | Last: nothing can read it after. |
+| | The lists the far bank is built in go once its meshes are made | `riverside/contract.js` `release` | Nothing after that line of `riverside/index.js` may read them. |
 | **6. Every frame** | What the room's walls hide is skipped | `stage/viewCull.js` | The meshes' boxes, measured again after 3. |
 | | Still shadows kept, only moving ones drawn again | `stage/shadows.js` | The wind labels; Moving shadows. |
 | | Corner shading worked out only when the view moves | `post/ao.js` | The camera; Ambient occlusion. |
 | | Reflection kept while the view is still; clouds baked into the sky | `riverside/water.js`, `post/takramClouds.js` | All but High. |
+| | The sun beams worked out every second frame while the view is still | `post/sunRays.js` `stillEvery` | The camera and the sun: a move of either draws them at once. |
+| | The beams, the glow and the tone map in one full-screen pass | `post/finish.js` | The glow reads the beams' light too, so a bright beam still glows. |
 | | Resolution capped, and stepped down on very sharp screens when frames are slow, until the visitor has saved settings | `stage/resolution.js` | Resolution; PACE. |
 
 Steps 3 to 5 run once, before the first frame, in the order written in
@@ -57,6 +61,16 @@ about 35× slower (an estimate from 2026-12-16).
 | Triangles, all passes | 2.9 M | 1.8 M | 1.1 M | 1.1 M |
 | CPU a frame | 3.2 ms | 2.4 ms | 1.8 ms | 1.5 ms |
 
+On 2026-12-28 the beams, the glow and the tone map became one pass, timed old against new, one run each (the frame's median at the window, the same card and size; the phone at 393×655, 3×):
+
+| GPU time (ms) | High | Medium | Low | Lightest | Phone |
+|---|---|---|---|---|---|
+| Before | 5.42 | 3.17 | 1.87 | 1.27 | 1.74 |
+| After | 4.86 | 3.03 | 1.29 | 0.93 | 1.49 |
+| Of it, the finish pass | 0.42 → 0.04 | 0.42 → 0.05 | 0.19 → 0.02 | 0.14 → 0.02 | 0.19 → 0.02 |
+
+The page's own memory after loading went from 97 to 43 MB, a phone's first download from 22.7 to 6.3 MB.
+
 What that says:
 - **Low and Lightest read higher standing still than moving.** The extra 1 to 1.6 ms is all in the glow pass and
   is the same in the version before these presets, timed back to back, so it is not their cost. Probably the
@@ -83,7 +97,7 @@ The costs in these tables are from 2026-12-16, before the trees and the bridge c
 | Shadows (Low / High) | ~0 measured | Shadow sharpness. |
 | Moving shadows (Off / On) | Shadow redraws each frame | Off: shadows stand still while the plants sway. |
 | Clouds (Every frame / Kept while still / Baked) | Up to ~1.4 ms | Kept: plain sky while moving. Baked: a sky made ahead for each of the 5 times of day. |
-| Sun rays (Off / On) | ~0.15 ms, two passes | The beams in the room's air. |
+| Sun rays (Off / On) | ~0.15 ms, one pass, half as often while still | The beams in the room's air. |
 | Glow (Fine / Fewer passes) | 12 → 6 draws | Slightly coarser bloom. |
 
 ### River
@@ -120,8 +134,9 @@ its far model past its `switchAt` distance (the pedada's thinner crown; the Kuch
 - **Grass detail:** Low draws the far blades with 2 triangles instead of 6.
 - **Grass density:** fewer blades, with the rest drawn wider.
 
-### Memory
-- **Texture detail:** Low uses smaller textures and the preview fabrics.
+### Textures and models
+- **Texture detail:** Low uses smaller textures and the preview fabrics. Medium (phones) has High's textures, and a fabric's photo comes when its view is opened: about 17 MB less to download at the start.
+- **Model detail:** Low has fewer sides on the furniture's carving and the far railing, and no feet or caps on its posts.
 - The plants' data is always stored small (`vegetation/bakeCopies.js`).
 
 ## Presets
@@ -137,7 +152,8 @@ its far model past its `switchAt` distance (the pedada's thinner crown; the Kuch
 | Reflected trees and grass / detail | 50 / 15 | 50 / 25 | 100 / 50 | 100 / 100 |
 | Front / Main / Back group | 70 / 35 / 0 | 70 / 50 / 0 | 100 / 75 / 75 | 100 / 100 / 100 |
 | Grass detail / density | Low / 50 | Low / 50 | Low / 100 | High / 100 |
-| Textures | Low | Low | High | High |
+| Textures (Medium on a phone) | Low | Low | High | High |
+| Models | Low | Low | High | High |
 
 Baked clouds limit the time of day to five hours, so only High has the free slider.
 Medium and High are the design. Lightest and Low trade some of the look for speed.
@@ -184,6 +200,7 @@ What made the difference:
 - **Nothing waits for a shader while the scene is built**: the painted shadows outside are drawn just before the first frame (`style/blend.js` `repaint`).
 - **The bridge's paint** counts its loops to a uniform. With fixed counts Direct3D wrote out 864 hashes and took 5 s over that one shader. Since 2026-12-26 the strokes are painted once into a picture (`riverside/bridgeStrokes.js`): on every frame they had cost 0.27 ms of the RX 9070's time, the bridge now 0.06.
 - **The bougainvillea's leaves** are painted once, not once per bush.
+- **Built in pieces** (2026-12-28, `utils/breathe.js`): `createScene` hands the page back between pieces of work, so the loading bar keeps moving. What arrives in its own time (the fabrics, the bridge) waits for `built`. Everything is then sent to the graphics card in batches (`stage/sendToCard.js`), after waiting for the card to finish its shaders: sent sooner, the first piece held the page for a second. The batches draw the kept shadows with most of the scene hidden, so they are drawn again after. The longest stop of the page is 0.2-0.6 s (2.3-4.5 s before); the loading time is the same.
 
 **Run `npm run ready-made` after changing a shader, a preset, a time of day, the clouds or the painted sky, the far bank's grass or ground, a fabric's place or the pot plant's paint.** The tests catch stale grass, fabrics and paint, and skies whose hour or cloud amount moved. They do not catch stale shaders: with `--q=debug=1` the console's `[shaders] started first` line should say `missed: 0`.
 

@@ -28,8 +28,9 @@ hour is one call.
     and delegates cleanup to its bridge, vegetation, and other builders with their own resources.
 - **post/**: the passes on the finished image (`post.js`, in order): the sun rays' march
   (`sunRays.js`), takram's clouds (`takramClouds.js`, `takramWeather.js`), AO (`ao.js`), the ink,
-  the watercolour pigment (`watercolour.js`), the sun rays added in, the glow (`bloom.js`), the
-  finish (exposure, tone map, grade) and anti-aliasing. `meter.js` is a light meter for
+  the watercolour pigment (`watercolour.js`), the glow (`bloom.js`), the finish (`finish.js`: the
+  sun rays and the glow added in, exposure, tone map) and anti-aliasing. `fullScreen.js` has the
+  vertex shader and material every full-screen draw shares. `meter.js` is a light meter for
   checking only (`debug=meter`).
 - **style/**: the hand-painted look. `toon.js` (the ink outline; the toon ramp is utils/three.js toonGradient), and the look
   outside: passes that run once, after the items are made, over the outside's
@@ -69,7 +70,7 @@ hour is one call.
 
 Shared by all of them:
 - `themes/`: colours and looks
-- `shared/`: `layers.js` (render layers), `shaderPatch.js` (patching a built material's shader),
+- `shared/`: `layers.js` (render layers), `roundness.js` (how many sides round things get), `shaderPatch.js` (patching a built material's shader),
   `metrics.js` (the inspection metrics, `window.__interiorMetrics`),
   `stableShadows.js` (the sun's soft shadows, steady when the view turns), `perf.js` (the
   performance run, `perf`), `debugMaterials.js` (the clay and flat looks)

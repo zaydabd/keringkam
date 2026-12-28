@@ -11,7 +11,7 @@ const bytesOf = (geometry) =>
   Object.values(geometry.attributes).reduce((sum, a) => sum + (a.array?.byteLength ?? 0), 0);
 
 /** Draws every shown mesh once, unseen, in every layer and whether or not it is in view. Stops once `isDestroyed()`. */
-export async function sendToCard({ renderer, scene, camera, isDestroyed }) {
+export async function sendToCard({ renderer, scene, camera, shadows, isDestroyed }) {
   // The card may still be building shaders: anything sent now would hold the page until it is through them.
   await cardIdle(renderer.getContext());
   if (isDestroyed()) return;
@@ -42,4 +42,5 @@ export async function sendToCard({ renderer, scene, camera, isDestroyed }) {
     o.frustumCulled = culled;
   }
   target.dispose();
+  shadows.redraw(); // the kept shadows were drawn with a batch alone
 }
