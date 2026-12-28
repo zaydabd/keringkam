@@ -16,6 +16,7 @@
 
   let canvas;
   let shot = $state('seat');
+  let ready = $state(false); // the loading screen goes: the buttons fade in with the window
   // A fabric's view shows its panel (showcase/fabrics.js) in place of the buttons at the bottom.
   const fabric = $derived(FABRIC_SHOWCASE.find((f) => f.shot === shot));
   let scene;
@@ -91,6 +92,7 @@
           return painted(200);
         },
         onReady() {
+          ready = true;
           finishSplash();
         },
         onShot: (name) => (shot = name),
@@ -116,7 +118,7 @@
   <GraphicsPanel {quality} {showFps} onapply={(next) => changeSettings({ quality: next })} ontogglefps={toggleFps} />
 {/snippet}
 
-<div class="interior">
+<div class="interior" class:ready>
   <canvas bind:this={canvas}></canvas>
 
   <header>
@@ -173,6 +175,15 @@
     background: var(--paper);
     color: var(--brown);
     font-family: var(--soft);
+  }
+  /* In with the window, once the view has stood empty (scene/stage/windowFirst.js BEFORE, FADE). */
+  header,
+  .dock {
+    opacity: 0;
+  }
+  .ready > :is(header, .dock) {
+    opacity: 1;
+    transition: opacity 1.3s ease 0.8s;
   }
   canvas {
     position: absolute;

@@ -1,8 +1,8 @@
 // The opening (the user, 2026-12-24: "loading screen loads ... the window view and loadings to get rid of
 // stutters... then when we finish the loading screen we fade in the window view", "then wind bursts in then
 // the camera changes to the original chair view"). Behind the loading screen everything is drawn once, from
-// the seat and from the window. Then, from the window: the frame, the curtains and the garden's bushes are there;
-// the far bank fades in with its trees, then the river, then the sky with its clouds (the user, 2026-12-28: "window and
+// the seat and from the window. Then nothing is there but the loading screen's own paper; from the window, the
+// frame, the curtains and the garden's bushes fade in ("the windows also fade in so it's nothing first"); the far bank fades in with its trees, then the river, then the sky with its clouds (the user, 2026-12-28: "window and
 // frame with bushes first then far bank trees then ricer then sky"); a push of wind blows through and dies down, and only then the camera moves back to the seat ("lets the wind blow then die like the sine").
 // A script that asks for a view or a measurement opens at the seat instead.
 
@@ -12,7 +12,7 @@ import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 // The views drawn behind the loading screen once everything is in: whatever a first draw costs is paid there.
 // The last ones let the clouds and the corner shading settle at the window again.
 const VIEWS = ['seat', 'seat', ...Array(8).fill('window')];
-const BEFORE = 800; // ms the window stands alone, while the loading screen fades
+const BEFORE = 800; // ms the view stays empty, while the loading screen fades
 const FADE = 1300; // ms each part takes to come in
 const NEXT = 900; // ms from one part's start to the next's
 const HURRY = 250; // ms the rest takes once a view is asked for
@@ -29,9 +29,10 @@ export const opensAtWindow = (params) =>
 
 const ease = (k) => k * k * (3 - 2 * k);
 
-/** The picture as it was, laid over the one just drawn: { keep(), lay(share), dispose() }. */
+/** The picture as it was, laid over the one just drawn: { keep(), empty(css colour), lay(share), dispose() }. */
 function createHeldPicture(renderer) {
   const size = new THREE.Vector2();
+  const clearColour = new THREE.Color();
   let texture = null;
   const quad = new FullScreenQuad(
     new THREE.ShaderMaterial({
@@ -56,6 +57,16 @@ function createHeldPicture(renderer) {
       renderer.setRenderTarget(null);
       renderer.copyFramebufferToTexture(texture);
     },
+    /** Keeps a picture of nothing but the colour. */
+    empty(colour) {
+      const alpha = renderer.getClearAlpha();
+      renderer.getClearColor(clearColour);
+      renderer.setRenderTarget(null);
+      renderer.setClearColor(colour, 1);
+      renderer.clear();
+      renderer.setClearColor(clearColour, alpha);
+      this.keep();
+    },
     lay(share) {
       const autoClear = renderer.autoClear;
       renderer.autoClear = false;
@@ -73,11 +84,11 @@ function createHeldPicture(renderer) {
 }
 
 /**
- * `parts()`: what fades in, a list of lists of objects in order (the sky last), asked for once all are made;
+ * `parts()`: what fades in after the window, a list of lists of objects in order (the sky last), asked for once all are made;
  * `gather(share)`: the clouds at a share (0..1) of their own, as the last part comes in; `changed()`: a part came in; `gust()`: the push of wind starts; `move(name)`:
  * to that view.
  * Returns { view, still, hidden, running, prepare(), begin(), frame(ms), go(name), dispose() }. `view`: where to draw the next frame
- * from while loading, or null; prepare(): once a frame when everything is in, true when the window stands alone as
+ * from while loading, or null; prepare(): once a frame when everything is in, true when the view is empty, as
  * it opens; begin(): the loading screen goes; frame(): after each drawn frame; `still`: the wind waits;
  * `hidden`: parts are out of the picture, so the shadows and the camera wait too; go() keeps a view asked for meanwhile, and says whether it did.
  */
@@ -124,14 +135,15 @@ export function createOpening({ renderer, canvas, parts, gather, changed, gust, 
       drawn++;
       if (drawn < VIEWS.length) return false;
       if (drawn === VIEWS.length) {
-        held.keep();
-        held.lay(1); // its first draw, over the same picture
+        held.empty(getComputedStyle(canvas).getPropertyValue('--paper').trim()); // as the loading screen (app.css)
+        held.lay(1); // its first draw, behind the loading screen
         // hidden only now: the shadows and the corner shading stay as they are with everything in
-        waiting = parts()
+        const later = parts()
           .map((part) => part.filter((o) => o.visible))
           .filter((part) => part.length);
+        waiting = [[], ...later]; // the window has nothing to show: it is there, under the empty picture
         for (const o of waiting.flat()) o.visible = false;
-        length = BEFORE + NEXT * Math.max(0, waiting.length - 1) + FADE;
+        length = BEFORE + NEXT * (waiting.length - 1) + FADE;
         gather(0);
         changed();
         return false;
@@ -142,10 +154,11 @@ export function createOpening({ renderer, canvas, parts, gather, changed, gust, 
       state = 'fading';
     },
     frame(ms) {
+      if (state === 'loading' && drawn >= VIEWS.length) held.lay(1);
       if (state === 'loading' || state === 'over') return;
       at += Math.min(ms, LONGEST);
       if (state === 'fading') {
-        const k = fade ? Math.min(1, (at - fade.from) / fade.ms) : 1;
+        const k = fade ? Math.min(1, (at - fade.from) / fade.ms) : 0;
         if (k < 1) held.lay(1 - ease(k));
         if (hurry && waiting.length) {
           waiting = [waiting.flat()];

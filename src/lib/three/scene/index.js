@@ -434,7 +434,7 @@ export function createScene(canvas, { onWarm, onReady, onShot, onFrameRate, qual
           canvas,
           parts() {
             const { bank, river, sky } = landscape.openingParts();
-            return [bank, river, sky]; // the garden's bushes are there from the start, with the window
+            return [bank, river, sky]; // the garden's bushes come before them, with the window
           },
           // live clouds grow with the Clouds slider while the sky comes in; a baked sky has its own
           gather: (share) =>
