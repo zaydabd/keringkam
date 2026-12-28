@@ -3,11 +3,13 @@
 // place or the furniture under it, to the pot plant's paint, to the clouds, the painted sky or the times
 // of day, or to any shader or graphics preset:
 //   npm run ready-made              everything
-//   npm run ready-made -- shaders   only the shader lists (or: files, skies)
+//   npm run ready-made -- shaders   only the shader lists (or: files, skies, seen)
 // The skies (scene/post/bakedSkies.js) are painted by the page in the installed Chrome and read back. They
 // come before the shader lists: a preset with ready-made skies does not need the clouds' shaders.
 // The shader lists are read from the installed Chrome, one load per preset, side by side. They hold the
 // shaders' own text, which is the same on every system, so it does not matter where this runs.
+// The seen lists (seen/record.mjs) say what shows of the scene from the camera's shots (scene/stage/seenParts.js): made
+// again after anything in the scene is moved, added, taken away or reshaped, or a shot or the wind is changed.
 // tests/readyMade.test.mjs fails when the grass, the fabrics or the paint no longer match what the code makes.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -15,6 +17,7 @@ import { gzipSync } from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import * as THREE from 'three';
 import { setOptions } from './measure/options.mjs';
+import { recordSeen } from './seen/record.mjs';
 
 const OUT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../src/assets/readymade');
 const only = process.argv[2];
@@ -67,6 +70,17 @@ async function makeShaderLists() {
   const { PRESETS } = await import('../src/lib/three/scene/settings/quality.js');
   await withPage((chromium, url) =>
     Promise.all(Object.keys(PRESETS).map((preset) => recordPreset(chromium, url, preset))),
+  );
+}
+
+async function makeSeenLists() {
+  const { PRESETS, sameScene } = await import('../src/lib/three/scene/settings/quality.js');
+  const { pack } = await import('../src/lib/three/readyMade.js');
+  const scenes = Object.keys(PRESETS).filter((preset) => sameScene(PRESETS[preset]) === preset);
+  await withPage((chromium, url) =>
+    Promise.all(
+      scenes.map(async (scene) => write(`seen-${scene}.bin`, zip(pack(await recordSeen(chromium, url, scene))))),
+    ),
   );
 }
 
@@ -194,4 +208,5 @@ async function recordPreset(chromium, url, preset) {
 
 const wants = (job) => !only || only === job;
 if (wants('skies')) await makeSkies();
+if (wants('seen')) await makeSeenLists();
 await Promise.all([wants('files') && makeFiles(), wants('shaders') && makeShaderLists()]);

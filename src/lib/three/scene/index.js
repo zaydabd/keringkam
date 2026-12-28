@@ -56,6 +56,7 @@ import { warmShaders } from './stage/warmShaders.js';
 import { askFirst, startShaders } from './stage/shadersFirst.js';
 import { createOpening, opensAtWindow } from './stage/windowFirst.js';
 import { takeReady, dropReady } from '../readyMade.js';
+import { createSeenParts } from './stage/seenParts.js';
 import { createViewCull } from './stage/viewCull.js';
 import { createPost } from './post/post.js';
 import { createFabricFloat } from './house/fabricFloat.js';
@@ -411,17 +412,25 @@ export async function createScene(canvas, { onWarm, onReady, onShot, onFrameRate
   const inkTrim = own(createInkTrim([scene], WINDOW_EYE));
   post.outline.setTrim(inkTrim);
   // The settings applied, the plants joined, the trims scored: the order is stage/loadSteps.js's.
-  await settleScene({
+  const seen = await settleScene({
     applySettings: applyTrees, // after the post: it sets the ink pass's skipped trees
     scene,
     landscape,
     house,
+    sort: () =>
+      createSeenParts({
+        scene,
+        lists: takeReady('seen'),
+        eyes: { seat: PLAN.camera.eye, window: SHOTS.window.eye },
+        record: inspecting,
+      }),
     viewCull,
     skipInk: setInkSkip,
     inkTrim,
     wind,
     outline: post.outline,
   });
+  console.info('[seen]', JSON.stringify(seen.stats));
   shaders?.drawAhead();
   // The sun's effects (effects/index.js): dust in the beams, the curtains' glow, the floor's
   // bounce, the sun's disc and the clouds' shade.
@@ -529,6 +538,18 @@ export async function createScene(canvas, { onWarm, onReady, onShot, onFrameRate
     camera.updateProjectionMatrix();
   }
 
+  /** Draws the river's mirror, then the view from a shot (`null`: from somewhere between them). */
+  function draw(shot, dt) {
+    seen.show(null); // the mirror's own camera sees other parts
+    perf?.section('mirror');
+    landscape.renderMirror(renderer, scene, camera);
+    seen.show(shot ?? 'between');
+    perf?.section(debug === 'nopost' ? 'scene' : 'ink-prep');
+    if (debug === 'nopost') renderer.render(scene, camera);
+    else post.render(dt);
+  }
+  const restingAt = () => (rig.moving() ? null : rig.shot);
+
   const moved = movementOf(camera);
 
   const timer = new THREE.Timer();
@@ -553,7 +574,8 @@ export async function createScene(canvas, { onWarm, onReady, onShot, onFrameRate
     for (const item of items) item.update(clockParam ?? timer.getElapsed(), dt); // the scene's items (house/, riverside/)
     const hidden = !!opening?.hidden; // the opening fades the view in: nothing else moves
     if (!hidden) shadows.update(); // the lights whose shadows move this frame (only their moving parts drawn)
-    if (complete && opening?.view) lookFrom(opening.view);
+    const from = complete ? opening?.view : null;
+    if (from) lookFrom(from);
     else if (!hidden) rig.step(dt);
     if (meterDue && resolution.width) {
       meterDue = false;
@@ -569,11 +591,7 @@ export async function createScene(canvas, { onWarm, onReady, onShot, onFrameRate
     resolution.pace(now, moved(), readyCalled, steady?.held);
     frames.count(now);
     post.setView();
-    perf?.section('mirror');
-    landscape.renderMirror(renderer, scene, camera);
-    perf?.section(debug === 'nopost' ? 'scene' : 'ink-prep');
-    if (debug === 'nopost') renderer.render(scene, camera);
-    else post.render(dt);
+    draw(from ?? restingAt(), dt);
     opening?.frame(dt * 1000);
     perf?.end(now, performance.now() - t0);
     if (perf && perfLoad.firstFrameMs == null)
@@ -653,13 +671,14 @@ export async function createScene(canvas, { onWarm, onReady, onShot, onFrameRate
       shadows,
       stop: () => cancelAnimationFrame(frame),
       viewCull,
+      wind,
+      seen,
       draw() {
         shadows.update();
         camera.updateMatrixWorld();
         viewCull?.update(camera);
         post.setView();
-        landscape.renderMirror(renderer, scene, camera);
-        post.render(0);
+        draw(restingAt(), 0);
       },
     };
   }

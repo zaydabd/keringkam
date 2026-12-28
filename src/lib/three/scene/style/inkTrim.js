@@ -8,6 +8,7 @@
 
 import * as THREE from 'three';
 import { disposeTwinGeometry } from '../shared/twinGeometry.js';
+import { drawParts, partCount, partPoint, pickItems, pickTriangles } from '../../geometry/parts.js';
 import { sliceInstances } from '../../vegetation/leafInstances.js';
 
 /** Whether the ink pass's trim may take a twin of `mesh`. */
@@ -19,83 +20,38 @@ function trimmable(mesh) {
   return true;
 }
 
-const v = new THREE.Vector3(),
-  c = new THREE.Vector3(),
-  m = new THREE.Matrix4();
+const point = new THREE.Vector3();
 
-/** A mesh's parts (its triangles, leaves or instances): how many, and which are within `farCut` m of `eye`. */
+/** A mesh's parts (geometry/parts.js): how many, and which are within `farCut` m of `eye`. */
 function nearParts(mesh, eye, farCut) {
-  const g = mesh.geometry;
-  const P = g.attributes.position;
-  let n, pointOf;
-  if (mesh.isInstancedMesh) {
-    n = mesh.count;
-    pointOf = (i) => v.setFromMatrixPosition(mesh.getMatrixAt(i, m));
-  } else if (g.isInstancedBufferGeometry) {
-    n = g.instanceCount; // leaves drawn as one shared card (vegetation/leafInstances.js)
-    pointOf = (i) => v.fromBufferAttribute(P, i);
-  } else {
-    const index = g.index?.array;
-    n = (index ? index.length : P.count) / 3;
-    const at = (t, k) => (index ? index[t * 3 + k] : t * 3 + k);
-    pointOf = (t) =>
-      v
-        .fromBufferAttribute(P, at(t, 0))
-        .add(c.fromBufferAttribute(P, at(t, 1)))
-        .add(c.fromBufferAttribute(P, at(t, 2)))
-        .divideScalar(3);
-  }
+  const n = partCount(mesh);
   const near = [];
-  for (let i = 0; i < n; i++) if (pointOf(i).applyMatrix4(mesh.matrixWorld).distanceTo(eye) <= farCut) near.push(i);
+  for (let i = 0; i < n; i++)
+    if (partPoint(mesh, i, point).applyMatrix4(mesh.matrixWorld).distanceTo(eye) <= farCut) near.push(i);
   return { n, near };
 }
 
 /** The ink-only twin of `mesh`, its parts in `keep` (a list of part numbers). */
 function twinOf(mesh, keep) {
   const g = mesh.geometry;
-  const geo = new THREE.BufferGeometry();
-  let twin;
-  const n = keep.length;
+  let geo, twin;
   if (!mesh.isInstancedMesh && g.isInstancedBufferGeometry) {
-    twin = new THREE.Mesh(sliceInstances(g, keep), mesh.material);
-  } else if (mesh.isInstancedMesh) {
-    for (const [name, attr] of Object.entries(g.attributes)) {
-      if (!attr.isInstancedBufferAttribute) {
-        geo.setAttribute(name, attr);
-        continue;
-      }
-      const copy = new THREE.InstancedBufferAttribute(
-        new attr.array.constructor(Math.max(1, n) * attr.itemSize),
-        attr.itemSize,
-        attr.normalized,
-        attr.meshPerAttribute,
-      );
-      if (attr.isFloat16BufferAttribute) copy.isFloat16BufferAttribute = true;
-      keep.forEach((i, k) =>
-        copy.array.set(attr.array.subarray(i * attr.itemSize, (i + 1) * attr.itemSize), k * attr.itemSize),
-      );
-      geo.setAttribute(name, copy);
-    }
-    if (g.index) geo.setIndex(g.index);
-    twin = new THREE.InstancedMesh(geo, mesh.material, Math.max(1, n));
-    const m = new THREE.Matrix4();
-    keep.forEach((i, k) => twin.setMatrixAt(k, mesh.getMatrixAt(i, m)));
-    if (mesh.instanceColor) {
-      twin.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(Math.max(1, n) * 3), 3);
-      keep.forEach((i, k) => twin.instanceColor.array.set(mesh.instanceColor.array.subarray(i * 3, i * 3 + 3), k * 3));
-    }
-    twin.count = n;
-  } else {
-    for (const [name, attr] of Object.entries(g.attributes)) geo.setAttribute(name, attr);
-    const index = g.index?.array;
-    const big = (index ? index.length : g.attributes.position.count) > 65535;
-    const out = new (big ? Uint32Array : Uint16Array)(Math.max(3, n * 3));
-    keep.forEach((t, k) => {
-      for (let j = 0; j < 3; j++) out[k * 3 + j] = index ? index[t * 3 + j] : t * 3 + j;
-    });
-    geo.setIndex(new THREE.BufferAttribute(out, 1));
-    geo.setDrawRange(0, n * 3);
+    geo = sliceInstances(g, keep);
     twin = new THREE.Mesh(geo, mesh.material);
+  } else {
+    geo = new THREE.BufferGeometry();
+    for (const [name, attr] of Object.entries(g.attributes))
+      geo.setAttribute(name, mesh.isInstancedMesh && attr.isInstancedBufferAttribute ? pickItems(attr, keep) : attr);
+    if (mesh.isInstancedMesh) {
+      if (g.index) geo.setIndex(g.index);
+      twin = new THREE.InstancedMesh(geo, mesh.material, 1);
+      twin.instanceMatrix = pickItems(mesh.instanceMatrix, keep);
+      if (mesh.instanceColor) twin.instanceColor = pickItems(mesh.instanceColor, keep);
+      drawParts(twin, keep.length);
+    } else {
+      geo.setIndex(pickTriangles(g, keep));
+      twin = new THREE.Mesh(geo, mesh.material);
+    }
   }
   geo.boundingSphere = g.boundingSphere?.clone() ?? null;
   geo.boundingBox = g.boundingBox?.clone() ?? null;
@@ -118,7 +74,7 @@ function twinOf(mesh, keep) {
 export function createInkTrim(roots, eye) {
   const E = new THREE.Vector3(...eye);
   let farCut = Infinity;
-  let recs = null; // [{ mesh, source, count, hide, twin }]
+  let recs = null; // [{ mesh, source, hide, twin }]
   let dirty = true;
   const sphere = new THREE.Sphere();
   const stats = { meshes: 0, hidden: 0, twins: 0 };
@@ -127,13 +83,11 @@ export function createInkTrim(roots, eye) {
     rec.twin?.removeFromParent();
     disposeTwinGeometry(rec.twin?.geometry, rec.source);
   };
-  const isFresh = (rec) =>
-    rec.source === rec.mesh.geometry && (!rec.mesh.isInstancedMesh || rec.count === rec.mesh.count);
+  const isFresh = (rec) => rec.source === rec.mesh.geometry;
   const measure = (mesh) => {
     const rec = {
       mesh,
       source: mesh.geometry,
-      count: mesh.isInstancedMesh ? mesh.count : null,
       hide: false,
       twin: null,
     };

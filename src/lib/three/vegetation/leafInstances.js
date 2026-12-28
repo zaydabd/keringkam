@@ -6,6 +6,7 @@
 // turn the unit corner (vegetation/tree.js SPIN_GLSL). The same leaves, drawn the same.
 
 import * as THREE from 'three';
+import { pickItems } from '../geometry/parts.js';
 
 const CARD_INDEX = [0, 1, 2, 0, 2, 3];
 
@@ -73,27 +74,12 @@ export function toLeafInstances(g, ends) {
 
 /**
  * A new instanced geometry with the leaves `list` names (instance numbers, in order): the card is
- * shared with `g` (uv, corner, index), the leaves' values copied. Its page copy goes like `g`'s
- * (`onUpload`: the callback given, if any).
+ * shared with `g` (uv, corner, index), the leaves' values copied.
  */
-export function sliceInstances(g, list, onUpload = null) {
+export function sliceInstances(g, list) {
   const out = new THREE.InstancedBufferGeometry();
-  for (const [name, a] of Object.entries(g.attributes)) {
-    if (!a.isInstancedBufferAttribute) {
-      out.setAttribute(name, a);
-      continue;
-    }
-    const s = a.itemSize,
-      src = a.array;
-    const arr = new src.constructor(Math.max(1, list.length) * s);
-    list.forEach((i, k) => {
-      for (let j = 0; j < s; j++) arr[k * s + j] = src[i * s + j];
-    });
-    const copy = new THREE.InstancedBufferAttribute(arr, s, a.normalized);
-    if (a.isFloat16BufferAttribute) copy.isFloat16BufferAttribute = true;
-    if (onUpload) copy.onUpload(onUpload);
-    out.setAttribute(name, copy);
-  }
+  for (const [name, a] of Object.entries(g.attributes))
+    out.setAttribute(name, a.isInstancedBufferAttribute ? pickItems(a, list) : a);
   out.setIndex(g.index);
   out.instanceCount = list.length;
   out.boundingSphere = g.boundingSphere?.clone() ?? null;

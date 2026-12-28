@@ -9,17 +9,20 @@ async function order({ destroyed = false } = {}) {
   const calls = [];
   const says = (name) => () => void calls.push(name);
   const landscape = { prune: says('join outside'), release: says('free') };
-  await settleScene({
+  const seen = { meshes: new Set() };
+  const settled = await settleScene({
     applySettings: says('settings'),
     landscape,
     house: { prunePlants: says('join room') },
+    sort: async () => (calls.push('sort'), seen),
     pack: says('pack'),
-    viewCull: { rescan: says('measure') },
+    viewCull: { rescan: (except) => calls.push(except === seen.meshes ? 'measure' : 'measure all') },
     skipInk: says('skip ink'),
     inkTrim: { swap: (on) => calls.push(`outlines ${on}`) },
     wind: { patchOverrides: says('wind') },
     outline: { overrides: [] },
   });
+  assert.equal(settled, seen);
   const drawable = await warmAndFree({
     landscape,
     isDestroyed: () => destroyed,
@@ -31,9 +34,9 @@ async function order({ destroyed = false } = {}) {
 
 const MEASURE = ['measure', 'skip ink', 'outlines true', 'outlines false', 'wind', 'shaders'];
 
-test('the plants are joined after the settings, packed after the join, scored after that, and freed last', async () => {
+test('the plants are joined after the settings, then sorted, packed and scored, and freed last', async () => {
   const { calls, drawable } = await order();
-  assert.deepEqual(calls, ['settings', 'join outside', 'join room', 'pack', ...MEASURE, 'warm', 'free']);
+  assert.deepEqual(calls, ['settings', 'join outside', 'join room', 'sort', 'pack', ...MEASURE, 'warm', 'free']);
   assert.equal(drawable, true);
 });
 

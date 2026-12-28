@@ -3,7 +3,7 @@
 
 import { putReady, unpack } from './readyMade.js';
 import { DEFAULT_THEME, THEME_NAME } from './scene/themes/index.js';
-import { loadQuality } from './scene/settings/quality.js';
+import { loadQuality, sameScene } from './scene/settings/quality.js';
 import { loadLook } from './scene/settings/look.js';
 import { sunAt } from './scene/settings/timeOfDay.js';
 import { skyAt } from './scene/post/bakedSkies.js';
@@ -37,15 +37,20 @@ export function loadReadyMade() {
     const { hour, clouds } = loadLook();
     readySky(skyAt(sunAt(hour), clouds));
   }
-  if (testOptions().has('ready')) return Promise.resolve();
+  const asked = testOptions();
+  if (asked.has('ready')) return Promise.resolve();
   const wanted = [
     ['pot-plant', 'pot-plant.png', 'picture'],
     ['pot-plant-leaves', 'pot-plant-leaves.png', 'picture'],
     ['grass', 'grass.bin', 'numbers'],
     ['fabrics', 'fabrics.bin', 'numbers'],
   ];
-  const shaders = `shaders-${quality.preset}.bin`; // they differ by preset
-  const files = THEME_NAME === DEFAULT_THEME ? [...wanted, ['shaders', shaders, 'text']] : wanted;
+  if (THEME_NAME === DEFAULT_THEME) {
+    wanted.push(['shaders', `shaders-${quality.preset}.bin`, 'text']); // they differ by preset
+    const scene = sameScene(quality);
+    const freeCamera = ['eye', 'yaw', 'pitch', 'fov'].some((k) => asked.has(k)); // it sees what no shot does
+    if (scene && !freeCamera) wanted.push(['seen', `seen-${scene}.bin`, 'numbers']);
+  }
   const patience = new Promise((resolve) => setTimeout(resolve, PATIENCE));
-  return Promise.race([Promise.allSettled(files.map((file) => fetchReady(...file))), patience]);
+  return Promise.race([Promise.allSettled(wanted.map((file) => fetchReady(...file))), patience]);
 }

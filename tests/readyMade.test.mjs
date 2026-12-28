@@ -25,7 +25,11 @@ const unzipped = (name) => {
 };
 
 test('a file of numbers reads back as it was written', () => {
-  const value = { a: Float32Array.of(1.5, -2), b: { c: Float32Array.of(3), name: 'é', list: [1, null] } };
+  const value = {
+    a: Float32Array.of(1.5, -2),
+    bytes: Uint8Array.of(1, 2, 255),
+    b: { c: Float32Array.of(3), name: 'é', list: [1, null] },
+  };
   assert.deepEqual(unpack(pack(value).buffer), value);
 });
 

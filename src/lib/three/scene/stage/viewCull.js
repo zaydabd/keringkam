@@ -80,13 +80,14 @@ export function portalFrustum(eye, corners) {
 export function createViewCull({ roots, plan = PLAN }) {
   const meshes = [];
   // The meshes to test, measured (again after the plants are joined: rescan).
-  const scan = () => {
+  const scan = (except) => {
     for (const { mesh } of meshes) mesh.layers.enable(INK_LAYER);
     meshes.length = 0;
     for (const entry of roots) {
       const [root, margin = BOX_MARGIN] = Array.isArray(entry) ? entry : [entry];
       root.updateMatrixWorld(true);
       root.traverse((o) => {
+        if (except?.has(o)) return;
         if (!(o.isMesh || o.isPoints) || !o.layers.isEnabled(INK_LAYER) || !o.geometry?.attributes.position) return;
         // an InstancedMesh: all its copies' box (its geometry's is one copy's, at its own origin)
         const local = o.isInstancedMesh
@@ -122,9 +123,12 @@ export function createViewCull({ roots, plan = PLAN }) {
   return {
     update,
     stats,
-    /** Measures the meshes again (the plants joined into fewer: vegetation/joinMeshes.js); the next update tests them. */
-    rescan() {
-      scan();
+    /**
+     * Measures the meshes again (the plants joined into fewer: vegetation/joinMeshes.js) but `except` (a Set: those
+     * whose parts are drawn by a list, stage/seenParts.js); the next update tests them.
+     */
+    rescan(except) {
+      scan(except);
       stats.meshes = meshes.length;
       last.set(NaN, NaN, NaN);
     },

@@ -8,8 +8,9 @@ hour is one call.
 - **stage/**: what frames the scene. Lights (`lights.js`), the shadows (`shadows.js`: what casts,
   from its maker's label, `../shadowLabel.js`, and when each light's are drawn), the camera's
   shots and moves (`camera.js`, with `shots.js` and `shotMove.js`; a visitor cannot turn or move it), the resolution and its pacing
-  (`resolution.js`) and the frame counter (`frameRate.js`). `loadSteps.js`: what is joined, packed, trimmed and
-  freed before the first frame, in order. `drawOrder.js`: solid things before the cut-out leaves. `windowFirst.js`: the opening, the window view faded in,
+  (`resolution.js`) and the frame counter (`frameRate.js`). `loadSteps.js`: what is joined, sorted, packed, trimmed and
+  freed before the first frame, in order. `seenParts.js`: only the triangles, leaves and blades that show from the camera's shot
+  are drawn, by ready-made lists (`scripts/seen/` makes them). `drawOrder.js`: solid things before the cut-out leaves. `windowFirst.js`: the opening, the window view faded in,
   then the seat. `steady.js`: the frame rate's limit (30 on phones and tablets, 60 on computers) and an even 30 for a computer that cannot hold 60 (`settings/device.js` picks a new visitor's preset). `shadersFirst.js`: the shaders started first, from a
   ready-made list (`../readyMade.js`, `../loadReadyMade.js`; `npm run ready-made` makes the files).
 - **world/**: the shared layout. `PLAN` (the room), `HOUSE` (its shell), `SITE` and `WINDOW_EYE`

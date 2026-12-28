@@ -389,6 +389,12 @@ export function presetSettings(name) {
 export const changesOf = (settings) =>
   Object.fromEntries(KEYS.filter((k) => settings[k] !== PRESETS[settings.preset][k]).map((k) => [k, settings[k]]));
 
+// The settings that change what stands in the scene, and so what shows of it.
+const SCENE_KEYS = ['models', 'grassDetail', 'grassDensity', 'keptTrees', 'bushDetail', 'treeFurthest'];
+/** The first preset with the same things in the scene as `settings` (Medium's for a phone's), or null: its list of what shows (stage/seenParts.js) fits. */
+export const sameScene = (settings) =>
+  Object.keys(PRESETS).find((p) => SCENE_KEYS.every((k) => PRESETS[p][k] === settings[k])) ?? null;
+
 /** Settings as they are kept: the preset's name and what differs from it, so a preset's updates reach them. */
 export const keptForm = (settings) => ({ preset: settings.preset, ...changesOf(settings) });
 

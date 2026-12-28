@@ -10,6 +10,7 @@
 
 import * as THREE from 'three';
 import { breathe } from '../../utils/breathe.js';
+import { inWords, pickItems, wordsOf } from './parts.js';
 import { packAttribute } from './vertexFormats.js';
 
 const WORTH = 0.9; // welded only if what is left is this share of the bytes or less
@@ -43,9 +44,6 @@ const repeats = ({ array, itemSize }) => {
   return true;
 };
 
-const inWords = (a) => a.array.byteLength % (4 * a.count) === 0;
-const wordsOf = ({ array }) => new Uint32Array(array.buffer, array.byteOffset, array.byteLength / 4);
-
 /**
  * Finds the vertices that are the same in all of `attributes`. Returns { from, to }: the vertex each
  * one kept was, and where each old one went.
@@ -77,16 +75,6 @@ export function weld(attributes) {
   return { from: from.slice(0, kept), to };
 }
 
-const picked = (a, from) => {
-  const size = a.itemSize;
-  const array = new a.array.constructor(from.length * size);
-  for (let i = 0; i < from.length; i++)
-    for (let k = 0; k < size; k++) array[i * size + k] = a.array[from[i] * size + k];
-  const out = new THREE.BufferAttribute(array, size, a.normalized);
-  if (a.isFloat16BufferAttribute) out.isFloat16BufferAttribute = true;
-  return out;
-};
-
 const reindexed = (index, to, kept) => {
   const count = index ? index.count : to.length;
   const array = new (kept > 65535 ? Uint32Array : Uint16Array)(count);
@@ -109,7 +97,7 @@ function packFamily(family, many, made) {
     for (const [name, a] of Object.entries(g.attributes)) {
       if (now.has(a)) continue;
       if (plain && name !== 'position' && a.count > 1 && repeats(a)) {
-        now.set(a, once(valuesOf(packAttribute(name, picked(a, [0])))));
+        now.set(a, once(valuesOf(packAttribute(name, pickItems(a, [0])))));
         continue;
       }
       if (!made.has(a)) made.set(a, packAttribute(name, a));
@@ -124,7 +112,7 @@ function packFamily(family, many, made) {
     const before = to.length * each + family.reduce((sum, g) => sum + (g.index?.array.byteLength ?? 0), 0);
     const after = from.length * each + family.reduce((sum, g) => sum + indexBytes(from.length, g), 0);
     if (after <= before * WORTH) {
-      for (const [a, b] of now) if (vertices.includes(b)) now.set(a, picked(b, from));
+      for (const [a, b] of now) if (vertices.includes(b)) now.set(a, pickItems(b, from));
       for (const g of family) g.setIndex(reindexed(g.index, to, from.length));
     }
   }

@@ -114,6 +114,7 @@ export function createHyacinth({ level, material, rand, layers = [] }) {
   const kinds = [false, true].map((flower) => {
     const list = plan.filter((k) => k.flower === flower);
     const mesh = new THREE.InstancedMesh(clumpGeometry(flower, colours), material, list.length);
+    mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); // they drift
     mesh.name = flower ? 'hyacinth-flowering' : 'hyacinth';
     mesh.frustumCulled = false; // they move along the whole river
     for (const l of layers) mesh.layers.enable(l);

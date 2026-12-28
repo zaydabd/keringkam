@@ -21,11 +21,13 @@ They work in this order. Each step uses what the ones above it left.
 | | Furniture carving and the far railing with fewer sides | `shared/roundness.js`, `quality.js` MODELS | Model detail (Low and Lightest). The furniture's outside sizes stay: the fabrics lie on them. |
 | | Plants stored small from the start, each copy written straight into its packed form | `vegetation/bakeCopies.js` | One full-size model per design stays; positions and wind values are full size. The joining, the outlines and the reflection read the packed data. |
 | **3. Join** | Plants, room plants and vines merged into fewer meshes | `vegetation/joinMeshes.js`, `joinVines.js` | After steps 1 and 2: the tree settings cannot change once joined. |
+| | Each mesh's triangles, leaves and blades sorted by the shots they show from; what never shows goes | `stage/seenParts.js`, `geometry/parts.js` | Ready-made lists of the joined meshes (Seen parts, below). A list that does not fit the scene is not used. |
 | | Everything's vertex data small: each number in its smallest form, a value that is the same all over a mesh stored once, equal vertices stored once | `geometry/packGeometry.js`, `geometry/vertexFormats.js` | After the joining, which reads the arrays as they were made; before 4, whose twins share the packed data. The bridge comes later and packs its own (`riverside/bridge.js`). |
 | **4. Trim the copies** | Far plants dropped from the outlines; hidden parts from the reflection | `style/inkTrim.js`, `style/mirrorTrim.js` | Work on the joined plants, so after 3; read their data, so before 5. The outlines go by distance only, the reflection by the back and inside of a clump first, and never the trunks. |
 | **5. Free memory** | The page's copy of the plants goes once the graphics card has them | `vegetation/stylised.js` release | Last: nothing can read it after. |
 | | The lists the far bank is built in go once its meshes are made | `riverside/contract.js` `release` | Nothing after that line of `riverside/index.js` may read them. |
-| **6. Every frame** | What the room's walls hide is skipped | `stage/viewCull.js` | The meshes' boxes, measured again after 3. |
+| **6. Every frame** | Only the parts that show from the camera's shot are sent; the shadows and the reflection get all | `stage/seenParts.js` `show` | The order made in 3. On the way between two shots: every part that shows from anywhere. |
+| | What the room's walls hide is skipped | `stage/viewCull.js` | The boxes of the meshes no list covers, measured again after 3. |
 | | Still shadows kept, only moving ones drawn again | `stage/shadows.js` | The wind labels; Moving shadows. |
 | | Corner shading worked out only when the view moves, and laid on by the ink's own full-screen draw | `post/ao.js`, `style/toon.js` | The camera; Ambient occlusion. With no ink a pass of its own lays it on. |
 | | Solid things drawn before the cut-out leaves, see-through things last | `stage/drawOrder.js` | A phone's chip paints a cut-out to know what is left of it: what is already down in front of it is not painted. |
@@ -93,6 +95,37 @@ What that says:
 - **High's clouds and full reflection are over a third of its frame.** Medium keeps the picture without them.
 - Loading, three runs each on the dev server: the page's memory peaks at 845-919 MB on High and 904-912 MB on
   Lightest (977-1017 and 906-963 before the plants were stored small from the start).
+
+## Seen parts
+
+The camera only ever stands at a few shots, so what can be seen is known ahead of time: of the 784,000 triangles, leaves and blades of
+Medium's scene, about 95,000 show from the seat and 121,000 from the window, on any screen and in any wind. The rest stands behind
+something else. `stage/seenParts.js` draws only those (2026-12-28; the user: "make the solution alot smarter isntead of linear"),
+so nothing had to be made simpler and the picture stays the same.
+
+Measured 2026-12-28 on this PC, before and after:
+
+| Phone setting, 393 x 655 at 3x | Room | Window |
+| --- | --- | --- |
+| Triangles a frame, all passes | 1.65 M to 0.37 M | 1.63 M to 0.39 M |
+| Graphics card's time a frame, the middle one | 1.46 to 0.80 ms | 1.41 to 0.87 ms |
+
+Medium went from 2.18 to 1.71 ms and 2.69 to 0.92 ms, Lightest from 0.96 to 0.51 and 0.87 to 0.52. The phone's vertex data on the card went from 64 to 42 MB.
+Loading at a quarter of the PC's speed takes 0.2 s longer (20 s in all): sorting costs about 0.4 s there and packing less data gives some back.
+
+- **The lists** (`src/assets/readymade/seen-*.bin`) are made by `npm run ready-made -- seen` (`scripts/seen/record.mjs`, about 2 minutes). It draws
+  the page's own scene with its own shaders, each pixel in the number of the part it shows (`partIds.js`), from the seat, the window, the fabrics' views
+  and the ways between them, in still air, ordinary wind and the strongest the sliders allow, and with the curtains, garlands and fabrics there and gone. The
+  last pictures test the lists: it prints how many pixels show a part not marked before (12 in a million or fewer).
+- **Hairlines** (`scripts/seen/neighbours.mjs`): the thin edge of a board can fall between two rows of pixels in every picture and still light up on another screen. A long
+  thin triangle beside one that shows is taken to show too. Without this, bright lines ran through the wooden wall.
+- **What drifts is drawn whole** (the river's hyacinth, the loose leaves): it shows from new places all the time. Such a mesh's data is marked `DynamicDrawUsage`.
+- **One list for each scene**, not each preset: Medium and the phone's share one (`settings/quality.js` `sameScene`). With Graphics settings that change the trees,
+  the grass or the models, in another theme, or from a script's own camera, everything is drawn as before.
+- **A list that does not fit is not used.** Each mesh is known by its name, its number of parts and where they stand; if one of them is missing or has changed,
+  or a shot has moved, the page draws everything, and the console says which: `[seen] {"sorted":0,"missing":[...]}`. Something added is drawn whole.
+  What it cannot see: something taken away or moved that no list knows (a small or see-through mesh, a fabric), which uncovers what a list calls hidden.
+- **The shadows and the river's mirror get every part**: they are drawn from other places.
 
 ## What each setting does
 
@@ -207,7 +240,7 @@ The other presets take 6.1-6.4 s on Direct3D and 12.5-19 s on OpenGL (Medium the
 **A steady 30** (`stage/steady.js`): a computer that misses a quarter of its frames at 60 is held at an even 30, and tries again after 30 s. When more than 1 in 100 frames takes over 45 ms, the next visit starts one preset lower (only for a preset picked for it, and not on a phone's Medium: Low is hardly lighter).
 
 What made the difference:
-- **Ready-made files** (`src/assets/readymade/`, about 2.7 MB, and 0.1 MB a sky): the far bank's grass, the pot plant's painted leaves, how the fabrics hang, a list of every shader per preset, and the baked skies. `loadReadyMade.js` fetches them; anything late or missing is worked out as before. `?ready=off` loads without them.
+- **Ready-made files** (`src/assets/readymade/`, about 3.5 MB, and 0.1 MB a sky): the far bank's grass, the pot plant's painted leaves, how the fabrics hang, a list of every shader per preset, what shows from the shots per scene (Seen parts), and the baked skies. `loadReadyMade.js` fetches them; anything late or missing is worked out as before. `?ready=off` loads without them.
 - **Baked skies** (`post/bakedSkies.js`, `loadSkies.js`): one picture for each time of day, the page's own first and the rest after loading. Picking a time used to paint the sky on the visitor's card, 61 frames with 1.4 ms more each on the RX 9070; now it is laid in within one frame. Baked presets also no longer need the clouds' 3 MB of files, tables and shaders (Medium: 80 programs, 96 before). When the Clouds slider is moved off a time's own amount, or in another theme, the sky is painted here as before.
 - **Shaders first** (`stage/shadersFirst.js`): all shaders start building at once, before the scene does. What the scene asks the graphics card is asked before that (`askFirst`), or each question waits for the shaders; so does a change of the canvas's size, so `stage/resolution.js` sets it first. Return visits gain from it too (Direct3D 3.2 s against 5.1 s, Vulkan 3.0 against 5.3).
 - **No shader made twice.** 118 programs became 96. three makes another program when a mesh's attributes, layer's lights, fog or blending differ, so what is built ahead must match what is drawn: `stage/warmShaders.js` `waysDrawn` lists the ways each mesh is drawn, and a mesh whose model comes later has the model's attributes from the start (`riverside/bridge.js` `placeholder`).
@@ -217,7 +250,7 @@ What made the difference:
 - **The bougainvillea's leaves** are painted once, not once per bush.
 - **Built in pieces** (2026-12-28, `utils/breathe.js`): `createScene` hands the page back between pieces of work, so the loading bar keeps moving. What arrives in its own time (the fabrics, the bridge) waits for `built`. Everything is then sent to the graphics card in batches (`stage/sendToCard.js`), after waiting for the card to finish its shaders: sent sooner, the first piece held the page for a second. The batches draw the kept shadows with most of the scene hidden, so they are drawn again after. The longest stop of the page is 0.2-0.6 s (2.3-4.5 s before); the loading time is the same.
 
-**Run `npm run ready-made` after changing a shader, a preset, a time of day, the clouds or the painted sky, the far bank's grass or ground, a fabric's place or the pot plant's paint.** The tests catch stale grass, fabrics and paint, and skies whose hour or cloud amount moved. They do not catch stale shaders: with `--q=debug=1` the console's `[shaders] started first` line should say `missed: 0`.
+**Run `npm run ready-made` after changing a shader, a preset, a time of day, the clouds or the painted sky, the far bank's grass or ground, a fabric's place or the pot plant's paint, or after moving, adding, removing or reshaping anything in the scene, a shot or the wind (`-- seen`).** The tests catch stale grass, fabrics and paint, and skies whose hour or cloud amount moved. They do not catch stale shaders or seen lists: with `--q=debug=1` the console's `[shaders] started first` line should say `missed: 0`, and its `[seen]` line `missing: []`.
 
 Nothing here is for one system. The lists hold the same text everywhere, and the loading screen goes when the graphics card says it is through with the first picture (`stage/cardDone.js`). OpenGL is slower because its driver builds one shader at a time, about 0.05 s each, and most again at their first real draw, another 0.05-0.4 s: about 10 s of the first visit for 96 shaders. Drawing them once with nothing real bound did not spare the second build. So only fewer shaders before the first picture makes it faster there: each is worth about 0.1 s.
 
