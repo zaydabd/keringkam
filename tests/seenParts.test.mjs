@@ -80,13 +80,23 @@ async function sceneAndLists(marks) {
   };
 }
 const marks = (i) =>
-  i < 20 ? SEEN.window : i < 25 ? SEEN.window | SEEN.seat : i < 35 ? SEEN.seat : i < 90 ? SEEN.elsewhere : 0;
+  i < 20
+    ? SEEN.window
+    : i < 25
+      ? SEEN.window | SEEN.seat
+      : i < 35
+        ? SEEN.seat
+        : i < 50
+          ? SEEN.leg4
+          : i < 90
+            ? SEEN.elsewhere
+            : 0;
 const sortedOnce = (list) => [...list].sort((a, b) => a - b);
 
 test('each view draws all it shows, and little more', async () => {
   const { scene, lists } = await sceneAndLists(marks);
   const seen = await createSeenParts({ scene, lists, eyes: EYES });
-  assert.deepEqual(seen.stats, { sorted: 4, missing: [] });
+  assert.deepEqual(seen.stats, { sorted: 4, mirrored: 0, missing: [] });
   for (const mesh of scene.children) {
     seen.show('seat');
     assert.deepEqual(
@@ -95,6 +105,11 @@ test('each view draws all it shows, and little more', async () => {
     );
     seen.show('window'); // the bigger one takes the smaller one's parts with it
     assert.deepEqual(sortedOnce(drawn(mesh)), range(35));
+    // on the way: both shots' and what each leg shows more, from the smaller one's end
+    seen.show('leg1');
+    assert.deepEqual(sortedOnce(drawn(mesh)), range(35));
+    seen.show('leg4');
+    assert.deepEqual(sortedOnce(drawn(mesh)), range(50));
     seen.show('fabric-settee');
     assert.deepEqual(sortedOnce(drawn(mesh)), range(90));
     seen.show(null); // what never shows is gone
@@ -117,6 +132,19 @@ test('the shadows and the mirror get every part', async () => {
   assert.equal(drawn(shade).length, 15);
   seen.show(null);
   assert.equal(drawn(mirrored).length, PARTS);
+});
+
+test("what the river's mirror shows is told in the order the parts now have", async () => {
+  const { scene, lists } = await sceneAndLists(marks);
+  const inRiver = (i) => (i % 3 ? 0 : 1);
+  const mirrorLists = {
+    eyes: EYES,
+    meshes: lists.meshes.map((m) => ({ ...m, seen: Uint8Array.from(range(PARTS, inRiver)) })),
+  };
+  for (const mesh of scene.children) mesh.layers.enable(MIRROR_LAYER);
+  const { mirrored } = await createSeenParts({ scene, lists, mirrorLists, eyes: EYES });
+  assert.equal(mirrored.size, 4);
+  for (const [mesh, shown] of mirrored) assert.deepEqual([...shown], drawn(mesh).map(inRiver));
 });
 
 test('a mesh with nothing to show leaves the view, not the shadows', async () => {
@@ -152,5 +180,5 @@ test('no list is used when a mesh of them has moved, changed or gone', async () 
 test('no list is used when a shot stands elsewhere', async () => {
   const { scene, lists } = await sceneAndLists(marks);
   const seen = await createSeenParts({ scene, lists, eyes: { ...EYES, window: [0, 1.6, -4] } });
-  assert.deepEqual(seen.stats, { sorted: 0, missing: ['the shots'] });
+  assert.deepEqual(seen.stats, { sorted: 0, mirrored: 0, missing: ['the shots'] });
 });

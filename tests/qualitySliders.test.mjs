@@ -7,6 +7,8 @@ import {
   normalise,
   presetNames,
   presetSettings,
+  sameMirror,
+  sameScene,
   GROUPS,
   OPTIONS,
   SLIDERS,
@@ -20,6 +22,15 @@ test('reflection sliders default to 100 and are kept, clamped and rounded', () =
   assert.equal(n.reflectGrass, 45);
   assert.equal(normalise({ reflectTrees: 250 }).reflectTrees, 100);
   assert.equal(normalise({ reflectTrees: 'x' }).reflectTrees, 100);
+});
+
+test("a phone shares Medium's lists of what shows; less in the river leaves only the river's out", () => {
+  const phone = presetSettings('phone');
+  assert.ok(sameScene(phone) === 'medium' && sameMirror(phone));
+  const less = { ...phone, reflectDetail: 15 };
+  assert.ok(sameScene(less) === 'medium' && !sameMirror(less));
+  const barer = { ...phone, grassDensity: 5 };
+  assert.ok(sameScene(barer) === null && !sameMirror(barer));
 });
 
 /** The settings are the preset `name`, with nothing changed. */

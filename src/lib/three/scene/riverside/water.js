@@ -483,6 +483,37 @@ ${WAVES.map((w) => `        keep = band(p, dpx, dpy, vec2(${f(w.dir[0])}, ${f(w.
   const size = new THREE.Vector2();
   const reflectAbout = (v) => v.sub(point).reflect(up).add(point);
 
+  /** Points the mirrored camera as `camera` sees the water, and the water at its picture. Returns it. */
+  function aimMirror(camera) {
+    eye.setFromMatrixPosition(camera.matrixWorld);
+    rot.extractRotation(camera.matrixWorld);
+    look.set(0, 0, -1).applyMatrix4(rot).add(eye);
+    cam.position.copy(reflectAbout(eye.clone()));
+    cam.up.set(0, 1, 0).applyMatrix4(rot).reflect(up);
+    cam.lookAt(reflectAbout(look));
+    cam.near = camera.near;
+    cam.far = camera.far;
+    cam.updateMatrixWorld();
+    cam.matrixWorldInverse.copy(cam.matrixWorld).invert();
+    cam.projectionMatrix.copy(camera.projectionMatrix);
+
+    textureMatrix.set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1);
+    textureMatrix.multiply(cam.projectionMatrix).multiply(cam.matrixWorldInverse);
+
+    // Oblique near plane, so nothing under the water is drawn into the mirror (Lengyel).
+    plane.setFromNormalAndCoplanarPoint(up, point).applyMatrix4(cam.matrixWorldInverse);
+    clip.set(plane.normal.x, plane.normal.y, plane.normal.z, plane.constant);
+    const e = cam.projectionMatrix.elements;
+    q.set((Math.sign(clip.x) + e[8]) / e[0], (Math.sign(clip.y) + e[9]) / e[5], -1, (1 + e[10]) / e[14]);
+    clip.multiplyScalar(2 / clip.dot(q));
+    e[2] = clip.x;
+    e[6] = clip.y;
+    e[10] = clip.z + 1;
+    e[14] = clip.w;
+    cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
+    return cam;
+  }
+
   const run = { value: 1 }; // how much of the wind's run there is (the wind's clock: none while the opening fades in)
   return {
     material,
@@ -514,6 +545,7 @@ ${WAVES.map((w) => `        keep = band(p, dpx, dpy, vec2(${f(w.dir[0])}, ${f(w.
     redraw() {
       keptAt = -Infinity;
     },
+    aimMirror,
     /** Draws the mirror image for this frame (kept: only when the view moved, see KEPT_REFRESH_S). Call before the main render. */
     renderMirror(renderer, scene, camera) {
       material.uniforms.uEta.value = camera.position.y < level ? N_WATER / N_AIR : N_AIR / N_WATER;
@@ -543,32 +575,7 @@ ${WAVES.map((w) => `        keep = band(p, dpx, dpy, vec2(${f(w.dir[0])}, ${f(w.
         keptView.set(camera.projectionMatrix.elements, 16);
         keptAt = now;
       }
-      eye.setFromMatrixPosition(camera.matrixWorld);
-      rot.extractRotation(camera.matrixWorld);
-      look.set(0, 0, -1).applyMatrix4(rot).add(eye);
-      cam.position.copy(reflectAbout(eye.clone()));
-      cam.up.set(0, 1, 0).applyMatrix4(rot).reflect(up);
-      cam.lookAt(reflectAbout(look));
-      cam.near = camera.near;
-      cam.far = camera.far;
-      cam.updateMatrixWorld();
-      cam.matrixWorldInverse.copy(cam.matrixWorld).invert();
-      cam.projectionMatrix.copy(camera.projectionMatrix);
-
-      textureMatrix.set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1);
-      textureMatrix.multiply(cam.projectionMatrix).multiply(cam.matrixWorldInverse);
-
-      // Oblique near plane, so nothing under the water is drawn into the mirror (Lengyel).
-      plane.setFromNormalAndCoplanarPoint(up, point).applyMatrix4(cam.matrixWorldInverse);
-      clip.set(plane.normal.x, plane.normal.y, plane.normal.z, plane.constant);
-      const e = cam.projectionMatrix.elements;
-      q.set((Math.sign(clip.x) + e[8]) / e[0], (Math.sign(clip.y) + e[9]) / e[5], -1, (1 + e[10]) / e[14]);
-      clip.multiplyScalar(2 / clip.dot(q));
-      e[2] = clip.x;
-      e[6] = clip.y;
-      e[10] = clip.z + 1;
-      e[14] = clip.w;
-      cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
+      aimMirror(camera);
 
       material.uniforms.uMirrorOn.value = 1;
       const before = renderer.getRenderTarget();

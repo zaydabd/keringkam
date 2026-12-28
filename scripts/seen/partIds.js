@@ -6,8 +6,8 @@
 //   __partIds.hold()      the page's frames wait, and draw nothing from here on
 //   __partIds.run(ms)     lets the page's clock run on: its frames, one after another, without waiting for real time
 //   __partIds.track(list) the meshes to tell apart: [{ mesh, parts }]
-//   __partIds.look({ width, height, edges }, each)   draws the page's camera's view and calls each(part) for every pixel that
-//                         shows one, numbered through the whole list. `edges`: soft rims drawn over a solid pass count too
+//   __partIds.look({ width, height, edges, from }, each)   draws the page's camera's view, or that of the camera `from` as
+//                         it stands, and calls each(part) for every pixel that shows one, numbered through the whole list. `edges`: soft rims drawn over a solid pass count too
 //   __partIds.blended     the tracked meshes found to be see-through: they are not drawn, and not told
 (() => {
   const FRAME = 50; // ms of the page's clock a frame, as run() counts it
@@ -189,8 +189,9 @@ void main() {
         next += parts;
       }
     },
-    look({ width, height, edges = false }, each) {
-      const { renderer, scene, camera, composer, viewCull } = window.__interior;
+    look({ width, height, edges = false, from = null }, each) {
+      const { renderer, scene, composer, viewCull } = window.__interior;
+      const camera = from ?? window.__interior.camera;
       if (wrapped !== renderer) {
         wrapped = renderer;
         const draw = renderer.renderBufferDirect;
@@ -211,8 +212,10 @@ void main() {
       const { autoUpdate } = renderer.shadowMap;
       const alpha = renderer.getClearAlpha();
       const colour = renderer.getClearColor(scene.fog.color.clone());
-      camera.updateMatrixWorld();
-      viewCull?.update(camera);
+      if (!from) {
+        camera.updateMatrixWorld();
+        viewCull?.update(camera);
+      }
       scene.background = null;
       renderer.shadowMap.autoUpdate = false;
       renderer.setRenderTarget(target);

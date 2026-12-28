@@ -395,6 +395,14 @@ const SCENE_KEYS = ['models', 'grassDetail', 'grassDensity', 'keptTrees', 'bushD
 export const sameScene = (settings) =>
   Object.keys(PRESETS).find((p) => SCENE_KEYS.every((k) => PRESETS[p][k] === settings[k])) ?? null;
 
+// Those that change what the river's mirror draws of it.
+const MIRROR_KEYS = ['reflectTrees', 'reflectGrass', 'reflectDetail'];
+/** Whether the river mirrors as much as in that preset, so that its list of what shows in the mirror fits too. */
+export const sameMirror = (settings) => {
+  const preset = PRESETS[sameScene(settings)];
+  return !!preset && MIRROR_KEYS.every((k) => preset[k] === settings[k]);
+};
+
 /** Settings as they are kept: the preset's name and what differs from it, so a preset's updates reach them. */
 export const keptForm = (settings) => ({ preset: settings.preset, ...changesOf(settings) });
 

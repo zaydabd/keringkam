@@ -8,7 +8,8 @@
 // come before the shader lists: a preset with ready-made skies does not need the clouds' shaders.
 // The shader lists are read from the installed Chrome, one load per preset, side by side. They hold the
 // shaders' own text, which is the same on every system, so it does not matter where this runs.
-// The seen lists (seen/record.mjs) say what shows of the scene from the camera's shots (scene/stage/seenParts.js): made
+// The seen and mirror lists (seen/record.mjs) say what shows of the scene from the camera's shots, in the view and in the
+// river (scene/stage/seenParts.js): made
 // again after anything in the scene is moved, added, taken away or reshaped, or a shot or the wind is changed.
 // tests/readyMade.test.mjs fails when the grass, the fabrics or the paint no longer match what the code makes.
 import fs from 'node:fs';
@@ -79,7 +80,10 @@ async function makeSeenLists() {
   const scenes = Object.keys(PRESETS).filter((preset) => sameScene(PRESETS[preset]) === preset);
   await withPage((chromium, url) =>
     Promise.all(
-      scenes.map(async (scene) => write(`seen-${scene}.bin`, zip(pack(await recordSeen(chromium, url, scene))))),
+      scenes.map(async (scene) => {
+        const lists = await recordSeen(chromium, url, scene);
+        for (const [kind, list] of Object.entries(lists)) write(`${kind}-${scene}.bin`, zip(pack(list)));
+      }),
     ),
   );
 }

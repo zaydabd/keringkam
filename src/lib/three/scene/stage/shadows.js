@@ -16,6 +16,7 @@
 // Those frames draw only the moving parts: the still ones (the room, the shell) are drawn once into
 // a kept copy of the light's depth (stillCache), which one full-screen draw puts back each frame
 // (the user, 2026-12-16: "draws need to go under 150"; the still shadows' ~20 draws, every frame).
+// Only depth is kept: the colour picture three makes with each is taken off (colourRemover).
 
 import * as THREE from 'three';
 import { shadowLabelOf } from '../../shadowLabel.js';
@@ -23,6 +24,28 @@ import { windLabelOf } from '../../windLabel.js';
 import { SUN_SHADOW_LAYER, FURNITURE_LAYER, SIDE_LAYER } from '../shared/layers.js';
 import { onSun } from '../settings/timeOfDay.js';
 import { FULL_SCREEN_VERTEX } from '../post/fullScreen.js';
+
+/**
+ * Returns a function that takes the colour picture off a render target drawn for its depth alone, and frees it: 4 bytes
+ * a texel, as much as the depth. three always makes one, so it goes once the target has been drawn into, and again
+ * whenever three makes the target anew (another size).
+ */
+function colourRemover(renderer) {
+  const without = new WeakMap(); // target -> the frame buffer its colour was taken off
+  return (target) => {
+    const { properties } = renderer; // what three made on the graphics card for each of its objects
+    const buffer = properties.get(target).__webglFramebuffer;
+    if (!buffer || without.get(target) === buffer) return;
+    without.set(target, buffer);
+    const was = [renderer.getRenderTarget(), renderer.getActiveCubeFace(), renderer.getActiveMipmapLevel()];
+    renderer.setRenderTarget(target);
+    const gl = renderer.getContext();
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, null, 0);
+    gl.drawBuffers([gl.NONE]);
+    gl.deleteTexture(properties.get(target.texture).__webglTexture);
+    renderer.setRenderTarget(...was);
+  };
+}
 
 /** The layer each light's shadow camera sees: the casters labelled for it are put on it. */
 const LAYER = { sun: SUN_SHADOW_LAYER, sky: FURNITURE_LAYER, side: SIDE_LAYER };
@@ -200,7 +223,12 @@ export function createShadows(renderer, lights) {
   // three's own shadow step (WebGLShadowMap.render), run from inside a render (it needs the render's
   // state): the lights planned by update() are drawn here first, the rest as three would.
   const shadowMap = renderer.shadowMap;
-  const baseRender = shadowMap.render.bind(shadowMap);
+  const ownRender = shadowMap.render;
+  const removeColour = colourRemover(renderer);
+  const baseRender = (list, scene, camera) => {
+    ownRender.call(shadowMap, list, scene, camera);
+    for (const { shadow } of list) if (shadow?.map) removeColour(shadow.map);
+  };
   const planned = new Set(); // the lights whose moving parts this frame draws (update)
   shadowMap.render = (list, scene, camera) => {
     if (planned.size && shadowMap.enabled && shadowMap.autoUpdate) {
@@ -335,7 +363,7 @@ export function createShadows(renderer, lights) {
     stats,
     dispose() {
       stopListening();
-      shadowMap.render = baseRender;
+      shadowMap.render = ownRender;
       for (const c of Object.values(caches)) c.dispose();
       for (const t of twins.values()) t?.dispose();
     },

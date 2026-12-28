@@ -537,6 +537,11 @@ export async function createRiverside({
     casters,
     /** The materials that take the blend's shadows: { toon, toonUp, cel }. */
     ground,
+    /** What the river's mirror shows, where a list says (stage/seenParts.js `mirrored`): the rest is left out of it. */
+    setMirrored: mirrorTrim.setShown,
+    /** For the script that makes those lists (scripts/seen/): the mirror's camera for the view `camera` has, and the copies it draws. */
+    mirrorCamera: water.aimMirror,
+    mirrorCopies: mirrorTrim.copies,
     /** True while the bridge's model is still loading. */
     get pending() {
       return bridgePending;

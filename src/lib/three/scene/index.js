@@ -421,6 +421,7 @@ export async function createScene(canvas, { onWarm, onReady, onShot, onFrameRate
       createSeenParts({
         scene,
         lists: takeReady('seen'),
+        mirrorLists: takeReady('mirror'),
         eyes: { seat: PLAN.camera.eye, window: SHOTS.window.eye },
         record: inspecting,
       }),
@@ -538,17 +539,16 @@ export async function createScene(canvas, { onWarm, onReady, onShot, onFrameRate
     camera.updateProjectionMatrix();
   }
 
-  /** Draws the river's mirror, then the view from a shot (`null`: from somewhere between them). */
-  function draw(shot, dt) {
-    seen.show(null); // the mirror's own camera sees other parts
+  /** Draws the river's mirror, then the view from a place (stage/camera.js place). */
+  function draw(place, dt) {
+    seen.show(null); // the mirror's own camera sees other parts: its copies (style/mirrorTrim.js) have a list of their own
     perf?.section('mirror');
     landscape.renderMirror(renderer, scene, camera);
-    seen.show(shot ?? 'between');
+    seen.show(place);
     perf?.section(debug === 'nopost' ? 'scene' : 'ink-prep');
     if (debug === 'nopost') renderer.render(scene, camera);
     else post.render(dt);
   }
-  const restingAt = () => (rig.moving() ? null : rig.shot);
 
   const moved = movementOf(camera);
 
@@ -591,7 +591,7 @@ export async function createScene(canvas, { onWarm, onReady, onShot, onFrameRate
     resolution.pace(now, moved(), readyCalled, steady?.held);
     frames.count(now);
     post.setView();
-    draw(from ?? restingAt(), dt);
+    draw(from ?? rig.place(), dt);
     opening?.frame(dt * 1000);
     perf?.end(now, performance.now() - t0);
     if (perf && perfLoad.firstFrameMs == null)
@@ -678,7 +678,7 @@ export async function createScene(canvas, { onWarm, onReady, onShot, onFrameRate
         camera.updateMatrixWorld();
         viewCull?.update(camera);
         post.setView();
-        draw(restingAt(), 0);
+        draw(rig.place(), 0);
       },
     };
   }

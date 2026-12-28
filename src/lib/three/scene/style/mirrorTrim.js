@@ -20,10 +20,14 @@
 // Instanced meshes (the far grass, which has its own amount) are left as they are, and so are the trees'
 // trunks: every preset keeps them, on top of the slider's share (the user, 2026-12-22: "make the
 // refelections have trunks").
+//
+// After the cut, what never shows in the river goes from all of them, by the ready-made lists (stage/seenParts.js; setShown):
+// it stands behind what is kept, so the picture is the same. The cut is worked out first and does not change by it.
 
 import * as THREE from 'three';
 import { disposeTwinGeometry } from '../shared/twinGeometry.js';
 import { isSameForAll, weld } from '../../geometry/packGeometry.js';
+import { keepParts, partCount, pickTriangles } from '../../geometry/parts.js';
 import { sliceInstances } from '../../vegetation/leafInstances.js';
 
 const SOLID_FROM = 0.5; // m: a piece whose triangles are this wide or more is kept whole (design choice)
@@ -158,24 +162,52 @@ function scoresOf(g, eye) {
  * The mirror trim of the meshes under `root` drawn on `layer`, scored from `eye` ([x, y, z], world:
  * the mirror's eye). set(amount): 0..1 of the triangles kept (1: all, nothing changed). dirty(): a
  * mesh was added, shown, hidden, swapped or drawn in part (the other reflection settings): update()
- * (called before each mirror render) works it out again; it returns whether it did. Returns { set, dirty, update, stats, dispose }.
+ * (called before each mirror render) works it out again; it returns whether it did. setShown(parts): what shows in the
+ * mirror (stage/seenParts.js `mirrored`), once, before anything is drawn. copies(): the twins, for the script that makes
+ * those lists: [{ mesh, twin, parts }], the mesh's parts each twin draws, in its order. Returns { set, setShown, dirty, update, copies, stats, dispose }.
  */
 export function createMirrorTrim(root, { layer, eye }) {
   const E = new THREE.Vector3(...eye);
-  const recs = new Map(); // mesh → { mesh, source, score, range, twin, had }
+  const recs = new Map(); // mesh → { mesh, source, score, from, to, twin }
+  let shown = new Map(); // mesh → for each of its parts, whether it shows in the mirror; the rest are drawn whole
   let amount = 1;
+  let threshold = 0; // the least score kept
   let due = true;
   const stats = { meshes: 0, triangles: 0, kept: 0, ms: 0 };
 
+  /** Whether a mesh in the mirror is drawn there by a twin; the others (see the top) draw themselves. */
+  const takesTwin = (o) =>
+    !o.isInstancedMesh &&
+    !!o.geometry?.attributes.position &&
+    !Array.isArray(o.material) &&
+    !o.geometry.groups.length &&
+    !isTrunks(o, layer);
   const scan = () => {
     root.updateMatrixWorld(true);
     root.traverse((o) => {
-      if (!o.isMesh || o.isInstancedMesh || o.userData.mirrorTwin || recs.has(o) || !o.layers.isEnabled(layer)) return;
-      const g = o.geometry;
-      if (!g?.attributes.position || Array.isArray(o.material) || g.groups.length > 0) return;
-      if (isTrunks(o, layer)) return;
-      recs.set(o, { mesh: o, source: null, score: null, range: '', twin: null, had: true });
+      if (!o.isMesh || o.userData.mirrorTwin || recs.has(o) || !o.layers.isEnabled(layer) || !takesTwin(o)) return;
+      if (amount < 1 || shown.has(o)) recs.set(o, { mesh: o, source: null, score: null, from: 0, to: 0, twin: null });
     });
+  };
+  /** The parts of a mesh its twin draws. */
+  const keptParts = ({ mesh, score, from, to }) => {
+    const shows = shown.get(mesh);
+    const list = [];
+    for (let t = from; t < to; t++) if ((!score || score[t] >= threshold) && (!shows || shows[t])) list.push(t);
+    return list;
+  };
+  /** A mesh's twin, its geometry still empty: its child, so in its place and hidden with it. */
+  const addTwin = (mesh) => {
+    const twin = new THREE.Mesh(new THREE.BufferGeometry(), mesh.material);
+    twin.name = `${mesh.name} (mirror trim)`;
+    twin.userData.mirrorTwin = true;
+    twin.layers.set(layer);
+    twin.castShadow = false;
+    twin.receiveShadow = mesh.receiveShadow;
+    twin.onBeforeRender = mesh.onBeforeRender;
+    twin.frustumCulled = mesh.frustumCulled;
+    mesh.add(twin);
+    return twin;
   };
   const restore = () => {
     for (const rec of recs.values()) {
@@ -187,7 +219,7 @@ export function createMirrorTrim(root, { layer, eye }) {
     if (!due) return;
     due = false;
     const t0 = performance.now();
-    if (amount >= 1) {
+    if (amount >= 1 && !shown.size) {
       restore();
       Object.assign(stats, { kept: stats.triangles, ms: 0 });
       return;
@@ -207,9 +239,9 @@ export function createMirrorTrim(root, { layer, eye }) {
         // A geometry whose page copy is gone (vegetation/stylised.js release) cannot be scored: its twin stays.
         if (!g.attributes.position.array) continue;
         rec.source = g;
-        rec.score = scoresOf(g, mesh.worldToLocal(E.clone()));
+        rec.score = amount < 1 ? scoresOf(g, mesh.worldToLocal(E.clone())) : null; // whole: nothing to choose
       }
-      const n = rec.score.length;
+      const n = partCount(mesh);
       const leaves = g.isInstancedBufferGeometry; // a leaf is a card of 2 triangles
       const from = leaves ? 0 : Math.floor(g.drawRange.start / 3),
         to = leaves
@@ -220,69 +252,46 @@ export function createMirrorTrim(root, { layer, eye }) {
       let visible = true;
       for (let p = mesh; p; p = p.parent) if (!p.visible) visible = false;
       if (!visible) continue;
+      total += (to - from) * (leaves ? 2 : 1);
+      if (!rec.score) continue;
       all.push(rec.score.subarray(from, to));
       if (leaves) all.push(rec.score.subarray(from, to));
-      total += (to - from) * (leaves ? 2 : 1);
     }
     // The threshold: the score of the last triangle kept, the best first.
-    const keep = Math.round(total * amount);
-    const merged = new Float32Array(total);
-    let o = 0;
-    for (const s of all) {
-      merged.set(s, o);
-      o += s.length;
+    if (amount < 1) {
+      const keep = Math.round(total * amount);
+      const merged = new Float32Array(total);
+      let o = 0;
+      for (const s of all) {
+        merged.set(s, o);
+        o += s.length;
+      }
+      merged.sort();
+      threshold = keep > 0 ? Math.min(SOLID, merged[total - keep]) : SOLID;
     }
-    merged.sort();
-    const threshold = keep > 0 ? Math.min(SOLID, merged[total - keep]) : SOLID;
     let kept = 0;
     for (const [mesh, rec] of recs) {
       const g = mesh.geometry;
       if (rec.source !== g) continue; // not scored (its page copy is gone): as it was
       if (g.isInstancedBufferGeometry) {
         if (!g.attributes.position.array) continue; // its leaves can no longer be copied: the twin stays as it was
-        const list = [];
-        for (let t = rec.from; t < rec.to; t++) if (rec.score[t] >= threshold) list.push(t);
+        const list = keptParts(rec);
         kept += list.length * 2;
         if (rec.twin) disposeTwinGeometry(rec.twin.geometry, rec.twinSource);
-        else {
-          rec.twin = new THREE.Mesh(undefined, mesh.material);
-          rec.twin.name = `${mesh.name} (mirror trim)`;
-          rec.twin.userData.mirrorTwin = true;
-          rec.twin.layers.set(layer);
-          rec.twin.castShadow = false;
-          rec.twin.receiveShadow = mesh.receiveShadow;
-          rec.twin.onBeforeRender = mesh.onBeforeRender;
-          rec.twin.frustumCulled = mesh.frustumCulled;
-          mesh.add(rec.twin);
-        }
+        rec.twin ??= addTwin(mesh);
         rec.twin.geometry = sliceInstances(g, list);
         rec.twinSource = g;
         rec.twin.visible = list.length > 0;
         mesh.layers.disable(layer);
         continue;
       }
-      const index = g.index ? g.index.array : null;
-      const list = [];
-      for (let t = rec.from; t < rec.to; t++)
-        if (rec.score[t] >= threshold) for (let k = 0; k < 3; k++) list.push(index ? index[t * 3 + k] : t * 3 + k);
-      kept += list.length / 3;
-      if (!rec.twin) {
-        const geo = new THREE.BufferGeometry();
-        rec.twin = new THREE.Mesh(geo, mesh.material);
-        rec.twin.name = `${mesh.name} (mirror trim)`;
-        rec.twin.userData.mirrorTwin = true;
-        rec.twin.layers.set(layer);
-        rec.twin.castShadow = false;
-        rec.twin.receiveShadow = mesh.receiveShadow;
-        rec.twin.onBeforeRender = mesh.onBeforeRender;
-        rec.twin.frustumCulled = mesh.frustumCulled;
-        mesh.add(rec.twin); // its child: the mesh's place, and hidden with it
-      }
+      const list = keptParts(rec);
+      kept += list.length;
+      rec.twin ??= addTwin(mesh);
       const geo = rec.twin.geometry;
       for (const name of Object.keys(geo.attributes)) if (!g.attributes[name]) geo.deleteAttribute(name);
       for (const [name, attr] of Object.entries(g.attributes)) geo.setAttribute(name, attr);
-      const big = g.attributes.position.count > 65535;
-      geo.setIndex(new THREE.BufferAttribute(big ? Uint32Array.from(list) : Uint16Array.from(list), 1));
+      geo.setIndex(pickTriangles(g, list));
       if (!g.boundingSphere) g.computeBoundingSphere();
       geo.boundingSphere = g.boundingSphere.clone();
       rec.twin.visible = list.length > 0;
@@ -300,6 +309,18 @@ export function createMirrorTrim(root, { layer, eye }) {
     dirty() {
       due = true;
     },
+    setShown(parts) {
+      shown = parts;
+      due = true;
+      for (const [mesh, shows] of shown)
+        if (!takesTwin(mesh))
+          keepParts(
+            mesh,
+            [...shows.keys()].filter((part) => shows[part]),
+          );
+    },
+    copies: () =>
+      [...recs.values()].filter(({ twin }) => twin?.visible).map((rec) => ({ ...rec, parts: keptParts(rec) })),
     update() {
       const was = due;
       update();

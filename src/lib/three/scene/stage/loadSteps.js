@@ -6,7 +6,8 @@
 //   1. settings   the tree and outline settings are applied. First: joining ends them.
 //   2. join       what the settings leave undrawn goes, and the plants join into fewer meshes
 //                 (vegetation/joinMeshes.js, joinVines.js).
-//   3. sort       each mesh's parts by the views they show in; what never shows goes (stage/seenParts.js).
+//   3. sort       each mesh's parts by the views they show in; what never shows goes (stage/seenParts.js). The
+//                 reflection trim learns what shows in the river (style/mirrorTrim.js setShown).
 //                 After 2: the lists are of the joined meshes; before 4, so what goes is not packed.
 //   4. pack       their vertex data in its smallest form (geometry/packGeometry.js). After 2, which joins
 //                 the arrays as they were made; before 6, whose twins share the packed data.
@@ -50,6 +51,7 @@ export async function settleScene({
   house.prunePlants?.();
   await breathe();
   const seen = await sort();
+  landscape.setMirrored?.(seen.mirrored);
   await breathe();
   await pack(scene);
   viewCull?.rescan(seen.meshes);

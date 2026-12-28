@@ -23,12 +23,12 @@ They work in this order. Each step uses what the ones above it left.
 | **3. Join** | Plants, room plants and vines merged into fewer meshes | `vegetation/joinMeshes.js`, `joinVines.js` | After steps 1 and 2: the tree settings cannot change once joined. |
 | | Each mesh's triangles, leaves and blades sorted by the shots they show from; what never shows goes | `stage/seenParts.js`, `geometry/parts.js` | Ready-made lists of the joined meshes (Seen parts, below). A list that does not fit the scene is not used. |
 | | Everything's vertex data small: each number in its smallest form, a value that is the same all over a mesh stored once, equal vertices stored once | `geometry/packGeometry.js`, `geometry/vertexFormats.js` | After the joining, which reads the arrays as they were made; before 4, whose twins share the packed data. The bridge comes later and packs its own (`riverside/bridge.js`). |
-| **4. Trim the copies** | Far plants dropped from the outlines; hidden parts from the reflection | `style/inkTrim.js`, `style/mirrorTrim.js` | Work on the joined plants, so after 3; read their data, so before 5. The outlines go by distance only, the reflection by the back and inside of a clump first, and never the trunks. |
+| **4. Trim the copies** | Far plants dropped from the outlines; hidden parts from the reflection | `style/inkTrim.js`, `style/mirrorTrim.js` | Work on the joined plants, so after 3; read their data, so before 5. The outlines go by distance only, the reflection by the back and inside of a clump first, and never the trunks; then what never shows in the river goes too (Seen parts). |
 | **5. Free memory** | The page's copy of the plants goes once the graphics card has them | `vegetation/stylised.js` release | Last: nothing can read it after. |
 | | The lists the far bank is built in go once its meshes are made | `riverside/contract.js` `release` | Nothing after that line of `riverside/index.js` may read them. |
-| **6. Every frame** | Only the parts that show from the camera's shot are sent; the shadows and the reflection get all | `stage/seenParts.js` `show` | The order made in 3. On the way between two shots: every part that shows from anywhere. |
+| **6. Every frame** | Only the parts that show from where the camera is are sent; the shadows get all | `stage/seenParts.js` `show` | The order made in 3, and the camera's place (`stage/camera.js` `place`): a shot, a leg of the way between the seat and the window, or elsewhere. |
 | | What the room's walls hide is skipped | `stage/viewCull.js` | The boxes of the meshes no list covers, measured again after 3. |
-| | Still shadows kept, only moving ones drawn again | `stage/shadows.js` | The wind labels; Moving shadows. |
+| | Still shadows kept, only moving ones drawn again; their maps hold depth and no colour | `stage/shadows.js` | The wind labels; Moving shadows. |
 | | Corner shading worked out only when the view moves, and laid on by the ink's own full-screen draw | `post/ao.js`, `style/toon.js` | The camera; Ambient occlusion. With no ink a pass of its own lays it on. |
 | | Solid things drawn before the cut-out leaves, see-through things last | `stage/drawOrder.js` | A phone's chip paints a cut-out to know what is left of it: what is already down in front of it is not painted. |
 | | Depth that nothing reads is not written back to memory, nor a picture read back that is painted over whole | `post/fullScreen.js` `dropDepth`, `PicturePass` | A phone's chip works in small tiles and pays for each of these copies. |
@@ -113,10 +113,21 @@ Measured 2026-12-28 on this PC, before and after:
 Medium went from 2.18 to 1.71 ms and 2.69 to 0.92 ms, Lightest from 0.96 to 0.51 and 0.87 to 0.52. The phone's vertex data on the card went from 64 to 42 MB.
 Loading at a quarter of the PC's speed takes 0.2 s longer (20 s in all): sorting costs about 0.4 s there and packing less data gives some back.
 
-- **The lists** (`src/assets/readymade/seen-*.bin`) are made by `npm run ready-made -- seen` (`scripts/seen/record.mjs`, about 2 minutes). It draws
+On 2026-12-29 the way between the seat and the window and the river's mirror got lists of their own, and the shadow maps lost the colour picture nothing reads.
+Before and after, one run each on this PC (the sum of the passes' medians):
+
+| | Moving | Still, at the window | Textures and vertex data on the card |
+| --- | --- | --- | --- |
+| Phone, 393 x 655 at 3x | 1.20 M to 0.91 M triangles, 1.31 to 1.14 ms | the same (its mirror is kept) | 245 to 204 MB |
+| High, 1920 x 1080 | 1.74 M to 1.33 M, 4.58 to 4.30 ms | 1.05 M to 0.88 M, 3.59 to 3.44 ms | 468 to 390 MB |
+
+The timed run (`gpu-times.cjs`) shows one frame of about 67 ms at the start of the move, on every preset. It is the timing's own: with no timing the move has no such frame.
+
+- **The lists** (`src/assets/readymade/seen-*.bin`) are made by `npm run ready-made -- seen` (`scripts/seen/record.mjs`, about 3 minutes). It draws
   the page's own scene with its own shaders, each pixel in the number of the part it shows (`partIds.js`), from the seat, the window, the fabrics' views
   and the ways between them, in still air, ordinary wind and the strongest the sliders allow, and with the curtains, garlands and fabrics there and gone. The
-  last pictures test the lists: it prints how many pixels show a part not marked before (12 in a million or fewer).
+  last pictures test the lists: it prints how many pixels show a part not marked before (13 in a million or fewer from the shots, 46 on a leg of the way,
+  which draws the shots' parts and the earlier legs' too, so it misses less).
 - **Hairlines** (`scripts/seen/neighbours.mjs`): the thin edge of a board can fall between two rows of pixels in every picture and still light up on another screen. A long
   thin triangle beside one that shows is taken to show too. Without this, bright lines ran through the wooden wall.
 - **What drifts is drawn whole** (the river's hyacinth, the loose leaves): it shows from new places all the time. Such a mesh's data is marked `DynamicDrawUsage`.
@@ -125,7 +136,11 @@ Loading at a quarter of the PC's speed takes 0.2 s longer (20 s in all): sorting
 - **A list that does not fit is not used.** Each mesh is known by its name, its number of parts and where they stand; if one of them is missing or has changed,
   or a shot has moved, the page draws everything, and the console says which: `[seen] {"sorted":0,"missing":[...]}`. Something added is drawn whole.
   What it cannot see: something taken away or moved that no list knows (a small or see-through mesh, a fabric), which uncovers what a list calls hidden.
-- **The shadows and the river's mirror get every part**: they are drawn from other places.
+- **The way between the seat and the window is known in four legs** (`stage/shotMove.js` `LEGS`): a leg draws what both shots show, and what shows
+  more from that leg and those before it, from the shot that shows less of the mesh. The fabrics' views and the ways to them are one list, `elsewhere`.
+- **The river's mirror has its own lists** (`mirror-*.bin`), made the same way through its own camera. `style/mirrorTrim.js` makes its cut first, as
+  before, and then leaves out what never shows. They fit only the preset's own reflection settings (`sameMirror`); with others the river draws all its cut keeps.
+- **The shadows get every part**: they are drawn from other places.
 
 ## What each setting does
 

@@ -10,11 +10,11 @@ import * as THREE from 'three';
 import { PLAN } from '../world/plan.js';
 import { V } from '../../../utils/three.js';
 import { SHOTS } from './shots.js';
-import { shotMove } from './shotMove.js';
+import { betweenViews, legAt, shotMove } from './shotMove.js';
 
 /**
  * The shots of `camera`. `first`: the shot to start in; `onShot(name)`: after a move to another shot starts. Returns { shot,
- * setShot(name, immediate?), moving(), step(dt), pose(name, into), fovOf(name) }:
+ * setShot(name, immediate?), moving(), place(), step(dt), pose(name, into), fovOf(name) }:
  * step() once a frame moves the camera (not its matrices).
  */
 export function createCameraRig({ camera, params, first, onShot }) {
@@ -32,6 +32,7 @@ export function createCameraRig({ camera, params, first, onShot }) {
   const move = {
     t: 1,
     way: shotMove(first, first),
+    onWay: false, // on the straight way between the seat and the window
     from: { position: new THREE.Vector3(), quaternion: new THREE.Quaternion(), fov: C.fov },
   };
   const target = new THREE.Vector3();
@@ -82,6 +83,7 @@ export function createCameraRig({ camera, params, first, onShot }) {
     move.from.quaternion.copy(camera.quaternion);
     move.from.fov = camera.fov;
     move.way = shotMove(shot, name);
+    move.onWay = betweenViews(shot, name) && (move.t >= 1 || move.onWay); // turned back half-way, it is still on it
     shot = name;
     move.t = immediate ? 1 : 0;
     onShot?.(name);
@@ -111,6 +113,13 @@ export function createCameraRig({ camera, params, first, onShot }) {
     },
     setShot,
     moving: () => move.t < 1,
+    /** Where the camera is, as the seen parts name it (stage/seenParts.js SEEN): a shot, a leg of the way from the seat to the window, or 'elsewhere'. */
+    place() {
+      if (move.t >= 1) return shot;
+      if (!move.onWay) return 'elsewhere';
+      const [seat, window] = [eye, target.set(...SHOTS.window.eye)];
+      return legAt(camera.position.distanceTo(seat) / window.distanceTo(seat));
+    },
     step,
     pose,
     fovOf,

@@ -3,7 +3,7 @@
 
 import { putReady, unpack } from './readyMade.js';
 import { DEFAULT_THEME, THEME_NAME } from './scene/themes/index.js';
-import { loadQuality, sameScene } from './scene/settings/quality.js';
+import { loadQuality, sameMirror, sameScene } from './scene/settings/quality.js';
 import { loadLook } from './scene/settings/look.js';
 import { sunAt } from './scene/settings/timeOfDay.js';
 import { skyAt } from './scene/post/bakedSkies.js';
@@ -50,6 +50,7 @@ export function loadReadyMade() {
     const scene = sameScene(quality);
     const freeCamera = ['eye', 'yaw', 'pitch', 'fov'].some((k) => asked.has(k)); // it sees what no shot does
     if (scene && !freeCamera) wanted.push(['seen', `seen-${scene}.bin`, 'numbers']);
+    if (sameMirror(quality) && !freeCamera) wanted.push(['mirror', `mirror-${scene}.bin`, 'numbers']);
   }
   const patience = new Promise((resolve) => setTimeout(resolve, PATIENCE));
   return Promise.race([Promise.allSettled(wanted.map((file) => fetchReady(...file))), patience]);
