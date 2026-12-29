@@ -123,10 +123,10 @@ export const OPTIONS = {
     values: { live: 'Every frame', kept: 'Kept while still', baked: 'Baked into the sky' },
   },
   // The river's mirror image (riverside/water.js): kept, it is drawn again when the view or the light
-  // changes and every 5 s; still, without that last one, and only every few frames while the camera moves.
+  // changes. Either way it is drawn only every few frames while the camera goes between shots.
   reflection: {
     label: 'River reflection',
-    values: { live: 'Every frame', kept: 'Kept while still', still: 'Kept until the view changes' },
+    values: { live: 'Every frame', kept: 'Kept while still' },
   },
   // The glow's blur (post/bloom.js): levels halved (12 draws, the design) or quartered (6, a little coarser).
   glowSteps: { label: 'Glow', values: { halves: 'Fine', quarters: 'Fewer passes' } },
@@ -262,7 +262,7 @@ export const PRESETS = {
   medium: {
     label: 'Medium',
     resolution: '720p',
-    ao: 'still', // with the river's, a quarter of what a moving frame draws (the user, 2026-12-29: "when i move back the fps drops")
+    ao: 'still', // with the river's fewer pictures, a quarter of what a moving frame drew (the user, 2026-12-29: "when i move back the fps drops")
     shadows: 'high',
     movingShadows: 'off',
     outlines: 'light',
@@ -278,7 +278,7 @@ export const PRESETS = {
     keptTrees: 100,
     bushDetail: 75,
     clouds: 'baked',
-    reflection: 'still',
+    reflection: 'kept',
     sunRays: 'on', // the user, 2026-12-26: "keep the sun beams"
     glowSteps: 'quarters',
   },

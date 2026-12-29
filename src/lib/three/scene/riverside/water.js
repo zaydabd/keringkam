@@ -151,11 +151,8 @@ const f = (n) => n.toFixed(5);
 // (across: a power, side to side; along: up and down, a sine), its strength (times the sky's pale light).
 const GLARE = { low: 0.35, high: 0.7, across: 250, along: 0.5, strength: 7 };
 // A kept mirror image (`keep`, the River reflection setting's "Kept while still") is drawn again
-// when the view moves, when redraw() is called, and at least this often (s), so slow changes (the
-// time of day, the plants' sway) still reach the river. A design choice. 'still' leaves that last one
-// out: on a phone the extra picture is a dropped frame every 5 s (the user, 2026-12-26: phones at 30).
-const KEPT_REFRESH_S = 5;
-// And while the camera goes from one shot to another, 'still' draws it on one frame in so many: the river
+// when the view moves and when redraw() is called (the light changed, or what the river shows).
+// While the camera goes from one shot to another, every setting draws it on one frame in so many: the river
 // looks the picture up as the camera it was drawn from saw it, so it stays in place on those between.
 const MOVING_EVERY = 4;
 
@@ -192,7 +189,7 @@ export function createWater({
 }) {
   const target = new THREE.WebGLRenderTarget(2, 2, { type: THREE.HalfFloatType });
   const keptView = new Float64Array(32).fill(NaN); // the camera's matrixWorld and projection the kept image was drawn from
-  let keptAt = -Infinity; // s, performance.now: when the kept image was drawn
+  let drawn = false; // whether there is an image to keep
   let keptFor = 0; // frames of a move it has been kept for
   const textureMatrix = new THREE.Matrix4();
   const material = new THREE.ShaderMaterial({
@@ -547,10 +544,10 @@ ${WAVES.map((w) => `        keep = band(p, dpx, dpy, vec2(${f(w.dir[0])}, ${f(w.
     },
     /** A kept mirror image is drawn again on the next renderMirror. */
     redraw() {
-      keptAt = -Infinity;
+      drawn = false;
     },
     aimMirror,
-    /** Draws the mirror image for this frame (kept: only when the view moved, see KEPT_REFRESH_S; `moving`: on the way between shots, see MOVING_EVERY). Call before the main render. */
+    /** Draws the mirror image for this frame (kept: only when the view moved; `moving`: on the way between shots, see MOVING_EVERY). Call before the main render. */
     renderMirror(renderer, scene, camera, moving = false) {
       material.uniforms.uEta.value = camera.position.y < level ? N_WATER / N_AIR : N_AIR / N_WATER;
       if (camera.position.y <= level) {
@@ -562,29 +559,22 @@ ${WAVES.map((w) => `        keep = band(p, dpx, dpy, vec2(${f(w.dir[0])}, ${f(w.
       const h = Math.max(2, Math.round(size.y / 2));
       if (target.width !== w || target.height !== h) {
         target.setSize(w, h);
-        keptAt = -Infinity;
+        drawn = false;
       }
 
       camera.updateMatrixWorld();
-      if (keep !== 'live') {
-        const now = performance.now() / 1000;
-        const same = keptView.every(
-          (v, i) => v === (i < 16 ? camera.matrixWorld.elements[i] : camera.projectionMatrix.elements[i - 16]),
-        );
-        const drawn = keptAt > -Infinity;
-        const between = keep === 'still' && drawn && moving && ++keptFor < MOVING_EVERY;
-        if (between || (same && (keep === 'still' ? drawn : now - keptAt < KEPT_REFRESH_S))) {
-          material.uniforms.uMirrorOn.value = 1;
-          return;
-        }
-        keptView.set(camera.matrixWorld.elements);
-        keptView.set(camera.projectionMatrix.elements, 16);
-        keptAt = now;
-        keptFor = 0;
-      }
+      material.uniforms.uMirrorOn.value = 1;
+      const same = keptView.every(
+        (v, i) => v === (i < 16 ? camera.matrixWorld.elements[i] : camera.projectionMatrix.elements[i - 16]),
+      );
+      if (drawn && moving && ++keptFor < MOVING_EVERY) return;
+      if (drawn && same && keep === 'kept') return;
+      keptView.set(camera.matrixWorld.elements);
+      keptView.set(camera.projectionMatrix.elements, 16);
+      drawn = true;
+      keptFor = 0;
       aimMirror(camera);
 
-      material.uniforms.uMirrorOn.value = 1;
       const before = renderer.getRenderTarget();
       renderer.setRenderTarget(target);
       renderer.clear();

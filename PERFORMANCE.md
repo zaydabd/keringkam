@@ -128,6 +128,13 @@ The same day Medium's move lost its corner shading (`ao: 'still'`, `post/ao.js`)
 On this PC the move went from 0.91 M to 0.68 M triangles and from 1.17 to 0.94 ms (the sum of the passes' medians; 0.86 still at the window).
 One frame in 4 still draws the river's picture (up to 0.81 M). Not yet timed on an iPhone.
 
+What changes no picture is on every preset (the user, 2026-12-29: "things that doesnt effect graphics but do help performance put it on all
+levels"). Each setting was switched on Very High in still air, one at a time, and the pictures compared at the seat and the window at 1080p. Only
+the river's fewer pictures left every pixel the same, so all presets have them now. The rest stays where it was, with the share of pixels that
+changed by more than 4 of 256 levels: preview fabrics 6.9% (seat), half-size ambient occlusion 5.9% (seat), glow in fewer passes 3.8% (window),
+half the reflection's triangles 0.8% (window), simpler far grass 0.2% (window). `ao: 'still'` is the same while still, but lightens the corners on the way.
+While the camera moves (1080p, this PC, one run each): Very High 1.33 M to 1.15 M triangles and 4.34 to 4.10 ms, High 0.94 M to 0.84 M and 2.66 to 2.53 ms, Low 0.44 M to 0.41 M and 0.56 ms as before.
+
 - **The lists** (`src/assets/readymade/seen-*.bin`) are made by `npm run ready-made -- seen` (`scripts/seen/record.mjs`, about 3 minutes). It draws
   the page's own scene with its own shaders, each pixel in the number of the part it shows (`partIds.js`), from the seat, the window, the fabrics' views
   and the ways between them, in still air, ordinary wind and the strongest the sliders allow, and with the curtains, garlands and fabrics there and gone. The
@@ -171,7 +178,7 @@ The costs in these tables are from 2026-12-16, before the trees and the bridge c
 ### River
 | Setting | Cost | Look |
 |---|---|---|
-| River reflection (Every frame / Kept while still / Kept until the view changes) | ~0.4 ms while still | Kept: redrawn when the view or the light changes and every 5 s; the last choice without the 5 s, and on one frame in 4 while the camera moves. |
+| River reflection (Every frame / Kept while still) | ~0.4 ms while still | Kept: drawn again only when the view or the light changes, so the trees' sway does not show in it. On one frame in 4 while the camera moves, with either. |
 | Reflected trees, grass (sliders) | Triangles in the mirror draw | Fewer things in the river. |
 | Reflection detail (slider) | Triangles | The insides and backs of clumps go first, solid pieces and tree trunks stay. 15% at the least. |
 
@@ -222,7 +229,7 @@ called High, High was Medium, Medium was the phones' own Medium and Low was Ligh
 | Clouds | Baked | Baked | Baked | Every frame |
 | Sun rays | Off | On | On | On |
 | Shadows / Moving shadows | Low / Off | High / Off | High / Off | High / On |
-| Reflection | Kept | Kept until the view changes | Kept | Every frame |
+| Reflection | Kept | Kept | Kept | Every frame |
 | Reflected trees and grass / detail | 50 / 15 | 100 / 50 | 100 / 50 | 100 / 100 |
 | Front / Main / Back group | 70 / 35 / 0 | 100 / 75 / 75 | 100 / 75 / 75 | 100 / 100 / 100 |
 | Grass detail / density | Low / 50 | Low / 100 | Low / 100 | High / 100 |

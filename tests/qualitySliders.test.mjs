@@ -148,7 +148,7 @@ test('four presets, on every device, Medium with the trees and grass of High (th
   );
   const [medium, high] = ['medium', 'high'].map(presetSettings);
   const changed = Object.keys(high).filter((k) => high[k] !== medium[k]);
-  assert.deepEqual(changed.sort(), ['aa', 'ao', 'preset', 'reflection', 'resolution', 'textures']);
+  assert.deepEqual(changed.sort(), ['aa', 'ao', 'preset', 'resolution', 'textures']);
 });
 
 test('a preset saved under its older name keeps its picture (2026-12-29)', () => {
