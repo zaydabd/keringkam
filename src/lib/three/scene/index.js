@@ -81,7 +81,10 @@ const GATHERED = 3;
  * Builds the scene in pieces, letting the page draw between them (utils/breathe.js), and resolves to its
  * controls. `onWarm`: called once the shaders are built; the first frame waits for the promise it returns.
  */
-export async function createScene(canvas, { onWarm, onReady, onShot, onFrameRate, quality, lookSwitches } = {}) {
+export async function createScene(
+  canvas,
+  { onWarm, onReady, onShot, onFrameRate, onFabricPhoto, quality, lookSwitches } = {},
+) {
   // The graphics settings (quality.js): the resolution, AO, shadows, anti-aliasing and texture
   // detail.
   const Q = normalise(quality);
@@ -233,6 +236,7 @@ export async function createScene(canvas, { onWarm, onReady, onShot, onFrameRate
         float.retry(); // a fabric's view chosen before they were settled
       },
       onFabricsFull: () => (metrics.values.fabricsFull = true),
+      onFabricPhoto,
       warmFabrics: (group) =>
         warmShaders(renderer, group, camera, {
           target: post.composer.readBuffer,
@@ -714,6 +718,8 @@ export async function createScene(canvas, { onWarm, onReady, onShot, onFrameRate
     getShot: () => rig.shot,
     /** The page's room for a fabric view's floating cloth: a DOMRect-like box in CSS pixels (house/fabricFloat.js). */
     setFloatBox: (rect) => float.setBox(rect),
+    /** Asks for a fabric's sharp photo again, after its download failed; onFabricPhoto(place, state) tells how it goes. */
+    loadFabricPhoto: (place) => void fabrics.showFull(place),
     /** The Look panel's switches (look.js LOOK): the shadows, bounce and tones change at once; the mix needs a reload. */
     setLook: (next) => {
       current = next;

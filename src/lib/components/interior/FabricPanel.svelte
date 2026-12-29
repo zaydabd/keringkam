@@ -8,8 +8,12 @@
   import { FABRIC_SHOWCASE } from '../../showcase/index.js';
   import { fabricColours, DEFAULT_COLOURS } from '../../showcase/colours.js';
   import PictureStrip from './PictureStrip.svelte';
+  import PictureBox from './PictureBox.svelte';
+  import LoadState from './LoadState.svelte';
 
-  let { fabric, onshot, onbox } = $props();
+  // `photo`: how far the cloth's sharp photo is ('loading', 'done' or 'failed': house/fabricLoader.js);
+  // the soft one shows until it comes. `onretry` asks for it again.
+  let { fabric, photo, onshot, onbox, onretry } = $props();
 
   const MAX_DETAIL_COLUMNS = 4;
   const count = FABRIC_SHOWCASE.length;
@@ -84,6 +88,18 @@
 >
   <div class="stage">
     <div class="float" bind:this={box} role="img" aria-label={fabric.title}></div>
+    <div class="photo-state" role="status">
+      {#if photo === 'loading' || photo === 'failed'}
+        <div class="pill" class:late={photo === 'loading'}>
+          <LoadState
+            state={photo}
+            loading="Loading sharper photo…"
+            failed="Couldn’t load the sharper photo"
+            {onretry}
+          />
+        </div>
+      {/if}
+    </div>
     <nav aria-label="Fabrics">
       <button class="round" type="button" aria-label="Previous fabric" onclick={() => go(-1)}>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6" /></svg>
@@ -109,10 +125,10 @@
         type="button"
         aria-label={f.title}
         aria-current={f.shot === fabric.shot}
-        style="--tab-photo: {f.photo ? `url(${f.photo})` : 'none'}"
         onclick={() => f.shot !== fabric.shot && onshot(f.shot)}
       >
-        <span>{two(f.number)}</span>
+        {#if f.photo}<PictureBox src={f.photo} />{/if}
+        <span class="tab-number">{two(f.number)}</span>
       </button>
     {/each}
   </div>
@@ -220,6 +236,7 @@
   .round,
   .count,
   .back,
+  .pill,
   .card {
     border: 1px solid var(--line);
     background: color-mix(in srgb, var(--card) 90%, transparent);
@@ -259,6 +276,25 @@
     font: 500 13px var(--fabric-sans);
     letter-spacing: 0.04em;
     cursor: pointer;
+  }
+  /* How the cloth's sharp photo is coming, over the arrows: laid on top, so the cloth's box keeps its size */
+  .photo-state {
+    position: absolute;
+    bottom: 58px;
+    pointer-events: auto;
+  }
+  .pill {
+    padding: 8px 16px;
+    border-radius: 999px;
+  }
+  /* only when it takes a while */
+  .late {
+    animation: come 0.3s 0.5s both;
+  }
+  @keyframes come {
+    from {
+      opacity: 0;
+    }
   }
   .round:hover,
   .back:hover {
@@ -491,6 +527,15 @@
       top: 60px;
       left: var(--edge);
     }
+    .photo-state {
+      top: 60px;
+      bottom: auto;
+      right: var(--edge);
+      max-width: calc(100% - 2 * var(--edge) - 90px); /* clear of Back */
+    }
+    .pill {
+      border-radius: 22px;
+    }
     .round,
     .count,
     .wide {
@@ -517,26 +562,41 @@
       flex: 1;
       min-width: 0;
       height: 54px;
-      display: flex;
-      justify-content: center;
-      align-items: flex-start;
-      padding: 6px 0 0;
+      position: relative;
+      overflow: hidden;
+      padding: 0;
       border: 1.5px solid color-mix(in srgb, var(--accent) 55%, transparent);
       border-bottom: none;
       border-radius: 10px 10px 0 0;
-      background: var(--tab-photo) center / 140px;
-      box-shadow:
-        inset 0 0 0 99px rgba(0, 0, 0, 0.3),
-        0 -4px 12px rgba(0, 0, 0, 0.35);
+      --box-height: 100%;
+      --picture-width: 140px;
+      --picture-height: auto;
+      --load-top: 26px; /* under the number */
+      background: var(--card);
+      color: var(--accent);
+      box-shadow: 0 -4px 12px rgba(0, 0, 0, 0.35);
       cursor: pointer;
       transition: height 0.3s;
+    }
+    .tab::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.3);
     }
     .tab.on {
       height: 72px;
       border-color: var(--accent);
-      box-shadow: 0 -4px 12px rgba(0, 0, 0, 0.35);
     }
-    .tab span {
+    .tab.on::after {
+      content: none;
+    }
+    .tab-number {
+      position: absolute;
+      z-index: 1; /* over the shade */
+      top: 6px;
+      left: 50%;
+      transform: translateX(-50%);
       padding: 2px 7px;
       border-radius: 999px;
       background: rgba(0, 0, 0, 0.55);

@@ -3,6 +3,8 @@
   // side. With more pictures than that, a carousel: the arrows slide it one picture at a time,
   // the dots show where you are. Each picture sits in its own thin-edged card, its caption in a
   // small card below it; the two slide together.
+  import PictureBox from './PictureBox.svelte';
+
   let { pictures, show } = $props();
 
   const GAP_PX = 10; // between pictures (also in the CSS below)
@@ -17,8 +19,8 @@
   <div class="window">
     <ul class="track">
       {#each pictures as p, i (p.url + i)}
-        <li aria-hidden={carousel && (i < start || i >= start + per)}>
-          <div class="photo"><img src={p.url} alt={p.caption ?? ''} loading="lazy" class:tall={per === 1} /></div>
+        <li inert={carousel && (i < start || i >= start + per)}>
+          <div class="photo" class:tall={per === 1}><PictureBox src={p.url} alt={p.caption} retry /></div>
           {#if p.caption}<p class="caption">{p.caption}</p>{/if}
         </li>
       {/each}
@@ -85,18 +87,14 @@
     box-shadow: 0 14px 36px rgba(0, 0, 0, 0.4);
   }
   .photo {
+    --box-height: 150px;
+    --box-radius: 3px;
+    --spinner: 28px;
     padding: 5px;
+    color: var(--accent);
   }
-  img {
-    width: 100%;
-    height: 150px;
-    object-fit: cover;
-    border-radius: 3px;
-    display: block;
-    background: rgba(0, 0, 0, 0.25);
-  }
-  img.tall {
-    height: 210px;
+  .photo.tall {
+    --box-height: 210px;
   }
   .caption {
     margin: 0;

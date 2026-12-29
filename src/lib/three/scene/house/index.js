@@ -52,6 +52,7 @@ export async function createHouse({
   onFabricsMade,
   onFabricsPlaced,
   onFabricsFull,
+  onFabricPhoto,
 }) {
   const owned = [];
   const own = (x) => (x && owned.push(x), x);
@@ -240,6 +241,7 @@ export async function createHouse({
       onMade: onFabricsMade,
       onPlaced: onFabricsPlaced,
       onFull: onFabricsFull,
+      onPhoto: onFabricPhoto,
     }),
   );
   if (off.has('contact')) contact.group.visible = false;

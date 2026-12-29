@@ -18,7 +18,8 @@ import { clothHang } from './clothHang.js';
  * are made, before their shaders are built (the wind patches them then: scene/wind/), then
  * `warm(group)` builds those (a promise);
  * `onPlaced(stats)` once they are in the room (or with null if that failed); `onFull()` once
- * every full photo is shown.
+ * every full photo is shown; `onPhoto(name, state)` as each full photo goes: 'loading', then 'done' or
+ * 'failed' (the preview stays; showFull asks for it again).
  * Returns { group, pending, showFull(name), roomShown(), mesh(name), dispose() }: mesh() is a fabric's settled
  * mesh once it is in the room (house/fabricFloat.js lifts a copy of it).
  */
@@ -34,6 +35,7 @@ export function loadFabrics({
   onMade,
   onPlaced,
   onFull,
+  onPhoto,
 }) {
   const group = new THREE.Group();
   scene.add(group);
@@ -134,8 +136,11 @@ export function loadFabrics({
     const mesh = meshes.get(name);
     if (!store || !mesh || flat) return Promise.resolve();
     const place = PLAN.fabrics.find((f) => f.name === name);
+    onPhoto?.(name, 'loading');
     return store.get(fabricIndex(place.fabric), 'full').then((t) => {
-      if (!t || destroyed) return;
+      if (destroyed) return;
+      onPhoto?.(name, t ? 'done' : 'failed');
+      if (!t) return;
       mesh.material.map = t;
       mesh.material.needsUpdate = true;
     });

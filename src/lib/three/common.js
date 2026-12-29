@@ -34,6 +34,7 @@ export function createTextureStore(renderer) {
         })
         .catch((err) => {
           console.error(fabric.name, err);
+          if (cache.get(key) === entry) cache.delete(key); // the next get() tries again
           return null;
         });
       cache.set(key, entry);

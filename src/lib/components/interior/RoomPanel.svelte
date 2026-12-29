@@ -4,6 +4,7 @@
   import { FABRIC_SHOWCASE } from '../../showcase/index.js';
   import { THEMES, THEME_NAME, saveTheme } from '../../three/scene/themes/index.js';
   import Choices from './Choices.svelte';
+  import PictureBox from './PictureBox.svelte';
 
   let { shot, onshot, onexport, onimport } = $props();
   let file = $state(); // the hidden file input, opened by the Import button
@@ -29,7 +30,7 @@
   <div class="fabrics">
     {#each FABRIC_SHOWCASE as f (f.shot)}
       <button type="button" aria-pressed={f.shot === shot} onclick={() => onshot(f.shot)}>
-        {#if f.photo}<img src={f.photo} alt="" loading="lazy" />{/if}
+        {#if f.photo}<PictureBox src={f.photo} />{/if}
         {f.title}
       </button>
     {/each}
@@ -74,6 +75,8 @@
     font-weight: 500;
   }
   .fabrics {
+    --box-height: 60px;
+    --box-radius: 7px;
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 8px;
@@ -104,12 +107,6 @@
   .fabrics button:focus-visible {
     outline: 2px solid var(--cream);
     outline-offset: 2px;
-  }
-  img {
-    width: 100%;
-    height: 60px;
-    object-fit: cover;
-    border-radius: 7px;
   }
   .about {
     margin: 0;

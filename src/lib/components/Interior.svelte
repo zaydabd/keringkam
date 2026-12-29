@@ -19,6 +19,7 @@
   let ready = $state(false); // the loading screen goes: the buttons fade in with the window
   // A fabric's view shows its panel (showcase/fabrics.js) in place of the buttons at the bottom.
   const fabric = $derived(FABRIC_SHOWCASE.find((f) => f.shot === shot));
+  let photos = $state({}); // how far each fabric's sharp photo is, by its place (house/fabricLoader.js onPhoto)
   let scene;
   // Graphics settings (quality.js), kept in this browser: a change loads the page again.
   let quality = $state(loadQuality());
@@ -96,6 +97,7 @@
           finishSplash();
         },
         onShot: (name) => (shot = name),
+        onFabricPhoto: (place, state) => (photos[place] = state),
         onFrameRate: (r) => showFps && (frameRate = r),
       });
       if (left) return made.destroy();
@@ -142,7 +144,13 @@
   </header>
 
   {#if fabric}
-    <FabricPanel {fabric} onshot={(name) => scene?.setShot(name)} onbox={(rect) => scene?.setFloatBox(rect)} />
+    <FabricPanel
+      {fabric}
+      photo={photos[fabric.place]}
+      onshot={(name) => scene?.setShot(name)}
+      onbox={(rect) => scene?.setFloatBox(rect)}
+      onretry={() => scene?.loadFabricPhoto(fabric.place)}
+    />
   {:else}
     <div class="dock" class:behind={menuOpen}>
       <button class="pill" type="button" onclick={() => ((tab = 'room'), (menuOpen = true))}>Fabrics</button>
