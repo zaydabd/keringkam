@@ -613,7 +613,7 @@ const LOWEST = { cards: 12, card: 2, sides: 0.5 }; // at detail -1, against the 
 // and `lowest` times that at -1 (LITE.card and LOWEST.card in the river), so the low trees are not
 // a few big blots (the user: "it looks too bulk on low poly"). Design choices. All of this only with
 // createTree `low` (scene/index.js lowTrees: on when the back group goes to the river's copy or
-// lower, Lightest and Low); at full detail none of it changes anything.
+// lower, on Low); at full detail none of it changes anything.
 const _tint = new THREE.Color();
 /** The colour `at` (0 .. length - 1) along `shades` ([r, g, b] factors on the tones), into `out`. */
 function shadeAt(shades, at, out) {

@@ -57,7 +57,7 @@ async function record(IN_MIRROR) {
   const { found } = seen;
 
   // A picture wide and tall enough for any screen's view from any shot (stage/camera.js fovOf: 80 degrees at most; a
-  // window 4.5 times as wide as tall at the window shot's 54), as fine as High's 1080 rows.
+  // window 4.5 times as wide as tall at the window shot's 54), as fine as Very High's 1080 rows.
   const SIZE = { width: 5760, height: 2100 };
   const MIRROR_SIZE = { width: SIZE.width / 2, height: SIZE.height / 2 }; // riverside/water.js draws it at half the size
   const FOV = 80;

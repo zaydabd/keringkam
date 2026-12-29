@@ -28,5 +28,5 @@ not kept in git; the ones made so far are in `D:\Downloads\keringkam-media\`, in
 | `kuching-budget/` | The Kuching and pink trees' triangle budget (500k / 100k). |
 | `hidden-trees/` | Which plants and bridge parts are never seen from the house (2026-12-14). |
 | `memory/` | Memory, draw calls, mesh joining, flicker and shadow checks (2026-12-15 to 12-16). |
-| `uhd620/` | The Lightest preset for an Intel UHD 620: costs, tree groups map, unseen plants (2026-12-16). |
+| `uhd620/` | The Low preset (then called Lightest) for an Intel UHD 620: costs, tree groups map, unseen plants (2026-12-16). |
 | `tools/` | One-off helpers: bridge search, drape checks, garden and waterfront plans, room captures. |

@@ -1,5 +1,5 @@
 import { mergeLook, saveLook } from './look.js';
-import { keptForm, normalise, saveQuality } from './quality.js';
+import { fromKept, keptForm, normalise, saveQuality } from './quality.js';
 
 export const SETTINGS_FILE = { app: 'keringkam-settings', version: 1 };
 
@@ -17,7 +17,7 @@ export function settingsFromFile(data, current) {
   const look = data.look && typeof data.look === 'object' ? mergeLook(current.look, data.look) : null;
   // A file that names its preset says it all; an older one is values only, and finds its preset by them.
   const file = data.graphics && typeof data.graphics === 'object' ? data.graphics : null;
-  const quality = file && normalise(file.preset ? file : { ...current.quality, preset: null, ...file });
+  const quality = file && (file.preset ? fromKept(file) : normalise({ ...current.quality, preset: null, ...file }));
   return { look, quality, reloadMix: !!look && look.mix !== current.look.mix };
 }
 

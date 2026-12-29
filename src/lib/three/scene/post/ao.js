@@ -6,7 +6,7 @@
 // The room never moves, so the AO of one view stays right until the camera moves or the screen
 // changes size: between those the pass does nothing. This is the step before baking it. The AO
 // setting auto works it out at a smaller size while the view moves (quality.js AO.moving); still
-// (phones) leaves it out on the way between shots: the last one fades away as the camera sets off, too
+// (Medium) leaves it out on the way between shots: the last one fades away as the camera sets off, too
 // slowly at first to show it out of place, and the new view's fades in.
 //
 // Meshes with userData.noAO are left out of the AO's own depth and normal render: cut-outs

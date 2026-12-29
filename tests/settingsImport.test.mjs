@@ -30,7 +30,7 @@ function importProfile(t, data, { currentLook } = {}) {
     { ...SETTINGS_FILE, ...data },
     {
       look: normaliseLook(currentLook),
-      quality: presetSettings('high'),
+      quality: presetSettings('veryHigh'),
     },
   );
   applySettings(change, {
@@ -70,15 +70,18 @@ test('a mixed import that changes colour mix reloads once', (t) => {
 test('a mixed import saves both sections and reloads once', (t) => {
   const { calls, stored } = importProfile(t, { look: { brightness: 1 }, graphics: { reflectTrees: 47 } });
   assert.deepEqual(calls, [['reload']]);
-  assert.deepEqual(stored.get('keringkam.graphics'), { preset: 'high', reflectTrees: 45 });
+  assert.deepEqual(stored.get('keringkam.graphics'), { version: 2, preset: 'veryHigh', reflectTrees: 45 });
 });
 
 test('an exported file brings its preset back, whatever the page was on', () => {
   const quality = { ...presetSettings('low'), grassDensity: 80 };
   const file = JSON.parse(JSON.stringify(settingsFile({ look: normaliseLook(), quality, showFps: true })));
-  assert.deepEqual(file.graphics, { preset: 'low', grassDensity: 80 });
-  const current = { look: normaliseLook(), quality: { ...presetSettings('high'), reflectGrass: 20 } };
+  assert.deepEqual(file.graphics, { version: 2, preset: 'low', grassDensity: 80 });
+  const current = { look: normaliseLook(), quality: { ...presetSettings('veryHigh'), reflectGrass: 20 } };
   assert.deepEqual(settingsFromFile(file, current).quality, quality);
+  // One from before 2026-12-29 names today's High Medium.
+  const older = { ...SETTINGS_FILE, graphics: { preset: 'medium', grassDensity: 80 } };
+  assert.deepEqual(settingsFromFile(older, current).quality, { ...presetSettings('high'), grassDensity: 80 });
   // One from before the names: every value, no name.
   const { preset, ...values } = presetSettings('medium');
   assert.equal(settingsFromFile({ ...SETTINGS_FILE, graphics: values }, current).quality.preset, preset);

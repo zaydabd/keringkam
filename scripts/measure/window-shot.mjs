@@ -1,4 +1,4 @@
-// The window shot with post, a preset or query: node scripts/measure/window-shot.mjs out.png [--q=quality=lightest] [--url=http://localhost:5174] [--wait=6000] [--t=10]
+// The window shot with post, a preset or query: node scripts/measure/window-shot.mjs out.png [--q=quality=low] [--url=http://localhost:5174] [--wait=6000] [--t=10]
 import { chromium } from 'playwright-core';
 import { setOptions } from './options.mjs';
 const argv = process.argv.slice(2);
@@ -34,7 +34,7 @@ if (process.env.LOOK)
 const errors = [];
 page.on('pageerror', (e) => errors.push(e.message));
 page.on('console', (m) => m.type() === 'error' && !/404/.test(m.text()) && errors.push(m.text()));
-await setOptions(page, `debug=1${args.t === 'live' ? '' : `&t=${args.t ?? 10}`}&${args.q ?? 'quality=lightest'}`);
+await setOptions(page, `debug=1${args.t === 'live' ? '' : `&t=${args.t ?? 10}`}&${args.q ?? 'quality=low'}`);
 await page.goto(args.url ?? 'http://localhost:5174', { waitUntil: 'domcontentloaded' });
 await page.waitForFunction(() => window.__interior && !document.querySelector('.veil'), null, {
   timeout: 600000,

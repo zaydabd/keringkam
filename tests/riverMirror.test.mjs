@@ -21,7 +21,7 @@ function drawn(water, camera, frames, moving) {
   return count;
 }
 
-test("a phone's river is drawn once while still, on one frame in 4 of a move, and again where it stops", () => {
+test("Medium's river is drawn once while still, on one frame in 4 of a move, and again where it stops", () => {
   for (const [keep, whileMoving] of [
     ['still', 2],
     ['kept', 8],

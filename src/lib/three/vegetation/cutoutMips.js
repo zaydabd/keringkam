@@ -1,7 +1,7 @@
 // The smaller copies (mip levels) of a leaf's cut-out picture, made here, not by the graphics card.
 //
 // Plain averaging loses small leaves: the leaf fills about a third of its card, so in the smallest
-// copies every texel averages under the 0.5 cut and the whole leaf is dropped. On High in a small
+// copies every texel averages under the 0.5 cut and the whole leaf is dropped. On Very High in a small
 // window (960 x 540) nearly all the far bank's trees vanished (2026-12-22). Here a copy that keeps a
 // smaller share of its texels than the full picture has its alpha raised until that share passes.
 // The other copies are the plain averages the graphics card would make.

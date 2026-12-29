@@ -2,15 +2,16 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   changesOf,
+  fromKept,
   keptForm,
   loadQuality,
   normalise,
-  presetNames,
   presetSettings,
   sameMirror,
   sameScene,
   GROUPS,
   OPTIONS,
+  PRESETS,
   SLIDERS,
 } from '../src/lib/three/scene/settings/quality.js';
 
@@ -24,12 +25,12 @@ test('reflection sliders default to 100 and are kept, clamped and rounded', () =
   assert.equal(normalise({ reflectTrees: 'x' }).reflectTrees, 100);
 });
 
-test("a phone shares Medium's lists of what shows; less in the river leaves only the river's out", () => {
-  const phone = presetSettings('phone');
-  assert.ok(sameScene(phone) === 'medium' && sameMirror(phone));
-  const less = { ...phone, reflectDetail: 15 };
+test("High shares Medium's lists of what shows; less in the river leaves only the river's out", () => {
+  const high = presetSettings('high');
+  assert.ok(sameScene(high) === 'medium' && sameMirror(high));
+  const less = { ...high, reflectDetail: 15 };
   assert.ok(sameScene(less) === 'medium' && !sameMirror(less));
-  const barer = { ...phone, grassDensity: 5 };
+  const barer = { ...high, grassDensity: 5 };
   assert.ok(sameScene(barer) === null && !sameMirror(barer));
 });
 
@@ -37,9 +38,9 @@ test("a phone shares Medium's lists of what shows; less in the river leaves only
 const isPreset = (settings, name) => assert.deepEqual(settings, presetSettings(name));
 
 test('a moved slider is a change to its preset; the low preset halves the reflection', () => {
-  isPreset(normalise({}), 'high');
+  isPreset(normalise({}), 'veryHigh');
   const moved = normalise({ reflectTrees: 40 });
-  assert.deepEqual([moved.preset, changesOf(moved)], ['high', { reflectTrees: 40 }]);
+  assert.deepEqual([moved.preset, changesOf(moved)], ['veryHigh', { reflectTrees: 40 }]);
   assert.equal(
     normalise({
       resolution: '720p',
@@ -55,13 +56,13 @@ test('a moved slider is a change to its preset; the low preset halves the reflec
 });
 
 test('reflection detail never goes under 15 (the user, 2026-12-23)', () => {
-  const lightest = presetSettings('lightest');
-  assert.equal(lightest.reflectDetail, 15);
-  // Settings saved on Lightest while it was 5 are still Lightest.
-  isPreset(normalise({ ...lightest, reflectDetail: 5 }), 'lightest');
+  const low = presetSettings('low');
+  assert.equal(low.reflectDetail, 15);
+  // Settings saved on it while it was 5 are still Low.
+  isPreset(normalise({ ...low, reflectDetail: 5 }), 'low');
 });
 
-test('grass settings: High draws all the built grass, Low half, values are clamped', () => {
+test('grass settings: Very High draws all the built grass, Low half, values are clamped', () => {
   const high = normalise({});
   assert.equal(high.grassDetail, 'high');
   assert.equal(high.grassDensity, 100);
@@ -81,7 +82,7 @@ test('grass settings: High draws all the built grass, Low half, values are clamp
   assert.equal(low.grassDensity, 50);
 });
 
-test('tree settings: High draws every group and reflection full; values are clamped', () => {
+test('tree settings: Very High draws every group and reflection full; values are clamped', () => {
   const high = normalise({});
   assert.equal(high.treeFurthest, 100);
   assert.equal(high.keptTrees, 100);
@@ -105,7 +106,7 @@ test('the map groups are the only tree rule: no distance falloff, tree-groups sw
   assert.equal(old.keptTrees, 70);
   assert.ok(!('treeGroups' in old) && !('treeFull' in old));
   // Each preset's groups: a group behind is never set finer than the one in front.
-  for (const p of ['lightest', 'low', 'medium', 'high']) {
+  for (const p of Object.keys(PRESETS)) {
     const q = presetSettings(p);
     assert.ok(q.keptTrees >= q.bushDetail && q.bushDetail >= q.treeFurthest, p);
   }
@@ -127,12 +128,12 @@ test('the redundant settings are gone, and settings saved with them still load (
 });
 
 test('each preset is no finer than the one above it (the user, 2026-12-22)', () => {
-  const order = ['high', 'medium', 'low', 'lightest'].map(presetSettings);
+  const order = ['veryHigh', 'high', 'medium', 'low'].map(presetSettings);
   for (const k of Object.keys(SLIDERS))
     for (let i = 1; i < order.length; i++) assert.ok(order[i][k] <= order[i - 1][k], k);
   assert.deepEqual(
     order.map((q) => q.reflectDetail),
-    [100, 50, 25, 15],
+    [100, 50, 50, 15],
   );
   assert.deepEqual(
     order.map((q) => q.clouds),
@@ -140,16 +141,23 @@ test('each preset is no finer than the one above it (the user, 2026-12-22)', () 
   );
 });
 
-test("a phone's Medium keeps Medium's trees and grass, and the panel offers it in Medium's place there (the user, 2026-12-26)", () => {
-  const [medium, phone] = ['medium', 'phone'].map(presetSettings);
-  const changed = Object.keys(medium).filter((k) => medium[k] !== phone[k]);
+test('four presets, on every device, Medium with the trees and grass of High (the user, 2026-12-29)', () => {
+  assert.deepEqual(
+    Object.values(PRESETS).map((p) => p.label),
+    ['Low', 'Medium', 'High', 'Very High'],
+  );
+  const [medium, high] = ['medium', 'high'].map(presetSettings);
+  const changed = Object.keys(high).filter((k) => high[k] !== medium[k]);
   assert.deepEqual(changed.sort(), ['aa', 'ao', 'preset', 'reflection', 'resolution', 'textures']);
-  isPreset(normalise(phone), 'phone');
-  isPreset(normalise({ ...phone, preset: undefined, textures: 'high', ao: 'auto' }), 'phone'); // as it was until 2026-12-28
-  assert.deepEqual(presetNames('high', false), ['lightest', 'low', 'medium', 'high']);
-  assert.deepEqual(presetNames('phone', true), ['lightest', 'low', 'phone', 'high']);
-  assert.ok(presetNames('medium', true).includes('medium'));
-  assert.ok(presetNames('phone', false).includes('phone'));
+});
+
+test('a preset saved under its older name keeps its picture (2026-12-29)', () => {
+  const today = { lightest: 'low', low: 'low', phone: 'medium', medium: 'high', high: 'veryHigh' };
+  for (const [was, now] of Object.entries(today)) {
+    isPreset(fromKept({ preset: was }), now);
+    assert.deepEqual(changesOf(fromKept({ preset: was, grassDensity: 35 })), { grassDensity: 35 }, was);
+  }
+  for (const p of Object.keys(PRESETS)) isPreset(fromKept(keptForm(presetSettings(p))), p);
 });
 
 /** A save from before 2026-12-27: every value, no preset's name. */
@@ -159,32 +167,35 @@ const unnamed = (name, was = {}) => {
 };
 
 test('presets saved before their names were kept are found, as they are now or as they were (the user, 2026-12-27)', () => {
-  for (const p of ['lightest', 'low', 'medium', 'phone', 'high']) isPreset(normalise(unnamed(p)), p);
+  for (const p of Object.keys(PRESETS)) isPreset(normalise(unnamed(p)), p);
   // As saved on 18 to 21 December.
-  isPreset(normalise(unnamed('high', { reflectDetail: 15 })), 'high');
+  isPreset(normalise(unnamed('veryHigh', { reflectDetail: 15 })), 'veryHigh');
+  isPreset(normalise(unnamed('medium', { textures: 'high', ao: 'auto' })), 'medium');
   const live = { clouds: 'live', reflection: 'live', reflectDetail: 15 };
-  isPreset(normalise(unnamed('low', live)), 'low');
-  isPreset(
-    normalise(unnamed('medium', { ...live, movingShadows: 'on', glowSteps: 'halves', bushDetail: 100 })),
-    'medium',
-  );
+  const oldLow = { resolution: '720p', aa: 'auto', reflectDetail: 25, bushDetail: 50, sunRays: 'on' };
+  isPreset(normalise(unnamed('low', oldLow)), 'low');
+  isPreset(normalise(unnamed('low', { ...oldLow, ...live })), 'low');
+  isPreset(normalise(unnamed('high', { ...live, movingShadows: 'on', glowSteps: 'halves', bushDetail: 100 })), 'high');
 });
 
 test("the visitor's own values are kept, on the nearest preset", () => {
-  const mine = normalise(unnamed('medium', { clouds: 'live', grassDensity: 60 }));
-  assert.deepEqual([mine.preset, changesOf(mine)], ['medium', { clouds: 'live', grassDensity: 60 }]);
-  assert.deepEqual(normalise(keptForm(mine)), mine);
+  const mine = normalise(unnamed('high', { clouds: 'live', grassDensity: 60 }));
+  assert.deepEqual([mine.preset, changesOf(mine)], ['high', { clouds: 'live', grassDensity: 60 }]);
+  assert.deepEqual(fromKept(keptForm(mine)), mine);
   assert.deepEqual(normalise({ preset: 'none', ...unnamed('low') }), presetSettings('low'));
 });
 
 test("what is saved is the preset's name and the changes, and an older save is named when it loads", (t) => {
-  const kept = new Map([['keringkam.graphics', JSON.stringify(unnamed('high', { reflectDetail: 15 }))]]);
+  const kept = new Map([['keringkam.graphics', JSON.stringify(unnamed('veryHigh', { reflectDetail: 15 }))]]);
   const was = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
   Object.defineProperty(globalThis, 'localStorage', {
     configurable: true,
     value: { getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, v) },
   });
   t.after(() => (was ? Object.defineProperty(globalThis, 'localStorage', was) : delete globalThis.localStorage));
-  isPreset(loadQuality(), 'high');
-  assert.equal(kept.get('keringkam.graphics'), '{"preset":"high"}');
+  isPreset(loadQuality(), 'veryHigh');
+  assert.equal(kept.get('keringkam.graphics'), '{"version":2,"preset":"veryHigh"}');
+  // One named before 2026-12-29 is renamed once, and only once.
+  kept.set('keringkam.graphics', '{"preset":"medium"}');
+  for (let i = 0; i < 2; i++) isPreset(loadQuality(), 'high');
 });

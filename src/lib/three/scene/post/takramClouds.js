@@ -38,13 +38,13 @@ export const TAKRAM_CLOUDS = {
   cloudsFrom: [40, 80], // m: the clouds laid on nothing nearer than the first (the room, the garden, its vines), in full past the second (the far bank stays as it was)
   rays: { perKm: 0.6, dark: 0.35, glow: 0.8, lobes: [0.85, 0.5, 0.35], far: [300, 2000] },
   // Clouds drawn every frame drift with the wind, left to right in the window: m/s east and north (the user,
-  // 2026-12-26: High's sky looked baked, since nothing in it moved). The clear strip stays on the sun.
+  // 2026-12-26: Very High's sky looked baked, since nothing in it moved). The clear strip stays on the sun.
   drift: [12, 0],
-  // Kept clouds (the Clouds setting's "Kept while still", the Lightest preset): once the view holds
+  // Kept clouds (the Clouds setting's "Kept while still", on no preset): once the view holds
   // still, takram works for `settle` frames (its quarter-size march fills in over its jittered
   // frames), then it is held and faded in over `fadeS` s; the painted sky alone while the view moves.
   kept: { settle: 16, fadeS: 0.6 },
-  // Baked clouds (the Clouds setting's "Baked", the Lightest preset): takram is drawn from the eye
+  // Baked clouds (the Clouds setting's "Baked", every preset but Very High): takram is drawn from the eye
   // into the six faces of a cube (`face` px a side, `settle` frames each for its march to fill in;
   // the face below the horizon without clouds), `perFrame` of those frames each frame so the page
   // does not stop (`loading` of them the first time, behind the loading screen), and the sky dome then shows the cube: no clouds are worked out after that until

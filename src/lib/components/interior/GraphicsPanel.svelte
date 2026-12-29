@@ -1,15 +1,7 @@
 <script>
   // The menu's Graphics tab (quality.js): the preset, each setting, and the FPS switch. The changes are a
   // draft until Save, which keeps them and loads the page again.
-  import {
-    GROUPS,
-    OPTIONS,
-    PRESETS,
-    SLIDERS,
-    changesOf,
-    presetNames,
-    presetSettings,
-  } from '../../three/scene/settings/quality.js';
+  import { GROUPS, OPTIONS, PRESETS, SLIDERS, changesOf, presetSettings } from '../../three/scene/settings/quality.js';
   import Choices from './Choices.svelte';
 
   let { quality, showFps, onapply, ontogglefps } = $props();
@@ -17,7 +9,7 @@
   const shown = $derived(draft ?? quality);
   const own = $derived(Object.keys(changesOf(shown)).length > 0); // some settings are not the preset's
   const changed = $derived(!!draft && Object.keys(draft).some((k) => draft[k] !== quality[k]));
-  const presets = $derived(presetNames(shown.preset).map((value) => ({ value, label: PRESETS[value].label })));
+  const presets = Object.entries(PRESETS).map(([value, { label }]) => ({ value, label }));
   const set = (key, value) => (draft = { ...shown, [key]: value });
 </script>
 

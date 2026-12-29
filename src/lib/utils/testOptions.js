@@ -1,8 +1,8 @@
 // What the measuring scripts and tests may ask of the page. Nothing here is read from the address: an address
 // sets nothing (the user, 2026-12-26: "get rid of links etc", "delete all of them to clean up"). A script puts its
-// options on the window before the page loads (scripts/measure/open.mjs, or window.__test = 'quality=high&t=10').
+// options on the window before the page loads (scripts/measure/open.mjs, or window.__test = 'quality=veryHigh&t=10').
 //
-//   quality = lightest | low | phone | medium | high   a graphics preset, not saved (quality.js)
+//   quality = low | medium | high | veryHigh   a graphics preset, not saved (quality.js)
 //   hour    = 7..18            the time of day; sway = off stops the wind (look.js)
 //   theme   = original | detailed | clay               (themes/index.js)
 //   view    = seat | window | fabric-<name>            the shot to start in

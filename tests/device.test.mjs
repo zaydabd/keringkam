@@ -5,15 +5,15 @@ import { createSteady } from '../src/lib/three/scene/stage/steady.js';
 
 test('a card whose name says enough gets its preset, any other is tested', () => {
   const names = {
-    'ANGLE (Intel, Intel(R) UHD Graphics 620 (0x00005917) Direct3D11 vs_5_0 ps_5_0, D3D11)': 'lightest',
-    'ANGLE (Intel, Intel(R) HD Graphics 4000 Direct3D11 vs_5_0 ps_5_0, D3D11)': 'lightest',
-    'ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)': 'lightest',
-    'Mali-T830': 'lightest',
-    'Adreno (TM) 506': 'lightest',
-    'ANGLE (AMD, AMD Radeon RX 9070 (0x00007550) Direct3D11 vs_5_0 ps_5_0, D3D11)': 'high',
-    'ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Laptop GPU (0x00002520) Direct3D11 vs_5_0 ps_5_0, D3D11)': 'high',
-    'ANGLE (NVIDIA Corporation, NVIDIA GeForce RTX 4070/PCIe/SSE2, OpenGL 4.5.0)': 'high',
-    'NVIDIA GeForce GTX 1080/PCIe/SSE2': 'high',
+    'ANGLE (Intel, Intel(R) UHD Graphics 620 (0x00005917) Direct3D11 vs_5_0 ps_5_0, D3D11)': 'low',
+    'ANGLE (Intel, Intel(R) HD Graphics 4000 Direct3D11 vs_5_0 ps_5_0, D3D11)': 'low',
+    'ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)': 'low',
+    'Mali-T830': 'low',
+    'Adreno (TM) 506': 'low',
+    'ANGLE (AMD, AMD Radeon RX 9070 (0x00007550) Direct3D11 vs_5_0 ps_5_0, D3D11)': 'veryHigh',
+    'ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Laptop GPU (0x00002520) Direct3D11 vs_5_0 ps_5_0, D3D11)': 'veryHigh',
+    'ANGLE (NVIDIA Corporation, NVIDIA GeForce RTX 4070/PCIe/SSE2, OpenGL 4.5.0)': 'veryHigh',
+    'NVIDIA GeForce GTX 1080/PCIe/SSE2': 'veryHigh',
     'ANGLE (Intel, Intel(R) Iris(R) Xe Graphics (0x00009A49) Direct3D11 vs_5_0 ps_5_0, D3D11)': null,
     'ANGLE (AMD, AMD Radeon 780M Graphics (0x000015BF) Direct3D11 vs_5_0 ps_5_0, D3D11)': null,
     'ANGLE (AMD, AMD Radeon(TM) Graphics (0x00001638) Direct3D11 vs_5_0 ps_5_0, D3D11)': null,
@@ -30,13 +30,13 @@ test('a card whose name says enough gets its preset, any other is tested', () =>
 
 test('the slower the test, the lighter the preset', () => {
   const picks = [1, 5, 10, 40].map((slower) => presetForTest(TEST_MS * slower));
-  assert.deepEqual(picks, ['high', 'medium', 'low', 'lightest']);
+  assert.deepEqual(picks, ['veryHigh', 'high', 'medium', 'low']);
 });
 
-test("a phone starts on the phone's Medium without a test, unless its card is known to be weak", () => {
+test('a phone starts on Medium without a test, unless its card is known to be weak', () => {
   for (const name of ['Apple GPU', 'Adreno (TM) 740', 'Mali-G78', ''])
-    assert.equal(presetForCard(name, true), 'phone', name);
-  assert.equal(presetForCard('Mali-T830', true), 'lightest');
+    assert.equal(presetForCard(name, true), 'medium', name);
+  assert.equal(presetForCard('Mali-T830', true), 'low');
 });
 
 /** Offers `count` frames `ms(i)` apart; returns those drawn. */

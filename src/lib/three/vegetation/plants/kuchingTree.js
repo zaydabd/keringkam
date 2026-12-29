@@ -39,8 +39,8 @@ export const plant = {
     // detailed than at the front switch it").
     // `front` (the kept trees by the stairs and our verge, in front of the rest): the design's card
     // size whatever their clumps, so they are the finer ones (the user: the trees behind looked "so detailed").
-    // On every preset the front trees keep the design's card size (the user, 2026-12-16: on Medium and
-    // High "the hero tree look low quality compared to behind"); the smaller clumps' finer cards only with `low`.
+    // On every preset the front trees keep the design's card size (the user, 2026-12-16: on High and
+    // Very High "the hero tree look low quality compared to behind"); the smaller clumps' finer cards only with `low`.
     const cardLeaves = !lite && detail !== undefined && (front || (low && detail < 1 && leaves < 1)) ? 1 : leaves;
     const species =
       leaves === 1 ? base : { ...base, foliage: { ...F, radius: F.radius * leaves, card: F.card * cardLeaves } };

@@ -3,7 +3,7 @@
 // applies on the panel's Save, which reloads the page. A script's options (testOptions.js) win over these. Measured costs: research/INTERIOR-NOTES.md, pass p1.
 
 import { testOptions } from '../../../utils/testOptions.js';
-import { devicePreset, isPhone } from './device.js';
+import { devicePreset } from './device.js';
 
 /**
  * The resolution: the most pixels a frame draws, whatever the screen, like a game's render
@@ -12,7 +12,7 @@ import { devicePreset, isPhone } from './device.js';
  * every device pixel (up to MAX_PIXEL_RATIO).
  */
 export const RESOLUTIONS = {
-  // the Lightest preset's, for weak integrated GPUs (Intel UHD 620): a quarter of 1080p
+  // the Low preset's, for weak integrated GPUs (Intel UHD 620): a quarter of 1080p
   '540p': { label: '540p', pixels: 960 * 540 },
   '720p': { label: '720p', pixels: 1280 * 720 },
   '1080p': { label: '1080p', pixels: 1920 * 1080 },
@@ -114,7 +114,7 @@ export const OPTIONS = {
   // The far bank's grass: Low draws the far blades with 2 triangles, not 6 (riverside/fur.js
   // FAR_FUR_LOD).
   grassDetail: { label: 'Grass detail', values: { low: 'Low', high: 'High' } },
-  // For weak integrated GPUs (the Lightest preset, Intel UHD 620; the user, 2026-12-16). Takram's
+  // For weak integrated GPUs (the Low preset, Intel UHD 620; the user, 2026-12-16). Takram's
   // clouds (post/takramClouds.js) cost the same at any resolution: kept, they are worked out only
   // after the view stops, then held and faded in; the painted sky shows while the view moves.
   // Baked, they are drawn into the sky once, and again for a new time of day (look.js TIMES) or cloud cover.
@@ -189,15 +189,6 @@ export const SLIDERS = {
 };
 
 /**
- * The presets (the user, 2026-12-22). High is the picture as designed, at up to 1080p, with the lighter
- * outlines and the AO at auto (full when the view holds still, half while it moves). Medium keeps its
- * sharpness and outlines; its clouds are baked, its reflection kept while the view
- * holds still, its shadows still. Low is Medium's way at 720p with half the reflection and
- * no outlines (the edge buffer is skipped). anti-aliasing auto: SMAA below 2
- * device pixels a CSS pixel, off at 2 or more (the lines are 2 pixels wide there, and SMAA took 8%
- * of the sharpness at 2x, measured).
- */
-/**
  * The Graphics panel's sections (GraphicsPanel.svelte), each with its settings in order and a short
  * note (the user, 2026-12-16: "group options together ... the settings are very messy"). Every
  * setting of OPTIONS and SLIDERS is in one of them (tests/qualitySliders.test.mjs).
@@ -235,12 +226,18 @@ export const GROUPS = [
   },
 ];
 
+/**
+ * The presets, lightest first: the same on every device (the user, 2026-12-29: "presets shouldnt take into account
+ * devices.. Just Very High, High, medium Low"). Only a new visitor's first one is picked by the device (device.js).
+ * Very High is the picture as designed. High keeps its sharpness and outlines; its clouds are baked, its reflection
+ * kept while the view holds still, its shadows still. Medium is High's trees, grass, shadows and lines on fewer pixels, for a
+ * phone's 30 frames a second. Low is for weak integrated GPUs (Intel UHD 620, 24 fps the aim): no outlines (the edge
+ * buffer is skipped), no sun rays, simpler plants. Anti-aliasing auto: SMAA below 2 device pixels a CSS pixel, off at 2 or
+ * more (the lines are 2 pixels wide there, and SMAA took 8% of the sharpness at 2x, measured).
+ */
 export const PRESETS = {
-  // Lightest: Low for weak integrated GPUs (Intel UHD 620, 24 fps the aim): 540p, no anti-aliasing,
-  // the clouds baked into the sky, the river's mirror kept while the view holds
-  // still, no sun rays.
-  lightest: {
-    label: 'Lightest',
+  low: {
+    label: 'Low',
     resolution: '540p',
     ao: 'off',
     shadows: 'low',
@@ -262,31 +259,31 @@ export const PRESETS = {
     sunRays: 'off',
     glowSteps: 'quarters',
   },
-  low: {
-    label: 'Low',
-    resolution: '720p',
-    ao: 'off',
-    shadows: 'low',
-    movingShadows: 'off',
-    outlines: 'off',
-    aa: 'auto',
-    textures: 'low',
-    models: 'low',
-    reflectTrees: 50,
-    reflectGrass: 50,
-    reflectDetail: 25,
-    grassDetail: 'low',
-    grassDensity: 50,
-    treeFurthest: 0,
-    keptTrees: 70,
-    bushDetail: 50,
-    clouds: 'baked',
-    reflection: 'kept',
-    sunRays: 'on',
-    glowSteps: 'quarters',
-  },
   medium: {
     label: 'Medium',
+    resolution: '720p',
+    ao: 'still', // with the river's, a quarter of what a moving frame draws (the user, 2026-12-29: "when i move back the fps drops")
+    shadows: 'high',
+    movingShadows: 'off',
+    outlines: 'light',
+    aa: 'off',
+    textures: 'medium', // the fabrics' photos are most of the download: each comes when its fabric is opened
+    models: 'high',
+    reflectTrees: 100,
+    reflectGrass: 100,
+    reflectDetail: 50,
+    grassDetail: 'low',
+    grassDensity: 100,
+    treeFurthest: 75,
+    keptTrees: 100,
+    bushDetail: 75,
+    clouds: 'baked',
+    reflection: 'still',
+    sunRays: 'on', // the user, 2026-12-26: "keep the sun beams"
+    glowSteps: 'quarters',
+  },
+  high: {
+    label: 'High',
     resolution: '1080p',
     ao: 'half',
     shadows: 'high',
@@ -308,8 +305,8 @@ export const PRESETS = {
     sunRays: 'on',
     glowSteps: 'quarters',
   },
-  high: {
-    label: 'High',
+  veryHigh: {
+    label: 'Very High',
     resolution: '1080p',
     ao: 'auto',
     shadows: 'high',
@@ -332,23 +329,7 @@ export const PRESETS = {
     glowSteps: 'halves',
   },
 };
-// Medium on a phone (the user, 2026-12-26: phones "should be on medium", at 30 frames a second in an iPhone's
-// Low Power Mode): its trees, grass, shadows and lines, on fewer pixels, without the river's
-// picture every 5 s. The sun rays stay (the user, 2026-12-26: "keep the sun beams"). The panel offers it in Medium's place there (presetNames).
-PRESETS.phone = {
-  ...PRESETS.medium,
-  resolution: '720p',
-  aa: 'off',
-  reflection: 'still',
-  ao: 'still', // with the river's, a quarter of what a moving frame draws (the user, 2026-12-29: "when i move back the fps drops")
-  textures: 'medium', // the fabrics' photos are most of the download: each comes when its fabric is opened
-};
-/** The presets to offer, lightest first; `shown`, the one in use, is always among them. */
-export const presetNames = (shown, phone = isPhone()) =>
-  ['lightest', 'low', phone || shown === 'phone' ? 'phone' : 'medium', 'high'].concat(
-    phone && shown === 'medium' ? 'medium' : [],
-  );
-export const DEFAULT_PRESET = 'high';
+export const DEFAULT_PRESET = 'veryHigh';
 
 const KEYS = [...Object.keys(OPTIONS), ...Object.keys(SLIDERS)];
 /** A setting's value, checked: a choice from OPTIONS, or a number in a slider's range (rounded to its step); else undefined. */
@@ -364,25 +345,32 @@ function checked(k, v) {
 }
 const STORE = 'keringkam.graphics';
 
-// What the presets were before 2026-12-22, each against today's. Settings saved then carry no preset's name.
-const [WAS_LIVE, OLD_MEDIUM] = [
+// Settings are saved with the version of the presets' names. Before 2 (2026-12-29) the names meant other presets: Low was one
+// between today's Low and Medium, now gone; its visitors are on Low.
+const VERSION = 2;
+const RENAMED = { lightest: 'low', phone: 'medium', medium: 'high', high: 'veryHigh' };
+
+// What the presets were before, each against today's. Settings saved before 2026-12-27 carry no preset's name.
+const [WAS_LIVE, OLD_HIGH, OLD_LOW] = [
   { clouds: 'live', reflection: 'live' },
   { clouds: 'live', reflection: 'live', movingShadows: 'on', glowSteps: 'halves', bushDetail: 100 },
+  { resolution: '720p', aa: 'auto', reflectDetail: 25, bushDetail: 50, sunRays: 'on' },
 ];
 const FORMER = [
-  ['high', { reflectDetail: 15 }],
-  ['medium', { ...OLD_MEDIUM, reflectDetail: 15 }],
-  ['medium', { ...OLD_MEDIUM, reflectDetail: 100 }],
-  ['medium', { ...OLD_MEDIUM, reflectDetail: 100, treeFurthest: 100 }],
-  ['medium', { ...OLD_MEDIUM, reflectDetail: 100, treeFurthest: 50 }],
-  ['phone', { textures: 'high', ao: 'auto' }],
-  ['low', { ...WAS_LIVE, reflectDetail: 15 }],
-  ['low', { ...WAS_LIVE, reflectDetail: 15, glowSteps: 'halves' }],
-  ['low', { ...WAS_LIVE, reflectDetail: 15, glowSteps: 'halves', keptTrees: 50 }],
-  ['low', { ...WAS_LIVE, reflectDetail: 100, glowSteps: 'halves', keptTrees: 50 }],
-  ['lightest', { glowSteps: 'halves', bushDetail: 50 }],
-  ['lightest', { glowSteps: 'halves', bushDetail: 50, keptTrees: 50 }],
-  ['lightest', { glowSteps: 'halves', bushDetail: 50, keptTrees: 50, clouds: 'kept' }],
+  ['veryHigh', { reflectDetail: 15 }],
+  ['high', { ...OLD_HIGH, reflectDetail: 15 }],
+  ['high', { ...OLD_HIGH, reflectDetail: 100 }],
+  ['high', { ...OLD_HIGH, reflectDetail: 100, treeFurthest: 100 }],
+  ['high', { ...OLD_HIGH, reflectDetail: 100, treeFurthest: 50 }],
+  ['medium', { textures: 'high', ao: 'auto' }],
+  ['low', OLD_LOW],
+  ['low', { ...OLD_LOW, ...WAS_LIVE, reflectDetail: 15 }],
+  ['low', { ...OLD_LOW, ...WAS_LIVE, reflectDetail: 15, glowSteps: 'halves' }],
+  ['low', { ...OLD_LOW, ...WAS_LIVE, reflectDetail: 15, glowSteps: 'halves', keptTrees: 50 }],
+  ['low', { ...OLD_LOW, ...WAS_LIVE, reflectDetail: 100, glowSteps: 'halves', keptTrees: 50 }],
+  ['low', { glowSteps: 'halves', bushDetail: 50 }],
+  ['low', { glowSteps: 'halves', bushDetail: 50, keptTrees: 50 }],
+  ['low', { glowSteps: 'halves', bushDetail: 50, keptTrees: 50, clouds: 'kept' }],
 ];
 
 /** The settings of a preset, with its name (`preset`). */
@@ -397,7 +385,7 @@ export const changesOf = (settings) =>
 
 // The settings that change what stands in the scene, and so what shows of it.
 const SCENE_KEYS = ['models', 'grassDetail', 'grassDensity', 'keptTrees', 'bushDetail', 'treeFurthest'];
-/** The first preset with the same things in the scene as `settings` (Medium's for a phone's), or null: its list of what shows (stage/seenParts.js) fits. */
+/** The first preset with the same things in the scene as `settings` (High's are Medium's), or null: its list of what shows (stage/seenParts.js) fits. */
 export const sameScene = (settings) =>
   Object.keys(PRESETS).find((p) => SCENE_KEYS.every((k) => PRESETS[p][k] === settings[k])) ?? null;
 
@@ -410,7 +398,10 @@ export const sameMirror = (settings) => {
 };
 
 /** Settings as they are kept: the preset's name and what differs from it, so a preset's updates reach them. */
-export const keptForm = (settings) => ({ preset: settings.preset, ...changesOf(settings) });
+export const keptForm = (settings) => ({ version: VERSION, preset: settings.preset, ...changesOf(settings) });
+/** The settings a kept form holds, an older one's preset under its name of today. */
+export const fromKept = (kept) =>
+  normalise(kept.version === VERSION ? kept : { ...kept, preset: RENAMED[kept.preset] ?? kept.preset });
 
 /**
  * Fills in and checks settings: unknown keys are dropped, and a missing or bad value comes from the
@@ -432,8 +423,8 @@ export function normalise(settings = {}) {
 }
 
 /**
- * The saved settings (this browser only), or the preset for this device (device.js). Storage can be blocked: then
- * the device's. A script may ask for a preset without saving it (testOptions.js).
+ * The saved settings (this browser only), or the preset a new visitor starts on (device.js). Storage can be blocked: then
+ * that one. A script may ask for a preset without saving it (testOptions.js).
  */
 export function loadQuality() {
   const asked = testOptions().get('quality');
@@ -441,8 +432,8 @@ export function loadQuality() {
   try {
     const saved = JSON.parse(localStorage.getItem(STORE));
     if (saved) {
-      const settings = normalise(saved);
-      if (!saved.preset) saveQuality(settings); // named from here on
+      const settings = fromKept(saved);
+      if (saved.version !== VERSION) saveQuality(settings); // under today's name from here on
       return settings;
     }
   } catch {

@@ -1,6 +1,6 @@
 // The bridge's brush strokes, painted once into a picture (the user, 2026-12-26: "first fix the bridge").
 // They are noise, about 900 hashes a pixel, and never change; worked out in the bridge's own shader they
-// were most of what the bridge cost: about an eighth of a Medium frame on the window (PERFORMANCE.md).
+// were most of what the bridge cost: about an eighth of a High frame on the window (PERFORMANCE.md).
 //
 // The picture holds three charts side by side, one for each way a surface can face (x, y, z), over the
 // bridge's box. The noise is a solid one: each chart is a slice of it, through the tower where it can

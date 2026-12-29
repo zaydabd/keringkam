@@ -4,7 +4,7 @@
 // The curtains, furniture and carved panels are left out and the hedge's cards drawn a quarter
 // smaller, so it finds too much rather than too little. The side window counts as shut (its curtain:
 // stage/viewCull.js SIDE_OPEN). Takes about half a minute after the load.
-//   node scripts/measure/seen-outside.mjs [out.json] [--url=http://localhost:5174] [--q=quality=high]
+//   node scripts/measure/seen-outside.mjs [out.json] [--url=http://localhost:5174] [--q=quality=veryHigh]
 import { chromium } from 'playwright-core';
 import fs from 'node:fs';
 import { setOptions } from './options.mjs';
@@ -22,7 +22,7 @@ const browser = await chromium.launch({
 });
 const page = await browser.newPage({ viewport: { width: 640, height: 480 } });
 page.on('pageerror', (e) => console.log('pageerror', e.message));
-await setOptions(page, `debug=1&t=10&sway=off&${args.q ?? 'quality=high'}`);
+await setOptions(page, `debug=1&t=10&sway=off&${args.q ?? 'quality=veryHigh'}`);
 await page.goto(base, { waitUntil: 'domcontentloaded' });
 await page.waitForFunction(() => window.__interior && !document.querySelector('.veil'), null, {
   timeout: 90000,

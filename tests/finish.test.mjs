@@ -41,7 +41,7 @@ test('the ambient occlusion leaves the picture to the ink, which lays it on', ()
   for (const { glsl } of [ao.shade, NO_SHADE]) assert.ok(glsl.includes('vec3 shade(vec2 uv, float away)'));
 });
 
-test('on a phone the ambient occlusion fades away on the way between shots, and is not worked out there', () => {
+test('set to only while still, the ambient occlusion fades away on the way between shots, and is not worked out there', () => {
   let resting = true;
   const camera = new THREE.PerspectiveCamera();
   const ao = createAO(new THREE.Scene(), camera, INTERIOR_THEME.light.ao, { resting: () => resting });

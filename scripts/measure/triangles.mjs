@@ -34,7 +34,7 @@ const browser = await chromium.launch({
 });
 const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
 page.on('pageerror', (e) => console.log('pageerror', e.message));
-// --set=key=value,...: Graphics settings saved before the page loads (the rest High), in place of quality=high.
+// --set=key=value,...: Graphics settings saved before the page loads (the rest Very High), in place of quality=veryHigh.
 const set = args.set
   ? Object.fromEntries(
       args.set
@@ -47,7 +47,7 @@ if (set) await page.addInitScript((s) => localStorage.setItem('keringkam.graphic
 const t0 = Date.now();
 await setOptions(
   page,
-  `debug=1${set || /quality=/.test(args.q ?? '') ? '' : '&quality=high'}${args.q ? `&${args.q}` : ''}`,
+  `debug=1${set || /quality=/.test(args.q ?? '') ? '' : '&quality=veryHigh'}${args.q ? `&${args.q}` : ''}`,
 );
 await page.goto(base, { waitUntil: 'domcontentloaded' });
 await page.waitForFunction(() => window.__interior && !document.querySelector('.veil'), null, {

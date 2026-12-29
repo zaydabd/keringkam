@@ -99,7 +99,7 @@ export async function createScene(canvas, { onWarm, onReady, onShot, onFrameRate
     inkTrim.set({ farCut: OUTLINES[Q.outlines]?.farInk === 0 ? INK_FAR : Infinity });
     if (landscape.setHidden?.(true)) shadows.redraw(); // the bridge parts no one sees from the house, always left out (riverside/bridgeSeen.js; the user, 2026-12-18: "remove hidden trees indefinitely")
     // The bands of the window view (riverside/treeView.js): the one tree in front (hero) at the stair trees'
-    // detail; the best group at the bushes' (50 on Lightest), down to the furthest's (worst), the two
+    // detail; the best group at the bushes' (35 on Low), down to the furthest's (worst), the two
     // between evenly (the user, 2026-12-16: "that one tree ... keep at 70 but everything else ... keep at 50").
     const hero = treeDetailOf(Q.keptTrees),
       best = Math.min(hero, treeDetailOf(Q.bushDetail)),
@@ -262,8 +262,8 @@ export async function createScene(canvas, { onWarm, onReady, onShot, onFrameRate
   const outsideAt = performance.now();
   // The lower details' leaf rules (tree.js LOW_CARDS: bigger cards than the full tree's, spread evenly
   // and pulled into their clumps, made for the lowest details), on when the back group goes to the
-  // river's copy (50) or lower: Lightest and Low. Between 50 and 100 they would draw more leaves, not
-  // fewer (Medium: 2.32 M triangles with them, 2.07 M without; 2026-12-18), so Medium keeps the older
+  // river's copy (50) or lower: Low. Between 50 and 100 they would draw more leaves, not
+  // fewer (High: 2.32 M triangles with them, 2.07 M without; 2026-12-18), so Medium and High keep the older
   // cards. The plants outside the groups (the pedadas) then get leaf cards as coarse as the back
   // group's (the square: their clumps are bigger too).
   const LOW_LEAVES_FROM = 50; // the back group's detail (quality.js treeFurthest) at or under which they apply

@@ -12,13 +12,13 @@
 // the room), 7 directions each, a 90° lens at 768 px. These show 5 px or fewer from all of them (about
 // 45 px at 1080p in the window shot). The trees are the ones the user marked on the map (2026-12-14:
 // "get rid of the red with the ones i marked"); the bushes are all of them ("get rid of yellow").
-// Their notes give the triangles at High.
+// Their notes give the triangles at Very High.
 // The rest, measured 2026-12-16 (research/uhd620/visible.mjs, map
 // research/uhd620/trees-seen.png), from the same spots with every plant drawn: 0 px. Across the river
 // those within 12 m of a copy that shows are kept, so the view's edges are not cut off (not on our
 // side, our verge and bank: the user, 2026-12-16, "you still didnt get rid of the trees"; and "delete
 // all trees not possible in view only keeping a small amount near the extreme edge of the view").
-// At High a crown behind the pink trumpet tree leaves a small gap of sky and the river loses some
+// At Very High a crown behind the pink trumpet tree leaves a small gap of sky and the river loses some
 // reflections (window shot, 2026-12-18); the user chose to leave them out anyway.
 // 2026-12-22: the bridge moved 10 m into the river; 7 bushes at its landing that now show were taken
 // off the list (measured from the same spots).

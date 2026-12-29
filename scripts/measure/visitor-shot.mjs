@@ -1,5 +1,5 @@
 // The window view as a visitor gets it with the clock running: load, press "Look out of
-// the window", wait, shoot. node scripts/measure/visitor-shot.mjs out.png [--q=quality=high] [--wait=20000] [--w= --h= --dpr=]
+// the window", wait, shoot. node scripts/measure/visitor-shot.mjs out.png [--q=quality=veryHigh] [--wait=20000] [--w= --h= --dpr=]
 import { chromium } from 'playwright-core';
 import { setOptions } from './options.mjs';
 const argv = process.argv.slice(2);
@@ -26,7 +26,7 @@ const page = await b.newPage({
   viewport: { width: Number(args.w ?? 1240), height: Number(args.h ?? 894) },
   deviceScaleFactor: Number(args.dpr ?? 1),
 });
-await setOptions(page, args.q ?? 'quality=high');
+await setOptions(page, args.q ?? 'quality=veryHigh');
 await page.goto(args.url ?? 'http://localhost:5174', {
   waitUntil: 'domcontentloaded',
 });
