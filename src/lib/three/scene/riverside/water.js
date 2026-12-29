@@ -155,6 +155,9 @@ const GLARE = { low: 0.35, high: 0.7, across: 250, along: 0.5, strength: 7 };
 // time of day, the plants' sway) still reach the river. A design choice. 'still' leaves that last one
 // out: on a phone the extra picture is a dropped frame every 5 s (the user, 2026-12-26: phones at 30).
 const KEPT_REFRESH_S = 5;
+// And while the camera goes from one shot to another, 'still' draws it on one frame in so many: the river
+// looks the picture up as the camera it was drawn from saw it, so it stays in place on those between.
+const MOVING_EVERY = 4;
 
 export function createWater({
   keep = 'live',
@@ -190,6 +193,7 @@ export function createWater({
   const target = new THREE.WebGLRenderTarget(2, 2, { type: THREE.HalfFloatType });
   const keptView = new Float64Array(32).fill(NaN); // the camera's matrixWorld and projection the kept image was drawn from
   let keptAt = -Infinity; // s, performance.now: when the kept image was drawn
+  let keptFor = 0; // frames of a move it has been kept for
   const textureMatrix = new THREE.Matrix4();
   const material = new THREE.ShaderMaterial({
     uniforms: {
@@ -546,8 +550,8 @@ ${WAVES.map((w) => `        keep = band(p, dpx, dpy, vec2(${f(w.dir[0])}, ${f(w.
       keptAt = -Infinity;
     },
     aimMirror,
-    /** Draws the mirror image for this frame (kept: only when the view moved, see KEPT_REFRESH_S). Call before the main render. */
-    renderMirror(renderer, scene, camera) {
+    /** Draws the mirror image for this frame (kept: only when the view moved, see KEPT_REFRESH_S; `moving`: on the way between shots, see MOVING_EVERY). Call before the main render. */
+    renderMirror(renderer, scene, camera, moving = false) {
       material.uniforms.uEta.value = camera.position.y < level ? N_WATER / N_AIR : N_AIR / N_WATER;
       if (camera.position.y <= level) {
         material.uniforms.uMirrorOn.value = 0; // no mirror from below: the body and the pale sky only
@@ -567,13 +571,16 @@ ${WAVES.map((w) => `        keep = band(p, dpx, dpy, vec2(${f(w.dir[0])}, ${f(w.
         const same = keptView.every(
           (v, i) => v === (i < 16 ? camera.matrixWorld.elements[i] : camera.projectionMatrix.elements[i - 16]),
         );
-        if (same && (keep === 'still' ? keptAt > -Infinity : now - keptAt < KEPT_REFRESH_S)) {
+        const drawn = keptAt > -Infinity;
+        const between = keep === 'still' && drawn && moving && ++keptFor < MOVING_EVERY;
+        if (between || (same && (keep === 'still' ? drawn : now - keptAt < KEPT_REFRESH_S))) {
           material.uniforms.uMirrorOn.value = 1;
           return;
         }
         keptView.set(camera.matrixWorld.elements);
         keptView.set(camera.projectionMatrix.elements, 16);
         keptAt = now;
+        keptFor = 0;
       }
       aimMirror(camera);
 

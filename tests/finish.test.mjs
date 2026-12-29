@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { createAO, NO_SHADE } from '../src/lib/three/scene/post/ao.js';
+import { AO } from '../src/lib/three/scene/settings/quality.js';
 import { createBloom, NO_GLOW } from '../src/lib/three/scene/post/bloom.js';
 import { NO_BEAMS } from '../src/lib/three/scene/post/sunRays.js';
 import { createFinish } from '../src/lib/three/scene/post/finish.js';
@@ -38,4 +39,23 @@ test('the ambient occlusion leaves the picture to the ink, which lays it on', ()
   assert.equal(ao.needsSwap, false); // it draws nothing: a swap would hand on an empty picture
   assert.equal(ao.shade.uniforms.aoIntensity.value, 0); // none until it is worked out
   for (const { glsl } of [ao.shade, NO_SHADE]) assert.ok(glsl.includes('vec3 shade(vec2 uv, float away)'));
+});
+
+test('on a phone the ambient occlusion fades away on the way between shots, and is not worked out there', () => {
+  let resting = true;
+  const camera = new THREE.PerspectiveCamera();
+  const ao = createAO(new THREE.Scene(), camera, INTERIOR_THEME.light.ao, { resting: () => resting });
+  const laidOn = () => ao.shade.uniforms.aoIntensity.value;
+  const full = INTERIOR_THEME.light.ao.intensity;
+  ao.render(null, null, null, AO.fade / 2);
+  assert.ok(Math.abs(laidOn() - full / 2) < 1e-9);
+  camera.position.x = 1;
+  ao.render(null, null, null, AO.fade);
+  assert.equal(laidOn(), 0);
+  assert.equal(ao.computes, 0);
+  resting = false;
+  // worked out as soon as the camera stops: with no renderer to do it, that is where it fails
+  assert.throws(() => ao.render(null, null, null, AO.fade / 2));
+  assert.equal(ao.computes, 1);
+  assert.ok(Math.abs(laidOn() - full / 2) < 1e-9);
 });

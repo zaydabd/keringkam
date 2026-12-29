@@ -143,9 +143,9 @@ test('each preset is no finer than the one above it (the user, 2026-12-22)', () 
 test("a phone's Medium keeps Medium's trees and grass, and the panel offers it in Medium's place there (the user, 2026-12-26)", () => {
   const [medium, phone] = ['medium', 'phone'].map(presetSettings);
   const changed = Object.keys(medium).filter((k) => medium[k] !== phone[k]);
-  assert.deepEqual(changed.sort(), ['aa', 'preset', 'reflection', 'resolution', 'textures']);
+  assert.deepEqual(changed.sort(), ['aa', 'ao', 'preset', 'reflection', 'resolution', 'textures']);
   isPreset(normalise(phone), 'phone');
-  isPreset(normalise({ ...phone, preset: undefined, textures: 'high' }), 'phone'); // as it was until 2026-12-28
+  isPreset(normalise({ ...phone, preset: undefined, textures: 'high', ao: 'auto' }), 'phone'); // as it was until 2026-12-28
   assert.deepEqual(presetNames('high', false), ['lightest', 'low', 'medium', 'high']);
   assert.deepEqual(presetNames('phone', true), ['lightest', 'low', 'phone', 'high']);
   assert.ok(presetNames('medium', true).includes('medium'));

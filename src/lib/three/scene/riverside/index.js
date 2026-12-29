@@ -663,7 +663,7 @@ export async function createRiverside({
       run: water.run,
     },
     /** Draws the river's mirror image. Call each frame before the scene is drawn. */
-    renderMirror(renderer, scene, camera) {
+    renderMirror(renderer, scene, camera, moving) {
       paintBridge?.(renderer);
       if (bridgeWas !== bridgePending) {
         bridgeWas = bridgePending;
@@ -675,7 +675,7 @@ export async function createRiverside({
         water.redraw();
       }
       if (mirrorTrim.update()) water.redraw(); // what the river shows changed: a kept image is drawn again
-      if (hasRiver && group.visible) water.renderMirror(renderer, scene, camera);
+      if (hasRiver && group.visible) water.renderMirror(renderer, scene, camera, moving);
     },
     setWaterView(v) {
       water.material.uniforms.uView.value = v;

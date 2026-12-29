@@ -29,13 +29,14 @@ function setUniforms(uniforms, values) {
 }
 
 /**
- * Builds the pass chain. `quality`: the graphics settings (quality.js).
+ * Builds the pass chain. `quality`: the graphics settings (quality.js); `moving()`: whether the camera is on
+ * its way to another shot.
  */
 export function createPost(
   renderer,
   scene,
   camera,
-  { theme, quality: Q, params, off, debug, clay, sun = null, sky = null },
+  { theme, quality: Q, params, off, debug, clay, sun = null, sky = null, moving = () => false },
 ) {
   const { color: ink, lineWidth, ...inkLook } = theme.ink;
   // The bougainvillea's leaf and bract cards mask the ink behind them by their atlas (a copy of it).
@@ -44,11 +45,18 @@ export function createPost(
   solid.needsUpdate = true;
   // Ambient occlusion (ao.js): darkens under the furniture and in the corners.
   // The AO setting (quality.js AO): full is at most one AO pixel a CSS pixel, half is half that a
-  // side, auto is half while the view moves and full when it holds still, off skips the pass.
-  const aoScale = (moving = false) =>
-    (moving ? (AO.moving[Q.ao] ?? AO.scale[Q.ao]) : AO.scale[Q.ao]) * Math.min(1, 1 / renderer.getPixelRatio());
+  // side, auto is half while the view moves and full when it holds still, still leaves it out on the
+  // way between shots, off skips the pass.
+  const aoScale = (moved = false) =>
+    (moved ? (AO.moving[Q.ao] ?? AO.scale[Q.ao]) : AO.scale[Q.ao]) * Math.min(1, 1 / renderer.getPixelRatio());
   const aoView = debug === 'ao';
-  const ao = off.has('ao') ? null : createAO(scene, camera, theme.light.ao, { view: aoView, bufferScale: aoScale });
+  const ao = off.has('ao')
+    ? null
+    : createAO(scene, camera, theme.light.ao, {
+        view: aoView,
+        bufferScale: aoScale,
+        resting: Q.ao === 'still' ? moving : undefined,
+      });
   if (ao) ao.enabled = Q.ao !== 'off';
   const shade = ao?.shade ?? NO_SHADE;
   const outline = createOutline(renderer, scene, camera, {

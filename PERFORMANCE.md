@@ -123,6 +123,11 @@ Before and after, one run each on this PC (the sum of the passes' medians):
 
 The timed run (`gpu-times.cjs`) shows one frame of about 67 ms at the start of the move, on every preset. It is the timing's own: with no timing the move has no such frame.
 
+The same day the phone's move lost its corner shading (`ao: 'still'`, `post/ao.js`) and three in four of its river pictures (`MOVING_EVERY`,
+`riverside/water.js`): the user saw the frame rate drop on the way back on an iPhone, where each frame draws over twice a still one.
+On this PC the move went from 0.91 M to 0.68 M triangles and from 1.17 to 0.94 ms (the sum of the passes' medians; 0.86 still at the window).
+One frame in 4 still draws the river's picture (up to 0.81 M). Not yet timed on an iPhone.
+
 - **The lists** (`src/assets/readymade/seen-*.bin`) are made by `npm run ready-made -- seen` (`scripts/seen/record.mjs`, about 3 minutes). It draws
   the page's own scene with its own shaders, each pixel in the number of the part it shows (`partIds.js`), from the seat, the window, the fabrics' views
   and the ways between them, in still air, ordinary wind and the strongest the sliders allow, and with the curtains, garlands and fabrics there and gone. The
@@ -151,7 +156,7 @@ The costs in these tables are from 2026-12-16, before the trees and the bridge c
 |---|---|---|
 | Resolution (540p / 720p / 1080p) | All per-pixel work. 720p saves ~1.7 ms on High. | Softer picture. |
 | Anti-aliasing (Off / Auto / SMAA) | ~0.1 ms | Auto turns it off at 2× screens, where it only blurred. |
-| Ambient occlusion (Off / Half / Auto / Full) | Small | Soft dark corners in the room. Auto is half while moving and full when still. |
+| Ambient occlusion (Off / Half / Only while still / Auto / Full) | Small | Soft dark corners in the room. Auto is half while moving and full when still; Only while still (phones) fades them out while the camera moves. |
 | Outlines (Off / Light / Full) | Off skips the edge buffer, ~1 ms | The ink lines. Light drops lines on the view outside. |
 
 ### Light and sky
@@ -166,7 +171,7 @@ The costs in these tables are from 2026-12-16, before the trees and the bridge c
 ### River
 | Setting | Cost | Look |
 |---|---|---|
-| River reflection (Every frame / Kept while still / Kept until the view changes) | ~0.4 ms while still | Kept: redrawn when the view or the light changes and every 5 s; the last choice without the 5 s. |
+| River reflection (Every frame / Kept while still / Kept until the view changes) | ~0.4 ms while still | Kept: redrawn when the view or the light changes and every 5 s; the last choice without the 5 s, and on one frame in 4 while the camera moves. |
 | Reflected trees, grass (sliders) | Triangles in the mirror draw | Fewer things in the river. |
 | Reflection detail (slider) | Triangles | The insides and backs of clumps go first, solid pieces and tree trunks stay. 15% at the least. |
 

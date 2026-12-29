@@ -35,11 +35,13 @@ export const PACE = { steps: [2], frames: 60, slowMs: 24, heldSlowMs: 40, hidden
  * Ambient occlusion (ao.js): the AO buffer's size against the drawing buffer, at most one AO pixel
  * a CSS pixel. The AO is worked out again only on frames where the view moves; `moving` is the
  * size on those frames where it differs: auto works it out at half a side while the view moves
- * and at full size on the first frame it holds still, so the still picture is full's.
+ * and at full size on the first frame it holds still, so the still picture is full's. `still` leaves
+ * it out while the camera goes from one shot to another: it fades away and back in `fade` s.
  */
 export const AO = {
-  scale: { off: 0, half: 0.5, full: 1, auto: 1 },
+  scale: { off: 0, half: 0.5, full: 1, auto: 1, still: 1 },
   moving: { auto: 0.5 },
+  fade: 0.35,
   samples: 24,
   denoiseRadius: 10,
 };
@@ -99,7 +101,10 @@ export const OPTIONS = {
     label: 'Resolution',
     values: Object.fromEntries(Object.entries(RESOLUTIONS).map(([k, v]) => [k, v.label])),
   },
-  ao: { label: 'Ambient occlusion', values: { off: 'Off', half: 'Half', auto: 'Auto', full: 'Full' } },
+  ao: {
+    label: 'Ambient occlusion',
+    values: { off: 'Off', half: 'Half', still: 'Only while still', auto: 'Auto', full: 'Full' },
+  },
   shadows: { label: 'Shadows', values: { low: 'Low', high: 'High' } },
   movingShadows: { label: 'Moving shadows', values: { off: 'Off', on: 'On' } },
   outlines: { label: 'Outlines', values: { off: 'Off', light: 'Light', full: 'Full' } },
@@ -118,7 +123,7 @@ export const OPTIONS = {
     values: { live: 'Every frame', kept: 'Kept while still', baked: 'Baked into the sky' },
   },
   // The river's mirror image (riverside/water.js): kept, it is drawn again when the view or the light
-  // changes and every 5 s; still, without that last one.
+  // changes and every 5 s; still, without that last one, and only every few frames while the camera moves.
   reflection: {
     label: 'River reflection',
     values: { live: 'Every frame', kept: 'Kept while still', still: 'Kept until the view changes' },
@@ -335,6 +340,7 @@ PRESETS.phone = {
   resolution: '720p',
   aa: 'off',
   reflection: 'still',
+  ao: 'still', // with the river's, a quarter of what a moving frame draws (the user, 2026-12-29: "when i move back the fps drops")
   textures: 'medium', // the fabrics' photos are most of the download: each comes when its fabric is opened
 };
 /** The presets to offer, lightest first; `shown`, the one in use, is always among them. */
@@ -369,7 +375,7 @@ const FORMER = [
   ['medium', { ...OLD_MEDIUM, reflectDetail: 100 }],
   ['medium', { ...OLD_MEDIUM, reflectDetail: 100, treeFurthest: 100 }],
   ['medium', { ...OLD_MEDIUM, reflectDetail: 100, treeFurthest: 50 }],
-  ['phone', { textures: 'high' }],
+  ['phone', { textures: 'high', ao: 'auto' }],
   ['low', { ...WAS_LIVE, reflectDetail: 15 }],
   ['low', { ...WAS_LIVE, reflectDetail: 15, glowSteps: 'halves' }],
   ['low', { ...WAS_LIVE, reflectDetail: 15, glowSteps: 'halves', keptTrees: 50 }],

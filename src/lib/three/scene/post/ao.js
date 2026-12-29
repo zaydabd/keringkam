@@ -5,7 +5,9 @@
 //
 // The room never moves, so the AO of one view stays right until the camera moves or the screen
 // changes size: between those the pass does nothing. This is the step before baking it. The AO
-// setting auto works it out at a smaller size while the view moves (quality.js AO.moving).
+// setting auto works it out at a smaller size while the view moves (quality.js AO.moving); still
+// (phones) leaves it out on the way between shots: the last one fades away as the camera sets off, too
+// slowly at first to show it out of place, and the new view's fades in.
 //
 // Meshes with userData.noAO are left out of the AO's own depth and normal render: cut-outs
 // (the lattice, the carving) and sheer cloth would read as solid panels there.
@@ -65,7 +67,7 @@ const SHADE = /* glsl */ `
 export const NO_SHADE = { glsl: 'vec3 shade(vec2 uv, float away) { return vec3(1.0); }', uniforms: {} };
 
 class StillAOPass extends GTAOPass {
-  constructor(scene, camera, look, { bufferScale, view } = {}) {
+  constructor(scene, camera, look, { bufferScale, view, resting } = {}) {
     super(scene, camera, 1, 1);
     // Works the AO out and draws nothing, but for `view`: the AO alone in the picture's place.
     this.output = view ? GTAOPass.OUTPUT.Denoise : GTAOPass.OUTPUT.Off;
@@ -81,6 +83,8 @@ class StillAOPass extends GTAOPass {
     };
     const { samples } = AO;
     this.bufferScale = bufferScale; // (moving) => the AO buffer's size relative to the drawing buffer, while the view moves or holds still
+    this.resting = resting; // () => whether to leave the AO out now
+    this.strength = 1; // of the AO laid on: 0 once it has faded away
     this.size = [1, 1]; // the drawing buffer's
     this.scale = null; // the AO buffer's, now
     this.computes = 0; // times the AO was worked out (for tests)
@@ -160,7 +164,10 @@ class StillAOPass extends GTAOPass {
   render(renderer, writeBuffer, readBuffer, deltaTime, maskActive) {
     const { seen, camera } = this;
     camera.updateMatrixWorld();
-    this.shade.uniforms.aoIntensity.value = this.lookIntensity;
+    const rests = !!this.resting?.();
+    this.strength = THREE.MathUtils.clamp(this.strength + ((rests ? -1 : 1) * deltaTime) / AO.fade, 0, 1);
+    this.shade.uniforms.aoIntensity.value = this.lookIntensity * this.strength;
+    if (rests) return;
     this.shade.uniforms.aoNearFar.value.set(camera.near, camera.far);
     const moved = !seen.view.equals(camera.matrixWorld) || !seen.projection.equals(camera.projectionMatrix);
     // The AO setting auto (quality.js AO): smaller buffers on frames where the view moves, the full

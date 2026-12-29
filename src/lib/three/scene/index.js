@@ -406,6 +406,7 @@ export async function createScene(canvas, { onWarm, onReady, onShot, onFrameRate
       clay,
       sun,
       sky: landscape.group.getObjectByName('sky'),
+      moving: () => rig.moving(),
     }),
   );
   // The outlines' distance rule (style/inkTrim.js), measured from the window.
@@ -543,7 +544,7 @@ export async function createScene(canvas, { onWarm, onReady, onShot, onFrameRate
   function draw(place, dt) {
     seen.show(null); // the mirror's own camera sees other parts: its copies (style/mirrorTrim.js) have a list of their own
     perf?.section('mirror');
-    landscape.renderMirror(renderer, scene, camera);
+    landscape.renderMirror(renderer, scene, camera, rig.moving());
     seen.show(place);
     perf?.section(debug === 'nopost' ? 'scene' : 'ink-prep');
     if (debug === 'nopost') renderer.render(scene, camera);
